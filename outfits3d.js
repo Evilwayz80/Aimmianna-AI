@@ -11,7 +11,15 @@
    forest, plum, gold, cream) instead of a wall of near-black #0d0b0f–#121216
    bottoms and shoes, which is why only the top seemed to change on her
    phone. Tops are untouched. Skirt colours are deepened the same way, and
-   a few outfits that suit it gained a skirt (hoodies, knits, flannels). */
+   a few outfits that suit it gained a skirt (hoodies, knits, flannels).
+   2.4.26: two causes, both fixed. (a) rgb() used THREE.Color(hex), which
+   linearises — every repaint came out double-dark on screen, so all dark
+   bottoms read as the same black pants (see rgb, below). (b) The bottoms
+   themselves were a wall of near-black, so every bottom is now a clearly
+   visible goth colour in the same hue family, and each skirt matches its
+   outfit's bottom so the outfit still reads as one piece. Tops and shoes
+   are untouched (their values; the rgb fix makes them render as designed,
+   so they read a little brighter too). */
 import * as THREE from "./vendor/three.module.min.js";
 const BODY = {"cx":0.005,"cz":0.06,"ys":[0.6,0.58,0.56,0.54,0.52,0.5,0.48,0.46,0.44,0.42,0.4,0.38,0.36,0.34,0.32,0.3],"r":[[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.067,0.0,0.0,0.0,0.049,0.0,0.043,0.039,0.039,0.039,0.042,0.042,0.049,0.049,0.056,0.056,0.062,0.066,0.067,0.072,0.076,0.077,0.077,0.078,0.079,0.079,0.08,0.08,0.079,0.075,0.075,0.072],[0.069,0.069,0.065,0.06,0.055,0.051,0.047,0.044,0.042,0.043,0.046,0.048,0.052,0.056,0.059,0.063,0.063,0.064,0.069,0.072,0.073,0.075,0.077,0.078,0.079,0.079,0.078,0.079,0.079,0.076,0.075,0.071],[0.073,0.072,0.067,0.067,0.056,0.056,0.047,0.043,0.042,0.042,0.051,0.051,0.057,0.064,0.065,0.065,0.067,0.069,0.073,0.074,0.077,0.078,0.078,0.079,0.08,0.08,0.08,0.081,0.081,0.079,0.077,0.075],[0.078,0.077,0.073,0.07,0.067,0.066,0.053,0.05,0.048,0.048,0.054,0.063,0.063,0.064,0.069,0.071,0.072,0.074,0.075,0.075,0.075,0.077,0.077,0.079,0.08,0.08,0.079,0.08,0.08,0.08,0.08,0.08],[0.085,0.083,0.075,0.07,0.067,0.063,0.053,0.058,0.058,0.054,0.054,0.063,0.063,0.064,0.068,0.078,0.08,0.08,0.08,0.077,0.075,0.075,0.075,0.076,0.077,0.077,0.078,0.079,0.079,0.081,0.085,0.085],[0.087,0.083,0.088,0.088,0.082,0.077,0.073,0.065,0.064,0.069,0.071,0.077,0.082,0.082,0.082,0.078,0.083,0.084,0.083,0.082,0.076,0.073,0.07,0.066,0.069,0.069,0.066,0.076,0.081,0.087,0.089,0.089],[0.092,0.0,0.089,0.089,0.088,0.083,0.077,0.069,0.066,0.073,0.075,0.081,0.084,0.084,0.084,0.0,0.086,0.086,0.084,0.08,0.068,0.058,0.0,0.057,0.059,0.059,0.056,0.0,0.071,0.083,0.087,0.092],[0.094,0.093,0.093,0.091,0.088,0.086,0.076,0.066,0.066,0.07,0.076,0.081,0.086,0.086,0.088,0.088,0.088,0.088,0.084,0.076,0.067,0.059,0.045,0.053,0.055,0.055,0.052,0.052,0.074,0.079,0.0,0.094],[0.094,0.0,0.0,0.09,0.088,0.083,0.071,0.059,0.049,0.048,0.074,0.08,0.082,0.085,0.0,0.089,0.089,0.088,0.08,0.08,0.067,0.06,0.049,0.037,0.037,0.037,0.043,0.052,0.073,0.073,0.087,0.094],[0.093,0.093,0.089,0.085,0.075,0.063,0.039,0.0,0.0,0.033,0.049,0.066,0.072,0.077,0.0,0.088,0.088,0.086,0.083,0.0,0.0,0.052,0.041,0.029,0.012,0.004,0.042,0.042,0.073,0.082,0.082,0.092],[0.09,0.089,0.0,0.0,0.062,0.062,0.038,0.002,0.015,0.027,0.0,0.061,0.065,0.074,0.083,0.083,0.086,0.086,0.078,0.077,0.064,0.05,0.0,0.012,0.012,0.004,0.041,0.053,0.073,0.082,0.082,0.09],[0.087,0.008,0.08,0.075,0.058,0.058,0.039,0.0,0.0,0.031,0.045,0.057,0.067,0.067,0.002,0.0,0.078,0.078,0.072,0.072,0.065,0.058,0.035,0.0,0.0,0.0,0.0,0.045,0.045,0.073,0.082,0.087],[0.082,0.0,0.01,0.066,0.066,0.026,0.026,0.0,0.0,0.0,0.045,0.053,0.064,0.004,0.0,0.0,0.078,0.075,0.072,0.0,0.049,0.049,0.022,0.0,0.0,0.0,0.0,0.036,0.055,0.066,0.073,0.082],[0.079,0.076,0.011,0.066,0.066,0.052,0.038,0.0,0.0,0.031,0.045,0.045,0.007,0.066,0.0,0.07,0.07,0.004,0.0,0.058,0.053,0.038,0.017,0.0,0.0,0.0,0.0,0.031,0.036,0.066,0.066,0.072],[0.076,0.076,0.073,0.069,0.063,0.04,0.04,0.0,0.0,0.029,0.029,0.0,0.061,0.066,0.069,0.07,0.07,0.066,0.059,0.044,0.044,0.017,0.0,0.0,0.0,0.0,0.0,0.0,0.028,0.039,0.061,0.061]]};
 
@@ -20,29 +28,29 @@ const C = (h) => new THREE.Color(h);
 export const OUTFIT_3D = {
   original: null,
   "black-top": { top: ["#121014"] },
-  goth_velvet_dress:   { top: ["#17101a", "velvet"], bottom: ["#3a1e33", "lace", "#6b3a5a"], shoes: ["#4a0f1c"], skirt: { len: "mini", color: "#3a1e33", folds: 9, trim: "#6b3a5a" } },
-  grunge_flannel:      { top: ["#7a1620", "plaid", "#121012"], bottom: ["#34435f", "ripped"], shoes: ["#6b1a1a"], skirt: { len: "mini", color: "#34435f", folds: 9 } },
-  pastel_goth:         { top: ["#e6b3d3", "knit"], bottom: ["#4a2a5c", "stripes", "#e8d6ef"], shoes: ["#c9b4e8"], skirt: { len: "mini", color: "#c9b4e8", folds: 14, trim: "#121014" } },
-  dark_hoodie:         { top: ["#2a2a31", "knit"], bottom: ["#22352a"], shoes: ["#3f3f46"], skirt: { len: "mini", color: "#22352a", folds: 9 } },
-  burgundy_dress:      { top: ["#5c1022", "velvet"], bottom: ["#5a0f20"], shoes: ["#7a1a2e"], skirt: { len: "knee", color: "#5a0f20", folds: 10 } },
-  cozy_knit:           { top: ["#d8c4a4", "knit"], bottom: ["#3b3a40"], shoes: ["#5a3d2a"], skirt: { len: "knee", color: "#4a3a2e", folds: 9 } },
-  streetwear:          { top: ["#141416"], bottom: ["#4a4f36", "cargo"], shoes: ["#e9e6e1"] },
-  goth_corset:         { top: ["#0f0d10", "corset", "#8c1020"], bottom: ["#5a0f1e"], shoes: ["#8c1020"], skirt: { len: "gown", color: "#3a1420", folds: 12, under: "#8c1020" } },
+  goth_velvet_dress:   { top: ["#17101a", "velvet"], bottom: ["#8a4a72", "lace", "#6b3a5a"], shoes: ["#4a0f1c"], skirt: { len: "mini", color: "#8a4a72", folds: 9, trim: "#6b3a5a" } },
+  grunge_flannel:      { top: ["#7a1620", "plaid", "#121012"], bottom: ["#527aae", "ripped"], shoes: ["#6b1a1a"], skirt: { len: "mini", color: "#527aae", folds: 9 } },
+  pastel_goth:         { top: ["#e6b3d3", "knit"], bottom: ["#8a55c0", "stripes", "#e8d6ef"], shoes: ["#c9b4e8"], skirt: { len: "mini", color: "#c9b4e8", folds: 14, trim: "#121014" } },
+  dark_hoodie:         { top: ["#2a2a31", "knit"], bottom: ["#478a5c"], shoes: ["#3f3f46"], skirt: { len: "mini", color: "#478a5c", folds: 9 } },
+  burgundy_dress:      { top: ["#5c1022", "velvet"], bottom: ["#c04a68"], shoes: ["#7a1a2e"], skirt: { len: "knee", color: "#c04a68", folds: 10 } },
+  cozy_knit:           { top: ["#d8c4a4", "knit"], bottom: ["#8e8c98"], shoes: ["#5a3d2a"], skirt: { len: "knee", color: "#8e8c98", folds: 9 } },
+  streetwear:          { top: ["#141416"], bottom: ["#7a8a4a", "cargo"], shoes: ["#e9e6e1"] },
+  goth_corset:         { top: ["#0f0d10", "corset", "#8c1020"], bottom: ["#a01226"], shoes: ["#8c1020"], skirt: { len: "gown", color: "#a01226", folds: 12, under: "#8c1020" } },
   lounge_satin:        { top: ["#c98f9c", "satin"], bottom: ["#c98f9c", "satin"], shoes: ["#e7c3cb"] },
-  violet_velvet_dress: { top: ["#3d1a5c", "velvet"], bottom: ["#3a1858", "lace", "#7a4aa8"], shoes: ["#4a2a6a"], skirt: { len: "mini", color: "#3a1858", folds: 9, trim: "#5d2a8f" } },
-  crimson_emo_hoodie:  { top: ["#8e0f1c", "knit"], bottom: ["#5c1022", "ripped"], shoes: ["#8e0f1c"], skirt: { len: "mini", color: "#5c1022", folds: 9 } },
-  scene_kid_hoodie:    { top: ["#d41c8c", "knit"], bottom: ["#2a1a3a"], shoes: ["#6a2a8a", "check", "#efefef"], skirt: { len: "mini", color: "#2a1a3a", folds: 10 } },
-  purple_grunge_flannel: { top: ["#4c1f73", "plaid", "#111014"], bottom: ["#2e1a4a", "ripped"], shoes: ["#4c1f73"], skirt: { len: "mini", color: "#2e1a4a", folds: 9 } },
-  violet_corset_gown:  { top: ["#0f0d10", "corset", "#5d2a8f"], bottom: ["#5d2a8f"], shoes: ["#5d2a8f"], skirt: { len: "gown", color: "#2e1a3e", folds: 12, under: "#5d2a8f" } },
-  lilac_pastel_goth:   { top: ["#c3a6e6", "knit"], bottom: ["#6b4a8a", "stripes", "#f2eef5"], shoes: ["#c3a6e6"], skirt: { len: "mini", color: "#5a3a7a", folds: 12, trim: "#c3a6e6" } },
-  midnight_plum_dress: { top: ["#3b1235", "velvet"], bottom: ["#3b1235"], shoes: ["#7a2a5a"], skirt: { len: "gown", color: "#3a1134", folds: 11 }, collar: "#e8e0e8" },
-  oxblood_knit:        { top: ["#5a1414", "knit"], bottom: ["#3a1a1e", "lace", "#7a3a3a"], shoes: ["#6b4a36", "fuzzy"], skirt: { len: "mini", color: "#3a1a1e", folds: 9 } },
-  violet_rose_streetwear: { top: ["#4b2470", "roses", "#c04d8e"], bottom: ["#3a2a4a", "cargo"], shoes: ["#7a3fb4"] },
-  gold_trim_satin:     { top: ["#121014", "piping", "#c9a24a"], bottom: ["#2a1e2e", "piping", "#c9a24a"], shoes: ["#c9a24a"], skirt: { len: "gown", color: "#2a1e2e", folds: 12, trim: "#c9a24a" } },
-  witch_moon:          { top: ["#110f14", "moons", "#bfc6d8"], bottom: ["#2c2638"], shoes: ["#4a3a5c"], skirt: { len: "gown", color: "#241a30", folds: 13, under: "#2c2638", ragged: true }, hat: "#141218" },
-  vampire_gown:        { top: ["#7a0a14", "velvet"], bottom: ["#750a14"], shoes: ["#b01a28"], skirt: { len: "gown", color: "#750a14", folds: 12, trim: "#1a0b0e" }, collar: "#120a0c" },
-  goth_beach:          { top: ["#0d0c0f", "satin"], bottom: ["#dca48e", "fishnet", "#0d0c0f"], shoes: ["#3a2a48"], skirt: { len: "sarong", color: "#3a2a48", folds: 10, sheer: 0.42 } },
-  ghost_hunter:        { top: ["#5a3626", "leather"], bottom: ["#6a6448", "cargo"], shoes: ["#5a3626"], flashlight: true }
+  violet_velvet_dress: { top: ["#3d1a5c", "velvet"], bottom: ["#5a3fd0", "lace", "#7a4aa8"], shoes: ["#4a2a6a"], skirt: { len: "mini", color: "#5a3fd0", folds: 9, trim: "#5d2a8f" } },
+  crimson_emo_hoodie:  { top: ["#8e0f1c", "knit"], bottom: ["#e02840", "ripped"], shoes: ["#8e0f1c"], skirt: { len: "mini", color: "#e02840", folds: 9 } },
+  scene_kid_hoodie:    { top: ["#d41c8c", "knit"], bottom: ["#a03fa0"], shoes: ["#6a2a8a", "check", "#efefef"], skirt: { len: "mini", color: "#a03fa0", folds: 10 } },
+  purple_grunge_flannel: { top: ["#4c1f73", "plaid", "#111014"], bottom: ["#4a2a8a", "ripped"], shoes: ["#4c1f73"], skirt: { len: "mini", color: "#4a2a8a", folds: 9 } },
+  violet_corset_gown:  { top: ["#0f0d10", "corset", "#5d2a8f"], bottom: ["#c05ac0"], shoes: ["#5d2a8f"], skirt: { len: "gown", color: "#c05ac0", folds: 12, under: "#c05ac0" } },
+  lilac_pastel_goth:   { top: ["#c3a6e6", "knit"], bottom: ["#d8b8e8", "stripes", "#f2eef5"], shoes: ["#c3a6e6"], skirt: { len: "mini", color: "#d8b8e8", folds: 12, trim: "#c3a6e6" } },
+  midnight_plum_dress: { top: ["#3b1235", "velvet"], bottom: ["#a42478"], shoes: ["#7a2a5a"], skirt: { len: "gown", color: "#a42478", folds: 11 }, collar: "#e8e0e8" },
+  oxblood_knit:        { top: ["#5a1414", "knit"], bottom: ["#7a3a2e", "lace", "#7a3a3a"], shoes: ["#6b4a36", "fuzzy"], skirt: { len: "mini", color: "#7a3a2e", folds: 9 } },
+  violet_rose_streetwear: { top: ["#4b2470", "roses", "#c04d8e"], bottom: ["#8270d6", "cargo"], shoes: ["#7a3fb4"] },
+  gold_trim_satin:     { top: ["#121014", "piping", "#c9a24a"], bottom: ["#c0a03a", "piping", "#c9a24a"], shoes: ["#c9a24a"], skirt: { len: "gown", color: "#c0a03a", folds: 12, trim: "#c9a24a" } },
+  witch_moon:          { top: ["#110f14", "moons", "#bfc6d8"], bottom: ["#5a5470"], shoes: ["#4a3a5c"], skirt: { len: "gown", color: "#5a5470", folds: 13, under: "#5a5470", ragged: true }, hat: "#141218" },
+  vampire_gown:        { top: ["#7a0a14", "velvet"], bottom: ["#6a0f2a"], shoes: ["#b01a28"], skirt: { len: "gown", color: "#6a0f2a", folds: 12, trim: "#1a0b0e" }, collar: "#120a0c" },
+  goth_beach:          { top: ["#0d0c0f", "satin"], bottom: ["#dca48e", "fishnet", "#0d0c0f"], shoes: ["#3a2a48"], skirt: { len: "sarong", color: "#7a5a9a", folds: 10, sheer: 0.42 } },
+  ghost_hunter:        { top: ["#5a3626", "leather"], bottom: ["#5a6a3a", "cargo"], shoes: ["#5a3626"], flashlight: true }
 };
 export const hasOutfit3D = (name) => Object.prototype.hasOwnProperty.call(OUTFIT_3D, name);
 
@@ -91,7 +99,13 @@ function pattern(kind, x, y, base, alt, out) {
   out[0] = c[0]; out[1] = c[1]; out[2] = c[2]; out[3] = 0; out[4] = shine;
 }
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const rgb = (hex) => { const c = C(hex); return [c.r * 255, c.g * 255, c.b * 255]; };
+// 2.4.26: the repaint writes into a canvas texture tagged sRGB, so the
+// colours must be raw sRGB 0-255 numbers. THREE.Color(hex) linearises
+// (ColorManagement is on), which double-darkened every repaint on screen —
+// a navy #34435f came out (9,14,29), so every dark bottom read as the same
+// black pants while skirts (material colours, correctly linearised) showed
+// the true hex. Parse the hex directly instead. C() stays for materials.
+const rgb = (hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 const SKIN = [218, 160, 138];
 const isSkin = (r, g, b) => r > 90 && g > 50 && r > g && g > b && r - g < 100 && g - b > 8;
 const MEDIAN = [32, 27, 20];
