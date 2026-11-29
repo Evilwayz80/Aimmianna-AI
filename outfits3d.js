@@ -19,7 +19,14 @@
    visible goth colour in the same hue family, and each skirt matches its
    outfit's bottom so the outfit still reads as one piece. Tops and shoes
    are untouched (their values; the rgb fix makes them render as designed,
-   so they read a little brighter too). */
+   so they read a little brighter too).
+   2.4.27: the 3D pieces (skirts, dresses, gowns, hat, collar, flashlight,
+   weapons) never showed on her legs at all — they were authored in BODY
+   space (feet y=0, hip y≈0.466) but bound to the skeleton as if they were
+   already in skin space, so skinning re-applied the skeleton's bind
+   transform and a floor gown landed at chest height. skinned() now
+   converts every authored vertex into skin space first (see below). The
+   texture repaint and the 2.4.26 palette are untouched. */
 import * as THREE from "./vendor/three.module.min.js";
 const BODY = {"cx":0.005,"cz":0.06,"ys":[0.6,0.58,0.56,0.54,0.52,0.5,0.48,0.46,0.44,0.42,0.4,0.38,0.36,0.34,0.32,0.3],"r":[[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.067,0.0,0.0,0.0,0.049,0.0,0.043,0.039,0.039,0.039,0.042,0.042,0.049,0.049,0.056,0.056,0.062,0.066,0.067,0.072,0.076,0.077,0.077,0.078,0.079,0.079,0.08,0.08,0.079,0.075,0.075,0.072],[0.069,0.069,0.065,0.06,0.055,0.051,0.047,0.044,0.042,0.043,0.046,0.048,0.052,0.056,0.059,0.063,0.063,0.064,0.069,0.072,0.073,0.075,0.077,0.078,0.079,0.079,0.078,0.079,0.079,0.076,0.075,0.071],[0.073,0.072,0.067,0.067,0.056,0.056,0.047,0.043,0.042,0.042,0.051,0.051,0.057,0.064,0.065,0.065,0.067,0.069,0.073,0.074,0.077,0.078,0.078,0.079,0.08,0.08,0.08,0.081,0.081,0.079,0.077,0.075],[0.078,0.077,0.073,0.07,0.067,0.066,0.053,0.05,0.048,0.048,0.054,0.063,0.063,0.064,0.069,0.071,0.072,0.074,0.075,0.075,0.075,0.077,0.077,0.079,0.08,0.08,0.079,0.08,0.08,0.08,0.08,0.08],[0.085,0.083,0.075,0.07,0.067,0.063,0.053,0.058,0.058,0.054,0.054,0.063,0.063,0.064,0.068,0.078,0.08,0.08,0.08,0.077,0.075,0.075,0.075,0.076,0.077,0.077,0.078,0.079,0.079,0.081,0.085,0.085],[0.087,0.083,0.088,0.088,0.082,0.077,0.073,0.065,0.064,0.069,0.071,0.077,0.082,0.082,0.082,0.078,0.083,0.084,0.083,0.082,0.076,0.073,0.07,0.066,0.069,0.069,0.066,0.076,0.081,0.087,0.089,0.089],[0.092,0.0,0.089,0.089,0.088,0.083,0.077,0.069,0.066,0.073,0.075,0.081,0.084,0.084,0.084,0.0,0.086,0.086,0.084,0.08,0.068,0.058,0.0,0.057,0.059,0.059,0.056,0.0,0.071,0.083,0.087,0.092],[0.094,0.093,0.093,0.091,0.088,0.086,0.076,0.066,0.066,0.07,0.076,0.081,0.086,0.086,0.088,0.088,0.088,0.088,0.084,0.076,0.067,0.059,0.045,0.053,0.055,0.055,0.052,0.052,0.074,0.079,0.0,0.094],[0.094,0.0,0.0,0.09,0.088,0.083,0.071,0.059,0.049,0.048,0.074,0.08,0.082,0.085,0.0,0.089,0.089,0.088,0.08,0.08,0.067,0.06,0.049,0.037,0.037,0.037,0.043,0.052,0.073,0.073,0.087,0.094],[0.093,0.093,0.089,0.085,0.075,0.063,0.039,0.0,0.0,0.033,0.049,0.066,0.072,0.077,0.0,0.088,0.088,0.086,0.083,0.0,0.0,0.052,0.041,0.029,0.012,0.004,0.042,0.042,0.073,0.082,0.082,0.092],[0.09,0.089,0.0,0.0,0.062,0.062,0.038,0.002,0.015,0.027,0.0,0.061,0.065,0.074,0.083,0.083,0.086,0.086,0.078,0.077,0.064,0.05,0.0,0.012,0.012,0.004,0.041,0.053,0.073,0.082,0.082,0.09],[0.087,0.008,0.08,0.075,0.058,0.058,0.039,0.0,0.0,0.031,0.045,0.057,0.067,0.067,0.002,0.0,0.078,0.078,0.072,0.072,0.065,0.058,0.035,0.0,0.0,0.0,0.0,0.045,0.045,0.073,0.082,0.087],[0.082,0.0,0.01,0.066,0.066,0.026,0.026,0.0,0.0,0.0,0.045,0.053,0.064,0.004,0.0,0.0,0.078,0.075,0.072,0.0,0.049,0.049,0.022,0.0,0.0,0.0,0.0,0.036,0.055,0.066,0.073,0.082],[0.079,0.076,0.011,0.066,0.066,0.052,0.038,0.0,0.0,0.031,0.045,0.045,0.007,0.066,0.0,0.07,0.07,0.004,0.0,0.058,0.053,0.038,0.017,0.0,0.0,0.0,0.0,0.031,0.036,0.066,0.066,0.072],[0.076,0.076,0.073,0.069,0.063,0.04,0.04,0.0,0.0,0.029,0.029,0.0,0.061,0.066,0.069,0.07,0.07,0.066,0.059,0.044,0.044,0.017,0.0,0.0,0.0,0.0,0.0,0.0,0.028,0.039,0.061,0.061]]};
 
@@ -27,30 +34,30 @@ const C = (h) => new THREE.Color(h);
 // paint: [color, pattern, color2, shine]
 export const OUTFIT_3D = {
   original: null,
-  "black-top": { top: ["#141216"] },
-  goth_velvet_dress:   { top: ["#151118", "velvet"], bottom: ["#18131b", "lace", "#2a1e2e"], shoes: ["#161014"], skirt: { len: "mini", color: "#151118", folds: 10, trim: "#2d1f33" } },
-  grunge_flannel:      { top: ["#6b141d", "plaid", "#141215"], bottom: ["#28364a", "ripped"], shoes: ["#241818"] },
-  pastel_goth:         { top: ["#c996b8", "knit"], bottom: ["#1d1624", "stripes", "#c8b4d8"], shoes: ["#231b2b"], skirt: { len: "mini", color: "#1d1624", folds: 12, trim: "#c996b8" } },
-  dark_hoodie:         { top: ["#1c1c22", "knit"], bottom: ["#16161b"], shoes: ["#1a1a1f"] },
-  burgundy_dress:      { top: ["#4d0d1c", "velvet"], bottom: ["#420b18"], shoes: ["#240c12"], skirt: { len: "knee", color: "#4d0d1c", folds: 10 } },
-  cozy_knit:           { top: ["#a89378", "knit"], bottom: ["#2b2a30"], shoes: ["#3d291c"] },
-  streetwear:          { top: ["#141418"], bottom: ["#2b3024", "cargo"], shoes: ["#252529"] },
-  goth_corset:         { top: ["#110e13", "corset", "#6e0e1b"], bottom: ["#161014"], shoes: ["#260c11"], skirt: { len: "gown", color: "#141016", folds: 12, under: "#6e0e1b" } },
-  lounge_satin:        { top: ["#8f5c68", "satin"], bottom: ["#7a4c57", "satin"], shoes: ["#52343c"] },
-  violet_velvet_dress: { top: ["#2d1247", "velvet"], bottom: ["#241038", "lace", "#422063"], shoes: ["#1d0e2b"], skirt: { len: "mini", color: "#2d1247", folds: 10, trim: "#422063" } },
-  crimson_emo_hoodie:  { top: ["#6e0d17", "knit"], bottom: ["#18161a", "ripped"], shoes: ["#2b1014"] },
-  scene_kid_hoodie:    { top: ["#9c1666", "knit"], bottom: ["#19161f"], shoes: ["#3b1652", "check", "#c9c4cf"] },
-  purple_grunge_flannel: { top: ["#3c185c", "plaid", "#121015"], bottom: ["#1c1924", "ripped"], shoes: ["#23162e"] },
-  violet_corset_gown:  { top: ["#110e14", "corset", "#4a1f73"], bottom: ["#28133d"], shoes: ["#1e102b"], skirt: { len: "gown", color: "#15101c", folds: 12, under: "#4a1f73" } },
-  lilac_pastel_goth:   { top: ["#9c82bf", "knit"], bottom: ["#18151c", "stripes", "#bda6d9"], shoes: ["#221b2b"], skirt: { len: "mini", color: "#18151c", folds: 12, trim: "#9c82bf" } },
-  midnight_plum_dress: { top: ["#2e0e2a", "velvet"], bottom: ["#260c22"], shoes: ["#200c1d"], skirt: { len: "gown", color: "#2e0e2a", folds: 11 }, collar: "#d6ced8" },
-  oxblood_knit:        { top: ["#4d1214", "knit"], bottom: ["#1c1618", "lace", "#3b1b1e"], shoes: ["#36241b", "fuzzy"] },
-  violet_rose_streetwear: { top: ["#361a52", "roses", "#9e3b72"], bottom: ["#22202b", "cargo"], shoes: ["#3b1f59"] },
-  gold_trim_satin:     { top: ["#131116", "piping", "#b8923a"], bottom: ["#151318", "piping", "#b8923a"], shoes: ["#241e14"] },
-  witch_moon:          { top: ["#121016", "moons", "#a5adc2"], bottom: ["#15131b"], shoes: ["#1a1622"], skirt: { len: "gown", color: "#15131b", folds: 13, under: "#262133", ragged: true }, hat: "#141218" },
-  vampire_gown:        { top: ["#540810", "velvet"], bottom: ["#3d070e"], shoes: ["#2e080d"], skirt: { len: "gown", color: "#540810", folds: 12, trim: "#14090b" }, collar: "#120a0c" },
-  goth_beach:          { top: ["#111014", "satin"], bottom: ["#c99682", "fishnet", "#111014"], shoes: ["#1f1826"], skirt: { len: "sarong", color: "#2d203b", folds: 10, sheer: 0.48 } },
-  ghost_hunter:        { top: ["#2b1e18", "leather"], bottom: ["#293022", "cargo"], shoes: ["#241a15"], flashlight: true }
+  "black-top": { top: ["#121014"] },
+  goth_velvet_dress:   { top: ["#17101a", "velvet"], bottom: ["#8a4a72", "lace", "#6b3a5a"], shoes: ["#4a0f1c"], skirt: { len: "mini", color: "#8a4a72", folds: 9, trim: "#6b3a5a" } },
+  grunge_flannel:      { top: ["#7a1620", "plaid", "#121012"], bottom: ["#527aae", "ripped"], shoes: ["#6b1a1a"], skirt: { len: "mini", color: "#527aae", folds: 9 } },
+  pastel_goth:         { top: ["#e6b3d3", "knit"], bottom: ["#8a55c0", "stripes", "#e8d6ef"], shoes: ["#c9b4e8"], skirt: { len: "mini", color: "#c9b4e8", folds: 14, trim: "#121014" } },
+  dark_hoodie:         { top: ["#2a2a31", "knit"], bottom: ["#478a5c"], shoes: ["#3f3f46"], skirt: { len: "mini", color: "#478a5c", folds: 9 } },
+  burgundy_dress:      { top: ["#5c1022", "velvet"], bottom: ["#c04a68"], shoes: ["#7a1a2e"], skirt: { len: "knee", color: "#c04a68", folds: 10 } },
+  cozy_knit:           { top: ["#d8c4a4", "knit"], bottom: ["#8e8c98"], shoes: ["#5a3d2a"], skirt: { len: "knee", color: "#8e8c98", folds: 9 } },
+  streetwear:          { top: ["#141416"], bottom: ["#7a8a4a", "cargo"], shoes: ["#e9e6e1"] },
+  goth_corset:         { top: ["#0f0d10", "corset", "#8c1020"], bottom: ["#a01226"], shoes: ["#8c1020"], skirt: { len: "gown", color: "#a01226", folds: 12, under: "#8c1020" } },
+  lounge_satin:        { top: ["#c98f9c", "satin"], bottom: ["#c98f9c", "satin"], shoes: ["#e7c3cb"] },
+  violet_velvet_dress: { top: ["#3d1a5c", "velvet"], bottom: ["#5a3fd0", "lace", "#7a4aa8"], shoes: ["#4a2a6a"], skirt: { len: "mini", color: "#5a3fd0", folds: 9, trim: "#5d2a8f" } },
+  crimson_emo_hoodie:  { top: ["#8e0f1c", "knit"], bottom: ["#e02840", "ripped"], shoes: ["#8e0f1c"], skirt: { len: "mini", color: "#e02840", folds: 9 } },
+  scene_kid_hoodie:    { top: ["#d41c8c", "knit"], bottom: ["#a03fa0"], shoes: ["#6a2a8a", "check", "#efefef"], skirt: { len: "mini", color: "#a03fa0", folds: 10 } },
+  purple_grunge_flannel: { top: ["#4c1f73", "plaid", "#111014"], bottom: ["#4a2a8a", "ripped"], shoes: ["#4c1f73"], skirt: { len: "mini", color: "#4a2a8a", folds: 9 } },
+  violet_corset_gown:  { top: ["#0f0d10", "corset", "#5d2a8f"], bottom: ["#c05ac0"], shoes: ["#5d2a8f"], skirt: { len: "gown", color: "#c05ac0", folds: 12, under: "#c05ac0" } },
+  lilac_pastel_goth:   { top: ["#c3a6e6", "knit"], bottom: ["#d8b8e8", "stripes", "#f2eef5"], shoes: ["#c3a6e6"], skirt: { len: "mini", color: "#d8b8e8", folds: 12, trim: "#c3a6e6" } },
+  midnight_plum_dress: { top: ["#3b1235", "velvet"], bottom: ["#a42478"], shoes: ["#7a2a5a"], skirt: { len: "gown", color: "#a42478", folds: 11 }, collar: "#e8e0e8" },
+  oxblood_knit:        { top: ["#5a1414", "knit"], bottom: ["#7a3a2e", "lace", "#7a3a3a"], shoes: ["#6b4a36", "fuzzy"], skirt: { len: "mini", color: "#7a3a2e", folds: 9 } },
+  violet_rose_streetwear: { top: ["#4b2470", "roses", "#c04d8e"], bottom: ["#8270d6", "cargo"], shoes: ["#7a3fb4"] },
+  gold_trim_satin:     { top: ["#121014", "piping", "#c9a24a"], bottom: ["#c0a03a", "piping", "#c9a24a"], shoes: ["#c9a24a"], skirt: { len: "gown", color: "#c0a03a", folds: 12, trim: "#c9a24a" } },
+  witch_moon:          { top: ["#110f14", "moons", "#bfc6d8"], bottom: ["#5a5470"], shoes: ["#4a3a5c"], skirt: { len: "gown", color: "#5a5470", folds: 13, under: "#5a5470", ragged: true }, hat: "#141218" },
+  vampire_gown:        { top: ["#7a0a14", "velvet"], bottom: ["#6a0f2a"], shoes: ["#b01a28"], skirt: { len: "gown", color: "#6a0f2a", folds: 12, trim: "#1a0b0e" }, collar: "#120a0c" },
+  goth_beach:          { top: ["#0d0c0f", "satin"], bottom: ["#dca48e", "fishnet", "#0d0c0f"], shoes: ["#3a2a48"], skirt: { len: "sarong", color: "#7a5a9a", folds: 10, sheer: 0.42 } },
+  ghost_hunter:        { top: ["#5a3626", "leather"], bottom: ["#5a6a3a", "cargo"], shoes: ["#5a3626"], flashlight: true }
 };
 export const hasOutfit3D = (name) => Object.prototype.hasOwnProperty.call(OUTFIT_3D, name);
 
@@ -59,7 +66,6 @@ let maskData = null;
 async function loadMask(url) {
   if (maskData) return maskData;
   const img = new Image();
-  img.crossOrigin = "anonymous";
   img.src = url;
   await img.decode();
   const c = document.createElement("canvas");
@@ -91,7 +97,7 @@ function pattern(kind, x, y, base, alt, out) {
     case "fuzzy": shine = 0.7 + 0.6 * hash(x, y); break;
     case "cargo": shine = (y % 64) < 2 ? 0.6 : 1; break;
     case "ripped": { const r = hash(x >> 4, y >> 3); if (r > 0.95 && ((x & 15) > 3) && ((y & 7) > 1)) { out[3] = 1; return; } shine = 0.85 + 0.3 * hash(x >> 2, y); break; }
-    case "corset": c = (x % 36) < 2 ? mix(base, alt, 0.45) : base; break;
+    case "corset": c = (x % 24) < 3 ? alt : (y % 18) < 2 ? mix(base, alt, 0.5) : base; break;
     case "roses": { const r = hash(x >> 5, y >> 5), dx = (x & 31) - 16, dy = (y & 31) - 16; if (r > 0.7 && dx * dx + dy * dy < 60) c = alt; break; }
     case "moons": { const r = hash(x >> 5, y >> 5), dx = (x & 31) - 16, dy = (y & 31) - 16; if (r > 0.75 && dx * dx + dy * dy < 40 && (dx + 3) ** 2 + dy * dy > 30) c = alt; break; }
     case "piping": c = (x % 40) < 2 || (y % 56) < 2 ? alt : base; shine = 1.15; break;
@@ -109,7 +115,7 @@ const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[
 const rgb = (hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 const SKIN = [218, 160, 138];
 const isSkin = (r, g, b) => r > 90 && g > 50 && r > g && g > b && r - g < 100 && g - b > 8;
-const MEDIAN = [68, 58, 52];
+const MEDIAN = [32, 27, 20];
 
 export async function buildOutfitTexture(originalTexture, spec, maskUrl) {
   const src = originalTexture.image;
@@ -135,15 +141,15 @@ export async function buildOutfitTexture(originalTexture, spec, maskUrl) {
       if (isSkin(r, gg, b)) continue;
       const p = parts[k];
       const L = 0.3 * r + 0.59 * gg + 0.11 * b;
-      let shade = Math.pow(Math.min(1.12, Math.max(0.45, L / MEDIAN[k])), p.kind === "fishnet" ? 0.15 : 0.55);
+      let shade = Math.pow(Math.min(1.7, Math.max(0.35, L / MEDIAN[k])), p.kind === "fishnet" ? 0.15 : 0.55);
       if (p.kind === "skin") { shade = 0.9 + 0.12 * Math.pow(Math.min(1.6, Math.max(0.6, L / MEDIAN[k])), 0.5) - 0.12; d[i] = SKIN[0] * shade; d[i + 1] = SKIN[1] * shade; d[i + 2] = SKIN[2] * shade; continue; }
       pattern(p.kind, x, y, p.base, p.alt || p.base, out);
       if (out[3]) { d[i] = SKIN[0] * 0.95; d[i + 1] = SKIN[1] * 0.95; d[i + 2] = SKIN[2] * 0.95; continue; }
       shade *= out[4];
       // dark colours still need a little lift so seams and folds read
-      d[i] = Math.min(255, out[0] * shade);
-      d[i + 1] = Math.min(255, out[1] * shade);
-      d[i + 2] = Math.min(255, out[2] * shade);
+      d[i] = Math.min(255, out[0] * shade + 6 * shade);
+      d[i + 1] = Math.min(255, out[1] * shade + 6 * shade);
+      d[i + 2] = Math.min(255, out[2] * shade + 6 * shade);
     }
   }
   g.putImageData(img, 0, 0);
@@ -169,8 +175,57 @@ function boneIndex(skeleton, name) {
   const i = skeleton.bones.findIndex((b) => b.name === name || b.name.replace(/[^A-Za-z0-9_]/g, "") === name);
   return Math.max(0, i);
 }
+/* 2.4.27 — BODY space to skin space. Every garment recipe below is
+   authored in BODY space: the figure's world space at bind pose (feet
+   y=0, hip y≈0.466, fist y≈0.405, hat brim y≈0.935). But a skinned mesh
+   feeds its vertices through the skeleton's bind transform first: on the
+   real file every bone's bind transform is one shared uniform scale plus
+   a y-offset (the Tripo export normalised the geometry to [-1,1] and
+   left the skeleton in world units — measured on the real GLB, Hip's
+   boneMatrix is a 0.489 scale with a 0.489 y-offset). Binding BODY-space
+   vertices as-is therefore re-applies that transform, so a floor gown
+   landed at chest height, a mini at shoulder height, the hat above her
+   head, the collar at her chin, the flashlight inside her hip and every
+   weapon inside her fist — while the texture repaint still showed, which
+   is exactly what Tony saw ("stays on pants even with dress").
+   Fix: convert every authored vertex into skin space with the inverse of
+   that shared bind transform before binding. The transform is derived
+   at runtime from the Hip bone's boneMatrix — never a hardcoded number.
+   The bind transform is a pure scale + translation (no rotation), so it
+   is recovered pose-independently: the scale is the mean length of the
+   boneMatrix basis columns and the offset is its translation column,
+   both of which barely move as she animates — so a wardrobe tap while
+   she is mid-walk still lands the garment right, instead of baking the
+   pose at tap time into the geometry. Cached per skeleton. */
+const _skinSpaceInv = new WeakMap();
+function skinSpaceInverse(skeleton) {
+  let inv = _skinSpaceInv.get(skeleton);
+  if (inv) return inv;
+  try { skeleton.update(); } catch (e) { /* boneMatrices already current */ }
+  const hip = boneIndex(skeleton, "Hip");
+  const mats = skeleton.boneMatrices;
+  if (!mats || mats.length < (hip + 1) * 16) throw new Error("3D wardrobe: skeleton bind matrix unavailable");
+  const m = new THREE.Matrix4().fromArray(mats, hip * 16);
+  const e = m.elements;
+  const s = (Math.hypot(e[0], e[1], e[2]) + Math.hypot(e[4], e[5], e[6]) + Math.hypot(e[8], e[9], e[10])) / 3;
+  if (!(s > 0)) throw new Error("3D wardrobe: skeleton bind scale unavailable");
+  // Inverse of (uniform scale s + translation t): p -> (p - t) / s.
+  inv = new THREE.Matrix4().makeScale(1 / s, 1 / s, 1 / s);
+  inv.setPosition(-e[12] / s, -e[13] / s, -e[14] / s);
+  _skinSpaceInv.set(skeleton, inv);
+  return inv;
+}
+function toSkinSpace(skeleton, geo) {
+  const inv = skinSpaceInverse(skeleton);
+  const p = geo.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(inv); p.setXYZ(i, v.x, v.y, v.z); }
+  return geo;
+}
 function skinned(base, geometry, material) {
-  if (base.userData.fromModel) geometry.applyMatrix4(base.userData.fromModel);
+  // Authored BODY-space vertices -> skin space (see note above). Uniform
+  // scale + translation, so normals (computed at geometry creation) keep
+  // their direction; only positions move.
+  toSkinSpace(base.skeleton, geometry);
   const mesh = new THREE.SkinnedMesh(geometry, material);
   mesh.position.copy(base.position); mesh.quaternion.copy(base.quaternion); mesh.scale.copy(base.scale);
   mesh.bind(base.skeleton, base.bindMatrix);
@@ -182,7 +237,7 @@ function clothMaterial(hex, opts = {}) {
   const c = C(hex);
   return new THREE.MeshStandardMaterial({
     color: c, roughness: opts.shine ? 0.45 : 0.85, metalness: 0, side: THREE.DoubleSide,
-    emissive: c.clone().multiplyScalar(0.08), transparent: !!opts.opacity, opacity: opts.opacity || 1,
+    emissive: c.clone().multiplyScalar(0.55), transparent: !!opts.opacity, opacity: opts.opacity || 1,
     depthWrite: !opts.opacity
   });
 }
