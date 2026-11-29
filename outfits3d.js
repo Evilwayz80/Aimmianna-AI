@@ -91,7 +91,7 @@ function pattern(kind, x, y, base, alt, out) {
     case "fuzzy": shine = 0.7 + 0.6 * hash(x, y); break;
     case "cargo": shine = (y % 64) < 2 ? 0.6 : 1; break;
     case "ripped": { const r = hash(x >> 4, y >> 3); if (r > 0.95 && ((x & 15) > 3) && ((y & 7) > 1)) { out[3] = 1; return; } shine = 0.85 + 0.3 * hash(x >> 2, y); break; }
-    case "corset": c = (x % 24) < 3 ? alt : (y % 18) < 2 ? mix(base, alt, 0.5) : base; break;
+    case "corset": c = (x % 36) < 2 ? mix(base, alt, 0.45) : base; break;
     case "roses": { const r = hash(x >> 5, y >> 5), dx = (x & 31) - 16, dy = (y & 31) - 16; if (r > 0.7 && dx * dx + dy * dy < 60) c = alt; break; }
     case "moons": { const r = hash(x >> 5, y >> 5), dx = (x & 31) - 16, dy = (y & 31) - 16; if (r > 0.75 && dx * dx + dy * dy < 40 && (dx + 3) ** 2 + dy * dy > 30) c = alt; break; }
     case "piping": c = (x % 40) < 2 || (y % 56) < 2 ? alt : base; shine = 1.15; break;
@@ -182,7 +182,7 @@ function clothMaterial(hex, opts = {}) {
   const c = C(hex);
   return new THREE.MeshStandardMaterial({
     color: c, roughness: opts.shine ? 0.45 : 0.85, metalness: 0, side: THREE.DoubleSide,
-    emissive: c.clone().multiplyScalar(0.55), transparent: !!opts.opacity, opacity: opts.opacity || 1,
+    emissive: c.clone().multiplyScalar(0.08), transparent: !!opts.opacity, opacity: opts.opacity || 1,
     depthWrite: !opts.opacity
   });
 }

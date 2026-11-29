@@ -291,6 +291,8 @@ document.addEventListener("keydown", (e) => {
 });
 function onPanelOpened(id) {
   if (id === "chatSection") {
+    if ($("memoryToggleBtn")) $("memoryToggleBtn").hidden = isGuest();
+    if (isGuest() && $("memoryPanel")) $("memoryPanel").hidden = true;
     // opening chat always returns the camera to her
     if (world) { world.setFollow(); refreshRoomBar(); }
     els.chatScroll.scrollTop = els.chatScroll.scrollHeight;
@@ -302,7 +304,13 @@ function onPanelOpened(id) {
   if (id === "calendarSection") renderCalendar();
   if (id === "skillsSection") renderSkills();
   if (id === "routinesSection") renderRoutines();
-  if (id === "settingsSection") { renderGuestCodes(); refreshDeviceRole(); }
+  if (id === "settingsSection") {
+    renderGuestCodes(); refreshDeviceRole();
+    const guest = isGuest();
+    ["pinStatus", "pinSetBtn", "pinChangeBtn", "pinRemoveBtn", "guestCodeStatus", "guestModeSameBtn", "guestModeOneBtn", "guestNewName", "guestNewBtn", "guestCodeList", "guestReqListStatus", "guestReqList"].forEach((pid) => {
+      const el = $(pid); if (el) el.hidden = guest;
+    });
+  }
   if (id === "posesSection") renderPoses();
   if (id === "wardrobeSection") refreshOutfitStatus();
   if (id === "summerSection") renderSummerWardrobe();
@@ -3204,7 +3212,7 @@ function pinSet(v) { try { if (v) localStorage.setItem(PIN_KEY, v); else localSt
 function pinIsSet() { return !!pinGet(); }
 function pinUnlocked() { try { return sessionStorage.getItem(PIN_SESSION_KEY) === "1"; } catch (e) { return false; } }
 function pinMarkUnlocked() { try { sessionStorage.setItem(PIN_SESSION_KEY, "1"); } catch (e) {} }
-function pinNeeds(area) { return pinIsSet() && !pinUnlocked(); } // area kept for the message; both protected areas share one PIN
+function pinNeeds(area) { if (isGuest()) return false; return pinIsSet() && !pinUnlocked(); } // area kept for the message; both protected areas share one PIN
 let pinPending = null; // { area, after } — what to open once the PIN is entered
 let pinMode = "unlock"; // "unlock" | "setup" | "change"
 function showPinScreen(mode, area, after) {
