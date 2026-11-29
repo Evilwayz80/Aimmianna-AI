@@ -11,7 +11,7 @@
    gyro parallax, daily routine, tarot.
 
    Keys live only on this device (localStorage), never hardcoded, never logged. */
-import { createWorld, ROOMS, SPOTS, ROOM_SPOTS, roomAt, SUMMER_WARDROBE, BUILDER_SHAPES, BUILDER_PALETTE, BUILDER_FINISHES, BUILDER_SIZES, BUILDER_FIELD, BUILDER_BUILDERS } from "./world3d.js";
+import { createWorld, ROOMS, SPOTS, ROOM_SPOTS, roomAt, SUMMER_WARDROBE, AUTUMN_WARDROBE, BUILDER_SHAPES, BUILDER_PALETTE, BUILDER_FINISHES, BUILDER_SIZES, BUILDER_FIELD, BUILDER_BUILDERS } from "./world3d.js";
 import { openMemoryLink, newPairingCode, offerPairing, claimPairing, checkRelay } from "./companion-memory.js";
 import { createLiveClient } from "./live.js"; // 2.4.23: live together (token + code helpers live on the client)
 import { MASTER_RELEASE } from "./master-release-config.js";
@@ -32,7 +32,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.27";
+const VERSION = "Aimmianna 3D v2.4.26";
 let world = null;          // the 3D apartment (set in initWorld)
 let lifeSim = null, lifeLoading = false;
 let pendingLabIdea = null; // dev idea waiting to be carried into Project Lab
@@ -51,6 +51,7 @@ const DEFAULT_STATE = {
   wardrobe: { outfit: "", hair: "", lipstick: "", eyeshadow: "", blush: "", foundation: "" },
   // Summer's wardrobe picks (2.4.14): goth emo princess, shared side only.
   summerWardrobe: { outfit: "midnight_velvet", shoes: "mary_janes", makeup: "smoky_doll", hair: "loose_waves", dye: "crimson_ends" },
+  autumnWardrobe: { outfit: "amber_velvet", shoes: "combat_boots", makeup: "autumn_bronze", hair: "messy_bun", dye: "copper_auburn" },
   wardrobePicks: [],
   careBrush: 0, careTeeth: 0, careBaths: 0, catchBest: 0,
   bedtimeOn: false, bedtimeTime: "22:30",
@@ -111,8 +112,12 @@ function loadState() {
     if (!raw) return freshState();
     const s = JSON.parse(raw);
     const out = Object.assign(freshState(), s);
+    // A list that came back as null or something else would crash saving later.
+    const base = freshState();
+    Object.keys(base).forEach((k) => { if (Array.isArray(base[k]) && !Array.isArray(out[k])) out[k] = base[k]; });
     out.wardrobe = Object.assign(freshState().wardrobe, s.wardrobe || {});
     out.summerWardrobe = Object.assign(freshState().summerWardrobe, s.summerWardrobe || {});
+    out.autumnWardrobe = Object.assign(freshState().autumnWardrobe, s.autumnWardrobe || {});
     out.closet = Object.assign(freshState().closet, s.closet || {});
     out.perms = Object.assign(freshState().perms, s.perms || {});
     out.quickReplies = Array.isArray(s.quickReplies) ? s.quickReplies.filter((x) => typeof x === "string").slice(0, 8) : [];
@@ -120,7 +125,11 @@ function loadState() {
     out.savedPics = Array.isArray(s.savedPics) ? s.savedPics.slice(-20) : [];
     out.voiceRate = [0.8, 1, 1.2].indexOf(Number(s.voiceRate)) === -1 ? 1 : Number(s.voiceRate);
     return out;
-  } catch (e) { return freshState(); }
+  } catch (e) {
+    // Keep the unreadable save aside so the next save can't destroy it.
+    try { const bad = lsGet(); if (bad) localStorage.setItem(LS_KEY + "_unreadable", bad); } catch (e2) {}
+    return freshState();
+  }
 }
 let saveTimer = null;
 function saveState() {
@@ -158,7 +167,7 @@ const els = {};
  "greetingAutoBtn","greetingBtn","voiceStatus","aiStatus","perplexityStatus","typecastStatus","fishStatus",
  "elevenStatus","neuralStatus","memoryView","memoryToggle","careStatus","careCounts","careStage",
  "careFigure","careBath","careBubbles","careSteam","careSparkle","toast","toastMsg","toastAct",
- "wardrobePreview","wardrobeMsg","summerWardrobeStatus","summerWardrobeMsg","gameStatus","memoryGrid","emberField","emberTarget",
+ "wardrobePreview","wardrobeMsg","summerWardrobeStatus","summerWardrobeMsg","autumnWardrobeStatus","autumnWardrobeMsg","gameStatus","memoryGrid","emberField","emberTarget",
  "emberHint","diceFace","diceResult","tvFile","tvPlayer","tvStatus","stereoFile",
  "stereoPlayer","stereoStatus","musicMood","albumView","albumImg","albumEmpty",
  "albumLabel","albumFile","noteInput","noteList","bedtimeTime","bedtimeStatus",
@@ -216,7 +225,7 @@ const PANEL_TITLES = {
   calendarSection: "Calendar", bedSection: "Bedtime", alarmSection: "Alarm Clock",
   settingsSection: "Settings", skillsSection: "Her Skills & Bond", lifeSection: "Private Game Mode", cardsSection: "Card Games",
   routinesSection: "Routines", posesSection: "Poses", rulesSection: "Rules & Appreciation",
-  summerSection: "Summer's Wardrobe", parkSection: "Skate Park", builderSection: "Builder World"
+  summerSection: "Summer's Wardrobe", autumnSection: "Autumn's Wardrobe", parkSection: "Skate Park", builderSection: "Builder World"
 };
 const TALL = { chatSection: 1, wardrobeSection: 1, careSection: 1, gamesSection: 1, settingsSection: 1, skillsSection: 1, tvSection: 1, stereoSection: 1, lifeSection: 1, cardsSection: 1, routinesSection: 1, posesSection: 1, rulesSection: 1, parkSection: 1, builderSection: 1 };
 let openPanelId = "";
@@ -226,7 +235,7 @@ function openPanel(id) {
   // 2.4.10: guests never see the private areas — no PIN screen either,
   // just a plain stop. Tony's private chat, memory, and Settings are his.
   // The Rules & Appreciation page lives inside Settings, so it is his too.
-  if (isGuest() && (id === "chatSection" || id === "settingsSection" || id === "rulesSection")) {
+  if (isGuest() && id === "rulesSection") {
     toast("That's Tony's private side — guests stay in the shared side.");
     return;
   }
@@ -297,6 +306,7 @@ function onPanelOpened(id) {
   if (id === "posesSection") renderPoses();
   if (id === "wardrobeSection") refreshOutfitStatus();
   if (id === "summerSection") renderSummerWardrobe();
+  if (id === "autumnSection") renderAutumnWardrobe();
   if (id === "parkSection") renderPark();
   if (id === "builderSection") renderBuilder();
   if (id === "tvSection" || id === "stereoSection") { media.renderFavs(); media.refreshStatus(); }
@@ -745,6 +755,57 @@ function setSummerWardrobePick(kind, id) {
   if (els.summerWardrobeMsg) els.summerWardrobeMsg.textContent = msg;
   toast(msg);
 }
+const AUTUMN_WARDROBE_KINDS = [
+  ["outfit", "Outfits — tap one to dress her in it:"],
+  ["shoes", "Shoes — tap a pair:"],
+  ["makeup", "Makeup — pick a look:"],
+  ["hair", "Hairstyles — tap one:"],
+  ["dye", "Hair dye — tap a colour:"],
+];
+function autumnWardrobeSummary() {
+  const w = world?.getAutumnWardrobe?.();
+  const catalogue = w ? w.catalogue : AUTUMN_WARDROBE;
+  const picks = w ? w.picks : state.autumnWardrobe;
+  const label = (kind) => ((Array.isArray(catalogue[kind]) && catalogue[kind].find((o) => o.id === picks[kind])) || {}).label || picks[kind];
+  return "Autumn: " + ["outfit", "shoes", "makeup", "hair", "dye"].map(label).join(" • ");
+}
+function refreshAutumnWardrobeStatus() {
+  if (els.autumnWardrobeStatus) els.autumnWardrobeStatus.textContent = autumnWardrobeSummary();
+}
+function renderAutumnWardrobe() {
+  const w = world?.getAutumnWardrobe?.();
+  const catalogue = w ? w.catalogue : AUTUMN_WARDROBE;
+  const picks = w ? w.picks : state.autumnWardrobe;
+  AUTUMN_WARDROBE_KINDS.forEach(([kind]) => {
+    const host = $("autumn" + kind[0].toUpperCase() + kind.slice(1) + "List");
+    if (!host) return;
+    try {
+      host.innerHTML = "";
+      const items = catalogue[kind] || [];
+      items.forEach((item) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "pick-btn" + (picks[kind] === item.id ? " picked" : "");
+        b.textContent = item.label;
+        b.title = item.desc;
+        b.addEventListener("click", () => setAutumnWardrobePick(kind, item.id));
+        host.appendChild(b);
+      });
+    } catch (e) {}
+  });
+  refreshAutumnWardrobeStatus();
+}
+function setAutumnWardrobePick(kind, id) {
+  const item = AUTUMN_WARDROBE[kind] && AUTUMN_WARDROBE[kind].find((o) => o.id === id);
+  if (!item) return;
+  if (world?.setAutumnWardrobe) world.setAutumnWardrobe(kind, id);
+  state.autumnWardrobe[kind] = id;
+  saveState();
+  renderAutumnWardrobe();
+  const msg = "Autumn is wearing: " + item.label + " — " + item.desc;
+  if (els.autumnWardrobeMsg) els.autumnWardrobeMsg.textContent = msg;
+  toast(msg);
+}
 function setWardrobePick(kind, id, file, msg) {
   state.wardrobe[kind] = id;
   state.wardrobePicks = state.wardrobePicks.filter((p) => p.kind !== kind);
@@ -1167,6 +1228,26 @@ const WEEKDAY_LOOKS = [
     { outfit: "lilac_pastel_goth", hair: "solid_violet", lipstick: "hot_pink", blush: "rosy" },
     { outfit: "streetwear", hair: "bob_black_red", eyeshadow: "winged_liner", lipstick: "black" } ] }
 ];
+/* Declared early on purpose: lookForDay() -> perk() reads these during startup. */
+const SKILLS = {
+  companion: { label: "Companion", icon: "♡", desc: "Talking, remembering you, learning your rules",
+    perks: [[2, "checkins", "Checks in on you when it's been quiet a while"], [3, "consolidate", "Distills your chats into long-term memories"], [5, "deepbond", "Remembers your day and asks about it later"]] },
+  organizer: { label: "Organizer", icon: "▦", desc: "Reminders, notes, tasks and habits",
+    perks: [[2, "briefing", "Morning briefing when you open the app"], [3, "nudges", "Nudges you about overdue reminders and tasks"], [4, "streaks", "Tracks habit streaks and cheers you on"]] },
+  researcher: { label: "Researcher", icon: "⌕", desc: "Live web lookups — weather, news, tips, facts",
+    perks: [[2, "weatherBrief", "Adds live weather to your morning briefing"], [4, "newsBrief", "Adds a headline or two to your briefing"]] },
+  stylist: { label: "Stylist", icon: "♰", desc: "Wardrobe, hair and makeup",
+    perks: [[2, "compliments", "Notices and reacts when you change her look"], [3, "styleLearning", "Learns the looks you put together and mixes them into her week"]] },
+  dj: { label: "DJ", icon: "♫", desc: "Music on the stereo",
+    perks: [[2, "autoMusic", "Puts on music by herself some evenings"]] },
+  caretaker: { label: "Caretaker", icon: "✧", desc: "Care studio, baths, bedtime",
+    perks: [[2, "selfcare", "Reminds you to drink water and take breaks"], [3, "windDown", "Dims the lights and winds down with you at bedtime"]] },
+  gamer: { label: "Gamer", icon: "☾", desc: "Memory, Ember, Dice and Tarot",
+    perks: [[2, "dailyTarot", "Offers a daily tarot pull"]] },
+  chef: { label: "Barista", icon: "☕", desc: "Coffee, kitchen and snacks",
+    perks: [[2, "autoCoffee", "Brews morning coffee on her own"]] }
+};
+const LEVEL_XP = [0, 15, 45, 90, 150, 230, 330, 450, 600, 800];
 const HOLIDAY_LOOKS = {
   "10-31": { theme: "Halloween", look: { outfit: "goth_corset", hair: "split_black_white", lipstick: "black", eyeshadow: "purple_smoky", foundation: "pale" } },
   "12-25": { theme: "Christmas", look: { outfit: "oxblood_knit", hair: "solid_crimson", lipstick: "dark_red", blush: "rosy" } },
@@ -1731,7 +1812,7 @@ function deliverLocalReply(text) { deliverHerReply(localReply(text), text); }
 
 /* Gemini home skills use function calling. Search runs in a separate request
    with no access to home tools. Keep model parts intact for thought signatures. */
-const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 const GEMINI_SYSTEM =
   "You are Aimmianna, a 21-year-old adult vampire with eternal youth, " +
   "and Tony's personal AI companion — his own made-up person, a mix of the " +
@@ -3545,13 +3626,23 @@ function guestUnlocked() { try { return sessionStorage.getItem(GUEST_SESSION_KEY
 function guestMarkUnlocked() { try { sessionStorage.setItem(GUEST_SESSION_KEY, "1"); } catch (e) {} }
 function guestNorm(code) { return String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
 const GUEST_CODE_WORDS = ["MOON", "BAT", "ROSE", "CROW", "STAR", "WOLF", "THORN", "EMBER", "RAVEN", "SKULL", "MIST", "VELVET"];
-function guestCodeGen() {
+function guestChecksum(prefix, digits) {
+  const s = prefix + digits + "AIMM";
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 97;
+  return String(h).padStart(2, "0");
+}
+function guestCodeGen(name) {
+  const who = guestWhoFromName(name);
+  const prefix = who === "summer" ? "SUM" : who === "autumn" ? "AUT" : "GST";
   const taken = new Set(guestCodesGet().map((c) => c.norm));
   for (let i = 0; i < 50; i++) {
-    const code = GUEST_CODE_WORDS[Math.floor(Math.random() * GUEST_CODE_WORDS.length)] + "-" + String(Math.floor(1000 + Math.random() * 9000));
+    const d = String(Math.floor(1000 + Math.random() * 9000));
+    const code = prefix + "-" + d + "-" + guestChecksum(prefix, d);
     if (!taken.has(guestNorm(code))) return code;
   }
-  return "MOON-" + String(Math.floor(1000 + Math.random() * 9000));
+  const d = String(Math.floor(1000 + Math.random() * 9000));
+  return prefix + "-" + d + "-" + guestChecksum(prefix, d);
 }
 function guestCodeActive(c) {
   if (!c || c.revoked) return false;
@@ -3561,12 +3652,24 @@ function guestCodeActive(c) {
 function guestCodeFind(raw) {
   const norm = guestNorm(raw);
   if (!norm) return null;
-  return guestCodesGet().find((c) => c.norm === norm && guestCodeActive(c)) || null;
+  const local = guestCodesGet().find((c) => c.norm === norm && guestCodeActive(c));
+  if (local) return local;
+  // Cross-device verifiable guest code (e.g. SUM-1234-56 or AUT-1234-56 created on Tony's phone)
+  const m = norm.match(/^(SUM|AUT|GST)(\d{4})(\d{2})$/);
+  if (m && guestChecksum(m[1], m[2]) === m[3]) {
+    const name = m[1] === "SUM" ? "Summer" : m[1] === "AUT" ? "Autumn" : "Guest";
+    const entry = { id: "remote_" + norm, name, code: m[1] + "-" + m[2] + "-" + m[3], norm, createdAt: Date.now(), usedAt: null, revoked: false, remote: true };
+    const list = guestCodesGet();
+    list.push(entry);
+    guestCodesSet(list);
+    return entry;
+  }
+  return null;
 }
 function makeGuestCode(name) {
   name = String(name || "").trim().slice(0, 40);
   if (!name) return null;
-  const code = guestCodeGen();
+  const code = guestCodeGen(name);
   const list = guestCodesGet();
   list.push({ id: uid(), name, code, norm: guestNorm(code), createdAt: Date.now(), usedAt: null, revoked: false });
   guestCodesSet(list);
@@ -3585,6 +3688,7 @@ function whoShowView(view) {
   $("whoChoiceView").hidden = view !== "choice";
   $("whoGuestView").hidden = view !== "guest";
   $("whoRequestView").hidden = view !== "request";
+  $("whoMakeView").hidden = view !== "make";
 }
 function showWhoScreen() {
   whoShowView("choice");
@@ -3595,11 +3699,7 @@ function hideWhoScreen() { $("whoScreen").hidden = true; maybeShowDedication(); 
 
 /* 2.4.12: dedication to Emmi on the front of the app. Words only — no photo,
    no avatar, no voice. Shows on the home screen until dismissed; the seen
-   flag is per device, and the card re-opens from Settings / About.
-   2.4.27: it only ever shows once you are INSIDE — it used to fire from the
-   +4s boot timer while the start overlay was still up, and the card (z-55)
-   sits above the overlay (z-40) covering the whole screen, so the Enter
-   buttons could not be tapped at all. The only way past was the small ✕. */
+   flag is per device, and the card re-opens from Settings / About. */
 const DEDICATION_SEEN_KEY = "aimmianna_dedication_seen_v1";
 function dedicationSeen() { try { return localStorage.getItem(DEDICATION_SEEN_KEY) === "1"; } catch (e) { return false; } }
 function showDedication() { const c = $("dedicationCard"); if (c) c.hidden = false; }
@@ -3610,9 +3710,32 @@ function hideDedication(markSeen) {
 function maybeShowDedication() {
   if (IS_WALLPAPER || chatFirstMode) return;
   if (dedicationSeen()) return;
-  if (!entered) return; // 2.4.27: never over the un-entered start overlay
   if (!$("whoScreen").hidden || !$("pinScreen").hidden) return;
   showDedication();
+}
+/* A guest's own phone has no codes on it (codes never travel between phones),
+   so each guest makes one here, once, and types the same one from then on. */
+function showWhoMake() {
+  whoShowView("make");
+  $("guestSelfError").hidden = true; $("guestSelfCode").hidden = true;
+  $("guestSelfName").value = ""; $("guestSelfName").disabled = false;
+  $("guestSelfMakeBtn").textContent = "Make my code";
+  $("whoScreen").hidden = false;
+}
+function guestSelfStep() {
+  const own = guestCodesGet().find((c) => c.self);
+  if (own) { // second tap: come in with the code just shown
+    showWhoGuest(true); $("guestCodeInput").value = own.code; guestEnterCode(); return;
+  }
+  const name = $("guestSelfName").value.trim();
+  if (!name) { $("guestSelfError").hidden = false; return; }
+  const code = makeGuestCode(name);
+  const list = guestCodesGet();
+  list[list.length - 1].self = true; guestCodesSet(list);
+  $("guestSelfError").hidden = true; $("guestSelfName").disabled = true;
+  $("guestSelfCode").textContent = "Your code is " + code + ". Write it down — you'll type it each visit.";
+  $("guestSelfCode").hidden = false;
+  $("guestSelfMakeBtn").textContent = "I wrote it down — come in";
 }
 function showWhoGuest(returning) {
   whoShowView("guest");
@@ -3620,7 +3743,7 @@ function showWhoGuest(returning) {
   $("whoGuestSub").textContent = returning
     ? "Enter the code Tony gave you — same one as last time."
     : "Tony gave you a code — type it in. Only Tony makes codes, and only he can make you a new one.";
-  $("whoGuestNoCodes").hidden = guestCodesGet().some(guestCodeActive);
+  $("whoGuestNoCodes").hidden = true;
   $("guestCodeError").hidden = true;
   $("guestCodeInput").value = "";
   $("whoScreen").hidden = false;
@@ -3642,7 +3765,7 @@ function guestEnterCode() {
   if (!guestNorm(raw)) { fail("Type in the code Tony gave you."); return; }
   const entry = guestCodeFind(raw);
   if (!entry) { fail("That code isn't right — check it and try again, or ask Tony for your code."); return; }
-  if (guestModeGet() === "onetime") {
+  if (guestModeGet() === "onetime" && !entry.self) {
     const list = guestCodesGet();
     const c = list.find((x) => x.id === entry.id);
     if (c) { c.usedAt = Date.now(); guestCodesSet(list); }
@@ -3671,6 +3794,8 @@ $("whoTonyBtn").addEventListener("click", whoChooseTony);
 $("dedicationClose").addEventListener("click", () => hideDedication(true));
 $("dedicationAboutBtn").addEventListener("click", () => showDedication());
 $("whoGuestBtn").addEventListener("click", () => showWhoGuest(false));
+$("guestSelfMakeBtn").addEventListener("click", guestSelfStep);
+$("guestSelfBackBtn").addEventListener("click", () => whoShowView("choice"));
 $("whoLaterLink").addEventListener("click", () => { hideWhoScreen(); toast("No problem — the app asks again next time you open it."); });
 $("guestCodeEnterBtn").addEventListener("click", guestEnterCode);
 $("guestCodeInput").addEventListener("keydown", (e) => { if (e.key === "Enter") guestEnterCode(); });
@@ -3939,6 +4064,7 @@ function exportWorldBackup() {
 function importWorldBackup(obj, opts) {
   // Accepts a world backup (kind marker) or the plain backup shape — both
   // hold the same state. The PIN is never in either file, by design.
+  if (obj && !obj.state && "chat" in Object(obj)) { const plain = Object.assign({}, obj); delete plain.__backup; obj = { state: plain }; }
   if (!obj || typeof obj !== "object" || !obj.state || typeof obj.state !== "object" || !("chat" in obj.state)) return false;
   try { lsSet(JSON.stringify(obj.state)); } catch (e) { return false; }
   // 2.4.22: a backup that carries the Builder World restores it too.
@@ -4360,25 +4486,6 @@ $("noteClear").addEventListener("click", () => {
 /* ================= progression: bond level + skill trees =================
    Everything works from day one. Using her grows XP in 8 skills; skill levels
    unlock perks — real assistant behaviours she starts doing on her own. */
-const SKILLS = {
-  companion: { label: "Companion", icon: "♡", desc: "Talking, remembering you, learning your rules",
-    perks: [[2, "checkins", "Checks in on you when it's been quiet a while"], [3, "consolidate", "Distills your chats into long-term memories"], [5, "deepbond", "Remembers your day and asks about it later"]] },
-  organizer: { label: "Organizer", icon: "▦", desc: "Reminders, notes, tasks and habits",
-    perks: [[2, "briefing", "Morning briefing when you open the app"], [3, "nudges", "Nudges you about overdue reminders and tasks"], [4, "streaks", "Tracks habit streaks and cheers you on"]] },
-  researcher: { label: "Researcher", icon: "⌕", desc: "Live web lookups — weather, news, tips, facts",
-    perks: [[2, "weatherBrief", "Adds live weather to your morning briefing"], [4, "newsBrief", "Adds a headline or two to your briefing"]] },
-  stylist: { label: "Stylist", icon: "♰", desc: "Wardrobe, hair and makeup",
-    perks: [[2, "compliments", "Notices and reacts when you change her look"], [3, "styleLearning", "Learns the looks you put together and mixes them into her week"]] },
-  dj: { label: "DJ", icon: "♫", desc: "Music on the stereo",
-    perks: [[2, "autoMusic", "Puts on music by herself some evenings"]] },
-  caretaker: { label: "Caretaker", icon: "✧", desc: "Care studio, baths, bedtime",
-    perks: [[2, "selfcare", "Reminds you to drink water and take breaks"], [3, "windDown", "Dims the lights and winds down with you at bedtime"]] },
-  gamer: { label: "Gamer", icon: "☾", desc: "Memory, Ember, Dice and Tarot",
-    perks: [[2, "dailyTarot", "Offers a daily tarot pull"]] },
-  chef: { label: "Barista", icon: "☕", desc: "Coffee, kitchen and snacks",
-    perks: [[2, "autoCoffee", "Brews morning coffee on her own"]] }
-};
-const LEVEL_XP = [0, 15, 45, 90, 150, 230, 330, 450, 600, 800];
 const BOND_TITLES = [[1, "New roommate"], [3, "Close friend"], [6, "Bestie"], [10, "Ride or die"], [16, "Soulbound"]];
 function skillXP(k) { return (state.skills && state.skills[k]) || 0; }
 function skillLevel(k) { const x = skillXP(k); let l = 1; for (let i = 0; i < LEVEL_XP.length; i++) if (x >= LEVEL_XP[i]) l = i + 1; return l; }
@@ -5555,6 +5662,7 @@ $("backupFile").addEventListener("change", (e) => {
   rd.onload = () => {
     try {
       const s = JSON.parse(rd.result);
+      if (s && s.state) { if (!importWorldBackup(s)) throw new Error("not a backup"); return; }
       if (!s || typeof s !== "object" || !("chat" in s)) throw new Error("not a backup");
       delete s.__backup;
       state = Object.assign(freshState(), s); saveNow();
@@ -5694,9 +5802,9 @@ const SKATE_KEYS = {
 };
 const SKATE_RIDERS = ["tony", "summer", "autumn", "aimmianna"];
 const SKATE_RIDER_LABELS = { tony: "Tony", summer: "Summer", autumn: "Autumn", aimmianna: "Aimmianna" };
-const BOARD_SHAPE_LABELS = { popsicle: "Popsicle", cruiser: "Cruiser", oldschool: "Old School", wide: "Wide", longboard: "Longboard" };
-const BOARD_ART_LABELS = { plain: "Plain", skull: "Skull stripe", flames: "Flames stripe", roses: "Roses stripe", galaxy: "Galaxy stripe", checker: "Checker stripe" };
-const BOARD_STICKER_LABELS = { none: "No sticker", skull: "Skull", rose: "Rose", flame: "Flame", star: "Star", moon: "Moon" };
+const BOARD_SHAPE_LABELS = { popsicle: "Popsicle", cruiser: "Cruiser", oldschool: "Old School", wide: "Wide", longboard: "Longboard", mini: "Mini", fishtail: "Fishtail", pintail: "Pintail" };
+const BOARD_ART_LABELS = { plain: "Plain", skull: "Skull stripe", flames: "Flames stripe", roses: "Roses stripe", galaxy: "Galaxy stripe", checker: "Checker stripe", toxic: "Toxic stripe", ocean: "Ocean stripe", royal: "Royal stripe" };
+const BOARD_STICKER_LABELS = { none: "No sticker", skull: "Skull", rose: "Rose", flame: "Flame", star: "Star", moon: "Moon", heart: "Heart", bat: "Bat" };
 const SKATE_STYLE_LABELS = { quad: "Quad", inline: "Inline" };
 function loadSkateJSON(key, fallback) {
   try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v == null ? fallback : v; } catch (e) { return fallback; }
@@ -5722,6 +5830,9 @@ function activeSkateSpec() {
   return skateSkates().find((s) => s.id === g.skatesId) || null;
 }
 function applySkateGear() {
+  const theme = loadSkateJSON("aimmianna-park-theme", "concrete");
+  if ($("parkTheme")) $("parkTheme").value = theme;
+  try { world?.setParkTheme?.(theme); } catch (e) {}
   // The world builds the 3D board/skates from the saved spec; with no
   // saved design it builds the usual board (null spec = defaults).
   try { world?.skateSetGear?.({ kind: skateGear().kind, board: activeBoardSpec(), skates: activeSkateSpec() }); } catch (e) { console.warn("skate gear unavailable", e); }
@@ -5857,6 +5968,7 @@ $("parkRideBtn")?.addEventListener("click", () => {
   if (!world) { toast("The 3D room is still loading — your board is saved, ride once it opens."); return; }
   holdRoutine(180000); world.goToRoom("park");
   const r = world.skateStart(skateRider());
+  if (r && !r.ok) toast(SKATE_AWAY);
   if (r && r.ok) speakLine(pickOne([
     "Let's roll — half pipe first, then the rail. Try not to eat concrete, Tony.",
     "Boards out, everyone in the park. I call the half pipe first.",
@@ -5870,21 +5982,28 @@ $("parkStopBtn")?.addEventListener("click", () => {
   speakLine(pickOne(["Okay, boards down. That was a good roll.", "Done skating for now — my feet need a break, bestie."]), { quietIfRecent: true });
   renderPark();
 });
+const SKATE_AWAY = "That rider isn't in the apartment right now — they need to be logged in here or live from their own phone.";
 const PARK_TRICK_LINES = {
   ollie: ["Ollie! Clean pop, nice.", "Up and over — you got air, Tony!"],
   kickflip: ["Kickflip! The board spun perfect.", "Kickflip, look at you go!"],
   grind: ["Grinding the rail — sparks and everything.", "That grind was smooth. Again!"],
-  air: ["Big air! You flew, bestie.", "Air time! The half pipe loves you."]
+  air: ["Big air! You flew, bestie.", "Air time! The half pipe loves you."],
+  heelflip: ["Heelflip! Smooth."], shuvit: ["Shuvit! Board spun, you stayed cool."],
+  treflip: ["Tre flip?! Okay, show-off."], manual: ["Manual — hold that balance!"]
 };
 document.querySelectorAll("[data-park-trick]").forEach((b) => {
   b.addEventListener("click", () => {
     if (!world) { toast("The 3D room is still loading — tricks wait until it opens."); return; }
     const name = b.dataset.parkTrick;
-    const r = world.skateTrick(name);
+    const picked = world.skatePick(skateRider());
+    const r = picked.ok ? world.skateTrick(name) : picked;
+    if (r && !r.ok) toast(SKATE_AWAY);
+    else setTimeout(renderPark, 1600); // clear the trick name once it lands
     if (r && r.ok) speakLine(pickOne(PARK_TRICK_LINES[name] || ["Nice!"]), { quietIfRecent: true });
     renderPark();
   });
 });
+$("parkTheme")?.addEventListener("change", (e) => { saveSkateJSON("aimmianna-park-theme", e.target.value); world?.setParkTheme?.(e.target.value); });
 $("parkSaveBoard")?.addEventListener("click", saveParkBoard);
 $("parkSaveSkates")?.addEventListener("click", saveParkSkates);
 
@@ -6952,15 +7071,16 @@ function initWorld() {
 let entered = false;
 async function enterHome(withGyro) {
   if (entered) return; entered = true;
-  // 2.4.27: the dedication only shows once you are inside — after the
-  // start overlay has faded (700ms), so it never covers the Enter buttons.
-  setTimeout(() => maybeShowDedication(), 800);
   unlockAudio();
   let gyroOk = false;
   if (IS_ANDROID_APP) {
     syncAndroidGyro();
   } else {
-    if (withGyro) { try { gyroOk = (await world.requestGyro()) === "granted"; } catch (e) { gyroOk = false; } }
+    if (withGyro) { try {
+      // Never let an unanswered motion prompt keep her door shut.
+      const giveUp = new Promise((done) => setTimeout(() => done("timeout"), 8000));
+      gyroOk = (await Promise.race([world.requestGyro(), giveUp])) === "granted";
+    } catch (e) { gyroOk = false; } }
     state.gyroWanted = gyroOk; saveState(); $("gyroToggle").checked = gyroOk;
   }
   els.startOverlay.classList.add("gone");
@@ -7013,7 +7133,7 @@ function chatDeepLinkMode() {
 function enterChatFirst(withVoice) {
   // 2.4.10: a guest never gets the chat-first view — the talk-button link
   // is Tony's. Guests enter the apartment and stay on the shared side.
-  if (isGuest()) { enterHome(false); toast("That's Tony's private side — guests stay in the shared side."); return; }
+  /* Guests can chat with Aimmianna using their own Gemini key; private memories stay hidden. */
   chatFirstMode = withVoice ? "voice" : "chat";
   enterHome(false); // dismiss the start overlay, no gyro prompt
   document.body.classList.add("chat-first");
@@ -7039,20 +7159,76 @@ function exitChatFirst() {
 }
 if (els.enterAptBtn) els.enterAptBtn.addEventListener("click", exitChatFirst);
 
+/* ---------------- health check + weekly maintenance ----------------
+   She looks for problems daily and on Sundays at 4 AM (or the next time the
+   app is open — a web app can't wake itself). She tells Tony what she found.
+   Repairs only run after he taps OK, and never delete chats, memories,
+   builds or boards. She cannot change her own code. */
+const MAINT_KEY = "aimmianna_last_maintenance_v1";
+const CHECK_KEY = "aimmianna_last_health_v1";
+const ERRORS_KEY = "aimmianna_errors_v1";
+const stampGet = (k) => { try { return Number(localStorage.getItem(k) || 0); } catch (e) { return 0; } };
+const stampSet = (k) => { try { localStorage.setItem(k, String(Date.now())); } catch (e) {} };
+function lastMaintenanceSlot(now) {
+  const d = new Date(now); d.setHours(4, 0, 0, 0);
+  d.setDate(d.getDate() - d.getDay());
+  if (d > now) d.setDate(d.getDate() - 7);
+  return d.getTime();
+}
+function frameRate() {
+  return new Promise((done) => {
+    if (document.hidden) { done(null); return; }
+    let n = 0; const start = performance.now();
+    const tick = () => { n++; const ms = performance.now() - start; if (ms < 3000) requestAnimationFrame(tick); else done(Math.round(n / ms * 1000)); };
+    requestAnimationFrame(tick);
+  });
+}
+async function findProblems() {
+  const found = [];
+  let errors = []; try { errors = JSON.parse(localStorage.getItem(ERRORS_KEY) || "[]"); } catch (e) {}
+  if (errors.length) found.push(errors.length + " app error(s), latest: " + errors[errors.length - 1].msg);
+  try { localStorage.setItem("aimmianna_probe", "1"); localStorage.removeItem("aimmianna_probe"); } catch (e) { found.push("Saving isn't working — storage is full or blocked. Save a backup."); }
+  if (!world) found.push("The 3D room didn't open.");
+  const model = world?.getAimmiannaModel?.();
+  if (model && model.source === "static") found.push("Her animated model didn't load.");
+  const fps = await frameRate();
+  if (fps !== null && fps < 20 && !state.lowPower) found.push("Running slowly (" + fps + " frames a second) — try Light mode in Settings.");
+  if (navigator.onLine === false) found.push("This phone is offline.");
+  return found;
+}
+async function runHealthCheck(manual) {
+  if (IS_WALLPAPER) return;
+  stampSet(CHECK_KEY);
+  const found = await findProblems();
+  const text = found.length ? "Health check found: " + found.join(" • ") : "Health check: everything looks okay.";
+  if ($("healthStatus")) $("healthStatus").textContent = text;
+  if (found.length) { addNotification(text, "update"); toast("I found something — tap to check.", { label: "Review", fn: reviewRepairs }); }
+  else if (manual) toast(text);
+  if (manual && found.length) reviewRepairs();
+}
+async function reviewRepairs() {
+  if (!confirm("Want me to tidy up? I'll clear old routine ticks and the error log, and check for an app update. Your chats, memories and builds stay.")) return;
+  // Routine ticks look like name:YYYY-MM-DD:hour — drop ones older than two weeks.
+  const cutoff = todayKey(new Date(Date.now() - 14 * 864e5));
+  Object.keys(state.routineDone || {}).forEach((k) => { const day = k.split(":")[1] || ""; if (/^\d{4}-\d{2}-\d{2}$/.test(day) && day < cutoff) delete state.routineDone[k]; });
+  saveNow();
+  try { localStorage.removeItem(ERRORS_KEY); } catch (e) {}
+  try { await navigator.storage?.persist?.(); } catch (e) {}
+  try { await swReg?.update(); } catch (e) {}
+  checkUpdates(true);
+  toast("Done. Close and reopen me if anything still looks off.");
+}
+function monitorTick() {
+  if (IS_WALLPAPER || document.hidden || !entered) return;
+  if (stampGet(MAINT_KEY) < lastMaintenanceSlot(new Date())) {
+    stampSet(MAINT_KEY);
+    addNotification("Weekly maintenance time. Save a backup, then tap Run health check in Settings.", "update");
+    runHealthCheck(false);
+  } else if (Date.now() - stampGet(CHECK_KEY) > 864e5) runHealthCheck(false);
+}
+setInterval(monitorTick, 5 * 60 * 1000);
+$("healthBtn")?.addEventListener("click", () => runHealthCheck(true));
 async function init() {
-  // 2.4.27: stuck-boot retry — if the line under the Enter buttons still
-  // says loading ~15s after boot started, offer a plain tap to try again
-  // (reload) instead of leaving a dead start screen. Fires only while the
-  // start screen is still up and still says loading; a booted app says
-  // "Her apartment is ready." and this stays quiet.
-  setTimeout(() => {
-    if (entered || IS_WALLPAPER || chatFirstMode) return;
-    const st = els.loadState; if (!st) return;
-    if (!/loading/i.test(st.textContent || "")) return;
-    st.textContent = "Still loading — tap here to try again.";
-    st.style.cursor = "pointer"; st.style.textDecoration = "underline";
-    st.addEventListener("click", () => location.reload(), { once: true });
-  }, 15000);
   $("avatarModeCard").hidden = IS_WALLPAPER;
   if (IS_WALLPAPER) {
     document.body.classList.add("wallpaper");
@@ -7084,8 +7260,10 @@ async function init() {
   }
   else if (PARAMS.get("enter") === "1" || IS_ANDROID_APP && PARAMS.get("skipIntro") === "1") enterHome(false);
   if (PARAMS.get("panel") && $(PARAMS.get("panel"))) setTimeout(() => openPanel(PARAMS.get("panel")), 600);
+  window.__aimmiannaReady = true;
   registerSW();
   checkTimers();
+  setTimeout(monitorTick, 20000);
   // 2.4.9 push-to-talk deep links: ?voice=1 / ?chat=1 (or #voice / #chat).
   // A home-screen shortcut opens straight into a chat-first view; ?voice=1
   // also starts the mic listening. Runs last so it wins over ?panel=.
@@ -7110,7 +7288,7 @@ async function init() {
     let asked = false; try { asked = localStorage.getItem(PIN_SETUP_KEY) === "1"; } catch (e) {}
     if (!pinIsSet() && !asked) showPinScreen("setup");
     maybeShowDedication();
-  }, 4000);
+  }, 600);
 }
 window.__aimmiannaResume = () => {
   // Refresh the wallpaper when the app saved a newer state. The app is the

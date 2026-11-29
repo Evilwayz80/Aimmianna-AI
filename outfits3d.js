@@ -19,14 +19,7 @@
    visible goth colour in the same hue family, and each skirt matches its
    outfit's bottom so the outfit still reads as one piece. Tops and shoes
    are untouched (their values; the rgb fix makes them render as designed,
-   so they read a little brighter too).
-   2.4.27: the 3D pieces (skirts, dresses, gowns, hat, collar, flashlight,
-   weapons) never showed on her legs at all — they were authored in BODY
-   space (feet y=0, hip y≈0.466) but bound to the skeleton as if they were
-   already in skin space, so skinning re-applied the skeleton's bind
-   transform and a floor gown landed at chest height. skinned() now
-   converts every authored vertex into skin space first (see below). The
-   texture repaint and the 2.4.26 palette are untouched. */
+   so they read a little brighter too). */
 import * as THREE from "./vendor/three.module.min.js";
 const BODY = {"cx":0.005,"cz":0.06,"ys":[0.6,0.58,0.56,0.54,0.52,0.5,0.48,0.46,0.44,0.42,0.4,0.38,0.36,0.34,0.32,0.3],"r":[[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.067,0.0,0.0,0.0,0.049,0.0,0.043,0.039,0.039,0.039,0.042,0.042,0.049,0.049,0.056,0.056,0.062,0.066,0.067,0.072,0.076,0.077,0.077,0.078,0.079,0.079,0.08,0.08,0.079,0.075,0.075,0.072],[0.069,0.069,0.065,0.06,0.055,0.051,0.047,0.044,0.042,0.043,0.046,0.048,0.052,0.056,0.059,0.063,0.063,0.064,0.069,0.072,0.073,0.075,0.077,0.078,0.079,0.079,0.078,0.079,0.079,0.076,0.075,0.071],[0.073,0.072,0.067,0.067,0.056,0.056,0.047,0.043,0.042,0.042,0.051,0.051,0.057,0.064,0.065,0.065,0.067,0.069,0.073,0.074,0.077,0.078,0.078,0.079,0.08,0.08,0.08,0.081,0.081,0.079,0.077,0.075],[0.078,0.077,0.073,0.07,0.067,0.066,0.053,0.05,0.048,0.048,0.054,0.063,0.063,0.064,0.069,0.071,0.072,0.074,0.075,0.075,0.075,0.077,0.077,0.079,0.08,0.08,0.079,0.08,0.08,0.08,0.08,0.08],[0.085,0.083,0.075,0.07,0.067,0.063,0.053,0.058,0.058,0.054,0.054,0.063,0.063,0.064,0.068,0.078,0.08,0.08,0.08,0.077,0.075,0.075,0.075,0.076,0.077,0.077,0.078,0.079,0.079,0.081,0.085,0.085],[0.087,0.083,0.088,0.088,0.082,0.077,0.073,0.065,0.064,0.069,0.071,0.077,0.082,0.082,0.082,0.078,0.083,0.084,0.083,0.082,0.076,0.073,0.07,0.066,0.069,0.069,0.066,0.076,0.081,0.087,0.089,0.089],[0.092,0.0,0.089,0.089,0.088,0.083,0.077,0.069,0.066,0.073,0.075,0.081,0.084,0.084,0.084,0.0,0.086,0.086,0.084,0.08,0.068,0.058,0.0,0.057,0.059,0.059,0.056,0.0,0.071,0.083,0.087,0.092],[0.094,0.093,0.093,0.091,0.088,0.086,0.076,0.066,0.066,0.07,0.076,0.081,0.086,0.086,0.088,0.088,0.088,0.088,0.084,0.076,0.067,0.059,0.045,0.053,0.055,0.055,0.052,0.052,0.074,0.079,0.0,0.094],[0.094,0.0,0.0,0.09,0.088,0.083,0.071,0.059,0.049,0.048,0.074,0.08,0.082,0.085,0.0,0.089,0.089,0.088,0.08,0.08,0.067,0.06,0.049,0.037,0.037,0.037,0.043,0.052,0.073,0.073,0.087,0.094],[0.093,0.093,0.089,0.085,0.075,0.063,0.039,0.0,0.0,0.033,0.049,0.066,0.072,0.077,0.0,0.088,0.088,0.086,0.083,0.0,0.0,0.052,0.041,0.029,0.012,0.004,0.042,0.042,0.073,0.082,0.082,0.092],[0.09,0.089,0.0,0.0,0.062,0.062,0.038,0.002,0.015,0.027,0.0,0.061,0.065,0.074,0.083,0.083,0.086,0.086,0.078,0.077,0.064,0.05,0.0,0.012,0.012,0.004,0.041,0.053,0.073,0.082,0.082,0.09],[0.087,0.008,0.08,0.075,0.058,0.058,0.039,0.0,0.0,0.031,0.045,0.057,0.067,0.067,0.002,0.0,0.078,0.078,0.072,0.072,0.065,0.058,0.035,0.0,0.0,0.0,0.0,0.045,0.045,0.073,0.082,0.087],[0.082,0.0,0.01,0.066,0.066,0.026,0.026,0.0,0.0,0.0,0.045,0.053,0.064,0.004,0.0,0.0,0.078,0.075,0.072,0.0,0.049,0.049,0.022,0.0,0.0,0.0,0.0,0.036,0.055,0.066,0.073,0.082],[0.079,0.076,0.011,0.066,0.066,0.052,0.038,0.0,0.0,0.031,0.045,0.045,0.007,0.066,0.0,0.07,0.07,0.004,0.0,0.058,0.053,0.038,0.017,0.0,0.0,0.0,0.0,0.031,0.036,0.066,0.066,0.072],[0.076,0.076,0.073,0.069,0.063,0.04,0.04,0.0,0.0,0.029,0.029,0.0,0.061,0.066,0.069,0.07,0.07,0.066,0.059,0.044,0.044,0.017,0.0,0.0,0.0,0.0,0.0,0.0,0.028,0.039,0.061,0.061]]};
 
@@ -175,57 +168,8 @@ function boneIndex(skeleton, name) {
   const i = skeleton.bones.findIndex((b) => b.name === name || b.name.replace(/[^A-Za-z0-9_]/g, "") === name);
   return Math.max(0, i);
 }
-/* 2.4.27 — BODY space to skin space. Every garment recipe below is
-   authored in BODY space: the figure's world space at bind pose (feet
-   y=0, hip y≈0.466, fist y≈0.405, hat brim y≈0.935). But a skinned mesh
-   feeds its vertices through the skeleton's bind transform first: on the
-   real file every bone's bind transform is one shared uniform scale plus
-   a y-offset (the Tripo export normalised the geometry to [-1,1] and
-   left the skeleton in world units — measured on the real GLB, Hip's
-   boneMatrix is a 0.489 scale with a 0.489 y-offset). Binding BODY-space
-   vertices as-is therefore re-applies that transform, so a floor gown
-   landed at chest height, a mini at shoulder height, the hat above her
-   head, the collar at her chin, the flashlight inside her hip and every
-   weapon inside her fist — while the texture repaint still showed, which
-   is exactly what Tony saw ("stays on pants even with dress").
-   Fix: convert every authored vertex into skin space with the inverse of
-   that shared bind transform before binding. The transform is derived
-   at runtime from the Hip bone's boneMatrix — never a hardcoded number.
-   The bind transform is a pure scale + translation (no rotation), so it
-   is recovered pose-independently: the scale is the mean length of the
-   boneMatrix basis columns and the offset is its translation column,
-   both of which barely move as she animates — so a wardrobe tap while
-   she is mid-walk still lands the garment right, instead of baking the
-   pose at tap time into the geometry. Cached per skeleton. */
-const _skinSpaceInv = new WeakMap();
-function skinSpaceInverse(skeleton) {
-  let inv = _skinSpaceInv.get(skeleton);
-  if (inv) return inv;
-  try { skeleton.update(); } catch (e) { /* boneMatrices already current */ }
-  const hip = boneIndex(skeleton, "Hip");
-  const mats = skeleton.boneMatrices;
-  if (!mats || mats.length < (hip + 1) * 16) throw new Error("3D wardrobe: skeleton bind matrix unavailable");
-  const m = new THREE.Matrix4().fromArray(mats, hip * 16);
-  const e = m.elements;
-  const s = (Math.hypot(e[0], e[1], e[2]) + Math.hypot(e[4], e[5], e[6]) + Math.hypot(e[8], e[9], e[10])) / 3;
-  if (!(s > 0)) throw new Error("3D wardrobe: skeleton bind scale unavailable");
-  // Inverse of (uniform scale s + translation t): p -> (p - t) / s.
-  inv = new THREE.Matrix4().makeScale(1 / s, 1 / s, 1 / s);
-  inv.setPosition(-e[12] / s, -e[13] / s, -e[14] / s);
-  _skinSpaceInv.set(skeleton, inv);
-  return inv;
-}
-function toSkinSpace(skeleton, geo) {
-  const inv = skinSpaceInverse(skeleton);
-  const p = geo.attributes.position, v = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(inv); p.setXYZ(i, v.x, v.y, v.z); }
-  return geo;
-}
 function skinned(base, geometry, material) {
-  // Authored BODY-space vertices -> skin space (see note above). Uniform
-  // scale + translation, so normals (computed at geometry creation) keep
-  // their direction; only positions move.
-  toSkinSpace(base.skeleton, geometry);
+  if (base.userData.fromModel) geometry.applyMatrix4(base.userData.fromModel);
   const mesh = new THREE.SkinnedMesh(geometry, material);
   mesh.position.copy(base.position); mesh.quaternion.copy(base.quaternion); mesh.scale.copy(base.scale);
   mesh.bind(base.skeleton, base.bindMatrix);
