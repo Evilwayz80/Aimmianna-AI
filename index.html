@@ -245,6 +245,20 @@
       <button type="button" class="wide-btn" data-park-trick="grind">Grind</button>
       <button type="button" class="wide-btn" data-park-trick="air">Air</button>
     </div>
+    <div class="btn-row">
+      <button type="button" class="wide-btn" data-park-trick="heelflip">Heelflip</button>
+      <button type="button" class="wide-btn" data-park-trick="shuvit">Shuvit</button>
+      <button type="button" class="wide-btn" data-park-trick="treflip">Tre flip</button>
+      <button type="button" class="wide-btn" data-park-trick="manual">Manual</button>
+    </div>
+    <label for="parkTheme">Park colours</label>
+    <select id="parkTheme">
+      <option value="concrete">Concrete — the original</option>
+      <option value="violet">Midnight violet</option>
+      <option value="crimson">Crimson night</option>
+      <option value="teal">Toxic teal</option>
+      <option value="pink">Pastel pink</option>
+    </select>
     <h3>Build a board</h3>
     <p class="help">Every part is yours to pick — shape, size, deck colour and art, grip, trucks, wheels and a sticker. Save it by name and it lives on this device.</p>
     <div class="park-form">
@@ -257,6 +271,9 @@
         <option value="oldschool">Old School — wide nose, big tail</option>
         <option value="wide">Wide — extra foot room</option>
         <option value="longboard">Longboard — long and smooth</option>
+        <option value="mini">Mini — tiny and quick</option>
+        <option value="fishtail">Fishtail — retro cruiser</option>
+        <option value="pintail">Pintail — long, for carving</option>
       </select>
       <label for="parkBoardSize">Deck size (inches)</label>
       <select id="parkBoardSize">
@@ -289,6 +306,9 @@
         <option value="roses">Roses stripe</option>
         <option value="galaxy">Galaxy stripe</option>
         <option value="checker">Checker stripe</option>
+        <option value="toxic">Toxic stripe</option>
+        <option value="ocean">Ocean stripe</option>
+        <option value="royal">Royal stripe</option>
       </select>
       <label for="parkBoardGrip">Grip tape</label>
       <select id="parkBoardGrip">
@@ -322,6 +342,8 @@
         <option value="flame">Flame</option>
         <option value="star">Star</option>
         <option value="moon">Moon</option>
+        <option value="heart">Heart</option>
+        <option value="bat">Bat</option>
       </select>
     </div>
     <div class="btn-row"><button type="button" id="parkSaveBoard" class="wide-btn accent">Save this board</button></div>
@@ -514,6 +536,8 @@
       <button type="button" class="wide-btn" id="speakBtn">Voice: on (tap to turn off)</button>
       <button type="button" class="wide-btn" id="greetingBtn">Hear her greeting</button>
     </div>
+    <button type="button" class="wide-btn" id="healthBtn">Run health check now</button>
+    <p id="healthStatus" class="status-line" aria-live="polite">She checks herself once a day while the app is open.</p>
     <button type="button" class="wide-btn" id="greetingAutoBtn">Greeting on open: on (tap to turn off)</button>
     <p id="voiceStatus" class="status-line">Voice: natural neural voice</p>
     <div class="memory-box">
@@ -1164,6 +1188,18 @@
       </div>
       <p><button type="button" class="who-link" id="whoLaterLink">Not now — just look around</button></p>
     </div>
+    <div id="whoMakeView" hidden>
+      <h2>Make your guest code</h2>
+      <p class="help">You do this once on this phone. Your code stays the same every time — write it down.</p>
+      <label for="guestSelfName">Who are you?</label>
+      <input type="text" id="guestSelfName" autocomplete="off" maxlength="40" placeholder="Your name, e.g. Summer or Autumn">
+      <p id="guestSelfError" class="pin-error" hidden>Type your name first.</p>
+      <p id="guestSelfCode" class="help" hidden></p>
+      <div class="btn-row">
+        <button type="button" class="wide-btn accent" id="guestSelfMakeBtn">Make my code</button>
+        <button type="button" class="wide-btn" id="guestSelfBackBtn">‹ Back</button>
+      </div>
+    </div>
     <div id="whoGuestView" hidden>
       <h2 id="whoGuestTitle">Enter your guest code</h2>
       <p class="help" id="whoGuestSub">Tony gave you a code — type it in. Only Tony makes codes, and only he can make you a new one.</p>
@@ -1278,6 +1314,22 @@
 <div id="toast" class="toast" role="status" aria-live="polite" hidden><span id="toastMsg"></span><button type="button" id="toastAct" hidden></button></div>
 <audio id="voiceEl" playsinline preload="none"></audio>
 
+<script>
+/* Error recorder: loaded before the app, so even a startup crash is written down and shown. */
+(function () {
+  function note(msg) {
+    try {
+      var list = JSON.parse(localStorage.getItem("aimmianna_errors_v1") || "[]");
+      list.push({ at: Date.now(), msg: String(msg).slice(0, 200) });
+      localStorage.setItem("aimmianna_errors_v1", JSON.stringify(list.slice(-20)));
+    } catch (e) {}
+    var s = document.getElementById("loadState");
+    if (s && !window.__aimmiannaReady) s.textContent = "Something broke while loading: " + String(msg).slice(0, 120);
+  }
+  window.addEventListener("error", function (e) { if (e.message) note(e.message); });
+  window.addEventListener("unhandledrejection", function (e) { note((e.reason && e.reason.message) || e.reason); });
+})();
+</script>
 <script type="module" src="app.js"></script>
 <dialog id="signalCameraDialog" aria-labelledby="signalCameraTitle">
   <header class="signal-camera-header">

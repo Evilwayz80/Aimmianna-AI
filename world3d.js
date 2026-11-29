@@ -608,6 +608,18 @@ class BuiltInAvatar extends BillboardAvatar {
         }
       }
       const { scene, animations } = gltf;
+      // Squeezed (Draco) files store her points in their own units, so clothes
+      // and weapons built in model units must be converted to match. Measured
+      // here, in the rest pose, before any animation moves a bone.
+      if (rigged) {
+        scene.updateMatrixWorld(true);
+        scene.traverse((o) => {
+          if (!o.isSkinnedMesh) return;
+          const toModel = new THREE.Matrix4().copy(o.matrixWorld).multiply(o.bindMatrixInverse)
+            .multiply(o.skeleton.bones[0].matrixWorld).multiply(o.skeleton.boneInverses[0]).multiply(o.bindMatrix);
+          o.userData.fromModel = toModel.invert();
+        });
+      }
       if (rigged) {
         this.mixer = new THREE.AnimationMixer(scene);
         this.actions = Object.fromEntries(animations.map((clip) => [clip.name, this.mixer.clipAction(clip)]));
@@ -1242,6 +1254,14 @@ export function createWorld(opts) {
     eye.position.set(10.4 + ex, 1.14, 16.75); parkSkullG.add(eye);
   }
   tagged(parkSkullG, "parkskull");
+  // Park colour themes repaint the ramps, ledges, bowl and half pipe decks.
+  const parkPaint = [rampMat];
+  for (const g of [halfpipeG, bowlG, ledgeG]) g.traverse((m) => { if (m.isMesh && m.material !== mat.steel && m.material !== mat.darkWood && !parkPaint.includes(m.material)) parkPaint.push(m.material); });
+  const parkPaintOriginal = parkPaint.map((m) => m.color.getHex());
+  const PARK_THEMES = { violet: 0x5a3a7a, crimson: 0x7a2432, teal: 0x1f6a66, pink: 0xb06a8c };
+  function setParkTheme(name) {
+    parkPaint.forEach((m, i) => m.color.setHex(PARK_THEMES[name] ?? parkPaintOriginal[i]));
+  }
 
   /* ------------ Builder World field (2.4.22): the open ground south of
      the park — dark stone, low fences, a gate in the park's south fence
@@ -2628,16 +2648,17 @@ export function createWorld(opts) {
      follow blocks, so it wins over the walking/following positions for
      the length of the trick. */
   const SKATE_RAIL = { x0: 4.6, x1: 7.4, z: 13.2, y: 0.55 }; // rail A, the trick rail
-  const SKATE_TRICKS = { ollie: 0.7, kickflip: 0.9, grind: 1.4, air: 1.1 };
+  const SKATE_TRICKS = { ollie: 0.7, kickflip: 0.9, grind: 1.4, air: 1.1, heelflip: 0.9, shuvit: 0.8, treflip: 1.1, manual: 1.5 };
   const SKATE_BOARD_DIMS = {
     popsicle: { l: 0.8, w: 0.2 }, cruiser: { l: 0.7, w: 0.22 },
-    oldschool: { l: 0.78, w: 0.24 }, wide: { l: 0.82, w: 0.26 }, longboard: { l: 1.05, w: 0.24 }
+    oldschool: { l: 0.78, w: 0.24 }, wide: { l: 0.82, w: 0.26 }, longboard: { l: 1.05, w: 0.24 },
+    mini: { l: 0.58, w: 0.17 }, fishtail: { l: 0.86, w: 0.22 }, pintail: { l: 1.12, w: 0.2 }
   };
   // 2.4.21: deck art is a stripe down the grip in the art's accent colour;
   // a sticker is a small coloured disc on the deck. Both are pure
   // catalogue choices from the Park panel — no new assets.
-  const SKATE_ART_ACCENTS = { skull: "#e8e8e8", flames: "#ff7a1a", roses: "#c01535", galaxy: "#ff4fa8", checker: "#111111" };
-  const SKATE_STICKER_COLOURS = { skull: "#e8e8e8", rose: "#c01535", flame: "#ff7a1a", star: "#ffd94a", moon: "#d8d8e8" };
+  const SKATE_ART_ACCENTS = { skull: "#e8e8e8", flames: "#ff7a1a", roses: "#c01535", galaxy: "#ff4fa8", checker: "#111111", toxic: "#7ac015", ocean: "#2a6fd6", royal: "#c9a24a" };
+  const SKATE_STICKER_COLOURS = { skull: "#e8e8e8", rose: "#c01535", flame: "#ff7a1a", star: "#ffd94a", moon: "#d8d8e8", heart: "#ff4fa8", bat: "#6a2a8a" };
   const skate = {
     riders: new Set(), picked: "tony",
     gear: { kind: "board", board: null, skates: null },
@@ -2767,7 +2788,7 @@ export function createWorld(opts) {
   }
   function skateTrick(name) {
     if (!SKATE_TRICKS[name]) return { ok: false, error: "unknown trick" };
-    if (!skate.riders.size) skateStart(skate.picked);
+    if (!skate.riders.size) { const started = skateStart(skate.picked); if (!started.ok) return started; }
     const rider = skate.riders.has(skate.picked) ? skate.picked : [...skate.riders][0];
     // A trick stops her mid-walk — she plants and pops, she does not
     // glide through a grind.
@@ -2801,7 +2822,21 @@ export function createWorld(opts) {
     // in the background) — re-check every tick while anyone is riding.
     if (skate.riders.size) syncSkateVisibility();
     const tr = skate.trick;
-    if (!tr) { grindSparks.visible = false; return; }
+    if (!tr) {
+      grindSparks.visible = false;
+      // Keep rolling: once she reaches one spot, head on to the next.
+      if (skate.riders.size && !her.path.length) {
+        const now = performance.now();
+        if (!skate.restUntil) skate.restUntil = now + 1500;
+        else if (now > skate.restUntil) {
+          const spots = ["halfpipe", "rail", "bowl", "ramp"];
+          skate.lap = ((skate.lap || 0) + 1) % spots.length;
+          skate.restUntil = 0;
+          goToSpot(spots[skate.lap]);
+        }
+      }
+      return;
+    }
     const p = Math.min(1, (performance.now() - tr.start) / tr.dur);
     const fig = skateFigure(tr.rider);
     const board = skate.boards[tr.rider];
@@ -2815,12 +2850,16 @@ export function createWorld(opts) {
       grindSparks.visible = true;
       grindSparks.material.opacity = 0.55 + Math.sin(performance.now() * 0.05) * 0.2;
     } else {
-      const height = tr.name === "air" ? 0.9 : tr.name === "kickflip" ? 0.5 : 0.45;
+      const height = { air: 0.9, kickflip: 0.5, heelflip: 0.5, treflip: 0.65, shuvit: 0.35, manual: 0 }[tr.name] ?? 0.45;
       const lift = height * 4 * p * (1 - p);
       fig.group.position.y += lift;
       if (board) {
         if (tr.name === "kickflip") board.rotation.z = p * Math.PI * 2;
         else if (tr.name === "air") board.rotation.y = p * Math.PI * 2;
+        else if (tr.name === "heelflip") board.rotation.z = -p * Math.PI * 2;
+        else if (tr.name === "shuvit") board.rotation.y = p * Math.PI;
+        else if (tr.name === "treflip") { board.rotation.z = p * Math.PI * 2; board.rotation.y = p * Math.PI * 2; }
+        else if (tr.name === "manual") board.rotation.x = -0.35 * Math.min(1, Math.sin(p * Math.PI) * 3);
         else board.rotation.x = -0.3 * Math.sin(p * Math.PI);
       }
       grindSparks.visible = false;
@@ -3925,7 +3964,7 @@ export function createWorld(opts) {
     // along), skateTrick pops ollie / kickflip / grind / air, skateSetGear
     // applies the saved board or skates design, getSkate reports the
     // session. Riders: "tony", "aimmianna", "autumn", "summer".
-    skateStart, skateStop, skatePick, skateTrick, skateSetGear, getSkate,
+    skateStart, skateStop, skatePick, skateTrick, skateSetGear, getSkate, setParkTheme,
     // 2.4.25: which of her model files actually loaded — the app says so
     // plainly on screen when it is not the squeezed one. rigged is false
     // on the stiff stand-in; source is null while it is still loading.

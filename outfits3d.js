@@ -169,6 +169,7 @@ function boneIndex(skeleton, name) {
   return Math.max(0, i);
 }
 function skinned(base, geometry, material) {
+  if (base.userData.fromModel) geometry.applyMatrix4(base.userData.fromModel);
   const mesh = new THREE.SkinnedMesh(geometry, material);
   mesh.position.copy(base.position); mesh.quaternion.copy(base.quaternion); mesh.scale.copy(base.scale);
   mesh.bind(base.skeleton, base.bindMatrix);
