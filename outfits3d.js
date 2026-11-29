@@ -27,30 +27,30 @@ const C = (h) => new THREE.Color(h);
 // paint: [color, pattern, color2, shine]
 export const OUTFIT_3D = {
   original: null,
-  "black-top": { top: ["#121014"] },
-  goth_velvet_dress:   { top: ["#17101a", "velvet"], bottom: ["#8a4a72", "lace", "#6b3a5a"], shoes: ["#4a0f1c"], skirt: { len: "mini", color: "#8a4a72", folds: 9, trim: "#6b3a5a" } },
-  grunge_flannel:      { top: ["#7a1620", "plaid", "#121012"], bottom: ["#527aae", "ripped"], shoes: ["#6b1a1a"], skirt: { len: "mini", color: "#527aae", folds: 9 } },
-  pastel_goth:         { top: ["#e6b3d3", "knit"], bottom: ["#8a55c0", "stripes", "#e8d6ef"], shoes: ["#c9b4e8"], skirt: { len: "mini", color: "#c9b4e8", folds: 14, trim: "#121014" } },
-  dark_hoodie:         { top: ["#2a2a31", "knit"], bottom: ["#478a5c"], shoes: ["#3f3f46"], skirt: { len: "mini", color: "#478a5c", folds: 9 } },
-  burgundy_dress:      { top: ["#5c1022", "velvet"], bottom: ["#c04a68"], shoes: ["#7a1a2e"], skirt: { len: "knee", color: "#c04a68", folds: 10 } },
-  cozy_knit:           { top: ["#d8c4a4", "knit"], bottom: ["#8e8c98"], shoes: ["#5a3d2a"], skirt: { len: "knee", color: "#8e8c98", folds: 9 } },
-  streetwear:          { top: ["#141416"], bottom: ["#7a8a4a", "cargo"], shoes: ["#e9e6e1"] },
-  goth_corset:         { top: ["#0f0d10", "corset", "#8c1020"], bottom: ["#a01226"], shoes: ["#8c1020"], skirt: { len: "gown", color: "#a01226", folds: 12, under: "#8c1020" } },
-  lounge_satin:        { top: ["#c98f9c", "satin"], bottom: ["#c98f9c", "satin"], shoes: ["#e7c3cb"] },
-  violet_velvet_dress: { top: ["#3d1a5c", "velvet"], bottom: ["#5a3fd0", "lace", "#7a4aa8"], shoes: ["#4a2a6a"], skirt: { len: "mini", color: "#5a3fd0", folds: 9, trim: "#5d2a8f" } },
-  crimson_emo_hoodie:  { top: ["#8e0f1c", "knit"], bottom: ["#e02840", "ripped"], shoes: ["#8e0f1c"], skirt: { len: "mini", color: "#e02840", folds: 9 } },
-  scene_kid_hoodie:    { top: ["#d41c8c", "knit"], bottom: ["#a03fa0"], shoes: ["#6a2a8a", "check", "#efefef"], skirt: { len: "mini", color: "#a03fa0", folds: 10 } },
-  purple_grunge_flannel: { top: ["#4c1f73", "plaid", "#111014"], bottom: ["#4a2a8a", "ripped"], shoes: ["#4c1f73"], skirt: { len: "mini", color: "#4a2a8a", folds: 9 } },
-  violet_corset_gown:  { top: ["#0f0d10", "corset", "#5d2a8f"], bottom: ["#c05ac0"], shoes: ["#5d2a8f"], skirt: { len: "gown", color: "#c05ac0", folds: 12, under: "#c05ac0" } },
-  lilac_pastel_goth:   { top: ["#c3a6e6", "knit"], bottom: ["#d8b8e8", "stripes", "#f2eef5"], shoes: ["#c3a6e6"], skirt: { len: "mini", color: "#d8b8e8", folds: 12, trim: "#c3a6e6" } },
-  midnight_plum_dress: { top: ["#3b1235", "velvet"], bottom: ["#a42478"], shoes: ["#7a2a5a"], skirt: { len: "gown", color: "#a42478", folds: 11 }, collar: "#e8e0e8" },
-  oxblood_knit:        { top: ["#5a1414", "knit"], bottom: ["#7a3a2e", "lace", "#7a3a3a"], shoes: ["#6b4a36", "fuzzy"], skirt: { len: "mini", color: "#7a3a2e", folds: 9 } },
-  violet_rose_streetwear: { top: ["#4b2470", "roses", "#c04d8e"], bottom: ["#8270d6", "cargo"], shoes: ["#7a3fb4"] },
-  gold_trim_satin:     { top: ["#121014", "piping", "#c9a24a"], bottom: ["#c0a03a", "piping", "#c9a24a"], shoes: ["#c9a24a"], skirt: { len: "gown", color: "#c0a03a", folds: 12, trim: "#c9a24a" } },
-  witch_moon:          { top: ["#110f14", "moons", "#bfc6d8"], bottom: ["#5a5470"], shoes: ["#4a3a5c"], skirt: { len: "gown", color: "#5a5470", folds: 13, under: "#5a5470", ragged: true }, hat: "#141218" },
-  vampire_gown:        { top: ["#7a0a14", "velvet"], bottom: ["#6a0f2a"], shoes: ["#b01a28"], skirt: { len: "gown", color: "#6a0f2a", folds: 12, trim: "#1a0b0e" }, collar: "#120a0c" },
-  goth_beach:          { top: ["#0d0c0f", "satin"], bottom: ["#dca48e", "fishnet", "#0d0c0f"], shoes: ["#3a2a48"], skirt: { len: "sarong", color: "#7a5a9a", folds: 10, sheer: 0.42 } },
-  ghost_hunter:        { top: ["#5a3626", "leather"], bottom: ["#5a6a3a", "cargo"], shoes: ["#5a3626"], flashlight: true }
+  "black-top": { top: ["#141216"] },
+  goth_velvet_dress:   { top: ["#151118", "velvet"], bottom: ["#18131b", "lace", "#2a1e2e"], shoes: ["#161014"], skirt: { len: "mini", color: "#151118", folds: 10, trim: "#2d1f33" } },
+  grunge_flannel:      { top: ["#6b141d", "plaid", "#141215"], bottom: ["#28364a", "ripped"], shoes: ["#241818"] },
+  pastel_goth:         { top: ["#c996b8", "knit"], bottom: ["#1d1624", "stripes", "#c8b4d8"], shoes: ["#231b2b"], skirt: { len: "mini", color: "#1d1624", folds: 12, trim: "#c996b8" } },
+  dark_hoodie:         { top: ["#1c1c22", "knit"], bottom: ["#16161b"], shoes: ["#1a1a1f"] },
+  burgundy_dress:      { top: ["#4d0d1c", "velvet"], bottom: ["#420b18"], shoes: ["#240c12"], skirt: { len: "knee", color: "#4d0d1c", folds: 10 } },
+  cozy_knit:           { top: ["#a89378", "knit"], bottom: ["#2b2a30"], shoes: ["#3d291c"] },
+  streetwear:          { top: ["#141418"], bottom: ["#2b3024", "cargo"], shoes: ["#252529"] },
+  goth_corset:         { top: ["#110e13", "corset", "#6e0e1b"], bottom: ["#161014"], shoes: ["#260c11"], skirt: { len: "gown", color: "#141016", folds: 12, under: "#6e0e1b" } },
+  lounge_satin:        { top: ["#8f5c68", "satin"], bottom: ["#7a4c57", "satin"], shoes: ["#52343c"] },
+  violet_velvet_dress: { top: ["#2d1247", "velvet"], bottom: ["#241038", "lace", "#422063"], shoes: ["#1d0e2b"], skirt: { len: "mini", color: "#2d1247", folds: 10, trim: "#422063" } },
+  crimson_emo_hoodie:  { top: ["#6e0d17", "knit"], bottom: ["#18161a", "ripped"], shoes: ["#2b1014"] },
+  scene_kid_hoodie:    { top: ["#9c1666", "knit"], bottom: ["#19161f"], shoes: ["#3b1652", "check", "#c9c4cf"] },
+  purple_grunge_flannel: { top: ["#3c185c", "plaid", "#121015"], bottom: ["#1c1924", "ripped"], shoes: ["#23162e"] },
+  violet_corset_gown:  { top: ["#110e14", "corset", "#4a1f73"], bottom: ["#28133d"], shoes: ["#1e102b"], skirt: { len: "gown", color: "#15101c", folds: 12, under: "#4a1f73" } },
+  lilac_pastel_goth:   { top: ["#9c82bf", "knit"], bottom: ["#18151c", "stripes", "#bda6d9"], shoes: ["#221b2b"], skirt: { len: "mini", color: "#18151c", folds: 12, trim: "#9c82bf" } },
+  midnight_plum_dress: { top: ["#2e0e2a", "velvet"], bottom: ["#260c22"], shoes: ["#200c1d"], skirt: { len: "gown", color: "#2e0e2a", folds: 11 }, collar: "#d6ced8" },
+  oxblood_knit:        { top: ["#4d1214", "knit"], bottom: ["#1c1618", "lace", "#3b1b1e"], shoes: ["#36241b", "fuzzy"] },
+  violet_rose_streetwear: { top: ["#361a52", "roses", "#9e3b72"], bottom: ["#22202b", "cargo"], shoes: ["#3b1f59"] },
+  gold_trim_satin:     { top: ["#131116", "piping", "#b8923a"], bottom: ["#151318", "piping", "#b8923a"], shoes: ["#241e14"] },
+  witch_moon:          { top: ["#121016", "moons", "#a5adc2"], bottom: ["#15131b"], shoes: ["#1a1622"], skirt: { len: "gown", color: "#15131b", folds: 13, under: "#262133", ragged: true }, hat: "#141218" },
+  vampire_gown:        { top: ["#540810", "velvet"], bottom: ["#3d070e"], shoes: ["#2e080d"], skirt: { len: "gown", color: "#540810", folds: 12, trim: "#14090b" }, collar: "#120a0c" },
+  goth_beach:          { top: ["#111014", "satin"], bottom: ["#c99682", "fishnet", "#111014"], shoes: ["#1f1826"], skirt: { len: "sarong", color: "#2d203b", folds: 10, sheer: 0.48 } },
+  ghost_hunter:        { top: ["#2b1e18", "leather"], bottom: ["#293022", "cargo"], shoes: ["#241a15"], flashlight: true }
 };
 export const hasOutfit3D = (name) => Object.prototype.hasOwnProperty.call(OUTFIT_3D, name);
 
@@ -59,6 +59,7 @@ let maskData = null;
 async function loadMask(url) {
   if (maskData) return maskData;
   const img = new Image();
+  img.crossOrigin = "anonymous";
   img.src = url;
   await img.decode();
   const c = document.createElement("canvas");
@@ -108,7 +109,7 @@ const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[
 const rgb = (hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
 const SKIN = [218, 160, 138];
 const isSkin = (r, g, b) => r > 90 && g > 50 && r > g && g > b && r - g < 100 && g - b > 8;
-const MEDIAN = [32, 27, 20];
+const MEDIAN = [68, 58, 52];
 
 export async function buildOutfitTexture(originalTexture, spec, maskUrl) {
   const src = originalTexture.image;
@@ -134,15 +135,15 @@ export async function buildOutfitTexture(originalTexture, spec, maskUrl) {
       if (isSkin(r, gg, b)) continue;
       const p = parts[k];
       const L = 0.3 * r + 0.59 * gg + 0.11 * b;
-      let shade = Math.pow(Math.min(1.7, Math.max(0.35, L / MEDIAN[k])), p.kind === "fishnet" ? 0.15 : 0.55);
+      let shade = Math.pow(Math.min(1.12, Math.max(0.45, L / MEDIAN[k])), p.kind === "fishnet" ? 0.15 : 0.55);
       if (p.kind === "skin") { shade = 0.9 + 0.12 * Math.pow(Math.min(1.6, Math.max(0.6, L / MEDIAN[k])), 0.5) - 0.12; d[i] = SKIN[0] * shade; d[i + 1] = SKIN[1] * shade; d[i + 2] = SKIN[2] * shade; continue; }
       pattern(p.kind, x, y, p.base, p.alt || p.base, out);
       if (out[3]) { d[i] = SKIN[0] * 0.95; d[i + 1] = SKIN[1] * 0.95; d[i + 2] = SKIN[2] * 0.95; continue; }
       shade *= out[4];
       // dark colours still need a little lift so seams and folds read
-      d[i] = Math.min(255, out[0] * shade + 6 * shade);
-      d[i + 1] = Math.min(255, out[1] * shade + 6 * shade);
-      d[i + 2] = Math.min(255, out[2] * shade + 6 * shade);
+      d[i] = Math.min(255, out[0] * shade);
+      d[i + 1] = Math.min(255, out[1] * shade);
+      d[i + 2] = Math.min(255, out[2] * shade);
     }
   }
   g.putImageData(img, 0, 0);

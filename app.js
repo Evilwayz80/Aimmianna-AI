@@ -807,6 +807,10 @@ function setAutumnWardrobePick(kind, id) {
   toast(msg);
 }
 function setWardrobePick(kind, id, file, msg) {
+  if (kind === "outfit") {
+    state.avatarOutfit = "closet";
+    if (avatarOutfit) avatarOutfit.value = "closet";
+  }
   state.wardrobe[kind] = id;
   state.wardrobePicks = state.wardrobePicks.filter((p) => p.kind !== kind);
   if (id) state.wardrobePicks.push({ kind, id, file });

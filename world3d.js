@@ -491,10 +491,11 @@ const POSE_BONES = {
     Spine02: [{ axis: [0, 0, -1], angle: -0.1 }]
   },
   hug: {
-    R_Upperarm: [{ axis: [0, 0, -1], angle: 0.72 }, { axis: [1, 0, 0], angle: -0.14 }],
-    L_Upperarm: [{ axis: [0, 0, -1], angle: 0.72 }, { axis: [-1, 0, 0], angle: -0.14 }],
-    R_Forearm: [{ axis: [0, 0, -1], angle: 0.36 }],
-    L_Forearm: [{ axis: [0, 0, -1], angle: 0.36 }]
+    Spine02: [{ axis: [0, 0, -1], angle: 0.08 }],
+    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.55 }, { axis: [0, 1, 0], angle: 0.35 }],
+    L_Upperarm: [{ axis: [-1, 0, 0], angle: 0.55 }, { axis: [0, -1, 0], angle: 0.35 }],
+    R_Forearm: [{ axis: [0, 1, 0], angle: 0.45 }],
+    L_Forearm: [{ axis: [0, -1, 0], angle: 0.45 }]
   },
   heart: {
     R_Upperarm: [{ axis: [0, 0, -1], angle: 0.9 }, { axis: [1, 0, 0], angle: 0.4 }],
@@ -778,6 +779,7 @@ class BuiltInAvatar extends BillboardAvatar {
     for (const [index, mesh] of this.modelParts.entries()) {
       const material = mesh.material;
       const next = map || this.originalMaps[index];
+      material.color.setHex(0xffffff);
       if (material.map !== next) {
         material.map = next;
         material.emissiveMap = next;
@@ -800,7 +802,8 @@ class BuiltInAvatar extends BillboardAvatar {
         this.outfitCache = this.outfitCache || new Map();
         texture = this.outfitCache.get(name);
         if (!texture) {
-          texture = await buildOutfitTexture(this.originalMaps[0], spec, OUTFIT_MASK);
+          const baseMap = this.originalMaps.find((m) => m && m.image) || this.originalMaps[0];
+          texture = await buildOutfitTexture(baseMap, spec, OUTFIT_MASK);
           this.outfitCache.set(name, texture);
           // keep memory low on phones: remember only the last two looks
           while (this.outfitCache.size > 2) {
@@ -2745,12 +2748,12 @@ export function createWorld(opts) {
       const truck = new THREE.Mesh(new THREE.BoxGeometry(W - 0.04, 0.025, 0.05), truckMat);
       truck.position.set(0, -0.02, sz * (L / 2 - 0.14)); g.add(truck);
       for (const sx of [-1, 1]) {
-        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 10), wheelMat);
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.04, 12), wheelMat);
         wheel.rotation.z = Math.PI / 2;
-        wheel.position.set(sx * (W / 2 - 0.03), -0.045, sz * (L / 2 - 0.14)); g.add(wheel);
+        wheel.position.set(sx * (W / 2 + 0.015), -0.035, sz * (L / 2 - 0.14)); g.add(wheel);
       }
     }
-    g.position.set(0, 0.045, 0.02);
+    g.position.set(0, 0.09, 0.02);
     return g;
   }
   function buildSkates(spec) {
@@ -2871,10 +2874,16 @@ export function createWorld(opts) {
         const now = performance.now();
         if (!skate.restUntil) skate.restUntil = now + 1500;
         else if (now > skate.restUntil) {
-          const spots = ["halfpipe", "rail", "bowl", "ramp"];
-          skate.lap = ((skate.lap || 0) + 1) % spots.length;
+          const pts = [
+            { x: 4.6, z: 13.5 }, { x: 4.6, z: 16.5 }, // ride up & down halfpipe
+            { x: 4.0, z: 12.9 }, { x: 4.0, z: 11.6 }, // ride ramp 2
+            { x: 7.0, z: 10.6 },                      // over funbox
+            { x: 9.4, z: 9.6 },  { x: 9.4, z: 8.3 },  // ride ramp 1
+            { x: 9.3, z: 15.0 }                       // bowl
+          ];
+          skate.lap = ((skate.lap || 0) + 1) % pts.length;
           skate.restUntil = 0;
-          goToSpot(spots[skate.lap]);
+          goToPoint(pts[skate.lap].x, pts[skate.lap].z);
         }
       }
       return;
