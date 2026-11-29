@@ -59,46 +59,6 @@ export const SUMMER_WARDROBE = {
 };
 export const SUMMER_WARDROBE_DEFAULT = { outfit: "midnight_velvet", shoes: "mary_janes", makeup: "smoky_doll", hair: "loose_waves", dye: "crimson_ends" };
 
-export const AUTUMN_WARDROBE = {
-  outfit: [
-    { id: "amber_velvet", label: "Amber Velvet Coat", desc: "Burnt amber velvet, dark lace cuffs", accent: 0xd97706, tint: [1, 0.96, 0.92] },
-    { id: "forest_witch", label: "Forest Witch Dress", desc: "Deep moss velvet, moon-phase hem", accent: 0x15803d, tint: [0.94, 1, 0.95] },
-    { id: "plum_corset", label: "Plum Corset Gown", desc: "Rich plum satin, antique gold lacing", accent: 0x7e22ce, tint: [0.98, 0.94, 1] },
-    { id: "crimson_flannel", label: "Crimson Plaid & Lace", desc: "Dark crimson plaid, black mesh sleeves", accent: 0xb91c1c, tint: [1, 0.93, 0.93] },
-    { id: "obsidian_cloak", label: "Obsidian Hooded Cloak", desc: "Charcoal wool cloak, silver clasp", accent: 0x64748b, tint: [0.95, 0.96, 0.98] },
-    { id: "harvest_gold", label: "Harvest Gold Slip", desc: "Warm gold satin, sheer black shawl", accent: 0xeab308, tint: [1, 0.98, 0.91] },
-  ],
-  shoes: [
-    { id: "combat_boots", label: "Lace-Up Combat Boots", desc: "Worn black leather, brass eyelets", accent: 0x262626 },
-    { id: "suede_ankle", label: "Chestnut Suede Boots", desc: "Stacked heel, buckle strap", accent: 0x78350f },
-    { id: "platform_creepers", label: "Velvet Creepers", desc: "Deep plum suede, thick crepe sole", accent: 0x4c1d95 },
-    { id: "knee_boots", label: "Tall Riding Boots", desc: "Dark espresso leather, silver zip", accent: 0x3f2e21 },
-    { id: "mary_janes_gold", label: "Buckle Mary Janes", desc: "Matte black, antique gold buckles", accent: 0x1f2937 },
-  ],
-  makeup: [
-    { id: "autumn_bronze", label: "Warm Bronze Glow", desc: "Copper shimmer lids, berry lips", accent: 0xb45309 },
-    { id: "plum_berry", label: "Dark Berry Lips", desc: "Deep plum stain, soft smudged liner", accent: 0x701a75 },
-    { id: "espresso_smoky", label: "Espresso Smoky Eye", desc: "Warm brown smoke, nude matte lip", accent: 0x573b26 },
-    { id: "golden_freckles", label: "Sunlit Gold & Liner", desc: "Gold inner-corner highlight, winged liner", accent: 0xd97706 },
-    { id: "classic_goth_warm", label: "Warm Goth", desc: "Dark rust lip, sharp black wing", accent: 0x7f1d1d },
-  ],
-  hair: [
-    { id: "messy_bun", label: "Messy High Bun", desc: "Loose face-framing tendrils", accent: 0x7c2d12 },
-    { id: "long_layers", label: "Long Autumn Layers", desc: "Soft layered waves past her waist", accent: 0x7c2d12 },
-    { id: "braided_crown", label: "Celtic Braided Crown", desc: "Twined braids with copper pins", accent: 0x7c2d12 },
-    { id: "half_up_clip", label: "Half-Up Claw Clip", desc: "Effortless waves, dark tortoiseshell clip", accent: 0x7c2d12 },
-    { id: "sleek_lob", label: "Shoulder-Length Lob", desc: "Clean blunt cut, side part", accent: 0x7c2d12 },
-  ],
-  dye: [
-    { id: "copper_auburn", label: "Copper Auburn", desc: "Rich autumn copper — her signature", accent: 0xc2410c, tint: [1, 0.94, 0.9] },
-    { id: "dark_chestnut", label: "Dark Chestnut", desc: "Deep espresso brown, warm sheen", accent: 0x451a03, tint: [0.98, 0.95, 0.93] },
-    { id: "wine_red", label: "Spiced Wine Red", desc: "Deep burgundy-red all over", accent: 0x9f1239, tint: [1, 0.92, 0.94] },
-    { id: "honey_ombre", label: "Honey Ombré", desc: "Dark roots fading to warm honey", accent: 0xd97706, tint: [1, 0.97, 0.91] },
-    { id: "midnight_black", label: "Raven Black", desc: "Glossy jet black", accent: 0x171717, tint: [0.97, 0.97, 0.98] },
-  ],
-};
-export const AUTUMN_WARDROBE_DEFAULT = { outfit: "amber_velvet", shoes: "combat_boots", makeup: "autumn_bronze", hair: "messy_bun", dye: "copper_auburn" };
-
 /* 2.4.22 — Builder World catalogue (module scope, exported so the panel
    and the harness read the same lists the world builds from). The field
    is the open ground south of the park: x 2..12, z 17.5..26.5. Shapes
@@ -491,11 +451,10 @@ const POSE_BONES = {
     Spine02: [{ axis: [0, 0, -1], angle: -0.1 }]
   },
   hug: {
-    Spine02: [{ axis: [0, 0, -1], angle: 0.08 }],
-    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.55 }, { axis: [0, 1, 0], angle: 0.35 }],
-    L_Upperarm: [{ axis: [-1, 0, 0], angle: 0.55 }, { axis: [0, -1, 0], angle: 0.35 }],
-    R_Forearm: [{ axis: [0, 1, 0], angle: 0.45 }],
-    L_Forearm: [{ axis: [0, -1, 0], angle: 0.45 }]
+    R_Upperarm: [{ axis: [0, 0, -1], angle: 1.0 }, { axis: [1, 0, 0], angle: 0.3 }],
+    L_Upperarm: [{ axis: [0, 0, -1], angle: 1.0 }, { axis: [-1, 0, 0], angle: 0.3 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.6 }],
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.6 }]
   },
   heart: {
     R_Upperarm: [{ axis: [0, 0, -1], angle: 0.9 }, { axis: [1, 0, 0], angle: 0.4 }],
@@ -649,18 +608,6 @@ class BuiltInAvatar extends BillboardAvatar {
         }
       }
       const { scene, animations } = gltf;
-      // Squeezed (Draco) files store her points in their own units, so clothes
-      // and weapons built in model units must be converted to match. Measured
-      // here, in the rest pose, before any animation moves a bone.
-      if (rigged) {
-        scene.updateMatrixWorld(true);
-        scene.traverse((o) => {
-          if (!o.isSkinnedMesh) return;
-          const toModel = new THREE.Matrix4().copy(o.matrixWorld).multiply(o.bindMatrixInverse)
-            .multiply(o.skeleton.bones[0].matrixWorld).multiply(o.skeleton.boneInverses[0]).multiply(o.bindMatrix);
-          o.userData.fromModel = toModel.invert();
-        });
-      }
       if (rigged) {
         this.mixer = new THREE.AnimationMixer(scene);
         this.actions = Object.fromEntries(animations.map((clip) => [clip.name, this.mixer.clipAction(clip)]));
@@ -779,7 +726,6 @@ class BuiltInAvatar extends BillboardAvatar {
     for (const [index, mesh] of this.modelParts.entries()) {
       const material = mesh.material;
       const next = map || this.originalMaps[index];
-      material.color.setHex(0xffffff);
       if (material.map !== next) {
         material.map = next;
         material.emissiveMap = next;
@@ -802,8 +748,7 @@ class BuiltInAvatar extends BillboardAvatar {
         this.outfitCache = this.outfitCache || new Map();
         texture = this.outfitCache.get(name);
         if (!texture) {
-          const baseMap = this.originalMaps.find((m) => m && m.image) || this.originalMaps[0];
-          texture = await buildOutfitTexture(baseMap, spec, OUTFIT_MASK);
+          texture = await buildOutfitTexture(this.originalMaps[0], spec, OUTFIT_MASK);
           this.outfitCache.set(name, texture);
           // keep memory low on phones: remember only the last two looks
           while (this.outfitCache.size > 2) {
@@ -1297,14 +1242,6 @@ export function createWorld(opts) {
     eye.position.set(10.4 + ex, 1.14, 16.75); parkSkullG.add(eye);
   }
   tagged(parkSkullG, "parkskull");
-  // Park colour themes repaint the ramps, ledges, bowl and half pipe decks.
-  const parkPaint = [rampMat];
-  for (const g of [halfpipeG, bowlG, ledgeG]) g.traverse((m) => { if (m.isMesh && m.material !== mat.steel && m.material !== mat.darkWood && !parkPaint.includes(m.material)) parkPaint.push(m.material); });
-  const parkPaintOriginal = parkPaint.map((m) => m.color.getHex());
-  const PARK_THEMES = { violet: 0x5a3a7a, crimson: 0x7a2432, teal: 0x1f6a66, pink: 0xb06a8c };
-  function setParkTheme(name) {
-    parkPaint.forEach((m, i) => m.color.setHex(PARK_THEMES[name] ?? parkPaintOriginal[i]));
-  }
 
   /* ------------ Builder World field (2.4.22): the open ground south of
      the park — dark stone, low fences, a gate in the park's south fence
@@ -2423,8 +2360,8 @@ export function createWorld(opts) {
   }
   const aimmiannaAura = makeAuraDisc(0x8a0f2e); // her deep crimson
   avatar.object3d.add(aimmiannaAura);
-  const autumnAura = makeAuraDisc(0xd97706); // follows Autumn outfit accent
-  const summerAura = makeAuraDisc(0x8a0f2e); // follows Summer outfit accent
+  const autumnAura = makeAuraDisc(0x8a4fbf); // lilac purple
+  const summerAura = makeAuraDisc(0x8a0f2e); // follows her outfit accent
   const tonyAura = makeAuraDisc(0xbf3a1e); // ember red
 
   function makeAutumnAvatar() {
@@ -2648,7 +2585,6 @@ export function createWorld(opts) {
     aimmiannaAura.visible = !lightMode;
     autumnAura.visible = !lightMode;
     summerAura.visible = !lightMode;
-    autumnAura.visible = !lightMode;
     tonyAura.visible = !lightMode;
     for (const p of petals) p.mesh.visible = !lightMode;
     if (lightMode) {
@@ -2692,17 +2628,16 @@ export function createWorld(opts) {
      follow blocks, so it wins over the walking/following positions for
      the length of the trick. */
   const SKATE_RAIL = { x0: 4.6, x1: 7.4, z: 13.2, y: 0.55 }; // rail A, the trick rail
-  const SKATE_TRICKS = { ollie: 0.7, kickflip: 0.9, grind: 1.4, air: 1.1, heelflip: 0.9, shuvit: 0.8, treflip: 1.1, manual: 1.5 };
+  const SKATE_TRICKS = { ollie: 0.7, kickflip: 0.9, grind: 1.4, air: 1.1 };
   const SKATE_BOARD_DIMS = {
     popsicle: { l: 0.8, w: 0.2 }, cruiser: { l: 0.7, w: 0.22 },
-    oldschool: { l: 0.78, w: 0.24 }, wide: { l: 0.82, w: 0.26 }, longboard: { l: 1.05, w: 0.24 },
-    mini: { l: 0.58, w: 0.17 }, fishtail: { l: 0.86, w: 0.22 }, pintail: { l: 1.12, w: 0.2 }
+    oldschool: { l: 0.78, w: 0.24 }, wide: { l: 0.82, w: 0.26 }, longboard: { l: 1.05, w: 0.24 }
   };
   // 2.4.21: deck art is a stripe down the grip in the art's accent colour;
   // a sticker is a small coloured disc on the deck. Both are pure
   // catalogue choices from the Park panel — no new assets.
-  const SKATE_ART_ACCENTS = { skull: "#e8e8e8", flames: "#ff7a1a", roses: "#c01535", galaxy: "#ff4fa8", checker: "#111111", toxic: "#7ac015", ocean: "#2a6fd6", royal: "#c9a24a" };
-  const SKATE_STICKER_COLOURS = { skull: "#e8e8e8", rose: "#c01535", flame: "#ff7a1a", star: "#ffd94a", moon: "#d8d8e8", heart: "#ff4fa8", bat: "#6a2a8a" };
+  const SKATE_ART_ACCENTS = { skull: "#e8e8e8", flames: "#ff7a1a", roses: "#c01535", galaxy: "#ff4fa8", checker: "#111111" };
+  const SKATE_STICKER_COLOURS = { skull: "#e8e8e8", rose: "#c01535", flame: "#ff7a1a", star: "#ffd94a", moon: "#d8d8e8" };
   const skate = {
     riders: new Set(), picked: "tony",
     gear: { kind: "board", board: null, skates: null },
@@ -2748,12 +2683,12 @@ export function createWorld(opts) {
       const truck = new THREE.Mesh(new THREE.BoxGeometry(W - 0.04, 0.025, 0.05), truckMat);
       truck.position.set(0, -0.02, sz * (L / 2 - 0.14)); g.add(truck);
       for (const sx of [-1, 1]) {
-        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.04, 12), wheelMat);
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 10), wheelMat);
         wheel.rotation.z = Math.PI / 2;
-        wheel.position.set(sx * (W / 2 + 0.015), -0.035, sz * (L / 2 - 0.14)); g.add(wheel);
+        wheel.position.set(sx * (W / 2 - 0.03), -0.045, sz * (L / 2 - 0.14)); g.add(wheel);
       }
     }
-    g.position.set(0, 0.09, 0.02);
+    g.position.set(0, 0.045, 0.02);
     return g;
   }
   function buildSkates(spec) {
@@ -2815,9 +2750,9 @@ export function createWorld(opts) {
     return { ok: true };
   }
   function skatePick(rider) {
-    const target = skateFigure(rider) ? rider : "aimmianna";
-    skate.picked = target;
-    return { ok: true, picked: target };
+    if (!skateFigure(rider)) return { ok: false, error: "unknown rider" };
+    skate.picked = rider;
+    return { ok: true, picked: rider };
   }
   function skateSetGear(gear) {
     if (gear && typeof gear === "object") {
@@ -2832,9 +2767,8 @@ export function createWorld(opts) {
   }
   function skateTrick(name) {
     if (!SKATE_TRICKS[name]) return { ok: false, error: "unknown trick" };
-    if (!skateFigure(skate.picked)) skate.picked = "aimmianna";
-    if (!skate.riders.size) { const started = skateStart(skate.picked); if (!started.ok) return started; }
-    const rider = (skate.riders.has(skate.picked) && skateFigure(skate.picked)) ? skate.picked : ([...skate.riders].find((r) => skateFigure(r)) || "aimmianna");
+    if (!skate.riders.size) skateStart(skate.picked);
+    const rider = skate.riders.has(skate.picked) ? skate.picked : [...skate.riders][0];
     // A trick stops her mid-walk — she plants and pops, she does not
     // glide through a grind.
     her.path = [];
@@ -2867,27 +2801,7 @@ export function createWorld(opts) {
     // in the background) — re-check every tick while anyone is riding.
     if (skate.riders.size) syncSkateVisibility();
     const tr = skate.trick;
-    if (!tr) {
-      grindSparks.visible = false;
-      // Keep rolling: once she reaches one spot, head on to the next.
-      if (skate.riders.size && !her.path.length) {
-        const now = performance.now();
-        if (!skate.restUntil) skate.restUntil = now + 1500;
-        else if (now > skate.restUntil) {
-          const pts = [
-            { x: 4.6, z: 13.5 }, { x: 4.6, z: 16.5 }, // ride up & down halfpipe
-            { x: 4.0, z: 12.9 }, { x: 4.0, z: 11.6 }, // ride ramp 2
-            { x: 7.0, z: 10.6 },                      // over funbox
-            { x: 9.4, z: 9.6 },  { x: 9.4, z: 8.3 },  // ride ramp 1
-            { x: 9.3, z: 15.0 }                       // bowl
-          ];
-          skate.lap = ((skate.lap || 0) + 1) % pts.length;
-          skate.restUntil = 0;
-          goToPoint(pts[skate.lap].x, pts[skate.lap].z);
-        }
-      }
-      return;
-    }
+    if (!tr) { grindSparks.visible = false; return; }
     const p = Math.min(1, (performance.now() - tr.start) / tr.dur);
     const fig = skateFigure(tr.rider);
     const board = skate.boards[tr.rider];
@@ -2901,24 +2815,18 @@ export function createWorld(opts) {
       grindSparks.visible = true;
       grindSparks.material.opacity = 0.55 + Math.sin(performance.now() * 0.05) * 0.2;
     } else {
-      const height = { air: 0.9, kickflip: 0.5, heelflip: 0.5, treflip: 0.65, shuvit: 0.35, manual: 0 }[tr.name] ?? 0.45;
+      const height = tr.name === "air" ? 0.9 : tr.name === "kickflip" ? 0.5 : 0.45;
       const lift = height * 4 * p * (1 - p);
       fig.group.position.y += lift;
-      const gearMesh = board || skate.skatesMesh[tr.rider];
-      if (gearMesh) {
-        if (tr.name === "kickflip") gearMesh.rotation.z = p * Math.PI * 2;
-        else if (tr.name === "air") gearMesh.rotation.y = p * Math.PI * 2;
-        else if (tr.name === "heelflip") gearMesh.rotation.z = -p * Math.PI * 2;
-        else if (tr.name === "shuvit") gearMesh.rotation.y = p * Math.PI;
-        else if (tr.name === "treflip") { gearMesh.rotation.z = p * Math.PI * 2; gearMesh.rotation.y = p * Math.PI * 2; }
-        else if (tr.name === "manual") gearMesh.rotation.x = -0.35 * Math.min(1, Math.sin(p * Math.PI) * 3);
-        else gearMesh.rotation.x = -0.3 * Math.sin(p * Math.PI);
+      if (board) {
+        if (tr.name === "kickflip") board.rotation.z = p * Math.PI * 2;
+        else if (tr.name === "air") board.rotation.y = p * Math.PI * 2;
+        else board.rotation.x = -0.3 * Math.sin(p * Math.PI);
       }
       grindSparks.visible = false;
     }
     if (p >= 1) {
       if (board) board.rotation.set(0, 0, 0);
-      if (skate.skatesMesh[tr.rider]) skate.skatesMesh[tr.rider].rotation.set(0, 0, 0);
       skate.trick = null;
       grindSparks.visible = false;
     }
@@ -3075,36 +2983,8 @@ export function createWorld(opts) {
     const dx = x - spec.x, dz = z - spec.z;
     return { x: dx * Math.cos(rot) + dz * Math.sin(rot), z: -dx * Math.sin(rot) + dz * Math.cos(rot) };
   }
-  function parkGroundAt(x, z) {
-    let top = 0;
-    // Half-pipe (x 3.3..5.9)
-    if (x >= 3.3 && x <= 5.9) {
-      if (z >= 12.5 && z < 13.4) top = Math.max(top, 1.3);
-      else if (z >= 13.4 && z <= 14.6) {
-        const dz = 14.6 - z;
-        top = Math.max(top, 1.2 - Math.sqrt(Math.max(0, 1.44 - dz * dz)));
-      } else if (z > 14.6 && z < 15.4) {
-        top = Math.max(top, 0.06);
-      } else if (z >= 15.4 && z <= 16.6) {
-        const dz = z - 15.4;
-        top = Math.max(top, 1.2 - Math.sqrt(Math.max(0, 1.44 - dz * dz)));
-      } else if (z > 16.6 && z <= 17.5) top = Math.max(top, 1.3);
-    }
-    // Funbox (7.0, 10.6, 1.8x1.8, h=0.5) & Ledge (5.0, 10.8, 2.4x0.6, h=0.45)
-    if (x >= 6.1 && x <= 7.9 && z >= 9.7 && z <= 11.5) top = Math.max(top, 0.5);
-    if (x >= 3.8 && x <= 6.2 && z >= 10.5 && z <= 11.1) top = Math.max(top, 0.45);
-    // Wedge Ramp 1 (x 8.6..10.2, z 8.2..9.6, rises toward z=8.2)
-    if (x >= 8.6 && x <= 10.2 && z >= 8.2 && z <= 9.6) {
-      top = Math.max(top, 0.7 * (9.6 - z) / 1.4);
-    }
-    // Wedge Ramp 2 (x 3.2..4.8, z 11.6..13.0, rises toward z=13.0)
-    if (x >= 3.2 && x <= 4.8 && z >= 11.6 && z <= 13.0) {
-      top = Math.max(top, 0.7 * (z - 11.6) / 1.4);
-    }
-    return top;
-  }
   function builderGroundAt(x, z) {
-    let top = parkGroundAt(x, z);
+    let top = 0;
     for (const s of builder.shapes) {
       const l = builderLocal(s, x, z);
       const hw = s.w / 2, hd = s.d / 2;
@@ -3252,29 +3132,6 @@ export function createWorld(opts) {
     if (!list || !list.some((o) => o.id === id)) return false;
     summerWardrobe[kind] = id;
     applySummerWardrobe();
-    return true;
-  }
-
-  const autumnWardrobe = { ...AUTUMN_WARDROBE_DEFAULT };
-  function applyAutumnWardrobe() {
-    const outfit = AUTUMN_WARDROBE.outfit.find((o) => o.id === autumnWardrobe.outfit) || AUTUMN_WARDROBE.outfit[0];
-    const dye = AUTUMN_WARDROBE.dye.find((o) => o.id === autumnWardrobe.dye) || AUTUMN_WARDROBE.dye[0];
-    if (guestAvatar && guestAvatar.model) {
-      guestAvatar.model.traverse((mesh) => {
-        if (!mesh.isMesh) return;
-        mesh.material.color.setRGB(
-          Math.min(1, outfit.tint[0] * dye.tint[0]),
-          Math.min(1, outfit.tint[1] * dye.tint[1]),
-          Math.min(1, outfit.tint[2] * dye.tint[2]));
-      });
-    }
-    autumnAura.material.color.setHex(outfit.accent);
-  }
-  function setAutumnWardrobe(kind, id) {
-    const list = AUTUMN_WARDROBE[kind];
-    if (!list || !list.some((o) => o.id === id)) return false;
-    autumnWardrobe[kind] = id;
-    applyAutumnWardrobe();
     return true;
   }
 
@@ -4046,8 +3903,6 @@ export function createWorld(opts) {
     getSummer: () => ({ ready: !!(summerAvatar && summerAvatar.model), failed: !!(summerAvatar && summerAvatar.modelFailed), mode: (summerAvatar && summerAvatar.motion) || null, moving: summer.moving, pos: { x: +summer.pos.x.toFixed(2), z: +summer.pos.z.toFixed(2) }, heading: +summer.heading.toFixed(2) }),
     setSummerWardrobe,
     getSummerWardrobe: () => ({ picks: { ...summerWardrobe }, catalogue: SUMMER_WARDROBE }),
-    setAutumnWardrobe,
-    getAutumnWardrobe: () => ({ picks: { ...autumnWardrobe }, catalogue: AUTUMN_WARDROBE }),
     // Aura circles (2.4.19): one glow disc under each of the four
     // shared-apartment figures, always on. Summer's colour follows her
     // outfit pick; the others are fixed signature colours.
@@ -4070,7 +3925,7 @@ export function createWorld(opts) {
     // along), skateTrick pops ollie / kickflip / grind / air, skateSetGear
     // applies the saved board or skates design, getSkate reports the
     // session. Riders: "tony", "aimmianna", "autumn", "summer".
-    skateStart, skateStop, skatePick, skateTrick, skateSetGear, getSkate, setParkTheme,
+    skateStart, skateStop, skatePick, skateTrick, skateSetGear, getSkate,
     // 2.4.25: which of her model files actually loaded — the app says so
     // plainly on screen when it is not the squeezed one. rigged is false
     // on the stiff stand-in; source is null while it is still loading.
