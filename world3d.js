@@ -450,11 +450,16 @@ const POSE_BONES = {
     Head: [{ axis: [-0.5, 0, -0.87], angle: -0.3 }],
     Spine02: [{ axis: [0, 0, -1], angle: -0.1 }]
   },
+  // 2.4.30: was a near-copy of heart (hands together at the chest) — the
+  // narrow 0.3 sideways raise kept the elbows close to the body, and the
+  // 0.6 forearm bend drove both hands across the midline into an X.
+  // Now the arms open wide (0.8) and the forearms bend gently (0.35),
+  // so the hands wrap forward on their own sides instead of crossing.
   hug: {
-    R_Upperarm: [{ axis: [0, 0, -1], angle: 1.0 }, { axis: [1, 0, 0], angle: 0.3 }],
-    L_Upperarm: [{ axis: [0, 0, -1], angle: 1.0 }, { axis: [-1, 0, 0], angle: 0.3 }],
-    R_Forearm: [{ axis: [0, 0, -1], angle: 0.6 }],
-    L_Forearm: [{ axis: [0, 0, -1], angle: 0.6 }]
+    R_Upperarm: [{ axis: [0, 0, -1], angle: 1.0 }, { axis: [1, 0, 0], angle: 0.8 }],
+    L_Upperarm: [{ axis: [0, 0, -1], angle: 1.0 }, { axis: [-1, 0, 0], angle: 0.8 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.35 }],
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.35 }]
   },
   heart: {
     R_Upperarm: [{ axis: [0, 0, -1], angle: 0.9 }, { axis: [1, 0, 0], angle: 0.4 }],
