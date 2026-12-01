@@ -1,4 +1,7 @@
-/* Aimmianna — Spirit Game (v2.4.4)
+/* Aimmianna — Spirit Game (v2.4.32)
+   2.4.32 mic/EVP fix: the mic meter never moved (Safari silent-graph
+   quirk + a mapping that barely responded to speech) and the spirit box
+   caught words too easily. See the tuning block below and spirit-mic-test.mjs.
    A spirit-hunting game built to FEEL real. Tony knows it cannot contact
    the dead — the goal is the feeling: accurate question-and-answer sessions,
    a spirit-box radio that sweeps and catches words, things seen through the
@@ -12,6 +15,58 @@
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const fmtTime = (s) => { const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ":" + String(r).padStart(2, "0"); };
+
+/* ---------- mic + spirit-box tuning (pure functions — tested, see spirit-mic-test.mjs) ----------
+   MIC CALIBRATION, in plain words: every 120 ms we measure how loud the
+   mic is (RMS: 0 = silence). A quiet room reads about 0.005, normal
+   talking about 0.05–0.10, a loud voice 0.15 and up. MIC_FLOOR (0.008)
+   is the room hiss we ignore; MIC_REF (0.10) is the talking level that
+   fills the meter. So a quiet room stays near zero, normal talking lands
+   the meter around the middle, and a loud voice pins it. If the meter
+   barely moves on Tony's phone, lower MIC_REF; if it jumps in a quiet
+   room, raise MIC_FLOOR.
+   SPIRIT-BOX TUNING, in plain words: the dial sweeps 200→4000 Hz.
+   BOX_SWEEP_STEP is how far it moves each 60 ms tick — 35 Hz means one
+   full sweep takes about 6½ seconds. BOX_WINDOW is how close the dial
+   must get to a hidden "station" for the signal to rise: within ±260 Hz.
+   BOX_WORD_THRESHOLD is how strong the signal must be before a word is
+   caught: 0.80. A dead-centre hit scores 0.85 or more, so a true hit
+   always catches — but only just, so passing near a station is not
+   enough. BOX_WORD_COOLDOWN_MS means at most one word every 12 seconds,
+   however fast the dial sweeps. */
+const MIC_FLOOR = 0.008;
+const MIC_REF = 0.10;
+export function micLevelFromRms(rms) {
+  return clamp((rms - MIC_FLOOR) / (MIC_REF - MIC_FLOOR), 0, 1);
+}
+/* One meter tick: the meter eases toward the new level (60% old, 40% new
+   each 120 ms), so it moves smoothly instead of jumping with every syllable. */
+export function micMeterStep(prev, rms) {
+  return clamp(prev * 0.6 + micLevelFromRms(rms) * 0.4, 0, 1);
+}
+const BOX_SWEEP_STEP = 35;
+const BOX_WINDOW = 260;
+const BOX_WORD_THRESHOLD = 0.80;
+const BOX_WORD_COOLDOWN_MS = 12000;
+/* How close the dial is to the nearest hidden station: 1 = dead on it,
+   0 = further than BOX_WINDOW away. */
+export function boxNear(freq, stations) {
+  let near = 0;
+  for (const f of stations) {
+    const d = Math.abs(f - freq);
+    near = Math.max(near, clamp(1 - d / BOX_WINDOW, 0, 1));
+  }
+  return near;
+}
+/* Signal strength: mostly how close the dial is to a station, with a
+   small lift from the live readings (talking / moving helps a little,
+   but can never catch a word on its own). */
+export function boxSignal(near, presenceVal) {
+  return clamp(near * 0.85 + presenceVal * 0.15, 0, 1);
+}
+export function boxShouldCatchWord(sig, msSinceLastWord) {
+  return sig > BOX_WORD_THRESHOLD && msSinceLastWord > BOX_WORD_COOLDOWN_MS;
+}
 
 /* ---------- word banks: all original, no real-person names ---------- */
 const BOX_WORDS = [
@@ -64,6 +119,10 @@ const WISP_GLYPHS = ["☾", "✦", "✧", "❋", "○", "◌"];
    state/save are missing the module keeps its own localStorage save.
    Returns { render, status, open(view), _debug }.
    ================================================================ */
+/* Guard so the page-hide listener below is installed once even if the
+   game is ever built twice. */
+let spiritHideListenerInstalled = false;
+
 export function makeSpiritGame(container, deps) {
   deps = deps || {};
   const LS_KEY = "aimmianna_spirit_v1";
@@ -194,7 +253,7 @@ export function makeSpiritGame(container, deps) {
   if (!needsSensorPermission()) startSensorListeners();
 
   /* ---------------------------------------------------------- audio */
-  let audioCtx = null, micStream = null, micAnalyser = null, micData = null, micTick = null;
+  let audioCtx = null, micStream = null, micAnalyser = null, micSilent = null, micData = null, micTick = null;
   function ensureAudio() {
     if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
     if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
@@ -226,9 +285,16 @@ export function makeSpiritGame(container, deps) {
       const ctx = ensureAudio(); if (!ctx) return false;
       micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const src = ctx.createMediaStreamSource(micStream);
-      micAnalyser = ctx.createAnalyser(); micAnalyser.fftSize = 512;
+      micAnalyser = ctx.createAnalyser(); micAnalyser.fftSize = 2048;
       micData = new Uint8Array(micAnalyser.fftSize);
       src.connect(micAnalyser);
+      // Safari quirk (the main reason the meters never moved): an analyser
+      // with nothing downstream can go silent — the graph has to reach the
+      // speakers before it pulls mic audio at all. A zero-gain node keeps
+      // it silent (no feedback, nothing heard) while letting the analyser
+      // actually see the mic.
+      micSilent = ctx.createGain(); micSilent.gain.value = 0;
+      micAnalyser.connect(micSilent); micSilent.connect(ctx.destination);
       sensors.micOn = true;
       if (!micTick) micTick = setInterval(() => {
         if (!micAnalyser || !micData) return;
@@ -236,10 +302,40 @@ export function makeSpiritGame(container, deps) {
         let sum = 0;
         for (let i = 0; i < micData.length; i++) { const v = (micData[i] - 128) / 128; sum += v * v; }
         const rms = Math.sqrt(sum / micData.length);
-        sensors.mic = clamp(sensors.mic * 0.6 + Math.min(rms * 4, 1) * 0.4, 0, 1);
+        sensors.mic = micMeterStep(sensors.mic, rms);
       }, 120);
       return true;
     } catch (e) { toast("Mic is blocked — the game still works, but the mic meter stays flat."); return false; }
+  }
+  function stopMic() {
+    if (micTick) { clearInterval(micTick); micTick = null; }
+    if (micAnalyser) { try { micAnalyser.disconnect(); } catch (e) {} micAnalyser = null; }
+    if (micSilent) { try { micSilent.disconnect(); } catch (e) {} micSilent = null; }
+    if (micStream) { micStream.getTracks().forEach((t) => t.stop()); micStream = null; }
+    micData = null;
+    sensors.micOn = false; sensors.mic = 0;
+  }
+  // The mic listens only while the Spirit Game is on screen. The web mic
+  // also shuts off by itself when the phone locks or the page leaves the
+  // screen — that is a browser limit, not a bug. So when the page hides
+  // we stop everything live (mic, radio, camera, recording) so nothing
+  // keeps running unheard, and when Tony comes back the mic button is
+  // there to tap again. (app.js should also call spirit.close() when the
+  // panel closes or another panel opens — see close() below.)
+  let micAutoStopped = false;
+  function onVisibility() {
+    if (document.hidden) {
+      if (micStream) micAutoStopped = true;
+      stopMic();
+      stopAllLive();
+    } else if (micAutoStopped) {
+      micAutoStopped = false;
+      if (container && container.getClientRects().length) render();
+    }
+  }
+  if (!spiritHideListenerInstalled) {
+    spiritHideListenerInstalled = true;
+    try { document.addEventListener("visibilitychange", onVisibility); } catch (e) {}
   }
   function whisper(text) {
     try {
@@ -258,9 +354,26 @@ export function makeSpiritGame(container, deps) {
     const h = sensors.heading === null ? "—" : Math.round(sensors.heading) + "°";
     return "Motion " + sensors.motion.toFixed(2) + " · Heading " + h + " · Mic " + sensors.mic.toFixed(2) + " · Presence " + Math.round(presence() * 100) + "%";
   }
+  function gameOnScreen() {
+    try {
+      // The game lives in a sheet section that is display:none when
+      // another panel is open, and the sheet sets body.sheet-open only
+      // while a panel is showing. Either one missing means off screen.
+      if (!container || !container.getClientRects().length) return false;
+      if (!document.body.classList.contains("sheet-open")) return false;
+      return true;
+    } catch (e) { return true; } // if we can't tell, don't stop anything
+  }
   function startSensorTick() {
     if (sensorTick) return;
     sensorTick = setInterval(() => {
+      // Safety net: if the game is no longer on screen (another panel
+      // opened, or the sheet closed) stop anything live — the mic in
+      // particular must not keep listening off screen.
+      if ((micStream || boxState.running || evpState.rec || lensState.running) && !gameOnScreen()) {
+        stopMic();
+        stopAllLive();
+      }
       // Let the readings settle when nothing is feeding them.
       sensors.motion *= 0.96;
       if (!sensors.micOn) sensors.mic *= 0.9;
@@ -344,16 +457,14 @@ export function makeSpiritGame(container, deps) {
   function boxStep() {
     if (!boxState.running) return;
     const ctx = audioCtx;
-    boxState.freq += 55;
+    boxState.freq += BOX_SWEEP_STEP;
     if (boxState.freq > 4000) {
       boxState.freq = 200;
       boxState.stations = boxStations();
       if (!boxState.auto) { boxStop(); render(); return; }
       boxState.sweptOnce = true;
     }
-    let near = 0;
-    boxState.stations.forEach((f) => { const d = Math.abs(f - boxState.freq); near = Math.max(near, clamp(1 - d / 450, 0, 1)); });
-    const sig = clamp(near * 0.75 + presence() * 0.35, 0, 1);
+    const sig = boxSignal(boxNear(boxState.freq, boxState.stations), presence());
     try {
       boxState.filter.frequency.setTargetAtTime(boxState.freq, ctx.currentTime, 0.03);
       boxState.gain.gain.setTargetAtTime(0.015 + sig * 0.22, ctx.currentTime, 0.05);
@@ -363,8 +474,8 @@ export function makeSpiritGame(container, deps) {
     const meter = document.getElementById("spirit-box-meter");
     if (meter) meter.style.width = Math.round(sig * 100) + "%";
     const sigEl = document.getElementById("spirit-box-sig");
-    if (sigEl) sigEl.textContent = sig > 0.72 ? "STRONG SIGNAL" : sig > 0.45 ? "signal rising…" : "static…";
-    if (sig > 0.72 && Date.now() - boxState.lastWord > 6000) {
+    if (sigEl) sigEl.textContent = sig > BOX_WORD_THRESHOLD ? "STRONG SIGNAL" : sig > 0.55 ? "signal rising…" : "static…";
+    if (boxShouldCatchWord(sig, Date.now() - boxState.lastWord)) {
       boxState.lastWord = Date.now();
       surfaceWord();
     }
@@ -591,7 +702,7 @@ export function makeSpiritGame(container, deps) {
   }
 
   /* ---------------------------------------------------------- EVP recorder */
-  let evpState = { rec: null, stream: null, analyser: null, data: null, chunks: [], startAt: 0, peak: 0, peakAt: 0, timer: null, recs: [] };
+  let evpState = { rec: null, stream: null, analyser: null, silent: null, data: null, chunks: [], startAt: 0, peak: 0, peakAt: 0, timer: null, recs: [] };
   async function evpStart() {
     if (!perm("mic")) { askPerm("mic", "My microphone is off — turn on Microphone in Permissions if you want to record EVP."); return; }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast("This device doesn't offer mic access here."); return; }
@@ -605,6 +716,12 @@ export function makeSpiritGame(container, deps) {
         const an = ctx.createAnalyser(); an.fftSize = 512;
         evpState.analyser = an; evpState.data = new Uint8Array(an.fftSize);
         src.connect(an);
+        // Same Safari quirk as the mic meter: without a zero-gain path to
+        // the speakers the analyser hears nothing, so the "loudest
+        // moment" marker would always read 0:00.
+        const silent = ctx.createGain(); silent.gain.value = 0;
+        an.connect(silent); silent.connect(ctx.destination);
+        evpState.silent = silent;
       }
       evpState.chunks = []; evpState.peak = 0; evpState.peakAt = 0; evpState.startAt = Date.now();
       const rec = new MediaRecorder(stream);
@@ -630,6 +747,9 @@ export function makeSpiritGame(container, deps) {
   function evpFinish() {
     if (evpState.timer) { clearInterval(evpState.timer); evpState.timer = null; }
     if (evpState.stream) { evpState.stream.getTracks().forEach((t) => t.stop()); evpState.stream = null; }
+    if (evpState.analyser) { try { evpState.analyser.disconnect(); } catch (e) {} evpState.analyser = null; }
+    if (evpState.silent) { try { evpState.silent.disconnect(); } catch (e) {} evpState.silent = null; }
+    evpState.data = null;
     const blob = new Blob(evpState.chunks, { type: (evpState.rec && evpState.rec.mimeType) || "audio/webm" });
     const dur = (Date.now() - evpState.startAt) / 1000;
     const rec = { url: URL.createObjectURL(blob), at: Date.now(), dur: dur, peakAt: evpState.peakAt };
@@ -823,7 +943,7 @@ export function makeSpiritGame(container, deps) {
     box.append(el("h4", "", "AR Lens"));
     box.append(el("p", "help", "Look through the camera. Faint shapes drift across the lens and brighten when the presence climbs. Capture saves a snapshot of what the lens saw."));
     box.append(el("h4", "", "The readings"));
-    box.append(el("p", "help", "Motion comes from the phone's movement sensor, heading from its compass, and the mic level from the microphone. On iPhone, tap Enable motion + compass first — Apple asks permission. The mic only turns on when you tap it. Nothing leaves the phone: no audio, no video, and no recording is ever uploaded."));
+    box.append(el("p", "help", "Motion comes from the phone's movement sensor, heading from its compass, and the mic level from the microphone. On iPhone, tap Enable motion + compass first — Apple asks permission. The mic only turns on when you tap it, and only while the game is on screen — it turns off when you leave the game or lock the phone, so tap Enable mic again when you come back. Nothing leaves the phone: no audio, no video, and no recording is ever uploaded."));
     box.append(el("h4", "", "The honest part"));
     box.append(el("p", "help", "This is a game built to feel real. The sensor readings are genuinely live, but the words, answers, and shapes are generated from them. It cannot contact the dead, and it will never pretend to be someone real."));
   }
@@ -864,6 +984,16 @@ export function makeSpiritGame(container, deps) {
   return {
     render,
     open(v) { if (["box", "ask", "ouija", "evp", "lens", "how"].indexOf(v) !== -1) { stopAllLive(); view = v; render(); } },
+    // Call when the game leaves the screen (panel closed, another panel
+    // opened): stops the mic stream, the radio, any recording and the
+    // camera. app.js: in closePanel() add
+    //   if (was === "spiritSection") spirit.close();
+    // and in openPanel(), before switching sections, add
+    //   if (openPanelId === "spiritSection" && id !== "spiritSection") spirit.close();
+    // (openPanel doesn't go through closePanel when switching panels.)
+    // The visibilitychange handler + the sensor-tick check above are
+    // safety nets inside this file; the close() call is the immediate one.
+    close() { stopMic(); stopAllLive(); },
     status() {
       const s = S();
       return {
