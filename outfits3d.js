@@ -56,15 +56,18 @@ export const OUTFIT_3D = {
   gold_trim_satin:     { top: ["#121014", "piping", "#c9a24a"], bottom: ["#121014", "piping", "#c9a24a"], shoes: ["#121014", "fuzzy"] },
   witch_moon:          { top: ["#110f14", "moons", "#bfc6d8"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "gown", color: "#121014", folds: 13, under: "#5d2a8f", ragged: true } },
   vampire_gown:        { top: ["#7a0a14", "velvet"], bottom: ["#6a0f2a"], shoes: ["#b01a28"], skirt: { len: "gown", color: "#6a0f2a", folds: 12, trim: "#1a0b0e" }, collar: "#120a0c" },
-  goth_beach:          { top: ["#0d0c0f", "satin"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "sarong", color: "#121014", folds: 10, sheer: 0.42 } },
+  goth_beach:          { top: ["#0d0c0f", "satin"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "sarong", color: "#121014", folds: 10 } },
   ghost_hunter:        { top: ["#121014", "leather"], bottom: ["#1a1a1e", "cargo"], shoes: ["#121014"], flashlight: true }
 };
 export const hasOutfit3D = (name) => Object.prototype.hasOwnProperty.call(OUTFIT_3D, name);
 
 /* -------------------------------------------------------------- texture */
-let maskData = null;
+let maskCache = new Map();
 async function loadMask(url) {
-  if (maskData) return maskData;
+  // 2.4.31: the mask used to be cached in ONE slot, so the first mask
+  // loaded (hers) was silently reused for every later repaint — a guest
+  // repaint would have worn Aimmianna's mask. Cache per URL instead.
+  if (maskCache.has(url)) return maskCache.get(url);
   const img = new Image();
   img.src = url;
   await img.decode();
@@ -72,8 +75,9 @@ async function loadMask(url) {
   c.width = img.width; c.height = img.height;
   const g = c.getContext("2d");
   g.drawImage(img, 0, 0);
-  maskData = { w: img.width, h: img.height, d: g.getImageData(0, 0, img.width, img.height).data };
-  return maskData;
+  const data = { w: img.width, h: img.height, d: g.getImageData(0, 0, img.width, img.height).data };
+  maskCache.set(url, data);
+  return data;
 }
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 function pattern(kind, x, y, base, alt, out) {
