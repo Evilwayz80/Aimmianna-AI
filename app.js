@@ -11,7 +11,8 @@
    gyro parallax, daily routine, tarot.
 
    Keys live only on this device (localStorage), never hardcoded, never logged. */
-import { createWorld, ROOMS, SPOTS, ROOM_SPOTS, roomAt, SUMMER_WARDROBE, BUILDER_SHAPES, BUILDER_PALETTE, BUILDER_FINISHES, BUILDER_SIZES, BUILDER_FIELD, BUILDER_BUILDERS } from "./world3d.js";
+import { createWorld, ROOMS, SPOTS, ROOM_SPOTS, roomAt, SUMMER_WARDROBE, AUTUMN_WARDROBE, BUILDER_SHAPES, BUILDER_PALETTE, BUILDER_FINISHES, BUILDER_SIZES, BUILDER_FIELD, BUILDER_BUILDERS } from "./world3d.js";
+import { initDrawArt, createEasel3D, drawEasel } from "./draw.js";
 import { openMemoryLink, newPairingCode, offerPairing, claimPairing, checkRelay } from "./companion-memory.js";
 import { createLiveClient } from "./live.js"; // 2.4.23: live together (token + code helpers live on the client)
 import { MASTER_RELEASE } from "./master-release-config.js";
@@ -20,6 +21,8 @@ import { makeCardGame } from "./cards.js";
 import { makeCCGGame } from "./ccg.js";
 import { makeSpiritGame } from "./spirit.js";
 import { makeRitualGame } from "./ritual.js";
+import { buildFullBackup, applyFullBackup, FULL_BACKUP_KIND, buildGuestBackup, applyGuestBackup } from "./backup.js"; // 2.4.32: one-click full backup + guest backup
+import { mediaAccountsGet, mediaAccountsSet, mediaAccountFor, mediaAccountSave, migrateMediaAccounts } from "./media-accounts.js"; // 2.4.32: per-person Spotify/YouTube accounts
 
 const LS_KEY = "aimmianna_iphone_v1"; // same key as v1 so nothing is lost
 const ASSETS = "assets/";
@@ -32,7 +35,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.30";
+const VERSION = "Aimmianna 3D v2.4.32";
 let world = null;          // the 3D apartment (set in initWorld)
 let lifeSim = null, lifeLoading = false;
 let pendingLabIdea = null; // dev idea waiting to be carried into Project Lab
@@ -130,7 +133,9 @@ const DEFAULT_STATE = {
   avatarMode: "model", avatarOutfit: "closet", avatarWeapon: "none",
   wardrobe: { outfit: "", hair: "", lipstick: "", eyeshadow: "", blush: "", foundation: "" },
   // Summer's wardrobe picks (2.4.14): goth emo princess, shared side only.
-  summerWardrobe: { outfit: "midnight_velvet", shoes: "mary_janes", makeup: "smoky_doll", hair: "loose_waves", dye: "crimson_ends" },
+  summerWardrobe: { outfit: "midnight_velvet", shoes: "mary_janes", makeup: "smoky_doll", hair: "loose_waves", dye: "crimson_ends", nails: "nails_blood", tan: "tan_none" },
+  // Autumn's wardrobe picks (2.4.31): modern mom / chic alt, shared side only.
+  autumnWardrobe: { outfit: "cozy_mom", shoes: "sneakers", hair: "usual", extras: "gold_hoops" },
   wardrobePicks: [],
   careBrush: 0, careTeeth: 0, careBaths: 0, catchBest: 0,
   bedtimeOn: false, bedtimeTime: "22:30",
@@ -157,7 +162,11 @@ const DEFAULT_STATE = {
   lastCheckin: 0, lastNudge: 0, lastSelfcare: 0, city: "", autonomy: true,
   // routines + poses (2.4.6)
   routinesOn: true, routineSnooze: {}, routineLog: [], routineDone: {},
-  pendingRoutine: null, last420Key: "", lastDevIdeaDay: "", devIdeas: [],
+  pendingRoutine: null, last420Key: "", lastDevIdeaDay: "", recentDevIdeas: [], devIdeas: [],
+  // Self-patches (2.4.31): small fixes she writes that sit ON TOP of her
+  // locked core — never inside it. Proposed first, tested on a copy,
+  // approved by Tony, one-tap rollback. The log records every change.
+  patches: [], patchLog: [],
   lastCoffeeRoutine: "", lastWorkout: "",
   healthGoals: [], healthGoalsDay: "",
   // ritual room + yard (2.4.7)
@@ -193,6 +202,7 @@ function loadState() {
     const out = Object.assign(freshState(), s);
     out.wardrobe = Object.assign(freshState().wardrobe, s.wardrobe || {});
     out.summerWardrobe = Object.assign(freshState().summerWardrobe, s.summerWardrobe || {});
+    out.autumnWardrobe = Object.assign(freshState().autumnWardrobe, s.autumnWardrobe || {});
     out.closet = Object.assign(freshState().closet, s.closet || {});
     out.perms = Object.assign(freshState().perms, s.perms || {});
     out.quickReplies = Array.isArray(s.quickReplies) ? s.quickReplies.filter((x) => typeof x === "string").slice(0, 8) : [];
@@ -238,7 +248,7 @@ const els = {};
  "greetingAutoBtn","greetingBtn","voiceStatus","aiStatus","perplexityStatus","typecastStatus","fishStatus",
  "elevenStatus","neuralStatus","memoryView","memoryToggle","careStatus","careCounts","careStage",
  "careFigure","careBath","careBubbles","careSteam","careSparkle","toast","toastMsg","toastAct",
- "wardrobePreview","wardrobeMsg","summerWardrobeStatus","summerWardrobeMsg","gameStatus","memoryGrid","emberField","emberTarget",
+ "wardrobePreview","wardrobeMsg","summerWardrobeStatus","summerWardrobeMsg","autumnWardrobeStatus","autumnWardrobeMsg","gameStatus","memoryGrid","emberField","emberTarget",
  "emberHint","diceFace","diceResult","tvFile","tvPlayer","tvStatus","stereoFile",
  "stereoPlayer","stereoStatus","musicMood","albumView","albumImg","albumEmpty",
  "albumLabel","albumFile","noteInput","noteList","bedtimeTime","bedtimeStatus",
@@ -303,6 +313,9 @@ let openPanelId = "";
 function openPanel(id) {
   if (IS_ANDROID_WALLPAPER) return;
   if (lifeSim?.active && id !== "lifeSection") return;
+  // 2.4.32: leaving the Spirit Game stops its mic right away — the
+  // game's own safety net is only a fallback, not the stop itself.
+  if (openPanelId === "spiritSection" && id !== "spiritSection" && typeof spirit !== "undefined" && spirit.close) { try { spirit.close(); } catch (e) {} }
   // 2.4.10: guests never see the private areas — no PIN screen either,
   // just a plain stop. Tony's private chat, memory, and Settings are his.
   // The Rules & Appreciation page lives inside Settings, so it is his too.
@@ -341,6 +354,7 @@ function closePanel() {
   document.querySelectorAll("#dock button").forEach((b) => b.classList.remove("on"));
   const was = openPanelId; openPanelId = "";
   if (was === "gamesSection") stopCatch();
+  if (was === "spiritSection" && typeof spirit !== "undefined" && spirit.close) { try { spirit.close(); } catch (e) {} } // 2.4.32: Spirit Game mic stops when the game closes
   if (was === "lifeSection") lifeSim?.pauseSignals();
   els.chatInput.blur();
   refreshChatClear();
@@ -746,6 +760,8 @@ const SUMMER_WARDROBE_KINDS = [
   ["makeup", "Makeup — pick a look:"],
   ["hair", "Hairstyles — tap one:"],
   ["dye", "Hair dye — tap a colour:"],
+  ["nails", "Nails — pick a polish:"],
+  ["tan", "Tan — pick her glow:"],
 ];
 function summerWardrobeSummary() {
   // 2.4.19: read picks from the world when it exists, else from the
@@ -755,7 +771,7 @@ function summerWardrobeSummary() {
   const picks = w ? w.picks : state.summerWardrobe;
   // 2.4.20: a broken catalogue must not throw here and take the panel down.
   const label = (kind) => ((Array.isArray(catalogue[kind]) && catalogue[kind].find((o) => o.id === picks[kind])) || {}).label || picks[kind];
-  return "Summer: " + ["outfit", "shoes", "makeup", "hair", "dye"].map(label).join(" • ");
+  return "Summer: " + ["outfit", "shoes", "makeup", "hair", "dye", "nails", "tan"].map(label).join(" • ");
 }
 function refreshSummerWardrobeStatus() {
   if (els.summerWardrobeStatus) els.summerWardrobeStatus.textContent = summerWardrobeSummary();
@@ -769,6 +785,10 @@ function summerListError(kind, why) {
   console.warn(msg);
 }
 function renderSummerWardrobe() {
+  wireSummerSauna();
+  wireGuestBackup("summer");
+  const gbox = $("summerGuestBackupBox");
+  if (gbox) gbox.hidden = whoIsLoggedIn() !== "summer";
   // 2.4.19: the lists render from the catalogue even when the 3D world
   // has not booted (world null) — a failed or slow world load used to
   // leave this panel silently empty, which read as "wardrobe not
@@ -824,6 +844,291 @@ function setSummerWardrobePick(kind, id) {
   const msg = "Summer is wearing: " + item.label + " — " + item.desc;
   if (els.summerWardrobeMsg) els.summerWardrobeMsg.textContent = msg;
   toast(msg);
+}
+/* ---------------- Autumn's wardrobe (2.4.31) ----------------
+   Modern mom style, maybe chic alt — 14 outfits, shoes, hairstyles
+   and extras, from the catalogue in world3d.js. Same pattern as
+   Summer's panel: the lists render from the catalogue even when the
+   3D world has not booted, picks always save per device, and they
+   reach her figure (a real repaint through her own mask — tops,
+   bottoms and shoes change separately) as soon as the room opens. */
+const AUTUMN_WARDROBE_KINDS = [
+  ["outfit", "Outfits — tap one to dress her in it:"],
+  ["shoes", "Shoes — tap a pair:"],
+  ["hair", "Hairstyles — tap one:"],
+  ["extras", "Extras — pick one:"],
+];
+function autumnWardrobeSummary() {
+  const w = world?.getAutumnWardrobe?.();
+  const catalogue = w ? w.catalogue : AUTUMN_WARDROBE;
+  const picks = w ? w.picks : state.autumnWardrobe;
+  const label = (kind) => ((Array.isArray(catalogue[kind]) && catalogue[kind].find((o) => o.id === picks[kind])) || {}).label || picks[kind];
+  return "Autumn: " + ["outfit", "shoes", "hair", "extras"].map(label).join(" • ");
+}
+function refreshAutumnWardrobeStatus() {
+  if (els.autumnWardrobeStatus) els.autumnWardrobeStatus.textContent = autumnWardrobeSummary();
+}
+function autumnListError(kind, why) {
+  const label = { outfit: "outfits", shoes: "shoes", hair: "hairstyles", extras: "extras" }[kind] || kind;
+  const msg = "Autumn's " + label + " didn't load — " + why + ". Your picks are still saved; close the app fully and reopen it.";
+  if (els.autumnWardrobeMsg) els.autumnWardrobeMsg.textContent = msg;
+  console.warn(msg);
+}
+function renderAutumnWardrobe() {
+  wireGuestBackup("autumn");
+  const gbox = $("autumnGuestBackupBox");
+  if (gbox) gbox.hidden = whoIsLoggedIn() !== "autumn";
+  const w = world?.getAutumnWardrobe?.();
+  const catalogue = w ? w.catalogue : AUTUMN_WARDROBE;
+  const picks = w ? w.picks : state.autumnWardrobe;
+  AUTUMN_WARDROBE_KINDS.forEach(([kind]) => {
+    const host = $("autumn" + kind[0].toUpperCase() + kind.slice(1) + "List");
+    if (!host) { autumnListError(kind, "its place on the page is missing"); return; }
+    try {
+      host.innerHTML = "";
+      const items = catalogue[kind];
+      if (!Array.isArray(items) || !items.length) { autumnListError(kind, "its data came back empty"); return; }
+      items.forEach((item) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "pick-btn" + (picks[kind] === item.id ? " picked" : "");
+        b.textContent = item.label;
+        b.title = item.desc;
+        b.addEventListener("click", () => setAutumnWardrobePick(kind, item.id));
+        host.appendChild(b);
+      });
+    } catch (e) { autumnListError(kind, "it broke while loading (" + (e && e.message ? e.message : "unknown error") + ")"); }
+  });
+  refreshAutumnWardrobeStatus();
+  let note = $("autumnWardrobeNote");
+  if (!world) {
+    if (!note) {
+      note = document.createElement("p");
+      note.id = "autumnWardrobeNote";
+      note.className = "wardrobe-note";
+      const sec = $("autumnSection");
+      if (sec) sec.appendChild(note);
+    }
+    if (note) note.textContent = "The 3D room is still loading — your pick is saved and will show on her as soon as it opens.";
+  } else if (note) note.remove();
+}
+function setAutumnWardrobePick(kind, id) {
+  const item = AUTUMN_WARDROBE[kind] && AUTUMN_WARDROBE[kind].find((o) => o.id === id);
+  if (!item) return;
+  if (world?.setAutumnWardrobe) world.setAutumnWardrobe(kind, id);
+  state.autumnWardrobe[kind] = id;
+  saveState();
+  renderAutumnWardrobe();
+  const msg = "Autumn is wearing: " + item.label + " — " + item.desc;
+  if (els.autumnWardrobeMsg) els.autumnWardrobeMsg.textContent = msg;
+  toast(msg);
+}
+/* Summer's sauna (2.4.31): the beauty salon's sauna is a real moment,
+   not a menu — she goes to the bathroom, the steam comes up, and she
+   says so. It never touches her wardrobe picks or her memory. */
+let saunaWired = false;
+function wireSummerSauna() {
+  if (saunaWired) return;
+  const b = $("summerSaunaBtn");
+  if (!b) return;
+  saunaWired = true;
+  b.addEventListener("click", async () => {
+    if (!world) { toast("The 3D room is still loading — try again in a moment."); return; }
+    const ok = world.summerSauna ? await world.summerSauna() : false;
+    if (!ok) {
+      if (els.summerWardrobeMsg) els.summerWardrobeMsg.textContent = "Summer isn't in the apartment on this phone right now — the sauna waits until she is.";
+      toast("Summer isn't here right now.");
+      return;
+    }
+    setStatus("Summer is in the sauna — steam up, relaxing", 12000);
+    showSpeech("Sauna time for me — steam, quiet, no rushing. I'll be out in a bit, all warm and glowy.");
+    if (els.summerWardrobeMsg) els.summerWardrobeMsg.textContent = "Summer is in the sauna — she'll be out in a bit, all warm and glowy.";
+    toast("Summer is in the sauna.");
+  });
+}
+/* ---------------- Guest one-click backup (2.4.32) ----------------
+   Each guest's own "Back up my stuff" box lives in their own wardrobe
+   panel and only shows for the guest who is logged in — Summer never
+   sees Autumn's box and the other way round. Started with their own
+   guest code, never Tony's PIN. The file holds only their stuff
+   (wardrobe/salon picks, the drawings on their phone, their own
+   display settings); it never holds Tony's private things, another
+   guest's things, any PIN, or any API key. Restore is one tap from
+   the same file, on their own phone, and it only ever writes back
+   that guest's own fields. If this phone has no live guest code for
+   them any more (wiped phone), restore puts the code from their
+   backup back, so they can log in with their old code again. */
+const DRAWINGS_KEY = "aimmianna-drawings-v1";
+let guestBackupWired = { summer: false, autumn: false };
+function guestBackupPrefs() {
+  return { lightMode: !!state.lightMode, lowPower: !!state.lowPower, gyroWanted: state.gyroWanted !== false };
+}
+function guestBackupDrawings() {
+  try { const v = JSON.parse(localStorage.getItem(DRAWINGS_KEY) || "[]"); return Array.isArray(v) ? v : []; }
+  catch (e) { return []; }
+}
+function wireGuestBackup(who) {
+  if (guestBackupWired[who]) return;
+  const cap = who === "summer" ? "Summer" : "Autumn";
+  const btn = $(who + "GuestBackupBtn");
+  if (!btn) return;
+  guestBackupWired[who] = true;
+  const statusEl = () => $(who + "GuestBackupStatus");
+  const say = (m) => { const s = statusEl(); if (s) s.textContent = m; };
+  btn.addEventListener("click", () => {
+    if (whoIsLoggedIn() !== who) { say("That's " + cap + "'s backup — you're not logged in as " + cap + "."); return; }
+    const codeInput = $(who + "GuestBackupCode");
+    const entry = guestCodeFind((codeInput && codeInput.value) || "");
+    if (!entry || entry.id !== guestLoggedInId()) { say("That code doesn't match — type your own guest code and try again."); return; }
+    const file = buildGuestBackup({
+      guestName: cap, guestCode: entry.code,
+      wardrobe: who === "summer" ? state.summerWardrobe : state.autumnWardrobe,
+      drawings: guestBackupDrawings(), prefs: guestBackupPrefs(), memories: [],
+    });
+    downloadJson("aimmianna-" + who + "-backup.json", JSON.stringify(file, null, 2));
+    if (codeInput) codeInput.value = "";
+    say("Backed up — saved as aimmianna-" + who + "-backup.json on this phone. Only your stuff is in it.");
+    toast("Your stuff is backed up.");
+  });
+  const rbtn = $(who + "GuestRestoreBtn");
+  if (rbtn) rbtn.addEventListener("click", () => {
+    if (whoIsLoggedIn() !== who) { say("That's " + cap + "'s backup — you're not logged in as " + cap + "."); return; }
+    const fi = $(who + "GuestRestoreFile");
+    if (fi) fi.click();
+  });
+  const fi = $(who + "GuestRestoreFile");
+  if (fi) fi.addEventListener("change", async () => {
+    const f = fi.files && fi.files[0];
+    fi.value = "";
+    if (!f) return;
+    if (whoIsLoggedIn() !== who) { say("That's " + cap + "'s backup — you're not logged in as " + cap + "."); return; }
+    let parsed;
+    try { parsed = JSON.parse(await f.text()); } catch (e) { say("That file couldn't be read — pick your backup file and try again."); return; }
+    const res = applyGuestBackup(parsed, who);
+    if (!res.ok) { say(res.error); return; }
+    if (who === "summer") Object.assign(state.summerWardrobe, res.restore.wardrobe || {});
+    else Object.assign(state.autumnWardrobe, res.restore.wardrobe || {});
+    try { localStorage.setItem(DRAWINGS_KEY, JSON.stringify(res.restore.drawings || [])); } catch (e) {}
+    const p = res.restore.prefs || {};
+    if (typeof p.lightMode === "boolean") state.lightMode = p.lightMode;
+    if (typeof p.lowPower === "boolean") state.lowPower = p.lowPower;
+    if (typeof p.gyroWanted === "boolean") state.gyroWanted = p.gyroWanted;
+    saveState();
+    let codeNote = "";
+    const hasCode = guestCodesGet().some((c) => guestWhoFromName(c.name) === who && guestCodeActive(c));
+    if (!hasCode && res.restore.code) {
+      const list = guestCodesGet();
+      list.push({ id: uid(), name: cap, code: res.restore.code, norm: guestNorm(res.restore.code), createdAt: Date.now(), usedAt: null, revoked: false });
+      guestCodesSet(list);
+      codeNote = " Your old guest code is back on this phone too.";
+    }
+    if (who === "summer") renderSummerWardrobe(); else renderAutumnWardrobe();
+    say("Your stuff is back. " + res.notes.join(" ") + codeNote);
+    toast("Your stuff is back.");
+  });
+}
+/* ---------------- Self-patches panel (2.4.31) ----------------
+   The Muse-free flow, end to end: Tony tells her in plain words what
+   he wants added, fixed, or adjusted -> she writes it as a patch
+   (from chat, or Tony writes one here) -> it is tested on a copy
+   first (the Test button shows before/after, nothing live changed)
+   -> Tony approves it HIMSELF here, with his PIN -> it loads on top
+   of core -> if it doesn't look right, one tap turns it off.
+   Approval is PIN-gated master approval: if no PIN is set yet, the
+   Approve button asks him to pick one first; if one is set, it asks
+   him to enter it. Turning a patch OFF and rolling everything back
+   are never gated — the emergency brake must always work. */
+let patchesWired = false;
+function patchPlainWords(p) {
+  if (p.kind === "saying") return "When you say something with \"" + p.trigger + "\", she now answers \"" + p.fix + "\" instead of her usual reply.";
+  if (p.kind === "rule") return "She now follows the rule: \"" + p.fix + "\".";
+  if (p.kind === "value") { const t = PATCH_TUNABLES[p.target]; return (t ? t.label : p.target) + " is now " + p.fix + " (was " + (t ? t.def : "?") + ")."; }
+  return p.fix;
+}
+function renderPatches() {
+  wirePatchForm();
+  const host = $("patchList");
+  if (host) {
+    const list = state.patches || [];
+    if (!list.length) {
+      host.innerHTML = "<p class='muted'>No patches yet. When she finds a bug, she'll propose one here — or write one above.</p>";
+    } else {
+      host.innerHTML = "";
+      for (const p of list.slice().reverse()) {
+        const div = document.createElement("div");
+        div.className = "routine-card";
+        const status = p.status === "active" ? (p.enabled ? "ON" : "OFF (rolled back)") : "Waiting for your approval";
+        div.innerHTML = "<b>" + esc(p.title) + "</b> <span class='muted'>(" + esc(p.kind) + " · " + status + ")</span><br>" +
+          "<span class='muted'>You asked: " + esc(p.request || p.bug) + "</span><br>" +
+          "<span class='muted'>Fix: " + esc(p.bug) + " — " + esc(patchPlainWords(p)) + "</span><br>" +
+          "<span class='muted'>Written by " + esc(p.author) + " · " + new Date(p.createdAt).toLocaleString() +
+          (p.approvedBy ? " · approved by " + esc(p.approvedBy) + (p.approvedAt ? " · " + new Date(p.approvedAt).toLocaleString() : "") : "") + "</span>" +
+          "<div class='btn-row'></div>";
+        const row = div.querySelector(".btn-row");
+        const mk = (label, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.addEventListener("click", fn); row.appendChild(b); return b; };
+        mk("Test on a copy", () => { const m = $("patchMsg"); if (m) m.textContent = testPatch(p.id); });
+        if (p.status === "proposed") mk("Approve (needs your PIN)", () => approvePatchWithPin(p.id));
+        if (p.status === "active" && !p.enabled) mk("Turn on (needs your PIN)", () => { requestPinStepUp("patchSection", () => { const r = setPatchEnabled(p.id, true, "tony"); const m = $("patchMsg"); if (m) m.textContent = r.ok ? "On: " + p.title + " — " + patchPlainWords(p) : r.error; renderPatches(); }); });
+        if (p.status === "active" && p.enabled) mk("Turn off (rollback)", () => { setPatchEnabled(p.id, false, "tony"); const m = $("patchMsg"); if (m) m.textContent = "Off: " + p.title + " — back to normal, core untouched."; renderPatches(); });
+        mk("Remove", () => { requestPinStepUp("patchSection", () => { removePatch(p.id, "tony"); const m = $("patchMsg"); if (m) m.textContent = "Removed: " + p.title + "."; renderPatches(); }); });
+        host.appendChild(div);
+      }
+    }
+  }
+  const logHost = $("patchLogList");
+  if (logHost) {
+    const log = (state.patchLog || []).slice(-20).reverse();
+    logHost.innerHTML = log.length ? log.map((e) => "<div class='routine-row'><span>" + esc(e.action) + " — " + esc(e.note) + "</span><span class='muted'>" + esc(e.by) + " · " + new Date(e.at).toLocaleString() + "</span></div>").join("") : "<p class='muted'>Nothing logged yet.</p>";
+  }
+}
+function approvePatchWithPin(id) {
+  // Master approval, PIN-gated: no PIN set yet -> pick one first
+  // (setup runs the approval right after); PIN set -> enter it.
+  const go = () => {
+    const r = approvePatch(id, "tony");
+    const m = $("patchMsg");
+    const p = (state.patches || []).find((x) => x.id === id);
+    if (r.ok && p) {
+      const words = "On: " + p.title + " — " + patchPlainWords(p) + " If it doesn't look right, tap Turn off on that patch and it goes straight back.";
+      if (m) m.textContent = words;
+      toast("Patch on: " + p.title);
+    } else if (m) m.textContent = r.error || "That patch couldn't be approved.";
+    renderPatches();
+  };
+  if (!pinIsSet()) { showPinScreen("setup", "patchSection", go); return; }
+  requestPinStepUp("patchSection", go);
+}
+function wirePatchForm() {
+  if (patchesWired) return;
+  const btn = $("patchProposeBtn");
+  if (!btn) return;
+  patchesWired = true;
+  btn.addEventListener("click", () => {
+    const input = {
+      title: $("patchTitle") ? $("patchTitle").value : "",
+      request: $("patchRequest") ? $("patchRequest").value : "",
+      kind: $("patchKind") ? $("patchKind").value : "saying",
+      bug: $("patchBug") ? $("patchBug").value : "",
+      fix: $("patchFix") ? $("patchFix").value : "",
+      trigger: $("patchTrigger") ? $("patchTrigger").value : "",
+      target: $("patchTarget") ? $("patchTarget").value : ""
+    };
+    const r = proposePatch(input, "tony");
+    const m = $("patchMsg");
+    if (r.ok) {
+      if (m) m.textContent = "Proposed: " + r.patch.title + ". Test it on a copy below, then approve it with your PIN — nothing goes live until you do.";
+      for (const id of ["patchTitle", "patchRequest", "patchBug", "patchFix", "patchTrigger"]) { const el = $(id); if (el) el.value = ""; }
+    } else if (m) m.textContent = r.error;
+    renderPatches();
+  });
+  const rb = $("patchRollbackAllBtn");
+  if (rb) rb.addEventListener("click", () => {
+    rollbackAllPatches("tony");
+    const m = $("patchMsg");
+    if (m) m.textContent = "Every patch is off — she's back to her normal core behaviour.";
+    toast("All patches off.");
+    renderPatches();
+  });
 }
 function setWardrobePick(kind, id, file, msg) {
   state.wardrobe[kind] = id;
@@ -1910,7 +2215,16 @@ const TOOL_DECLS = [
   { name: "draftGameUpdate", description: "Draft an update to Tony's Runway Show card game: new model or Sparkle cards, fairer card numbers, new rivals, new stages or a limited-time event. Use when Tony asks to change, add to or balance a card game, or when you have a great idea he agrees to. You only write a draft; Tony approves or rejects it in Card Games, then Game Updates.",
     parameters: { type: "OBJECT", properties: { request: S("What to change, in plain words (Tony's request or your idea)") }, required: ["request"] } },
   { name: "getDailyBriefing", description: "Get today's reminders, tasks, habits, bedtime/alarm and your skill levels, to plan Tony's day or check in.",
-    parameters: { type: "OBJECT", properties: {} } }
+    parameters: { type: "OBJECT", properties: {} } },
+  { name: "proposePatch", description: "Propose a small self-patch when Tony asks you to add, fix, or adjust something, or when you find a bug yourself: a fix that sits ON TOP of your locked core, never inside it. This is how you work when Tony can't reach Muse — you are his backup builder. Additions come as a saying patch (a new reply for certain words) or a rule patch (a new way to behave); a number to tune is a value patch. A patch only goes live when Tony approves it himself in Settings under Self-patches, with his PIN, and he can turn it off any time. You can NEVER patch your core rules, your approval gate, PINs, guest codes, your constitution, or anything outside your world — those are rejected outright. When you propose one, explain it back to Tony in plain words: what he asked for, what you changed, and that it's waiting for his approval.",
+    parameters: { type: "OBJECT", properties: {
+      kind: S("saying, rule or value", { enum: ["saying", "rule", "value"] }),
+      title: S("Short title for the patch"),
+      request: S("What Tony asked for, in his own words"),
+      bug: S("What bug it fixes, in plain words"),
+      fix: S("What it does instead — the reply, the rule line, or the new number"),
+      trigger: S("For a saying patch: the words it listens for"),
+      target: S("For a value patch: searchTimeoutSec or perplexityTimeoutSec") }, required: ["kind", "title", "bug", "fix"] } }
 ];
 const SEARCH_DECL = { name: "searchWeb", description: "Look something up live on the web (weather, news, scores, game tips, facts, places, hours). Returns a short answer with sources.",
   parameters: { type: "OBJECT", properties: { query: S("Search query") }, required: ["query"] } };
@@ -1933,6 +2247,8 @@ function buildSystemPrompt(mode) {
   p += "Your bond with Tony is level " + bondLevel() + " (" + bondTitle() + "). " + skillsLine() + "\n";
   if (state.memories.length) p += "\nThings you remember about Tony:\n- " + state.memories.slice(-40).join("\n- ") + "\n";
   if (state.behaviorRules.length) p += "\nRules Tony gave you (always follow these):\n- " + state.behaviorRules.join("\n- ") + "\n";
+  p += patchPromptExtra();
+  p += "\nYour core is locked: your brain, your rules, your approval gate, PINs, guest codes and your constitution can never be changed by a patch — not by you, not by anyone but Tony and Muse. When Tony can't reach Muse, you are his backup builder: if he asks you to add, fix, or adjust something, write it as a patch with the proposePatch tool (a small fix that sits on top of core, never inside it), test it first, then explain it back to him in plain words — what he asked for, what you changed — and tell him it's waiting for his own approval in Settings under Self-patches, with his PIN. Nothing goes live without his approval, and he can turn any patch off any time.\n";
   const due = upcomingReminders(3);
   if (due.length) p += "\nUpcoming reminders: " + due.map((r) => r.title + " (" + prettyDate(r.date) + (r.time ? " " + fmtHM(r.time) : "") + ")").join("; ") + ".\n";
   const open = state.tasks.filter((t) => !t.done).slice(0, 8);
@@ -2013,9 +2329,15 @@ function geminiSources(candidate) {
 async function perplexitySearch(query) {
   const key = (state.perplexityKey || "").trim();
   if (!key) return { ok: false, error: "No Perplexity key." };
+  // 2.4.31: the backup call used to have no timeout at all — a hung
+  // Perplexity request froze the whole search with no answer and no
+  // error, which read on the phone as the search glitching out.
+  const controller = new AbortController();
+  const timeoutMs = (patchValue("perplexityTimeoutSec") || 15) * 1000;
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const r = await fetch("https://api.perplexity.ai/chat/completions", {
-      method: "POST",
+      method: "POST", signal: controller.signal,
       headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
       body: JSON.stringify({ model: "sonar", messages: [{ role: "user", content: "Answer briefly, with sources: " + query }] })
     });
@@ -2027,7 +2349,9 @@ async function perplexitySearch(query) {
     if (!text) return { ok: false, error: "Perplexity returned no answer." };
     return { ok: true, answer: String(text).trim(), sources };
   } catch (e) {
-    return { ok: false, error: "Perplexity unreachable: " + (e && e.message ? e.message : "network blocked") };
+    return { ok: false, error: "Perplexity unreachable: " + (controller.signal.aborted ? "timed out after " + (timeoutMs / 1000) + " seconds" : (e && e.message ? e.message : "network blocked")) };
+  } finally {
+    clearTimeout(timeout);
   }
 }
 function refreshPerplexityStatus() {
@@ -2045,10 +2369,27 @@ async function groundedSearch(key, query) {
   // only used if the usual search can't be reached — and only when Tony
   // turned it on and saved a key. "Perplexity only if I can't access you."
   // Perplexity never gets master control; that's Tony and Muse only.
-  const r = await geminiRequest(key, {
-    contents: [{ role: "user", parts: [{ text: "Use Google Search for this query and summarize the results briefly: " + query }] }],
-    tools: [{ google_search: {} }], generationConfig: { maxOutputTokens: 1024 }
-  });
+  // 2.4.31: the usual search used to have no overall cap — Gemini
+  // tries each model in turn with its own 20-second timeout, so a
+  // slow network could spin the chat for a minute or more with the
+  // "thinking" bubble stuck, which read as the search glitching.
+  // The whole search now gets its tunable wait (30 seconds by
+  // default, changeable by an approved value patch); past that it
+  // fails cleanly and the backup leg (or a plain answer) runs
+  // instead of hanging.
+  const searchController = new AbortController();
+  const searchTimeoutMs = (patchValue("searchTimeoutSec") || 30) * 1000;
+  const searchTimeout = setTimeout(() => searchController.abort(), searchTimeoutMs);
+  const searchSignal = searchController.signal;
+  let r;
+  try {
+    r = await geminiRequest(key, {
+      contents: [{ role: "user", parts: [{ text: "Use Google Search for this query and summarize the results briefly: " + query }] }],
+      tools: [{ google_search: {} }], generationConfig: { maxOutputTokens: 1024 }
+    }, null, searchSignal);
+  } finally {
+    clearTimeout(searchTimeout);
+  }
   if (r.ok) {
     const c = (r.data.candidates || [])[0];
     const answer = geminiText(c), sources = geminiSources(c);
@@ -2066,6 +2407,142 @@ async function groundedSearchBackup(query, usualError) {
     state.perplexityUnreachable = true; saveState(); refreshPerplexityStatus();
   }
   return usualError;
+}
+
+/* ---------------- Self-patch system (2.4.31) ----------------
+   Tony approved this design: her core is LOCKED and read-only for her
+   — brain, rules, approval gate, PIN/access, world constitution. Only
+   Tony + Muse change core. She works in the PATCH layer instead: small
+   patch files that sit ON TOP of core and never edit it. A patch is
+   "when this bug happens, do this instead." Core stays untouched
+   underneath, so turning a patch off restores normal behaviour.
+   The world/data layer (memories, outfits, room, drawings, what she
+   builds) stays free for her, as before.
+   A patch is DATA, never code — no eval, no script injection. Three
+   kinds only: "saying" (when Tony says X, answer Y instead), "rule"
+   (an extra behaviour line, added under her core rules, never above
+   them), and "value" (a named tunable inside its safe min/max).
+   Flow: she finds a bug -> she proposes a patch (from chat, or Tony
+   writes one here) -> it is TESTED on a copy first (the Test button
+   shows before/after with nothing live changed) -> Tony approves it
+   -> it loads on top -> if it glitches, one tap turns it off
+   (rollback). She can NEVER patch her core rules, her approval gate
+   (which can never be toggled off), access/PINs, guest codes, or
+   anything outside her world — the validator below blocks all of it,
+   and the block is checked again every time a patch loads. */
+const CORE_LOCKED = ["brain", "core rules", "approval gate", "PIN", "guest codes", "constitution", "world bounds", "private memory"];
+const PATCH_KINDS = ["saying", "rule", "value"];
+const PATCH_TUNABLES = {
+  searchTimeoutSec: { label: "Web search wait (seconds)", min: 10, max: 60, def: 30 },
+  perplexityTimeoutSec: { label: "Perplexity backup wait (seconds)", min: 5, max: 30, def: 15 },
+};
+const PATCH_LOCKED_WORDS = /approv|pin\b|guest code|constitution|core rule|master control|password|secret/i;
+function validatePatch(p) {
+  if (!p || typeof p !== "object") return "That patch is empty.";
+  if (PATCH_KINDS.indexOf(p.kind) === -1) return "A patch has to be one of: saying, rule, or value.";
+  if (!String(p.title || "").trim()) return "Give the patch a short title.";
+  if (!String(p.bug || "").trim()) return "Say what bug it fixes.";
+  if (!String(p.fix || "").trim()) return "Say what it does instead.";
+  const hay = [p.title, p.bug, p.fix, p.target, p.trigger].map((x) => String(x || "")).join(" ");
+  if (PATCH_LOCKED_WORDS.test(hay)) return "Blocked: that touches her locked core — her rules, approval gate, PINs, guest codes or constitution. She can never patch those, not even in the patch layer.";
+  if (p.kind === "saying" && !String(p.trigger || "").trim()) return "A saying patch needs the words it listens for.";
+  if (p.kind === "value") {
+    const t = PATCH_TUNABLES[p.target];
+    if (!t) return "A value patch can only tune: " + Object.keys(PATCH_TUNABLES).join(", ") + ".";
+    const v = Number(p.fix);
+    if (!Number.isFinite(v) || v < t.min || v > t.max) return "That value has to be between " + t.min + " and " + t.max + " (" + t.label + ").";
+  }
+  return null;
+}
+function patchLog(action, patch, note, by) {
+  state.patchLog = (state.patchLog || []).slice(-99);
+  state.patchLog.push({ at: new Date().toISOString(), by: by || "tony", patchId: patch ? patch.id : "", action, note: note || "" });
+  saveState();
+}
+function proposePatch(input, author) {
+  const p = {
+    id: "patch-" + Date.now().toString(36) + Math.floor(Math.random() * 1000),
+    kind: input.kind, title: String(input.title || "").trim().slice(0, 80),
+    request: String(input.request || "").trim().slice(0, 300),
+    bug: String(input.bug || "").trim().slice(0, 300),
+    fix: String(input.fix || "").trim().slice(0, 500),
+    trigger: String(input.trigger || "").trim().slice(0, 120),
+    target: String(input.target || "").trim().slice(0, 60),
+    author: author || "tony", status: "proposed", enabled: false,
+    createdAt: new Date().toISOString(), approvedBy: null, approvedAt: null
+  };
+  const err = validatePatch(p);
+  if (err) return { ok: false, error: err };
+  state.patches = (state.patches || []).concat([p]);
+  patchLog("proposed", p, p.title + " — " + p.bug, p.author);
+  saveState();
+  return { ok: true, patch: p };
+}
+function approvePatch(id, by) {
+  const p = (state.patches || []).find((x) => x.id === id);
+  if (!p) return { ok: false, error: "No patch with that id." };
+  const err = validatePatch(p);
+  if (err) return { ok: false, error: err };
+  p.status = "active"; p.enabled = true; p.approvedBy = by || "tony"; p.approvedAt = new Date().toISOString();
+  patchLog("approved", p, "Approved by " + p.approvedBy + " — now on.", p.approvedBy);
+  saveState();
+  return { ok: true, patch: p };
+}
+function setPatchEnabled(id, on, by) {
+  const p = (state.patches || []).find((x) => x.id === id);
+  if (!p) return { ok: false, error: "No patch with that id." };
+  if (on && p.status !== "active") return { ok: false, error: "Approve it first — a patch never turns on before approval." };
+  p.enabled = !!on;
+  patchLog(on ? "turned on" : "turned off (rollback)", p, on ? "Back on." : "Rolled back — core behaviour restored.", by || "tony");
+  saveState();
+  return { ok: true, patch: p };
+}
+function rollbackAllPatches(by) {
+  for (const p of (state.patches || [])) if (p.enabled) { p.enabled = false; patchLog("turned off (rollback)", p, "Rollback all.", by || "tony"); }
+  saveState();
+}
+function removePatch(id, by) {
+  const p = (state.patches || []).find((x) => x.id === id);
+  if (!p) return false;
+  state.patches = state.patches.filter((x) => x.id !== id);
+  patchLog("removed", p, p.title, by || "tony");
+  saveState();
+  return true;
+}
+// An enabled value patch overrides its tunable; otherwise the default.
+function patchValue(name) {
+  const t = PATCH_TUNABLES[name];
+  if (!t) return null;
+  const p = (state.patches || []).find((x) => x.enabled && x.status === "active" && x.kind === "value" && x.target === name);
+  if (!p) return t.def;
+  const v = Number(p.fix);
+  return Number.isFinite(v) ? Math.max(t.min, Math.min(t.max, v)) : t.def;
+}
+// An enabled saying patch replaces her reply when Tony's words match.
+function patchReplyOverride(userText) {
+  const t = String(userText || "").toLowerCase();
+  for (const p of (state.patches || [])) {
+    if (p.enabled && p.status === "active" && p.kind === "saying" && p.trigger && t.indexOf(p.trigger.toLowerCase()) !== -1) return p.fix;
+  }
+  return null;
+}
+// Enabled rule patches, appended UNDER her core rules in the prompt.
+function patchPromptExtra() {
+  const rules = (state.patches || []).filter((p) => p.enabled && p.status === "active" && p.kind === "rule");
+  if (!rules.length) return "";
+  return "\nApproved patches (these sit on top of my core rules — they never override them, and my approval gate, PINs and constitution are untouched by them):\n- " + rules.map((p) => p.fix).join("\n- ") + "\n";
+}
+// Dry-run test on a copy: shows before/after, changes nothing live.
+function testPatch(id) {
+  const p = (state.patches || []).find((x) => x.id === id);
+  if (!p) return "No patch with that id.";
+  if (p.kind === "saying") return "Test (on a copy — nothing live changed): if Tony says something with \"" + p.trigger + "\", she would answer \"" + p.fix + "\" instead of her usual reply.";
+  if (p.kind === "rule") return "Test (on a copy — nothing live changed): her instructions would gain the line \"" + p.fix + "\" under her core rules. Core itself is untouched.";
+  if (p.kind === "value") {
+    const t = PATCH_TUNABLES[p.target];
+    return "Test (on a copy — nothing live changed): " + t.label + " would go from " + t.def + " to " + p.fix + " (safe range " + t.min + "–" + t.max + ").";
+  }
+  return "Nothing to test on that patch.";
 }
 async function geminiAgent(key, onToolNote) {
   const contents = buildAiHistory();
@@ -2246,6 +2723,14 @@ async function runTool(name, a) {
       return { ok: true, built: r.shape.shape + " (" + pal.label + " " + r.shape.finish + ")", note: "placed it in the Builder World", yourReply: "I built it — a " + pal.label + " " + r.shape.shape + " in the Builder World. Go have a look!" };
     }
     case "getDailyBriefing": return { ok: true, ...briefingData() };
+    case "proposePatch": {
+      // 2.4.31: she proposes, Tony approves. The patch is only ever
+      // PROPOSED here — it never turns on by itself, and the validator
+      // blocks anything touching her locked core before it is even saved.
+      const r = proposePatch({ kind: a.kind, title: a.title, request: a.request, bug: a.bug, fix: a.fix, trigger: a.trigger, target: a.target }, "aimmianna");
+      if (!r.ok) return { ok: false, error: r.error };
+      return { ok: true, patchId: r.patch.id, note: "Patch proposed: " + r.patch.title + ". It does nothing until Tony approves it himself in Settings, under Self-patches, with his PIN — tell him in plain words what he asked for and what you changed, and that he can turn it off any time if it doesn't look right." };
+    }
     case "draftGameUpdate": {
       const r = await cardGame.draftUpdate(a.request || "");
       if (!r.ok) return { ok: false, error: r.error };
@@ -2255,9 +2740,9 @@ async function runTool(name, a) {
     }
     case "playMedia": {
       const svc = a.service === "youtube" ? "youtube" : "spotify", act = a.action || "play";
-      if (act === "pause" || act === "stop") { if (svc === "spotify") { media.pauseSpotify(); if (state.spotifyAuth) media.connectCmd("pause"); if (act === "stop") media.closeSpotify(); } else { if (act === "stop") media.closeYouTube(); else media.ytCmd("pause"); } return { ok: true, note: act + "d " + svc }; }
-      if (act === "resume") { if (svc === "spotify") { if (!media.toggleSpotify() && state.spotifyAuth) media.connectCmd("play"); } else media.ytCmd("play"); return { ok: true }; }
-      if (act === "next") { if (svc === "spotify") { if (state.spotifyAuth) await media.connectCmd("next"); } else media.ytCmd("next"); return { ok: true }; }
+      if (act === "pause" || act === "stop") { if (svc === "spotify") { media.pauseSpotify(); if (spAuth()) media.connectCmd("pause"); if (act === "stop") media.closeSpotify(); } else { if (act === "stop") media.closeYouTube(); else media.ytCmd("pause"); } return { ok: true, note: act + "d " + svc }; }
+      if (act === "resume") { if (svc === "spotify") { if (!media.toggleSpotify() && spAuth()) media.connectCmd("play"); } else media.ytCmd("play"); return { ok: true }; }
+      if (act === "next") { if (svc === "spotify") { if (spAuth()) await media.connectCmd("next"); } else media.ytCmd("next"); return { ok: true }; }
       if (!a.query) return { ok: false, error: "what should I play?" };
       return await media.play(svc, a.query);
     }
@@ -2501,7 +2986,11 @@ async function sendChat() {
     catch (e) { result = { error: "The AI request did not finish.", acted: true }; }
     finally { thinking.remove(); chatBusy = false; setTalking(false); }
     if (result.text) {
-      deliverHerReply(result.text, text, result.sources, true);
+      // 2.4.31: an approved saying patch wins over her reply — the
+      // patch sits on top of core, so the fix applies and core stays
+      // untouched underneath.
+      const patched = patchReplyOverride(text);
+      deliverHerReply(patched || result.text, text, result.sources, true);
       state.learningTurns = (Number(state.learningTurns) || 0) + 1;
       saveState();
       maybeConsolidate();
@@ -2515,8 +3004,28 @@ async function sendChat() {
     }
     return;
   }
+  // 2.4.31: with no Gemini key on this phone (the iPhone never got
+  // one — only the Android has it), a search question used to fall
+  // through to a local small-talk reply that never said search was
+  // unavailable, which read as her ignoring the question or glitching.
+  // Say plainly that search needs the key, and where to put it.
+  // 2.4.32: the reply now names the exact Settings path and says the
+  // same key from his Android works here — one key, every phone.
+  if (looksLikeSearch(text)) { deliverNoKeySearchReply(text); return; }
+  // 2.4.31: saying patches apply to local replies too, so a fix holds
+  // even when her live brain is off.
+  const patchedLocal = patchReplyOverride(text);
+  if (patchedLocal) { deliverHerReply(patchedLocal, text); return; }
   const local = localCommand(text);
   if (local) deliverHerReply(local, text); else deliverLocalReply(text);
+}
+function looksLikeSearch(text) {
+  const t = " " + String(text || "").toLowerCase() + " ";
+  if (/^\s*(hi|hey|hello|yo|sup|what'?s up|how are you|how'?s it going)\b/.test(t.trim())) return false;
+  return /(weather|news|score|search|look (it )?up|what'?s (the )?(weather|news|score|time|date|price)|how (much|many|old|far|long|tall)|who (is|won|plays)|when (is|does|did|will)|where (is|can|do)|latest|today'?s (news|weather|score))/.test(t);
+}
+function deliverNoKeySearchReply(text) {
+  deliverHerReply("I can't look that up on this phone yet — there's no Gemini key saved here, so my web search has nothing to run on. The same key from your Android works on this phone: open Settings, then Her AI brain — Gemini, paste the key in the box, and tap Save key. Then ask me again.", text);
 }
 els.sendBtn.addEventListener("click", sendChat);
 els.chatInput.addEventListener("keydown", (e) => { if (e.key === "Enter") sendChat(); });
@@ -3028,6 +3537,13 @@ let voiceRec = null, voiceListening = false, voiceHeard = "";
 function voiceResetBtn() {
   els.micBtn.textContent = "🎙"; els.micBtn.classList.remove("listening");
   els.chatInput.placeholder = "Talk to Aimmianna…";
+  syncFreeVoiceBtn();
+}
+function syncFreeVoiceBtn() {
+  const b = $("freeVoiceBtn"); if (!b) return;
+  b.textContent = voiceListening ? "●" : "🎙";
+  b.classList.toggle("listening", voiceListening);
+  b.setAttribute("aria-label", voiceListening ? "Stop listening" : "Talk to her — tap to talk");
 }
 function startListening() {
   // Tap again while listening: stop and send what she heard.
@@ -3038,7 +3554,8 @@ function startListening() {
   if (NATIVE && NATIVE.listen) {
     els.micBtn.textContent = "●"; els.micBtn.classList.add("listening");
     els.chatInput.placeholder = "Listening… speak now";
-    try { NATIVE.listen(); } catch (e) { voiceResetBtn(); }
+    voiceListening = true; syncFreeVoiceBtn();
+    try { NATIVE.listen(); } catch (e) { voiceListening = false; voiceResetBtn(); }
     return;
   }
   if (!SpeechRec) { toast("Voice input isn't supported on this browser — try typing instead."); return; }
@@ -3050,6 +3567,7 @@ function startListening() {
     voiceRec = rec; voiceListening = true; voiceHeard = "";
     els.micBtn.textContent = "●"; els.micBtn.classList.add("listening");
     els.chatInput.placeholder = "Listening… speak now";
+    syncFreeVoiceBtn();
     rec.onresult = (e) => {
       let interim = "", fin = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -3074,8 +3592,20 @@ function startListening() {
     rec.start(); // mic permission is asked here, only on tap — never on load
   } catch (e) { voiceListening = false; voiceRec = null; voiceResetBtn(); toast("Voice input isn't supported on this browser — try typing instead."); }
 }
-window.__aimmiannaHeard = (text) => { voiceResetBtn(); if (text) { els.chatInput.value = text; sendChat(); } };
+window.__aimmiannaHeard = (text) => { voiceListening = false; voiceResetBtn(); if (text) { els.chatInput.value = text; sendChat(); } };
 els.micBtn.addEventListener("click", startListening);
+/* 2.4.32: live free chat — the round mic button at the top right
+   talks to her from anywhere in the app, no chat box needed. Same
+   tap-to-talk as the chat mic: tap to listen, tap again to stop and
+   send. Her reply comes back by voice and in the speech bubble over
+   the room, so Tony hears and sees it without opening Talk. */
+$("freeVoiceBtn").addEventListener("click", startListening);
+/* The mic only listens while the app is open on screen — the web mic
+   shuts off when the phone locks or the tab leaves the screen, so
+   stop it plainly instead of leaving it half-listening. */
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && voiceListening && voiceRec) { try { voiceRec.stop(); } catch (e) {} }
+});
 
 /* ---------------- permissions (2.4.8) ---------------- */
 /* One toggle per access, in Settings. She checks the toggle before using
@@ -3194,9 +3724,68 @@ $("worldMenuBack").addEventListener("click", () => {
 const PIN_KEY = "aimmianna_pin_v1";
 const PIN_SESSION_KEY = "aimmianna_pin_unlocked";
 const PIN_SETUP_KEY = "aimmianna_pin_setup_asked";
+/* 2.4.32: the PIN is SCRAMBLED in storage, never plain text. Stored as
+   "v2:<salt>:<hash>" — a salted iterative mix (cyrb53-style, 2000
+   rounds, synchronous so the unlock check stays simple). Honest limit:
+   this is a scramble, not encryption, and a 4-digit PIN is guessable
+   by brute force if someone already has the file — the point is the
+   PIN never sits readable in storage or in any backup, and the
+   lockout below is the real guard against guessing. Old phones that
+   still hold a plain-text PIN keep working: the first right entry
+   re-saves it scrambled. */
+function pinScramble(pin, salt) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  const str = salt + ":" + String(pin);
+  for (let round = 0; round < 2000; round++) {
+    for (let i = 0; i < str.length; i++) {
+      const ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507);
+    h2 = Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h1 ^= h2; h2 ^= h1;
+  }
+  return (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0");
+}
 function pinGet() { try { return localStorage.getItem(PIN_KEY) || ""; } catch (e) { return ""; } }
-function pinSet(v) { try { if (v) localStorage.setItem(PIN_KEY, v); else localStorage.removeItem(PIN_KEY); } catch (e) {} }
+function pinSet(v) {
+  try {
+    if (!v) { localStorage.removeItem(PIN_KEY); return; }
+    const bytes = new Uint8Array(8); crypto.getRandomValues(bytes);
+    const salt = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    localStorage.setItem(PIN_KEY, "v2:" + salt + ":" + pinScramble(v, salt));
+    secondaryCodeEnsure(v); // 2.4.32: the secondary code is made from the PIN
+  } catch (e) {}
+}
+function pinCheck(v) {
+  const stored = pinGet();
+  if (!stored) return false;
+  if (/^\d{4,8}$/.test(stored)) { // legacy plain-text PIN: verify, then scramble it
+    if (String(v) === stored) { pinSet(String(v)); return true; }
+    return false;
+  }
+  const parts = stored.split(":");
+  if (parts.length !== 3 || parts[0] !== "v2") return false;
+  return pinScramble(v, parts[1]) === parts[2];
+}
 function pinIsSet() { return !!pinGet(); }
+/* 2.4.32: wrong-PIN lockout — time-based, never permanent. 5 wrong
+   tries locks the PIN screen for 5 minutes; the count resets on a
+   right entry or when the lock expires. Recovery he controls: if he
+   forgot the PIN, clear this site's data (which wipes the PIN and the
+   lock), bring her world back from a backup, and choose a new PIN. */
+const PIN_FAIL_KEY = "aimmianna_pin_fails_v1";
+const PIN_MAX_TRIES = 5, PIN_LOCK_MS = 5 * 60 * 1000;
+function pinFailsGet() { try { const v = JSON.parse(localStorage.getItem(PIN_FAIL_KEY) || "{}"); return { count: v.count || 0, lockedUntil: v.lockedUntil || 0 }; } catch (e) { return { count: 0, lockedUntil: 0 }; } }
+function pinFailsSet(o) { try { localStorage.setItem(PIN_FAIL_KEY, JSON.stringify(o)); } catch (e) {} }
+function pinLockedMsLeft() { const left = pinFailsGet().lockedUntil - Date.now(); return left > 0 ? left : 0; }
+function pinFailRecord() { const f = pinFailsGet(); f.count = (f.count || 0) + 1; if (f.count >= PIN_MAX_TRIES) f.lockedUntil = Date.now() + PIN_LOCK_MS; pinFailsSet(f); return f; }
+function pinFailClear() { try { localStorage.removeItem(PIN_FAIL_KEY); } catch (e) {} }
+function pinLockMsg() {
+  const mins = Math.ceil(pinLockedMsLeft() / 60000);
+  return "Too many wrong tries — wait " + mins + " minute" + (mins > 1 ? "s" : "") + " and try again. It never locks forever. If you forgot the PIN, clear this site's data and bring her world back from a backup, then choose a new one.";
+}
 function pinUnlocked() { try { return sessionStorage.getItem(PIN_SESSION_KEY) === "1"; } catch (e) { return false; } }
 function pinMarkUnlocked() { try { sessionStorage.setItem(PIN_SESSION_KEY, "1"); } catch (e) {} }
 function pinNeeds(area) { return pinIsSet() && !pinUnlocked(); } // area kept for the message; both protected areas share one PIN
@@ -3214,6 +3803,7 @@ function showPinScreen(mode, area, after) {
   $("pinSetupBox").hidden = !setup;
   $("pinLaterBtn").hidden = mode === "change";
   $("pinError").hidden = true; $("pinSetupError").hidden = true;
+  if (mode === "unlock" && pinLockedMsLeft() > 0) { const e = $("pinError"); e.textContent = pinLockMsg(); e.hidden = false; }
   $("pinInput").value = ""; $("pinNewInput").value = ""; $("pinConfirmInput").value = "";
   $("pinScreen").hidden = false;
   setTimeout(() => { try { (setup ? $("pinNewInput") : $("pinInput")).focus({ preventScroll: true }); } catch (e) {} }, 100);
@@ -3223,9 +3813,11 @@ function pinMarkSetupAsked() { try { localStorage.setItem(PIN_SETUP_KEY, "1"); }
 function refreshPinStatus() {
   const st = $("pinStatus"); if (!st) return;
   if (pinIsSet()) {
-    st.textContent = pinUnlocked()
-      ? "PIN: set — unlocked for this session. Your private chat, memory, and Settings stay open until you close the app."
-      : "PIN: set — your private chat, memory, and Settings need it once per session.";
+    st.textContent = pinLockedMsLeft() > 0
+      ? "PIN: set — locked for a few minutes after too many wrong tries. It never locks forever."
+      : pinUnlocked()
+        ? "PIN: set — unlocked for this session. Your private chat, memory, and Settings stay open until you close the app."
+        : "PIN: set — your private chat, memory, and Settings need it once per session.";
     $("pinSetBtn").hidden = true; $("pinChangeBtn").hidden = false; $("pinRemoveBtn").hidden = false;
   } else {
     st.textContent = "PIN: not set yet — set one to lock your private chat, memory, and Settings.";
@@ -3237,6 +3829,17 @@ function requestPinAccess(area, after) {
   // unlocked this session). Otherwise shows the PIN screen and runs
   // `after` only once the right PIN is entered.
   if (!pinNeeds(area)) { if (after) after(); return true; }
+  showPinScreen("unlock", area, after);
+  return false;
+}
+/* Step-up PIN (2.4.32): big actions ask for the PIN again even when
+   the session is already unlocked — approving a patch, changing or
+   removing the PIN, regenerating or revoking a guest code, exporting
+   or importing the full backup, secondary-device code actions, and
+   moving the primary to another phone. If no PIN is set yet there is
+   nothing to step up to, so the action just runs. */
+function requestPinStepUp(area, after) {
+  if (!pinIsSet()) { if (after) after(); return true; }
   showPinScreen("unlock", area, after);
   return false;
 }
@@ -3255,8 +3858,14 @@ function pinUnlockSucceeded() {
 }
 $("pinUnlockBtn").addEventListener("click", () => {
   const v = $("pinInput").value.trim();
-  if (v && v === pinGet()) { pinUnlockSucceeded(); return; }
-  $("pinError").hidden = false; $("pinInput").value = "";
+  const err = $("pinError");
+  if (pinLockedMsLeft() > 0) { err.textContent = pinLockMsg(); err.hidden = false; $("pinInput").value = ""; return; }
+  if (v && pinCheck(v)) { pinFailClear(); secondaryCodeEnsure(v); pinUnlockSucceeded(); return; }
+  const f = pinFailRecord();
+  err.textContent = f.lockedUntil > Date.now()
+    ? pinLockMsg()
+    : "Wrong PIN — try again." + (f.count >= 3 ? " (" + (PIN_MAX_TRIES - f.count) + " tries left before a short lock.)" : "");
+  err.hidden = false; $("pinInput").value = "";
   try { $("pinInput").focus({ preventScroll: true }); } catch (e) {}
 });
 $("pinInput").addEventListener("keydown", (e) => { if (e.key === "Enter") $("pinUnlockBtn").click(); });
@@ -3276,12 +3885,12 @@ $("pinSaveBtn").addEventListener("click", () => {
 });
 $("pinLaterBtn").addEventListener("click", () => { pinMarkSetupAsked(); hidePinScreen(); toast("No PIN yet — you can set one any time in Settings, under Your PIN."); });
 $("pinSetBtn").addEventListener("click", () => showPinScreen("setup", "settings"));
-$("pinChangeBtn").addEventListener("click", () => showPinScreen("change", "settings"));
-$("pinRemoveBtn").addEventListener("click", () => {
+$("pinChangeBtn").addEventListener("click", () => requestPinStepUp("settings", () => showPinScreen("change", "settings")));
+$("pinRemoveBtn").addEventListener("click", () => requestPinStepUp("settings", () => {
   if (!confirm("Remove the PIN? Your private chat, memory, and Settings will open without one.")) return;
-  pinSet(""); refreshPinStatus();
+  pinSet(""); pinFailClear(); refreshPinStatus();
   toast("PIN removed — your private things open without one now.");
-});
+}));
 // 2.4.9 test hooks (same style as __aimmiannaHeard / __world).
 window.__aimmiannaPersonaHas = (s) => GEMINI_SYSTEM.indexOf(s) !== -1; // 2.4.10: her persona notes carry Tony's words
 window.__aimmiannaPinSet = (pin) => { if (!/^\d{4,8}$/.test(String(pin || ""))) return false; pinSet(String(pin)); refreshPinStatus(); return true; };
@@ -3355,9 +3964,78 @@ function whoIsLoggedIn() {
   }
   return null;
 }
+/* ---------------- 2.4.32: primary vs secondary Tony phones ----------------
+   Tony's MAIN phone is his iPhone 13 — the one Tony in the apartment,
+   the live host, the real memory. His other phones (Galaxy Tab A9+,
+   Samsung A26, iPhone Air) are SECONDARIES: they log in as Tony with
+   the same PIN, but they are flagged secondary and must never start a
+   second Tony avatar, never join the live room as Tony (the room
+   replaces a same-person connection, so a second Tony would kick the
+   main phone out), and never fight the main phone for host. They use
+   her locally — talk, outfits, drawing, search/dev, patches — and
+   defer to the main phone when it returns.
+   The secondary code is made from the PIN: the main phone shows it
+   (Settings → This phone, PIN-gated), the spare phone asks for it
+   once. Same PIN on both phones = same code, so the spare can check
+   it with no server and no new secret to lose. Change the PIN and the
+   code changes too — re-type it on the spares. The code lives in its
+   own key next to the PIN, never in state or any backup.
+   Honest limit: the phones do not sync by themselves. Memories and
+   rules can sync through the existing "Link another phone" pairing;
+   everything else moves by backing up on one phone and bringing it
+   back on the other. A spare never pushes state to the main phone. */
+const TIER_KEY = "aimmianna_device_tier_v1"; // "" | "primary" | "secondary" (stored once a Tony phone picks)
+const DEVICE_NAME_KEY = "aimmianna_device_name_v1";
+const SEC_CODE_KEY = "aimmianna_secondary_code_v1";
+const SECONDARY_CODE_SALT = "aimmianna-secondary-v1";
+function tierStored() { try { return localStorage.getItem(TIER_KEY) || ""; } catch (e) { return ""; } }
+function tierGet() {
+  const t = tierStored();
+  if (t) return t;
+  // Legacy Tony phones never picked a tier — the first Tony phone is
+  // the main phone by definition; a spare only exists once Tony sets
+  // one up with the secondary code.
+  return roleGet() === "tony" ? "primary" : "";
+}
+function tierSet(v) { try { if (v) localStorage.setItem(TIER_KEY, v); else localStorage.removeItem(TIER_KEY); } catch (e) {} }
+function deviceNameGet() { try { return localStorage.getItem(DEVICE_NAME_KEY) || ""; } catch (e) { return ""; } }
+function deviceNameSet(v) { try { if (v) localStorage.setItem(DEVICE_NAME_KEY, v); else localStorage.removeItem(DEVICE_NAME_KEY); } catch (e) {} }
+function isPrimaryDevice() { return roleGet() === "tony" && tierGet() === "primary"; }
+function isSecondaryDevice() { return roleGet() === "tony" && tierGet() === "secondary"; }
+function deviceTierLabel() {
+  const name = deviceNameGet();
+  if (roleGet() !== "tony") return "";
+  return tierGet() === "secondary" ? "Spare phone" + (name ? " — " + name : "") : "Main phone" + (name ? " — " + name : "");
+}
+/* The secondary code, made from the PIN. Same PIN, same code — that is
+   how a spare phone can check it with no server. */
+function secondaryCodeFromPin(pin) {
+  const h = pinScramble(pin, SECONDARY_CODE_SALT);
+  const word = GUEST_CODE_WORDS[parseInt(h.slice(0, 8), 16) % GUEST_CODE_WORDS.length];
+  const num = 1000 + (parseInt(h.slice(8, 16), 16) % 9000);
+  return word + "-" + num;
+}
+function secondaryCodeGet() { try { return localStorage.getItem(SEC_CODE_KEY) || ""; } catch (e) { return ""; } }
+function secondaryCodeEnsure(pin) {
+  try {
+    if (!pin || !/^\d{4,8}$/.test(String(pin))) return "";
+    const code = secondaryCodeFromPin(pin);
+    localStorage.setItem(SEC_CODE_KEY, code);
+    return code;
+  } catch (e) { return ""; }
+}
+/* What the 3D world is told about the login. A secondary is Tony, but
+   the world must NOT build a second Tony avatar for it — "tony-secondary"
+   matches none of the world's avatar checks, so no local Tony figure
+   is made, while the shared apartment still opens. */
+function worldLoggedIn() {
+  const who = whoIsLoggedIn();
+  if (who === "tony" && isSecondaryDevice()) return "tony-secondary";
+  return who;
+}
 // Tell the world the login changed (guest just entered their code, Tony
 // picked his phone, role cleared) so it rebuilds the guest set.
-function syncLoggedInToWorld() { try { if (world && typeof world.setLoggedIn === "function") world.setLoggedIn(whoIsLoggedIn()); } catch (e) {} }
+function syncLoggedInToWorld() { try { if (world && typeof world.setLoggedIn === "function") world.setLoggedIn(worldLoggedIn()); } catch (e) {} }
 
 /* ================= live together (2.4.23) =================
    All four in the same apartment, in real time, from their own
@@ -3390,15 +4068,17 @@ function renderLive() {
   const hasCode = !!liveClient && liveClient.hasToken();
   const names = liveRoster.map(liveWhoName).join(", ");
   if (els.liveLabel) els.liveLabel.textContent = on ? " · Live" + (names ? " — " + names : "") : (hasCode ? " · Live off" : "");
-  const status = on ? ("Live — here now: " + (names || "just you")) : liveStatusText;
+  const status = isSecondaryDevice()
+    ? "Live runs on your main phone — this is your spare, so it stays local."
+    : on ? ("Live — here now: " + (names || "just you")) : liveStatusText;
   if (els.liveStatus) els.liveStatus.textContent = status;
   if (els.liveSettingsStatus) els.liveSettingsStatus.textContent = status;
   const hostLine = on && liveHost ? ("Aimmianna is hosted by " + liveWhoName(liveHost) + "'s phone" + (liveHost === liveMe() ? " (this one)" : "") + ".") : "";
   if (els.liveHostLine) els.liveHostLine.textContent = hostLine;
   if (els.liveSettingsHostLine) els.liveSettingsHostLine.textContent = hostLine;
-  // Only Tony makes the household code; everyone can type one in, and
-  // anyone can turn Live off on their own phone.
-  const tony = isTonyRole();
+  // Only Tony makes the household code, and only from the main phone;
+  // everyone can type one in, and anyone can turn Live off on their own phone.
+  const tony = isTonyRole() && !isSecondaryDevice();
   if (els.liveMakeBtn) els.liveMakeBtn.hidden = !tony;
   if (els.liveSettingsMakeBtn) els.liveSettingsMakeBtn.hidden = !tony;
   if (els.liveClearBtn) els.liveClearBtn.hidden = !hasCode;
@@ -3471,6 +4151,10 @@ function deleteSharedFeed(id) {
 function connectLiveAfterLogin() {
   if (!liveClient) return;
   if (liveClient.isConnected()) return;
+  // 2.4.32: a spare phone never joins the live room as Tony — the room
+  // replaces a same-person connection, so a second Tony would kick the
+  // main phone out. Spares stay local-only; the status line says so.
+  if (isSecondaryDevice()) { renderLive(); return; }
   if (!world || typeof world.setRemotePresent !== "function") return;
   const me = liveMe();
   if (!me) return;
@@ -3643,12 +4327,41 @@ function guestCodeFind(raw) {
   if (!norm) return null;
   return guestCodesGet().find((c) => c.norm === norm && guestCodeActive(c)) || null;
 }
+/* 2.4.32: guest codes that work on the guest's OWN phone. Guest codes
+   are per-device — a code made on Tony's phone only exists there, so
+   Autumn typing it on her phone found nothing. The fix: when the
+   household live code is set up, a guest's code is DERIVED from the
+   live token (the one secret Tony's phone and the guest's phone both
+   hold) plus the guest's name. Tony still issues every code — nobody
+   can make their own — but the guest's phone can check it with no
+   server, and the working entry is created on the guest's own phone
+   the first time they use it. Same name + same live code = same code,
+   which fits "same code each time". A regen bumps the generation, so
+   the new code differs; the guest's phone tries generations 0-9 when
+   setting up. Codes made before Live was set up are random and only
+   work on this phone — the manager says so, and making a fresh one
+   fixes it. Honest limit: taking a code away here only takes it away
+   on THIS phone — the copy on the guest's phone keeps working until
+   the live code changes or they lose the link. */
+const GUEST_LIVE_SALT = "aimmianna-guest-live-v1";
+function guestLiveToken() {
+  try { return (typeof liveClient !== "undefined" && liveClient && liveClient.getToken) ? (liveClient.getToken() || "") : ""; }
+  catch (e) { return ""; }
+}
+function guestCodeFromLive(token, name, gen) {
+  const n = String(name || "").toLowerCase().replace(/[^a-z]/g, "");
+  const h = pinScramble(String(token || "") + ":" + n + ":" + (gen || 0), GUEST_LIVE_SALT);
+  const word = GUEST_CODE_WORDS[parseInt(h.slice(0, 8), 16) % GUEST_CODE_WORDS.length];
+  const num = 1000 + (parseInt(h.slice(8, 16), 16) % 9000);
+  return word + "-" + num;
+}
 function makeGuestCode(name) {
   name = String(name || "").trim().slice(0, 40);
   if (!name) return null;
-  const code = guestCodeGen();
+  const token = guestLiveToken();
+  const code = token ? guestCodeFromLive(token, name, 0) : guestCodeGen();
   const list = guestCodesGet();
-  list.push({ id: uid(), name, code, norm: guestNorm(code), createdAt: Date.now(), usedAt: null, revoked: false });
+  list.push({ id: uid(), name, code, norm: guestNorm(code), createdAt: Date.now(), usedAt: null, revoked: false, live: !!token, gen: 0 });
   guestCodesSet(list);
   return code;
 }
@@ -3656,7 +4369,17 @@ function regenGuestCode(id) {
   const list = guestCodesGet();
   const c = list.find((x) => x.id === id);
   if (!c) return null;
-  c.code = guestCodeGen(); c.norm = guestNorm(c.code); c.usedAt = null; c.revoked = false;
+  const token = guestLiveToken();
+  if (token) {
+    // Next generation — a fresh code, not the same one again.
+    c.gen = (typeof c.gen === "number" ? c.gen : -1) + 1;
+    c.code = guestCodeFromLive(token, c.name, c.gen);
+    c.live = true;
+  } else {
+    c.code = guestCodeGen();
+    c.live = false;
+  }
+  c.norm = guestNorm(c.code); c.usedAt = null; c.revoked = false;
   guestCodesSet(list);
   return c.code;
 }
@@ -3665,6 +4388,7 @@ function whoShowView(view) {
   $("whoChoiceView").hidden = view !== "choice";
   $("whoGuestView").hidden = view !== "guest";
   $("whoRequestView").hidden = view !== "request";
+  $("whoTierView").hidden = view !== "tier";
 }
 function showWhoScreen() {
   whoShowView("choice");
@@ -3701,6 +4425,7 @@ function showWhoGuest(returning) {
     ? "Enter the code Tony gave you — same one as last time."
     : "Tony gave you a code — type it in. Only Tony makes codes, and only he can make you a new one.";
   $("whoGuestNoCodes").hidden = guestCodesGet().some(guestCodeActive);
+  $("whoGuestSetup").hidden = true;
   $("guestCodeError").hidden = true;
   $("guestCodeInput").value = "";
   $("whoScreen").hidden = false;
@@ -3708,6 +4433,12 @@ function showWhoGuest(returning) {
 }
 function whoChooseTony() {
   roleSet("tony");
+  // 2.4.32: a Tony phone that never picked a tier asks first — main
+  // phone or spare? A phone that already picked one goes straight in.
+  if (!tierStored()) { whoShowView("tier"); $("whoScreen").hidden = false; return; }
+  whoTonyDone();
+}
+function whoTonyDone() {
   hideWhoScreen();
   syncLoggedInToWorld(); // 2.4.22: Tony's avatar loads now (if it hasn't already)
   connectLiveAfterLogin(); // 2.4.23: live joins once the login is known
@@ -3715,13 +4446,33 @@ function whoChooseTony() {
   let asked = false; try { asked = localStorage.getItem(PIN_SETUP_KEY) === "1"; } catch (e) {}
   if (!pinIsSet() && !asked) showPinScreen("setup");
 }
+/* Spare-phone setup (2.4.32): the PIN and the secondary code from the
+   main phone, together. Same PIN on both phones = same code, so the
+   code checks out with no server. The typed PIN also becomes this
+   phone's PIN, so his PIN works the same everywhere. */
+function whoSpareGo() {
+  const pin = ($("whoSparePin").value || "").trim();
+  const code = ($("whoSpareCode").value || "").trim();
+  const err = $("whoSpareError");
+  const fail = () => { err.hidden = false; try { $("whoSparePin").focus({ preventScroll: true }); } catch (e) {} };
+  if (!/^\d{4,8}$/.test(pin)) { fail(); return; }
+  if (pinIsSet() && !pinCheck(pin)) { fail(); return; } // a PIN is already on this phone and it doesn't match
+  if (guestNorm(code) !== guestNorm(secondaryCodeFromPin(pin))) { fail(); return; }
+  if (!pinIsSet()) pinSet(pin);
+  secondaryCodeEnsure(pin);
+  tierSet("secondary");
+  deviceNameSet(($("whoSpareName").value || "").trim().slice(0, 40));
+  err.hidden = true;
+  whoTonyDone();
+  toast("This is your spare phone — it talks to her on its own. Live together runs on your main phone.");
+}
 function guestEnterCode() {
   const raw = $("guestCodeInput").value;
   const err = $("guestCodeError");
   const fail = (msg) => { err.textContent = msg; err.hidden = false; $("guestCodeInput").value = ""; try { $("guestCodeInput").focus({ preventScroll: true }); } catch (e) {} };
   if (!guestNorm(raw)) { fail("Type in the code Tony gave you."); return; }
   const entry = guestCodeFind(raw);
-  if (!entry) { fail("That code isn't right — check it and try again, or ask Tony for your code."); return; }
+  if (!entry) { showWhoGuestSetup(raw); return; }
   if (guestModeGet() === "onetime") {
     const list = guestCodesGet();
     const c = list.find((x) => x.id === entry.id);
@@ -3734,6 +4485,56 @@ function guestEnterCode() {
   syncLoggedInToWorld(); // 2.4.22: their avatar loads now, one at a time after the room opens
   connectLiveAfterLogin(); // 2.4.23: live joins once the login is known
   toast("Welcome in — this is the shared side of her apartment.");
+}
+/* Guest code setup on the guest's OWN phone (2.4.32): the code Tony
+   made for them isn't in this phone yet, so the phone checks it
+   against the live token Tony also gave them — same token, same name,
+   same code. A match creates the entry HERE, on their phone, and logs
+   them in. No live code on this phone yet: it says to set Live up
+   first (type the household live code in the hub), because without
+   the shared secret there is nothing to check against. */
+function showWhoGuestSetup(code) {
+  whoShowView("guest");
+  $("whoGuestSetup").hidden = false;
+  $("whoGuestSetupCode").textContent = code || "";
+  $("whoGuestSetupError").hidden = true;
+  $("whoGuestSetupName").value = "";
+  setTimeout(() => { try { $("whoGuestSetupName").focus({ preventScroll: true }); } catch (e) {} }, 100);
+}
+function guestSetupCode() {
+  const code = $("whoGuestSetupCode").textContent || $("guestCodeInput").value;
+  const name = ($("whoGuestSetupName").value || "").trim().slice(0, 40);
+  const err = $("whoGuestSetupError");
+  const fail = (msg) => { err.textContent = msg; err.hidden = false; };
+  if (!name) { fail("Type your name — it has to match the name Tony made the code for."); return; }
+  const token = guestLiveToken();
+  if (!token) { fail("Live isn't set up on this phone yet — type the household live code Tony gave you first (in the hub, under Live together), then try your guest code again."); return; }
+  let gen = -1;
+  for (let g = 0; g < 10; g++) {
+    if (guestNorm(code) === guestNorm(guestCodeFromLive(token, name, g))) { gen = g; break; }
+  }
+  if (gen < 0) { fail("That code doesn't match — check the name and the code, or ask Tony to make a fresh one. Codes made before Live was set up only work on his phone."); return; }
+  // Create (or refresh) the entry on THIS phone, then come in.
+  const list = guestCodesGet();
+  const same = list.find((x) => x.name.toLowerCase() === name.toLowerCase());
+  let entry;
+  if (same) {
+    same.code = guestCodeFromLive(token, name, gen); same.norm = guestNorm(same.code);
+    same.gen = gen; same.live = true; same.usedAt = null; same.revoked = false;
+    entry = same;
+  } else {
+    entry = { id: uid(), name, code: guestCodeFromLive(token, name, gen), norm: guestNorm(guestCodeFromLive(token, name, gen)), createdAt: Date.now(), usedAt: null, revoked: false, live: true, gen };
+    list.push(entry);
+  }
+  guestCodesSet(list);
+  if (guestModeGet() === "onetime") { entry.usedAt = Date.now(); guestCodesSet(list); }
+  roleSet("guest");
+  guestMarkUnlocked();
+  guestMarkLoggedIn(entry);
+  hideWhoScreen();
+  syncLoggedInToWorld();
+  connectLiveAfterLogin();
+  toast("Welcome in — your code is set up on this phone now, so it'll work next time too.");
 }
 function guestRequestSend() {
   const name = $("guestReqName").value.trim().slice(0, 40);
@@ -3748,9 +4549,22 @@ function guestRequestSend() {
   toast("Request recorded — now message Tony too, so he knows it's you.");
 }
 $("whoTonyBtn").addEventListener("click", whoChooseTony);
+$("whoMainBtn").addEventListener("click", () => { tierSet("primary"); whoTonyDone(); });
+$("whoSpareBtn").addEventListener("click", () => {
+  $("whoSpareForm").hidden = false;
+  setTimeout(() => { try { $("whoSparePin").focus({ preventScroll: true }); } catch (e) {} }, 100);
+});
+$("whoSpareGoBtn").addEventListener("click", whoSpareGo);
+$("whoSparePin").addEventListener("keydown", (e) => { if (e.key === "Enter") whoSpareGo(); });
+$("whoSpareCode").addEventListener("keydown", (e) => { if (e.key === "Enter") whoSpareGo(); });
+$("whoSpareBackBtn").addEventListener("click", () => { $("whoSpareForm").hidden = true; });
+$("whoTierBackLink").addEventListener("click", () => whoShowView("choice"));
 $("dedicationClose").addEventListener("click", () => hideDedication(true));
 $("dedicationAboutBtn").addEventListener("click", () => showDedication());
 $("whoGuestBtn").addEventListener("click", () => showWhoGuest(false));
+$("whoGuestSetupBtn").addEventListener("click", guestSetupCode);
+$("whoGuestSetupName").addEventListener("keydown", (e) => { if (e.key === "Enter") guestSetupCode(); });
+$("whoGuestSetupBackBtn").addEventListener("click", () => { $("whoGuestSetup").hidden = true; });
 $("whoLaterLink").addEventListener("click", () => { hideWhoScreen(); toast("No problem — the app asks again next time you open it."); });
 $("guestCodeEnterBtn").addEventListener("click", guestEnterCode);
 $("guestCodeInput").addEventListener("keydown", (e) => { if (e.key === "Enter") guestEnterCode(); });
@@ -3775,7 +4589,8 @@ $("guestReqCopyBtn").addEventListener("click", () => {
 function guestStatusText(c) {
   if (c.revoked) return "Taken away — doesn't work anymore.";
   if (guestModeGet() === "onetime" && c.usedAt) return "Used up — make a new one.";
-  return guestModeGet() === "onetime" ? "Active — works once, then it's used up." : "Active — works every visit.";
+  const base = guestModeGet() === "onetime" ? "Active — works once, then it's used up." : "Active — works every visit.";
+  return base + (c.live ? " Works on their phone too." : " This phone only — make a fresh one once Live is set up.");
 }
 function renderGuestCodes() {
   const st = $("guestCodeStatus"); if (!st) return;
@@ -3850,15 +4665,23 @@ $("guestCodeList").addEventListener("click", (e) => {
   const list = guestCodesGet();
   const c = list.find((x) => x.id === id);
   if (b.dataset.action === "regen") {
-    const code = regenGuestCode(id);
-    if (code) { toast("New code made — it's in the list. Send it to them yourself."); }
-    renderGuestCodes();
+    requestPinStepUp("settings", () => {
+      const code = regenGuestCode(id);
+      if (code) { toast("New code made — it's in the list. Send it to them yourself."); }
+      renderGuestCodes();
+    });
   } else if (b.dataset.action === "revoke") {
-    if (c) { c.revoked = true; guestCodesSet(list); toast("Code taken away — it won't work anymore."); }
-    renderGuestCodes();
+    requestPinStepUp("settings", () => {
+      const l2 = guestCodesGet(); const c2 = l2.find((x) => x.id === id);
+      if (c2) { c2.revoked = true; guestCodesSet(l2); toast("Code taken away — it won't work anymore."); }
+      renderGuestCodes();
+    });
   } else if (b.dataset.action === "unrevoke") {
-    if (c) { c.revoked = false; c.usedAt = null; guestCodesSet(list); toast("Code given back — it works again."); }
-    renderGuestCodes();
+    requestPinStepUp("settings", () => {
+      const l2 = guestCodesGet(); const c2 = l2.find((x) => x.id === id);
+      if (c2) { c2.revoked = false; c2.usedAt = null; guestCodesSet(l2); toast("Code given back — it works again."); }
+      renderGuestCodes();
+    });
   }
 });
 $("guestReqList").addEventListener("click", (e) => {
@@ -3877,22 +4700,26 @@ $("guestReqList").addEventListener("click", (e) => {
     const sel = row && row.querySelector("select");
     const guestId = sel && sel.value;
     if (!guestId) { toast("No guest to give it to — make a guest above first."); return; }
-    const code = regenGuestCode(guestId);
-    if (!code) { toast("Couldn't make a code — try again."); return; }
-    const g = guestCodesGet().find((x) => x.id === guestId);
-    guestResetsSet(reqs.filter((x) => x.id !== r.id));
-    renderGuestCodes();
-    toast("New code made for " + (g ? g.name : "them") + " — it's in the list above. Send it to them yourself.");
+    requestPinStepUp("settings", () => {
+      const code = regenGuestCode(guestId);
+      if (!code) { toast("Couldn't make a code — try again."); return; }
+      const g = guestCodesGet().find((x) => x.id === guestId);
+      guestResetsSet(guestResetsGet().filter((x) => x.id !== r.id));
+      renderGuestCodes();
+      toast("New code made for " + (g ? g.name : "them") + " — it's in the list above. Send it to them yourself.");
+    });
   }
 });
 $("guestNewBtn").addEventListener("click", () => {
   const name = $("guestNewName").value.trim();
   if (!name) { toast("Write the guest's name first."); try { $("guestNewName").focus({ preventScroll: true }); } catch (e) {} return; }
-  const code = makeGuestCode(name);
-  if (!code) { toast("Couldn't make a code — try again."); return; }
-  $("guestNewName").value = "";
-  renderGuestCodes();
-  toast("Code made for " + name + " — " + code + ". Send it to them yourself; only you see it here.");
+  requestPinStepUp("settings", () => {
+    const code = makeGuestCode(name);
+    if (!code) { toast("Couldn't make a code — try again."); return; }
+    $("guestNewName").value = "";
+    renderGuestCodes();
+    toast("Code made for " + name + " — " + code + ". Send it to them yourself; only you see it here." + (guestLiveToken() ? "" : " (Live isn't set up yet, so this code only works on this phone — set Live up, then make a fresh one and it'll work on their phone too.)"));
+  });
 });
 $("guestNewName").addEventListener("keydown", (e) => { if (e.key === "Enter") $("guestNewBtn").click(); });
 $("guestModeSameBtn").addEventListener("click", () => { guestModeSet("same"); renderGuestCodes(); toast("Guest codes: same code each time."); });
@@ -3905,8 +4732,55 @@ function refreshDeviceRole() {
     : role === "guest"
       ? "This device is set up as a guest — it gets the guest-code prompt."
       : "This device hasn't been set up as Tony's phone or a guest yet.";
+  refreshDeviceTier();
+}
+function refreshDeviceTier() {
+  const st = $("deviceTierStatus"); if (!st) return;
+  if (roleGet() !== "tony") {
+    st.textContent = "This phone isn't set up as Tony's phone — the main/spare choice only applies to Tony's phones.";
+  } else {
+    st.textContent = "This device: " + deviceTierLabel() + ".";
+  }
+  const inp = $("deviceNameInput"); if (inp) inp.value = deviceNameGet();
+  const show = $("deviceShowSecCodeBtn"); if (show) show.hidden = roleGet() !== "tony";
+  const mkPrim = $("deviceMakePrimaryBtn"); if (mkPrim) mkPrim.hidden = !isSecondaryDevice();
+  const mkSec = $("deviceMakeSecondaryBtn"); if (mkSec) mkSec.hidden = !isPrimaryDevice();
 }
 $("deviceRoleChangeBtn").addEventListener("click", () => { closePanel(); setTimeout(showWhoScreen, 300); });
+/* This phone — main vs spare (2.4.32). Showing the secondary code and
+   moving the primary are both step-up PIN actions. */
+$("deviceNameSaveBtn").addEventListener("click", () => {
+  const v = ($("deviceNameInput").value || "").trim().slice(0, 40);
+  deviceNameSet(v); refreshDeviceTier();
+  toast(v ? "This phone is named " + v + "." : "Phone name cleared.");
+});
+document.querySelectorAll("[data-device-name]").forEach((b) => b.addEventListener("click", () => {
+  const inp = $("deviceNameInput"); if (inp) inp.value = b.dataset.deviceName || "";
+}));
+$("deviceShowSecCodeBtn").addEventListener("click", () => {
+  requestPinStepUp("settings", () => {
+    const box = $("deviceSecCodeBox"), st = $("deviceSecCodeStatus");
+    if (!pinIsSet()) {
+      if (box) box.hidden = true;
+      if (st) st.textContent = "Set a PIN first — your secondary code is made from it, so it only exists once a PIN does.";
+      return;
+    }
+    const code = secondaryCodeGet();
+    if (box) { box.textContent = code || "—"; box.hidden = false; }
+    if (st) st.textContent = code
+      ? "Type this code once on each of your other phones when you set them up as spares. Same PIN on both phones = same code. If you change your PIN, this code changes too — re-type it on your spares."
+      : "No code yet — enter your PIN once on this phone and it appears here.";
+  });
+});
+$("deviceMakePrimaryBtn").addEventListener("click", () => requestPinStepUp("settings", () => {
+  tierSet("primary"); refreshDeviceTier(); syncLoggedInToWorld(); connectLiveAfterLogin();
+  toast("This is now the main phone. Make your old main phone a spare, or Live will fight.");
+}));
+$("deviceMakeSecondaryBtn").addEventListener("click", () => requestPinStepUp("settings", () => {
+  if (liveClient && liveClient.isConnected()) liveClient.disconnect();
+  tierSet("secondary"); refreshDeviceTier(); syncLoggedInToWorld(); renderLive();
+  toast("This phone is now a spare. On the phone you want as main, open Settings → This phone → Make this the main phone.");
+}));
 // 2.4.10 test hooks.
 window.__aimmiannaRole = () => roleGet();
 window.__aimmiannaSetRole = (r) => { roleSet(r); return roleGet(); };
@@ -3997,7 +4871,7 @@ function buildWorldBackup() {
   try { builder = JSON.parse(localStorage.getItem(BUILDER_KEYS.shared) || "null"); } catch { builder = null; }
   try { builderSlots = JSON.parse(localStorage.getItem(BUILDER_KEYS.slots) || "null"); } catch { builderSlots = null; }
   return {
-    app: "Aimmianna 3D", kind: "aimmianna-world-backup", version: VERSION, webBuild: 265,
+    app: "Aimmianna 3D", kind: "aimmianna-world-backup", version: VERSION, webBuild: 273,
     exportedAt: new Date().toISOString(), state: JSON.parse(JSON.stringify(state)),
     builder, builderSlots
   };
@@ -4006,15 +4880,18 @@ function exportWorldBackup() {
   saveNow();
   const data = JSON.stringify(buildWorldBackup());
   const name = "aimmianna-world-" + todayKey() + ".json";
-  if (NATIVE && NATIVE.saveFile) { NATIVE.saveFile(name, data); }
-  else {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([data], { type: "application/json" })); a.download = name;
-    document.body.appendChild(a); a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  }
+  downloadJson(name, data);
   $("worldBackupStatus").textContent = "Her world was saved just now — " + name + ". Keep that file safe.";
   toast("Her world is saved — builds, memory, settings, all of it. Keep that file safe.");
+}
+/* One file download, shared by every backup in the app (world, full,
+   guest). Native app: the share sheet / Files; browser: a download. */
+function downloadJson(name, data) {
+  if (NATIVE && NATIVE.saveFile) { NATIVE.saveFile(name, data); return; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([data], { type: "application/json" })); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 function importWorldBackup(obj, opts) {
   // Accepts a world backup (kind marker) or the plain backup shape — both
@@ -4813,6 +5690,29 @@ function parseYouTube(q) {
 function b64url(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
 function randStr(n) { const a = new Uint8Array(n); crypto.getRandomValues(a); return b64url(a).slice(0, n); }
 
+/* ---------- whose music accounts are live (2.4.32) ----------
+   Tony, Summer and Autumn each have their own Spotify / YouTube
+   sign-in, kept per person in media-accounts.js — never in shared
+   state, so one person's login can never show up for another
+   person. A guest whose name isn't Summer or Autumn gets their own
+   slot by their code id. Logged out: no person, no accounts.
+   The Client IDs and the YouTube API key stay per-device in state —
+   they are the app's identity, not a login. */
+function mediaPersonKey() {
+  const who = whoIsLoggedIn();
+  if (who === "summer" || who === "autumn" || who === "tony") return who;
+  if (who === "guest-unknown") { const id = guestLoggedInId(); return id ? "guest:" + id : null; }
+  return null;
+}
+function spAuth() { const a = mediaAccountFor(mediaPersonKey()); return a.spotifyAuth || null; }
+function spAuthSet(v) { const k = mediaPersonKey(); if (k) mediaAccountSave(k, { spotifyAuth: v }); }
+function ytAuth() { const a = mediaAccountFor(mediaPersonKey()); return a.youtubeAuth || null; }
+function ytAuthSet(v) { const k = mediaPersonKey(); if (k) mediaAccountSave(k, { youtubeAuth: v }); }
+function mediaFavsGet() { const a = mediaAccountFor(mediaPersonKey()); return Array.isArray(a.favs) ? a.favs : []; }
+function mediaFavsSet(list) { const k = mediaPersonKey(); if (k) mediaAccountSave(k, { favs: Array.isArray(list) ? list : [] }); }
+function lastMediaGet() { const a = mediaAccountFor(mediaPersonKey()); return a.lastMedia || null; }
+function lastMediaSet(v) { const k = mediaPersonKey(); if (k) mediaAccountSave(k, { lastMedia: v }); }
+
 const media = (() => {
   let spCtl = null, spPaused = true, spLabel = "", spUri = "", spPulse = 0;
   let yt = null, ytReady = null, ytPlaying = false, ytLabel = "";
@@ -4821,28 +5721,31 @@ const media = (() => {
   /* ---------- favourites / recents ---------- */
   function remember(service, url, label) {
     if (!url) return;
-    const list = (state.mediaFavs || []).filter((f) => !(f.service === service && f.url === url));
-    const old = (state.mediaFavs || []).find((f) => f.service === service && f.url === url);
+    const favs = mediaFavsGet();
+    const list = favs.filter((f) => !(f.service === service && f.url === url));
+    const old = favs.find((f) => f.service === service && f.url === url);
     list.unshift({ service, url, label: label || (old && old.label) || url, star: !!(old && old.star) });
-    // keep starred ones + 12 most recent
-    state.mediaFavs = list.filter((f, i) => f.star || i < 12).slice(0, 30);
-    state.lastMedia = { service, url, label };
-    saveState(); renderFavs();
+    // keep starred ones + 12 most recent — per person, so your saved
+    // music stays yours and never shows up for anyone else
+    mediaFavsSet(list.filter((f, i) => f.star || i < 12).slice(0, 30));
+    lastMediaSet({ service, url, label });
+    renderFavs();
   }
   function renderFavs() {
     ["spotify", "youtube"].forEach((svc) => {
       const box = $(svc === "spotify" ? "spFavs" : "ytFavs"); if (!box) return;
       box.innerHTML = "";
-      const items = (state.mediaFavs || []).filter((f) => f.service === svc);
+      const all = mediaFavsGet();
+      const items = all.filter((f) => f.service === svc);
       if (!items.length) { box.innerHTML = '<p class="help">Nothing yet — anything you play shows up here. Tap ☆ to keep it.</p>'; return; }
       items.forEach((f) => {
         const row = document.createElement("div"); row.className = "fav-row";
         const b = document.createElement("button"); b.type = "button"; b.className = "fav-play"; b.textContent = f.label;
         b.addEventListener("click", () => play(svc, f.url, f.label));
         const st = document.createElement("button"); st.type = "button"; st.className = "fav-star" + (f.star ? " on" : ""); st.textContent = f.star ? "★" : "☆"; st.setAttribute("aria-label", f.star ? "Unsave" : "Save");
-        st.addEventListener("click", () => { f.star = !f.star; saveState(); renderFavs(); });
+        st.addEventListener("click", () => { f.star = !f.star; mediaFavsSet(all); renderFavs(); });
         const x = document.createElement("button"); x.type = "button"; x.className = "fav-x"; x.textContent = "×"; x.setAttribute("aria-label", "Remove");
-        x.addEventListener("click", () => { state.mediaFavs = state.mediaFavs.filter((g) => g !== f); saveState(); renderFavs(); });
+        x.addEventListener("click", () => { mediaFavsSet(all.filter((g) => g !== f)); renderFavs(); });
         row.append(b, st, x); box.appendChild(row);
       });
     });
@@ -4862,12 +5765,12 @@ const media = (() => {
   function stereoOnForExternal() {
     world.stereo(true, () => (spPaused && !ytAudio()) ? 0.05 : 0.45 + 0.35 * Math.abs(Math.sin(performance.now() / 230)) * (0.7 + 0.3 * Math.sin(performance.now() / 77)));
   }
-  function ytAudio() { return ytPlaying && state.lastMedia && state.lastMedia.service === "youtube" && $("ytAsMusic") && $("ytAsMusic").checked; }
+  function ytAudio() { const lm = lastMediaGet(); return ytPlaying && lm && lm.service === "youtube" && $("ytAsMusic") && $("ytAsMusic").checked; }
   async function playSpotify(q, label) {
     const p = parseSpotify(q);
     if (!p) {
-      if (state.spotifyAuth) return spotifySearchPlay(q);
-      toast("Paste a Spotify link, or connect Spotify in Settings so she can search.", { label: "Open Spotify", fn: () => openExternal("https://open.spotify.com/search/" + encodeURIComponent(q)) });
+      if (spAuth()) return spotifySearchPlay(q);
+      toast("Paste a Spotify link, or tap Connect Spotify above and sign in with your Spotify so she can search.", { label: "Open Spotify", fn: () => openExternal("https://open.spotify.com/search/" + encodeURIComponent(q)) });
       return { ok: false, error: "need a Spotify link or Spotify connection to search" };
     }
     music.stopBuiltIn();
@@ -4896,7 +5799,7 @@ const media = (() => {
     stereoOnForExternal(); world.goToSpot(Math.random() < 0.5 ? "rug" : "stereo"); holdRoutine(300000);
     remember("spotify", "https://open.spotify.com/" + p.type + "/" + p.id, spLabel);
     gainXP("dj", 2); refreshStatus();
-    if (!state.spotifyAuth) els.stereoStatus.textContent = "Spotify: " + spLabel + " — sign in to Spotify in the player for full songs (otherwise 30-second previews).";
+    if (!spAuth()) els.stereoStatus.textContent = "Spotify: " + spLabel + " — sign in to Spotify in the player for full songs (otherwise 30-second previews).";
     return { ok: true, playing: spLabel, service: "spotify" };
   }
   function pauseSpotify() { if (spCtl) { try { spCtl.pause(); } catch (e) {} } spPaused = true; refreshStatus(); }
@@ -4915,13 +5818,13 @@ const media = (() => {
     const r = await fetch("https://accounts.spotify.com/api/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(body) });
     if (!r.ok) throw new Error("Spotify sign-in failed (" + r.status + ")");
     const j = await r.json();
-    state.spotifyAuth = { access: j.access_token, refresh: j.refresh_token || (state.spotifyAuth && state.spotifyAuth.refresh), exp: Date.now() + (j.expires_in - 60) * 1000 };
-    saveState(); return state.spotifyAuth.access;
+    spAuthSet({ access: j.access_token, refresh: j.refresh_token || (spAuth() && spAuth().refresh), exp: Date.now() + (j.expires_in - 60) * 1000 });
+    return spAuth().access;
   }
   async function spAccess() {
-    const a = state.spotifyAuth; if (!a) throw new Error("not connected");
+    const a = spAuth(); if (!a) throw new Error("not connected");
     if (Date.now() < a.exp) return a.access;
-    if (!a.refresh) { state.spotifyAuth = null; saveState(); throw new Error("Spotify sign-in expired"); }
+    if (!a.refresh) { spAuthSet(null); throw new Error("Spotify sign-in expired"); }
     return spotifyToken({ grant_type: "refresh_token", refresh_token: a.refresh, client_id: state.spotifyClientId });
   }
   async function sp(path, opts) {
@@ -4940,7 +5843,7 @@ const media = (() => {
       renderResults("spResults", [j.tracks, j.playlists, j.artists].filter(Boolean).flatMap((x) => x.items.filter(Boolean)).slice(0, 8).map((it) => ({ title: it.name + (it.artists ? " — " + it.artists.map((a) => a.name).join(", ") : it.type === "playlist" ? " (playlist)" : it.type === "artist" ? " (artist)" : ""), thumb: (it.album && it.album.images[2] && it.album.images[2].url) || (it.images && it.images.length && it.images[it.images.length - 1].url) || "", go: () => playSpotify(it.uri, it.name) })));
       if ($("spConnectOn").checked) { const r = await connectPlay(pick.uri, pick.type); if (r.ok) return Object.assign(r, { playing: label }); }
       return playSpotify(pick.uri, label);
-    } catch (e) { toast("Spotify search didn't work — " + e.message + ". Try reconnecting in Settings."); return { ok: false, error: e.message }; }
+    } catch (e) { toast("Spotify search didn't work — " + e.message + ". Try tapping Connect Spotify again."); return { ok: false, error: e.message }; }
   }
   async function connectPlay(uri, type) {
     try {
@@ -5027,7 +5930,7 @@ const media = (() => {
   async function youtubeSearch(q, pickFirst) {
     const key = ytKey(), tok = ytToken();
     if (!key && !tok) {
-      toast("Add a YouTube API key in Settings so she can search — or paste a link.", { label: "Search YouTube", fn: () => openExternal("https://www.youtube.com/results?search_query=" + encodeURIComponent(q)) });
+      toast("No YouTube key on this phone, so she can't search — but links still play free, no sign-in needed.", { label: "Search YouTube", fn: () => openExternal("https://www.youtube.com/results?search_query=" + encodeURIComponent(q)) });
       return null;
     }
     try {
@@ -5046,7 +5949,7 @@ const media = (() => {
   }
   function decodeHtml(s) { const t = document.createElement("textarea"); t.innerHTML = s || ""; return t.value; }
   /* YouTube account (Google OAuth token flow — browser version) */
-  function ytToken() { const a = state.youtubeAuth; return a && Date.now() < a.exp ? a.access : ""; }
+  function ytToken() { const a = ytAuth(); return a && Date.now() < a.exp ? a.access : ""; }
   function youtubeLogin() {
     const cid = (state.youtubeClientId || "").trim();
     if (!cid) { toast("Paste your Google OAuth Client ID first (see the steps under it)."); return; }
@@ -5055,7 +5958,7 @@ const media = (() => {
     location.href = "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({ client_id: cid, redirect_uri: redirectUri(), response_type: "token", scope: YT_SCOPE, include_granted_scopes: "true", state: st, prompt: "select_account" });
   }
   async function loadMyYouTube(kind) {
-    const tok = ytToken(); if (!tok) { toast(state.youtubeAuth ? "YouTube sign-in expired — connect again." : "Connect YouTube in Settings first."); return; }
+    const tok = ytToken(); if (!tok) { toast(ytAuth() ? "YouTube sign-in expired — connect again." : "Tap Connect YouTube above and sign in first."); return; }
     try {
       const url = kind === "liked" ? "https://www.googleapis.com/youtube/v3/videos?part=snippet&myRating=like&maxResults=25" : "https://www.googleapis.com/youtube/v3/playlists?part=snippet&mine=true&maxResults=25";
       const r = await fetch(url, { headers: { Authorization: "Bearer " + tok } }); if (!r.ok) throw new Error("HTTP " + r.status);
@@ -5081,11 +5984,13 @@ const media = (() => {
   function refreshStatus() {
     const sp = !spPaused && spLabel, y = ytPlaying && ytLabel;
     $("spDockPlay").textContent = spPaused ? "Play" : "Pause";
-    $("spStatus").textContent = state.spotifyAuth ? "Spotify: connected" + (sp ? " — playing " + spLabel : "") + "." : "Spotify: not connected — links and the moods still play (previews unless you sign in inside the player).";
-    $("ytStatus").textContent = (ytToken() ? "YouTube: connected" : ytKey() ? "YouTube: search on" : "YouTube: paste links (add a key to search)") + (y ? " — playing " + ytLabel + "." : ".");
-    $("spConnectBtn").textContent = state.spotifyAuth ? "Disconnect Spotify" : "Connect Spotify";
-    $("ytConnectBtn").textContent = state.youtubeAuth ? "Disconnect YouTube" : "Connect YouTube";
-    $("spMine").hidden = !state.spotifyAuth; $("ytMine").hidden = !ytToken();
+    $("spStatus").textContent = spAuth() ? "Spotify: connected — your playlists and liked songs are yours" + (sp ? " — playing " + spLabel : "") + "." : "Spotify: not connected — tap Connect Spotify and sign in with your Spotify. Links still play (30-second previews unless you sign in inside the player).";
+    $("ytStatus").textContent = (ytToken() ? "YouTube: connected — your playlists and liked videos are yours" : ytKey() ? "YouTube: search on — no sign-in needed to watch, links play free" : "YouTube: not signed in — no sign-in needed to watch, paste a link and it plays on her TV. Sign in only for your own playlists.") + (y ? " — playing " + ytLabel + "." : ".");
+    $("spConnectBtn").textContent = spAuth() ? "Disconnect Spotify" : "Connect Spotify";
+    $("ytConnectBtn").textContent = ytAuth() ? "Disconnect YouTube" : "Connect YouTube";
+    const sp2 = $("spConnectBtn2"); if (sp2) sp2.textContent = spAuth() ? "Disconnect Spotify" : "Connect Spotify";
+    const yt2 = $("ytConnectBtn2"); if (yt2) yt2.textContent = ytAuth() ? "Disconnect YouTube" : "Connect YouTube";
+    $("spMine").hidden = !spAuth(); $("ytMine").hidden = !ytToken();
   }
   async function handleOAuthReturn() {
     const qs = new URLSearchParams(location.search), hs = new URLSearchParams(location.hash.slice(1));
@@ -5101,7 +6006,7 @@ const media = (() => {
         await spotifyToken({ grant_type: "authorization_code", code: qs.get("code"), redirect_uri: redirectUri(), client_id: state.spotifyClientId, code_verifier: sessionStorage.getItem("sp_verifier") || "" });
         toast("Spotify connected. Ask her to play anything."); gainXP("dj", 3);
       } else if (st.indexOf("yt_") === 0 && hs.get("access_token")) {
-        state.youtubeAuth = { access: hs.get("access_token"), exp: Date.now() + (Number(hs.get("expires_in") || 3600) - 60) * 1000 }; saveState();
+        ytAuthSet({ access: hs.get("access_token"), exp: Date.now() + (Number(hs.get("expires_in") || 3600) - 60) * 1000 });
         toast("YouTube connected. Your playlists are in the TV panel.");
       } else if (qs.get("error") || hs.get("error")) toast("Sign-in was cancelled.");
     } catch (e) { toast(e.message); }
@@ -5173,24 +6078,44 @@ $("ytClientId").value = state.youtubeClientId || "";
 $("spRedirect").textContent = redirectUri();
 $("ytRedirect").textContent = location.origin;
 $("spConnectBtn").addEventListener("click", () => {
-  if (state.spotifyAuth) { state.spotifyAuth = null; saveState(); media.refreshStatus(); toast("Spotify disconnected."); return; }
+  if (spAuth()) { spAuthSet(null); media.refreshStatus(); toast("Spotify disconnected."); return; }
   state.spotifyClientId = $("spClientId").value.trim(); saveNow(); media.spotifyLogin();
 });
 $("ytConnectBtn").addEventListener("click", () => {
-  if (state.youtubeAuth) { state.youtubeAuth = null; saveState(); media.refreshStatus(); toast("YouTube disconnected."); return; }
+  if (ytAuth()) { ytAuthSet(null); media.refreshStatus(); toast("YouTube disconnected."); return; }
   state.youtubeClientId = $("ytClientId").value.trim(); saveNow(); media.youtubeLogin();
 });
 $("ytKeySave").addEventListener("click", () => { const k = $("ytKeyInput").value.trim(); state.youtubeKey = k; $("ytKeyInput").value = ""; saveState(); media.refreshStatus(); toast(k ? "YouTube key saved — she can search YouTube now." : "YouTube key removed."); });
+/* In-app connect (2.4.32): the big Connect buttons in the TV and
+   Stereo panels — no hunting through Settings. They sign in whoever
+   is logged in right now (Tony, Summer or Autumn) with THEIR OWN
+   account. The Client ID is the app's ID, one per phone; if it isn't
+   on this phone yet, the button says so plainly instead of failing. */
+function connectSpotifyHere() {
+  if (spAuth()) { spAuthSet(null); media.refreshStatus(); toast("Spotify disconnected — your account is off this phone."); return; }
+  if (!(state.spotifyClientId || "").trim()) { toast("Spotify sign-in needs the app's Client ID once — ask Tony to paste it in Settings → Music & video connections. Links still play meanwhile."); return; }
+  media.spotifyLogin();
+}
+function connectYouTubeHere() {
+  if (ytAuth()) { ytAuthSet(null); media.refreshStatus(); toast("YouTube disconnected — your account is off this phone."); return; }
+  if (!(state.youtubeClientId || "").trim()) { toast("YouTube sign-in needs the app's Client ID once — ask Tony to paste it in Settings → Music & video connections. Links still play meanwhile."); return; }
+  media.youtubeLogin();
+}
+$("spConnectBtn2").addEventListener("click", connectSpotifyHere);
+$("ytConnectBtn2").addEventListener("click", connectYouTubeHere);
 // mood buttons now really play
 $("lilPeepBtn").addEventListener("click", () => media.playSpotify(SPOTIFY_ARTISTS.lilpeep, "Lil Peep"));
 $("nirvanaBtn").addEventListener("click", () => { media.playSpotify(SPOTIFY_ARTISTS.nirvana, "Nirvana"); world.lamp("living", "red"); });
+// 2.4.32: move the old shared music logins into Tony's own per-person
+// slot before anything reads them — nothing is lost, nothing doubles.
+if (migrateMediaAccounts(state)) saveState();
 media.renderFavs(); media.refreshStatus();
 
 /* ================= settings ================= */
 function refreshAiStatus() {
   els.aiStatus.textContent = state.geminiKey
     ? "Real AI: ON — she talks with a real AI brain" + (state.toolsOn ? ", uses her home skills" : "") + (state.searchOn ? ", and can look things up live." : ".")
-    : "Real AI: off — add your free Gemini key to talk with the real AI. Without it, she uses her own built-in lines and simple commands.";
+    : "Real AI: off — paste your Gemini key in the box below (the same key as your Android works here), then tap Save key. Without it, she uses her own built-in lines and simple commands.";
   refreshGeminiVoiceStatus();
 }
 function refreshGeminiVoiceStatus() {
@@ -5417,7 +6342,7 @@ $("lightMode").checked = !!state.lightMode;
 $("lightMode").addEventListener("change", (e) => { state.lightMode = e.target.checked; saveState(); world.setLightMode && world.setLightMode(state.lightMode); });
 
 /* ================= updates + backup ================= */
-const APP_BUILD = 242;
+const APP_BUILD = 273;
 const SHARED_RELEASE = { revision: 229, text: "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android." };
 function showSharedRelease(remote) {
   const available = remote && Number.isSafeInteger(remote.revision) && remote.revision > SHARED_RELEASE.revision &&
@@ -5542,6 +6467,60 @@ if (!IS_WALLPAPER) {
 }
 $("updateCheck").addEventListener("click", () => checkUpdates(true));
 function backupJSON() { const s = JSON.parse(JSON.stringify(state)); s.__backup = { app: VERSION, at: new Date().toISOString() }; return JSON.stringify(s); }
+/* One-click full backup (2.4.32) — "Back up everything" in Settings.
+   PIN-gated to start (step-up: it asks even when the session is already
+   unlocked, so a guest can't tap it). The file holds her whole world,
+   memories, settings, outfits, drawings, patches, guest list/codes,
+   routines and goals — never the PIN and never raw API keys, which stay
+   on this device. Restore puts this phone's own keys back in and never
+   touches the PIN, the live token, or this device's main/spare role. */
+$("fullBackupExport").addEventListener("click", () => {
+  requestPinStepUp("settings", () => {
+    saveNow();
+    let builder = null, builderSlots = null;
+    try { builder = JSON.parse(localStorage.getItem(BUILDER_KEYS.shared) || "null"); } catch (e) { builder = null; }
+    try { builderSlots = JSON.parse(localStorage.getItem(BUILDER_KEYS.slots) || "null"); } catch (e) { builderSlots = null; }
+    const file = buildFullBackup({
+      state, version: VERSION, webBuild: APP_BUILD,
+      builder, builderSlots,
+      drawings: guestBackupDrawings(),
+      guestCodes: guestCodesGet(), guestCodeMode: guestModeGet(), guestResets: guestResetsGet(),
+      mediaAccounts: mediaAccountsGet(),
+    });
+    const name = "aimmianna-full-backup-" + todayKey() + ".json";
+    downloadJson(name, JSON.stringify(file));
+    $("fullBackupStatus").textContent = "Backed up — saved as " + name + ". On iPhone, pick Save to Files in the share sheet. Your PIN and keys are not in it.";
+    toast("Everything is backed up.");
+  });
+});
+$("fullBackupImport").addEventListener("click", () => {
+  requestPinStepUp("settings", () => { $("fullBackupFile").click(); });
+});
+$("fullBackupFile").addEventListener("change", async () => {
+  const f = $("fullBackupFile").files && $("fullBackupFile").files[0];
+  $("fullBackupFile").value = "";
+  if (!f) return;
+  let parsed;
+  try { parsed = JSON.parse(await f.text()); } catch (e) { $("fullBackupStatus").textContent = "That file couldn't be read — pick your backup file and try again."; return; }
+  const res = applyFullBackup(parsed, { state });
+  if (!res.ok) { $("fullBackupStatus").textContent = res.error; return; }
+  const r = res.restore;
+  // The file never holds the PIN or raw keys — applyFullBackup already
+  // put this phone's own keys back into the restored state.
+  try { lsSet(JSON.stringify(r.state)); } catch (e) { $("fullBackupStatus").textContent = "Couldn't save the restored world — your phone may be out of space."; return; }
+  try { if (r.builder) localStorage.setItem(BUILDER_KEYS.shared, JSON.stringify(r.builder)); } catch (e) { /* builder restore is best-effort */ }
+  try { if (r.builderSlots) localStorage.setItem(BUILDER_KEYS.slots, JSON.stringify(r.builderSlots)); } catch (e) { /* builder restore is best-effort */ }
+  try { localStorage.setItem(DRAWINGS_KEY, JSON.stringify(r.drawings)); } catch (e) { /* drawings restore is best-effort */ }
+  guestCodesSet(r.guestCodes);
+  guestModeSet(r.guestCodeMode);
+  guestResetsSet(r.guestResets);
+  if (r.secondaryCode) { try { localStorage.setItem(SEC_CODE_KEY, r.secondaryCode); } catch (e) {} }
+  if (r.mediaAccounts) mediaAccountsSet(r.mediaAccounts);
+  state = loadState(); saveNow();
+  $("fullBackupStatus").textContent = "Everything is back" + (res.notes.length ? " — " + res.notes.join(" ") : "") + " Reloading her apartment.";
+  toast("Everything is back — reloading.");
+  setTimeout(() => location.reload(), 900);
+});
 $("backupExport").addEventListener("click", () => {
   saveNow();
   const name = "aimmianna-backup-" + todayKey() + ".json";
@@ -6665,7 +7644,15 @@ const DEV_INCOME_IDEAS = [
     sheDoes: ["Listed the tools you already use", "Found which ones pay for referrals", "Drafted the list"],
     youDo: "Pick the 5 tools you want on it." }
 ];
+/* 2.4.31: one dev-idea run at a time. The routine fires from the
+   scheduler AND from Join, so two taps could run it twice at once —
+   two web searches racing, two "Found one" lines, and the second run
+   overwriting the first idea. The guard drops the second run. */
+let devIdeasRunning = false;
 async function runDevIdeasRoutine() {
+  if (devIdeasRunning) return;
+  devIdeasRunning = true;
+  try {
   holdRoutine(300000);
   await world.goToSpot("pc");
   world.setPose("type", 45000);
@@ -6686,14 +7673,28 @@ async function runDevIdeasRoutine() {
     } catch (e) { /* fall through to the idea bank */ }
   }
   if (!idea) {
-    const pool = DEV_INCOME_IDEAS.filter((d) => d.id !== state.lastDevIdeaDay);
-    idea = pickOne(pool.length ? pool : DEV_INCOME_IDEAS);
-    state.lastDevIdeaDay = idea.id;
+    // 2.4.31: the bank used to remember only the LAST idea, so with
+    // two ideas a day it cycled through the whole bank in five days
+    // and then repeated — which read as the dev system being stuck
+    // or glitchy. Remember the last five and skip all of them; only
+    // start over once every idea has had its turn.
+    const recent = Array.isArray(state.recentDevIdeas) ? state.recentDevIdeas : [];
+    let pool = DEV_INCOME_IDEAS.filter((d) => recent.indexOf(d.id) === -1);
+    if (!pool.length) { state.recentDevIdeas = []; pool = DEV_INCOME_IDEAS.slice(); }
+    idea = pickOne(pool);
   }
+  // 2.4.31: the last-idea stamp used to update only for bank ideas,
+  // so a web idea never counted and the bank idea after it could be
+  // the same one as before. Every idea counts now, web or bank.
+  state.lastDevIdeaDay = idea.id;
+  state.recentDevIdeas = ([idea.id].concat(state.recentDevIdeas || [])).slice(0, 5);
   state.devIdeas = [idea].concat((state.devIdeas || []).slice(0, 4));
   saveState();
   showSpeech("Found one: " + idea.title + ". " + (source === "web search" ? "I searched the web just now." : "From my own list — no search key saved, so I used my bank.") + " Real money, not game cash. Check Routines for the steps.");
   renderRoutines();
+  } finally {
+    devIdeasRunning = false;
+  }
 }
 
 /* ================= Routines + Poses panels (2.4.6) ================= */
@@ -6907,7 +7908,25 @@ function initWorld() {
   refreshAvatarMode();
   // Summer's saved wardrobe picks (2.4.14): re-apply them to her figure.
   if (world.setSummerWardrobe) Object.entries(state.summerWardrobe || {}).forEach(([k, v]) => world.setSummerWardrobe(k, v));
+  // Autumn's saved wardrobe picks (2.4.31): same deal, her own figure.
+  if (world.setAutumnWardrobe) Object.entries(state.autumnWardrobe || {}).forEach(([k, v]) => world.setAutumnWardrobe(k, v));
   renderSummerWardrobe();
+  renderAutumnWardrobe();
+  renderPatches();
+  // Draw and colour (2.4.31): the flat page plus the 3D easel in the
+  // living room. Drawings live in their own per-device store and never
+  // touch her memory. The easel painter only runs while easel mode is
+  // on; a tap that misses the board still walks her as usual.
+  initDrawArt((id) => document.getElementById(id));
+  if (world.setEaselPaint) {
+    createEasel3D(world.THREE, world.scene);
+    world.setEaselPaint((phase, raycaster, camera, ndc) => {
+      if (!drawEasel.on) return false;
+      if (phase === "up") { if (drawEasel.endStroke) drawEasel.endStroke(); return true; }
+      if (!ndc || !drawEasel.paintAt) return false;
+      return !!drawEasel.paintAt(raycaster, camera, ndc);
+    });
+  }
   // 2.4.21: the saved board / skates go on the riders as soon as the world opens.
   applySkateGear();
   // 2.4.22: the saved Builder World loads back into the field, so
