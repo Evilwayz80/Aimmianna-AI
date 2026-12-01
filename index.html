@@ -95,6 +95,7 @@
       <button type="button" data-goto="wardrobeSection"><span class="hi">♰</span>Wardrobe</button>
       <button type="button" data-goto="summerSection"><span class="hi">♛</span>Summer's Wardrobe</button>
       <button type="button" data-goto="autumnSection"><span class="hi">❀</span>Autumn's Wardrobe</button>
+      <button type="button" data-goto="tonySection"><span class="hi">♠</span>Tony's Wardrobe</button>
       <button type="button" data-goto="drawSection"><span class="hi">✎</span>Draw &amp; Colour</button>
       <button type="button" data-goto="careSection"><span class="hi">✧</span>Care &amp; Makeup</button>
       <button type="button" data-goto="gamesSection"><span class="hi">☾</span>Games</button>
@@ -673,6 +674,20 @@
       <input type="file" id="autumnGuestRestoreFile" accept="application/json,.json" hidden>
       <p id="autumnGuestBackupStatus" class="status-line" aria-live="polite"></p>
     </div>
+  </section>
+  <section id="tonySection" aria-label="Tony's Wardrobe">
+    <p class="help">Tony's collection — grunge goth skater, like hers. His usual black skull-hoodie look, plus twelve new outfits: ripped jeans, cargo, flannel, checkerboard and plaid pants, skater shorts and more. Every pair of pants is a different colour. Tap anything to wear it. Picks save on this device the moment you tap, and stay until you pick another.</p>
+    <p id="tonyWardrobeStatus" class="status-line">Tony: His Usual • Black Skate Shoes • His Usual Hair • No Extras</p>
+    <p id="tonyWardrobeMsg" class="status-line" aria-live="polite"></p>
+    <h3>Outfits — tap one to wear it:</h3>
+    <div id="tonyOutfitList" class="pick-list"></div>
+    <h3>Shoes — tap a pair:</h3>
+    <div id="tonyShoesList" class="pick-list"></div>
+    <h3>Hairstyles — tap one:</h3>
+    <div id="tonyHairList" class="pick-list"></div>
+    <h3>Extras — pick one:</h3>
+    <div id="tonyExtrasList" class="pick-list"></div>
+    <p class="help">Your outfits really change on your figure in the apartment — top, pants and shoes repaint separately through your own mask. Hairstyles and extras are saved and shown; your hair is one piece, so those picks don't reshape the figure, and the real chain and cross live on your Life Lab figure.</p>
   </section>
 <section id="drawSection" aria-label="Draw and colour">
   <h2>Draw and Colour</h2>
@@ -1318,7 +1333,7 @@
     </div>
     <input type="file" id="fullBackupFile" accept="application/json,.json" hidden>
     <p class="help">One tap saves her whole world, memories, settings, outfits, drawings, patches, guest list and codes, routines and goals — everything you'd lose if a phone died or an update went wrong. It never holds your PIN or your raw API keys — those stay on this device, and you paste a key again yourself if a new phone needs one. It asks for your PIN first, so a guest can't tap it. Before any update: tap this first, then update over the top — never uninstall first, or her memory on this phone goes.</p>
-    <p class="status-line"><span id="appVersion">Aimmianna 3D v2.4.38</span> <span id="betaTag" class="beta-tag">BETA</span></p>
+    <p class="status-line"><span id="appVersion">Aimmianna 3D v2.4.39</span> <span id="betaTag" class="beta-tag">BETA</span></p>
     <p class="help">Shared by link only — only people Tony gives the link to. The link itself isn't a lock: the PIN above is what keeps your private chat, memory, and Settings closed even if the link spreads.</p>
     <div class="btn-row"><button type="button" class="wide-btn" id="rulesAboutBtn" data-goto="rulesSection">📜 Rules &amp; Appreciation</button></div>
     <div class="btn-row"><button type="button" class="wide-btn" id="dedicationAboutBtn">🕯️ Dedication — For Emmi</button></div>
