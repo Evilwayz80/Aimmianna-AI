@@ -8,7 +8,7 @@
    The shared avatar starts with the wardrobe portrait and can swap to the
    bundled 3D model without changing navigation, camera or wallpaper input. */
 import * as THREE from "./vendor/three.module.min.js";
-import { OUTFIT_3D, hasOutfit3D, buildOutfitTexture, buildGarments, buildWeapon, hasWeapon3D } from "./outfits3d.js";
+import { OUTFIT_3D, hasOutfit3D, buildOutfitTexture, buildLookTexture, buildGarments, buildWeapon, hasWeapon3D, AUTUMN_BODY } from "./outfits3d.js";
 import { remoteLookahead } from "./live.js"; // 2.4.23: network target smoothing for remote figures
 
 /* Summer's wardrobe catalogue (2.4.14, moved to module scope in 2.4.19):
@@ -111,12 +111,12 @@ export const AUTUMN_WARDROBE = {
     { id: "soft_day", label: "Soft Day", desc: "Dusty pink cardigan, white top, light jeans, flats", accent: 0xd8a8b8, top: ["#d8a8b8", "knit"], bottom: ["#a8c0d8"], shoes: ["#e8dcc8"] },
     { id: "errands", label: "Errands", desc: "Navy puffer jacket, black jeans, boots", accent: 0x1a2340, top: ["#1a2340"], bottom: ["#121014"], shoes: ["#2a2a2e"] },
     { id: "chic_alt_black", label: "Chic Alt Black", desc: "Black leather jacket, band tee, ripped black jeans, boots", accent: 0x121014, top: ["#121014", "leather"], bottom: ["#121014", "ripped"], shoes: ["#1a1a1a"] },
-    { id: "alt_floral", label: "Alt Floral", desc: "Black floral midi dress, denim jacket, boots", accent: 0xc83a6e, top: ["#121014", "roses", "#c83a6e"], bottom: ["#121014"], shoes: ["#2a2a2e"] },
+    { id: "alt_floral", label: "Alt Floral", desc: "Black floral midi dress, denim jacket, boots", accent: 0xc83a6e, top: ["#121014", "roses", "#c83a6e"], bottom: ["#121014"], shoes: ["#2a2a2e"], skirt: { len: "knee", color: "#121014", folds: 10 } },
     { id: "burgundy_night", label: "Burgundy Night", desc: "Burgundy velvet top, black skinny jeans, heels", accent: 0x5c1022, top: ["#5c1022", "velvet"], bottom: ["#121014"], shoes: ["#7a1030"] },
     { id: "plaid_edge", label: "Plaid Edge", desc: "Red and black plaid shirt, black jeans, combat boots", accent: 0x7a1620, top: ["#7a1620", "plaid", "#121012"], bottom: ["#121014"], shoes: ["#1a1a1a"] },
-    { id: "date_night", label: "Date Night", desc: "Black wrap dress, gold earrings, heels", accent: 0xc9a24a, top: ["#121014"], bottom: ["#121014"], shoes: ["#c9a24a"] },
-    { id: "family_photo", label: "Family Photo", desc: "Sage green midi dress, cream cardigan, flats", accent: 0x8aa888, top: ["#8aa888"], bottom: ["#8aa888"], shoes: ["#e8dcc8"] },
-    { id: "holiday", label: "Holiday", desc: "Red sweater dress, black tights, boots", accent: 0x8c1020, top: ["#8c1020", "knit"], bottom: ["#121014"], shoes: ["#2a2a2e"] },
+    { id: "date_night", label: "Date Night", desc: "Black wrap dress, gold earrings, heels", accent: 0xc9a24a, top: ["#121014"], bottom: ["#121014"], shoes: ["#c9a24a"], skirt: { len: "knee", color: "#121014", folds: 10 } },
+    { id: "family_photo", label: "Family Photo", desc: "Sage green midi dress, cream cardigan, flats", accent: 0x8aa888, top: ["#8aa888"], bottom: ["#8aa888"], shoes: ["#e8dcc8"], skirt: { len: "knee", color: "#8aa888", folds: 10 } },
+    { id: "holiday", label: "Holiday", desc: "Red sweater dress, black tights, boots", accent: 0x8c1020, top: ["#8c1020", "knit"], bottom: ["#121014"], shoes: ["#2a2a2e"], skirt: { len: "knee", color: "#8c1020", folds: 10 } },
     { id: "lounge", label: "Lounge", desc: "Pink hoodie, grey joggers, fluffy socks", accent: 0xd8a8b8, top: ["#d8a8b8", "knit"], bottom: ["#6a6a72"], shoes: ["#f0f0f0"] },
     { id: "sleep", label: "Sleep", desc: "Soft pink satin pyjama set", accent: 0xe8b8c8, top: ["#e8b8c8", "satin"], bottom: ["#e8b8c8", "satin"], shoes: ["#f0f0f0"] },
   ],
@@ -141,6 +141,56 @@ export const AUTUMN_WARDROBE = {
   ],
 };
 export const AUTUMN_WARDROBE_DEFAULT = { outfit: "cozy_mom", shoes: "sneakers", hair: "usual", extras: "gold_hoops" };
+
+/* Tony's wardrobe catalogue (2.4.39): grunge goth skater — the style he
+   already had (black skull hoodie, black jeans) and the same grunge goth
+   as hers. 12 new outfits on top of his usual look, same recipe format
+   as Summer's and Autumn's: top / bottom / shoes repaint his figure
+   through his own UV mask (assets/models/tony-mask.png, built from his
+   Tripo model the same way as the 2.4.31 guest masks). 2.4.38 lesson
+   applied from the start: every bottom is a visibly distinct colour or
+   pattern — no wall of near-black — so each pair of pants reads on its
+   own in the repaint (checked by simulation on the real basecolor +
+   mask, same as the 2.4.38 pants check). The one near-black bottom is
+   his usual look itself, which matches his baked clothes. Hair and
+   extras are recorded and shown; his Tripo hair is one mesh, and the
+   real 3D chain/cross live on his Life Lab figure, not here. */
+export const TONY_WARDROBE = {
+  outfit: [
+    { id: "usual", label: "His Usual", desc: "Black skull hoodie, black jeans, black skate shoes — his baked look", accent: 0x121014, top: ["#121014"], bottom: ["#1a1a1e"], shoes: ["#121014"] },
+    { id: "skater_tee", label: "Band Tee + Ripped Jeans", desc: "Black band tee, ripped blue jeans, black skate shoes", accent: 0x527aae, top: ["#121014"], bottom: ["#527aae", "ripped"], shoes: ["#121014"] },
+    { id: "olive_cargo", label: "Olive Cargo", desc: "Black hoodie, olive cargo pants, red skate shoes", accent: 0x7a8a4a, top: ["#121014", "knit"], bottom: ["#7a8a4a", "cargo"], shoes: ["#a01226"] },
+    { id: "flannel_grunge", label: "Red Flannel", desc: "Red plaid flannel, grey skinny jeans, black boots", accent: 0x7a1620, top: ["#7a1620", "plaid", "#121012"], bottom: ["#6a6a72"], shoes: ["#1a1a1a"] },
+    { id: "burgundy_skater", label: "Burgundy Hoodie", desc: "Burgundy hoodie, burgundy pants, black skate shoes", accent: 0x5c1022, top: ["#5c1022", "knit"], bottom: ["#5c1022"], shoes: ["#121014"] },
+    { id: "forest_cargo", label: "Forest Cargo", desc: "Dark green tee, forest cargo pants, tan boots", accent: 0x2b4a34, top: ["#2b4a34"], bottom: ["#2b4a34", "cargo"], shoes: ["#6a4a2a"] },
+    { id: "plum_skater", label: "Plum Skater", desc: "Black tee, plum pants, violet kicks", accent: 0x4a2a8a, top: ["#121014"], bottom: ["#4a2a8a"], shoes: ["#7a3fb4"] },
+    { id: "rust_cargo", label: "Rust Cargo", desc: "Grey hoodie, rust cargo pants, black skate shoes", accent: 0x7a4a2a, top: ["#6a6a72", "knit"], bottom: ["#7a4a2a", "cargo"], shoes: ["#121014"] },
+    { id: "washed_denim", label: "Washed Denim", desc: "Black flannel, light stonewash denim, white skate shoes", accent: 0x8aa8cc, top: ["#121014", "plaid", "#6a7a8a"], bottom: ["#8aa8cc"], shoes: ["#e8e8e8"] },
+    { id: "checker_pants", label: "Checkerboard Pants", desc: "Black tee, black-and-white checkerboard pants, red shoes", accent: 0xe8e8e8, top: ["#121014"], bottom: ["#121014", "check", "#e8e8e8"], shoes: ["#a01226"] },
+    { id: "plaid_pants", label: "Plaid Pants", desc: "Black hoodie, red plaid pants, black boots", accent: 0x7a1620, top: ["#121014", "knit"], bottom: ["#7a1620", "plaid", "#121012"], shoes: ["#1a1a1a"] },
+    { id: "shorts_skater", label: "Skater Shorts", desc: "Black tank, bare legs, red skate shoes", accent: 0xa01226, top: ["#121014"], bottom: ["skin"], shoes: ["#a01226"] },
+    { id: "stripe_pants", label: "Striped Pants", desc: "Black hoodie, black-and-white striped pants, white shoes", accent: 0xe8e8e8, top: ["#121014", "knit"], bottom: ["#121014", "stripes", "#e8e8e8"], shoes: ["#e8e8e8"] },
+  ],
+  shoes: [
+    { id: "skate_shoes", label: "Black Skate Shoes", desc: "Black everyday skate shoes", accent: 0x121014 },
+    { id: "red_skates", label: "Red Skate Shoes", desc: "Blood-red skate shoes", accent: 0xa01226 },
+    { id: "white_skates", label: "White Skate Shoes", desc: "White skate shoes", accent: 0xe8e8e8 },
+    { id: "tan_boots", label: "Tan Boots", desc: "Tan work boots", accent: 0x6a4a2a },
+    { id: "violet_kicks", label: "Violet Kicks", desc: "Violet skate shoes", accent: 0x7a3fb4 },
+  ],
+  hair: [
+    { id: "usual", label: "His Usual Hair", desc: "His usual hair, down", accent: 0x2a2a2a },
+    { id: "beanie", label: "Beanie On", desc: "Black beanie over his hair", accent: 0x121014 },
+    { id: "bandana", label: "Bandana", desc: "Black bandana, skull print", accent: 0x121014 },
+  ],
+  extras: [
+    { id: "none", label: "No Extras", desc: "Nothing extra", accent: 0x121014 },
+    { id: "silver_chain", label: "Silver Chain", desc: "His silver chain", accent: 0xd8d8e8 },
+    { id: "cross_necklace", label: "Cross Necklace", desc: "His gothic cross necklace", accent: 0xd8d8e8 },
+    { id: "chain_cross", label: "Chain + Cross", desc: "Silver chain and cross together", accent: 0xc9a24a },
+  ],
+};
+export const TONY_WARDROBE_DEFAULT = { outfit: "usual", shoes: "skate_shoes", hair: "usual", extras: "none" };
 
 /* 2.4.22 — Builder World catalogue (module scope, exported so the panel
    and the harness read the same lists the world builds from). The field
@@ -790,6 +840,22 @@ class BuiltInAvatar extends BillboardAvatar {
     this.refreshOutfit();
   }
 
+  // 2.4.39: her LOOK (hair/dye/makeup) on the 3D figure, not just the
+  // portrait. The look is a plain object { hairTint, lipstick,
+  // eyeshadow, blush, foundationTint } (nulls mean "her usual"); it
+  // repaints on top of whatever outfit she is wearing, and it is part
+  // of the texture cache key, so changing the look always repaints.
+  setLook(look) {
+    const next = look && (look.hairTint || look.lipstick || look.eyeshadow || look.blush || look.foundationTint)
+      ? { hairTint: look.hairTint || null, lipstick: look.lipstick || null, eyeshadow: look.eyeshadow || null, blush: look.blush || null, foundationTint: look.foundationTint || null }
+      : null;
+    const key = next ? JSON.stringify(next) : "";
+    if (key === (this.lookKey || "")) return;
+    this.lookWanted = next;
+    this.lookKey = key;
+    this.refreshOutfit();
+  }
+
   setWeapon(name) {
     this.weaponWanted = hasWeapon3D(name) ? name : "none";
     this.refreshWeapon();
@@ -835,38 +901,60 @@ class BuiltInAvatar extends BillboardAvatar {
     if (!this.model || !this.rigged) return;
     this.refreshWeapon();
     const name = this.model.visible ? this.outfitWanted || "original" : "original";
-    if (name === this.outfitApplied || this.outfitLoad === name) return;
+    const lookKey = this.lookKey || "";
+    const cacheKey = name + "|" + lookKey;
+    if ((name === this.outfitApplied && lookKey === (this.lookApplied || "")) || this.outfitLoad === cacheKey) return;
     const spec = OUTFIT_3D[name];
-    this.outfitLoad = name;
+    this.outfitLoad = cacheKey;
     try {
       let texture = null;
-      if (spec && (spec.top || spec.bottom || spec.shoes)) {
-        this.outfitCache = this.outfitCache || new Map();
-        texture = this.outfitCache.get(name);
-        if (!texture) {
-          texture = await buildOutfitTexture(this.originalMaps[0], spec, OUTFIT_MASK);
-          this.outfitCache.set(name, texture);
+      this.outfitCache = this.outfitCache || new Map();
+      texture = this.outfitCache.get(cacheKey);
+      if (!texture) {
+        // Outfit repaint first (from her original map), then the look
+        // pass on top of it — so the look always lands on what she is
+        // wearing, and a look with no 3D outfit still repaints from the
+        // original map instead of showing nothing.
+        let base = null;
+        if (spec && (spec.top || spec.bottom || spec.shoes)) {
+          base = await buildOutfitTexture(this.originalMaps[0], spec, OUTFIT_MASK);
+        }
+        if (this.lookWanted) {
+          texture = await buildLookTexture(base || this.originalMaps[0], this.lookWanted);
+          if (base) base.dispose();
+        } else {
+          texture = base;
+        }
+        if (texture) {
+          this.outfitCache.set(cacheKey, texture);
           // keep memory low on phones: remember only the last two looks
           while (this.outfitCache.size > 2) {
-            const [oldName, oldTex] = this.outfitCache.entries().next().value;
-            this.outfitCache.delete(oldName);
-            if (oldName !== this.outfitApplied) oldTex.dispose();
+            const [oldKey, oldTex] = this.outfitCache.entries().next().value;
+            this.outfitCache.delete(oldKey);
+            if (oldKey !== this.outfitApplied + "|" + (this.lookApplied || "")) oldTex.dispose();
           }
         }
       }
-      if (this.outfitLoad !== name) return;           // a newer pick arrived
+      if (this.outfitLoad !== cacheKey) return;           // a newer pick arrived
       const current = this.model.visible ? this.outfitWanted || "original" : "original";
       if (current !== name) return;
       this.applyOutfitMap(texture, name);
+      this.lookApplied = lookKey;
       this.clearExtras("garmentMeshes");
       const base = this.baseSkin();
       for (const mesh of buildGarments(base, spec)) { base.parent.add(mesh); this.garmentMeshes.push(mesh); }
     } catch (error) {
       console.warn("3D outfit unavailable; keeping her original clothes.", error);
     } finally {
-      if (this.outfitLoad === name) this.outfitLoad = null;
+      if (this.outfitLoad === cacheKey) this.outfitLoad = null;
       const want = this.model.visible ? this.outfitWanted || "original" : "original";
-      if (want !== this.outfitApplied && want !== name) this.refreshOutfit();
+      const wantKey = (this.lookKey || "");
+      // 2.4.39: re-run when EITHER the outfit or the look is stale — a
+      // look picked mid-load used to be lost (the old code only re-ran
+      // for a stale outfit). refreshOutfit early-returns when there is
+      // nothing to do or a newer load is already in flight, so this
+      // cannot loop.
+      if (want !== this.outfitApplied || wantKey !== (this.lookApplied || "")) this.refreshOutfit();
     }
   }
 
@@ -3244,6 +3332,18 @@ export function createWorld(opts) {
     }
     g.putImageData(img, 0, 0);
   }
+  // 2.4.39: a guest dress is a real 3D skirt, not just a repaint — a
+  // repaint alone can never turn separate legs into a dress shape
+  // (Autumn's baked figure wears separate legs; the joint histogram
+  // proves it: near-zero verts between the legs at upper-thigh height).
+  // Skirts are built with the same buildGarments machinery as hers and
+  // skinned to the guest's own skeleton; the bind transform is the same
+  // shape for every Tripo model (uniform ~0.49 scale + ~0.49 y-offset),
+  // so her BODY-space recipes land in the right place on a guest too.
+  function clearGuestGarments(av) {
+    for (const m of av._garmentMeshes || []) { m.parent?.remove(m); m.geometry.dispose(); m.material.dispose(); }
+    av._garmentMeshes = [];
+  }
   async function repaintGuestFigure(av, maskUrl, spec, opts) {
     const mesh = guestMesh(av);
     if (!mesh || !mesh.material || !mesh.material.map) return false;
@@ -3257,6 +3357,16 @@ export function createWorld(opts) {
       mesh.material.emissiveMap = mesh.material.map;
       mesh.material.color.setRGB(1, 1, 1);
       mesh.material.needsUpdate = true;
+      // A dress pick puts a real skirt on the figure; any other pick
+      // (or a restore to usual) takes it back off.
+      clearGuestGarments(av);
+      if (spec && spec.skirt && mesh.isSkinnedMesh) {
+        // opts.body is the WEARER's radius profile (Autumn's own, measured
+        // from her mesh — a skirt on Aimmianna's profile sat forward of
+        // her legs and her thighs poked out). Aimmianna keeps the default.
+        try { for (const m of buildGarments(mesh, spec, opts && opts.body)) { mesh.parent.add(m); av._garmentMeshes.push(m); } }
+        catch (e) { console.warn("Guest dress unavailable; the repaint still shows.", e); }
+      }
       return true;
     };
     if (!spec) return finish(null);
@@ -3281,7 +3391,8 @@ export function createWorld(opts) {
     const tan = SUMMER_WARDROBE.tan.find((o) => o.id === summerWardrobe.tan) || SUMMER_WARDROBE.tan[0];
     const spec = {
       top: outfit.top, bottom: outfit.bottom,
-      shoes: shoes ? [hexCss(shoes.accent)] : outfit.shoes
+      shoes: shoes ? [hexCss(shoes.accent)] : outfit.shoes,
+      skirt: outfit.skirt || null
     };
     if (summerAvatar && summerAvatar.model) {
       await repaintGuestFigure(summerAvatar, "assets/models/summer-mask.png", spec, { dyeTint: dye.tint, tanMul: tan.mul });
@@ -3303,10 +3414,11 @@ export function createWorld(opts) {
     const shoes = AUTUMN_WARDROBE.shoes.find((o) => o.id === autumnWardrobe.shoes);
     const spec = {
       top: outfit.top, bottom: outfit.bottom,
-      shoes: shoes ? [hexCss(shoes.accent)] : outfit.shoes
+      shoes: shoes ? [hexCss(shoes.accent)] : outfit.shoes,
+      skirt: outfit.skirt || null
     };
     if (guestAvatar && guestAvatar.model) {
-      await repaintGuestFigure(guestAvatar, "assets/models/autumn-mask.png", spec, null);
+      await repaintGuestFigure(guestAvatar, "assets/models/autumn-mask.png", spec, { body: AUTUMN_BODY });
     }
     // Her aura stays her lilac purple — it never followed an outfit.
   }
@@ -3315,6 +3427,30 @@ export function createWorld(opts) {
     if (!list || !list.some((o) => o.id === id)) return false;
     autumnWardrobe[kind] = id;
     applyAutumnWardrobe();
+    return true;
+  }
+  // Tony's wardrobe (2.4.39): same repaint machinery, his own mask.
+  // His dresses are none — every outfit is trousers or shorts — so no
+  // skirt ever builds for him; the garment path stays for the girls.
+  const tonyWardrobe = { ...TONY_WARDROBE_DEFAULT };
+  let tonyWardrobeApplied = false;
+  async function applyTonyWardrobe() {
+    const outfit = TONY_WARDROBE.outfit.find((o) => o.id === tonyWardrobe.outfit) || TONY_WARDROBE.outfit[0];
+    const shoes = TONY_WARDROBE.shoes.find((o) => o.id === tonyWardrobe.shoes);
+    const spec = {
+      top: outfit.top, bottom: outfit.bottom,
+      shoes: shoes ? [hexCss(shoes.accent)] : outfit.shoes
+    };
+    if (tonyAvatar && tonyAvatar.model) {
+      await repaintGuestFigure(tonyAvatar, "assets/models/tony-mask.png", spec, null);
+    }
+    // His aura stays ember red — it never followed an outfit.
+  }
+  function setTonyWardrobe(kind, id) {
+    const list = TONY_WARDROBE[kind];
+    if (!list || !list.some((o) => o.id === id)) return false;
+    tonyWardrobe[kind] = id;
+    applyTonyWardrobe();
     return true;
   }
   // Summer's sauna (2.4.31): she walks to the bathroom tub herself
@@ -3883,6 +4019,7 @@ export function createWorld(opts) {
     // procedural idle is needed here.
     if (tonyAvatar && tonyAvatar.model && tonyAvatar.group.visible) {
       stepFade(tonyAvatar.group, tony, dt); // 2.4.23: room-jump / join / leave fade
+      if (!tonyWardrobeApplied) { tonyWardrobeApplied = true; applyTonyWardrobe(); }
       if (skate.riders.has("tony")) {
         const tFwdX = Math.sin(her.heading), tFwdZ = Math.cos(her.heading);
         tonyTmp.set(her.pos.x + tFwdX * 0.55, 0, her.pos.z + tFwdZ * 0.55);
@@ -4081,6 +4218,7 @@ export function createWorld(opts) {
     setLook: (cv) => avatar.setLook(cv),
     setModelEnabled: (enabled) => avatar.setModelEnabled?.(enabled),
     setModelOutfit: (name) => avatar.setOutfit?.(name),
+    setModelLook: (look) => avatar.setLook?.(look),
     setModelWeapon: (name) => avatar.setWeapon?.(name),
     get modelLook() { return { outfit: avatar.outfitApplied || "original", weapon: avatar.weaponApplied || "none", pieces: (avatar.garmentMeshes || []).length + (avatar.weaponMeshes || []).length, shown: avatar.representation }; },
     getModelOutfit: () => avatar.outfitApplied || "original",
@@ -4131,6 +4269,10 @@ export function createWorld(opts) {
     // catalogue, her own mask, picks saved per device.
     setAutumnWardrobe,
     getAutumnWardrobe: () => ({ picks: { ...autumnWardrobe }, catalogue: AUTUMN_WARDROBE }),
+    // Tony's wardrobe (2.4.39): same deal as Autumn's — his own
+    // catalogue, his own mask, picks saved per device.
+    setTonyWardrobe,
+    getTonyWardrobe: () => ({ picks: { ...tonyWardrobe }, catalogue: TONY_WARDROBE }),
     // Aura circles (2.4.19): one glow disc under each of the four
     // shared-apartment figures, always on. Summer's colour follows her
     // outfit pick; the others are fixed signature colours.
