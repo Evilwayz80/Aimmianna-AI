@@ -35,7 +35,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.37";
+const VERSION = "Aimmianna 3D v2.4.38";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -224,7 +224,7 @@ let state = loadState();
 if (!state.manualOutfitSeeded) {
   state.manualOutfit = (state.wardrobe && state.wardrobe.outfit) || "";
   state.manualOutfitSeeded = true;
-  saveState();
+  saveNow(); // 2.4.38: same as a pick — never leave the seed to the debounce
 }
 // 2.4.33: fill any music Client ID / YouTube key that is still empty from
 // the baked-in defaults — a phone that already has its own values pasted
@@ -1619,7 +1619,13 @@ function setWardrobePick(kind, id, file, msg) {
   if (kind === "outfit") state.manualOutfit = id || "";
   state.wardrobePicks = state.wardrobePicks.filter((p) => p.kind !== kind);
   if (id) state.wardrobePicks.push({ kind, id, file });
-  saveState(); applyFigure(); markPickedButtons();
+  // 2.4.38: a pick is written to the phone RIGHT NOW (saveNow), not via
+  // the 120 ms debounced saveState. On iOS a home-screen app swiped away
+  // can be killed without pagehide firing, so the debounced write could
+  // die with the page and the pick would be gone on reopen — the pick
+  // showed in-session, then "didn't load" next open. A tap is a discrete
+  // choice, not typing, so the synchronous write is the right trade.
+  saveNow(); applyFigure(); markPickedButtons();
   if (msg) { els.wardrobeMsg.textContent = msg; toast(msg); }
 }
 function clearWardrobeKind(kind) {
@@ -1632,7 +1638,7 @@ function clearWardrobeKind(kind) {
     if (kind === "outfit") state.manualOutfit = "";
     state.wardrobePicks = state.wardrobePicks.filter((p) => p.kind !== kind);
   }
-  saveState(); applyFigure(); markPickedButtons();
+  saveNow(); applyFigure(); markPickedButtons(); // 2.4.38: taking it off writes now too
 }
 function applyFullGlam() {
   state.wardrobe.lipstick = "glam_lips"; state.wardrobe.eyeshadow = "glam_eyes"; state.wardrobe.blush = "glam_blush";
@@ -1645,7 +1651,7 @@ function resetWardrobe() {
   state.wardrobePicks = [];
   // 2.4.34: a full reset releases his pick too.
   state.manualOutfit = "";
-  saveState(); applyFigure(); markPickedButtons();
+  saveNow(); applyFigure(); markPickedButtons(); // 2.4.38: a reset writes now too
 }
 // 2.4.20: plain-language failure line for the wardrobe panels, so a list
 // that cannot render says so instead of sitting blank (which reads as
@@ -1812,7 +1818,7 @@ function cancelTryOn() {
   // 2.4.34: putting it back restores the pick she had on before, too.
   state.manualOutfit = (before && before.outfit) || "";
   state.wardrobePicks = Object.keys(state.wardrobe).filter((k) => state.wardrobe[k]).map((k) => ({ kind: k, id: state.wardrobe[k], file: "" }));
-  saveState(); applyFigure(); markPickedButtons(); renderCloset();
+  saveNow(); applyFigure(); markPickedButtons(); renderCloset(); // 2.4.38: restore writes now too
   els.wardrobeMsg.textContent = "Put back. Same look as before.";
 }
 function tryOnBar() {
@@ -1856,7 +1862,7 @@ function renderSavedLooks(box) {
       // 2.4.34: wearing a saved look is a pick Tony made — it sticks too.
       state.manualOutfit = (l.w && l.w.outfit) || "";
       state.wardrobePicks = Object.keys(state.wardrobe).filter((k) => state.wardrobe[k]).map((k) => ({ kind: k, id: state.wardrobe[k], file: "" }));
-      saveState(); applyFigure(); markPickedButtons(); renderCloset(); toast(l.name + " on.");
+      saveNow(); applyFigure(); markPickedButtons(); renderCloset(); toast(l.name + " on."); // 2.4.38: a saved look writes now too
     });
     const del = document.createElement("button"); del.type = "button"; del.textContent = "Delete"; del.className = "danger";
     del.addEventListener("click", () => { state.closet.looks.splice(i, 1); saveState(); renderCloset(); });
@@ -5394,7 +5400,7 @@ function buildWorldBackup() {
   try { builder = JSON.parse(localStorage.getItem(BUILDER_KEYS.shared) || "null"); } catch { builder = null; }
   try { builderSlots = JSON.parse(localStorage.getItem(BUILDER_KEYS.slots) || "null"); } catch { builderSlots = null; }
   return {
-    app: "Aimmianna 3D", kind: "aimmianna-world-backup", version: VERSION, webBuild: 278,
+    app: "Aimmianna 3D", kind: "aimmianna-world-backup", version: VERSION, webBuild: APP_BUILD,
     exportedAt: new Date().toISOString(), state: JSON.parse(JSON.stringify(state)),
     builder, builderSlots
   };
@@ -6874,7 +6880,7 @@ $("lightMode").checked = !!state.lightMode;
 $("lightMode").addEventListener("change", (e) => { state.lightMode = e.target.checked; saveState(); world.setLightMode && world.setLightMode(state.lightMode); });
 
 /* ================= updates + backup ================= */
-const APP_BUILD = 278;
+const APP_BUILD = 279;
 const SHARED_RELEASE = { revision: 229, text: "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android." };
 function showSharedRelease(remote) {
   const available = remote && Number.isSafeInteger(remote.revision) && remote.revision > SHARED_RELEASE.revision &&
