@@ -26,7 +26,17 @@
    already in skin space, so skinning re-applied the skeleton's bind
    transform and a floor gown landed at chest height. skinned() now
    converts every authored vertex into skin space first (see below). The
-   texture repaint and the 2.4.26 palette are untouched. */
+   texture repaint and the 2.4.26 palette are untouched.
+   2.4.38: the 2.4.29 "pictures match" pass overwrote the 2.4.26 visible
+   bottoms with near-black (#121014 / #1a1a1e) on ten outfits, so in 3D
+   the pants could not visibly change no matter what Tony picked — the
+   repaint ran, but a #1a1a1e bottom on the dark base texture reads as
+   the same black pants (verified by pixel simulation on the real
+   basecolor + mask: violet_rose bottom went (53,39,44) -> (31,31,35)).
+   The ten bottoms below are restored to the 2.4.26 distinct goth
+   palette (the last version where pants visibly changed), and the
+   portrait pictures for those ten outfits were recoloured to match,
+   so portrait and 3D agree again. Skirt colours match their bottoms. */
 import * as THREE from "./vendor/three.module.min.js";
 const BODY = {"cx":0.005,"cz":0.06,"ys":[0.6,0.58,0.56,0.54,0.52,0.5,0.48,0.46,0.44,0.42,0.4,0.38,0.36,0.34,0.32,0.3],"r":[[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.067,0.0,0.0,0.0,0.049,0.0,0.043,0.039,0.039,0.039,0.042,0.042,0.049,0.049,0.056,0.056,0.062,0.066,0.067,0.072,0.076,0.077,0.077,0.078,0.079,0.079,0.08,0.08,0.079,0.075,0.075,0.072],[0.069,0.069,0.065,0.06,0.055,0.051,0.047,0.044,0.042,0.043,0.046,0.048,0.052,0.056,0.059,0.063,0.063,0.064,0.069,0.072,0.073,0.075,0.077,0.078,0.079,0.079,0.078,0.079,0.079,0.076,0.075,0.071],[0.073,0.072,0.067,0.067,0.056,0.056,0.047,0.043,0.042,0.042,0.051,0.051,0.057,0.064,0.065,0.065,0.067,0.069,0.073,0.074,0.077,0.078,0.078,0.079,0.08,0.08,0.08,0.081,0.081,0.079,0.077,0.075],[0.078,0.077,0.073,0.07,0.067,0.066,0.053,0.05,0.048,0.048,0.054,0.063,0.063,0.064,0.069,0.071,0.072,0.074,0.075,0.075,0.075,0.077,0.077,0.079,0.08,0.08,0.079,0.08,0.08,0.08,0.08,0.08],[0.085,0.083,0.075,0.07,0.067,0.063,0.053,0.058,0.058,0.054,0.054,0.063,0.063,0.064,0.068,0.078,0.08,0.08,0.08,0.077,0.075,0.075,0.075,0.076,0.077,0.077,0.078,0.079,0.079,0.081,0.085,0.085],[0.087,0.083,0.088,0.088,0.082,0.077,0.073,0.065,0.064,0.069,0.071,0.077,0.082,0.082,0.082,0.078,0.083,0.084,0.083,0.082,0.076,0.073,0.07,0.066,0.069,0.069,0.066,0.076,0.081,0.087,0.089,0.089],[0.092,0.0,0.089,0.089,0.088,0.083,0.077,0.069,0.066,0.073,0.075,0.081,0.084,0.084,0.084,0.0,0.086,0.086,0.084,0.08,0.068,0.058,0.0,0.057,0.059,0.059,0.056,0.0,0.071,0.083,0.087,0.092],[0.094,0.093,0.093,0.091,0.088,0.086,0.076,0.066,0.066,0.07,0.076,0.081,0.086,0.086,0.088,0.088,0.088,0.088,0.084,0.076,0.067,0.059,0.045,0.053,0.055,0.055,0.052,0.052,0.074,0.079,0.0,0.094],[0.094,0.0,0.0,0.09,0.088,0.083,0.071,0.059,0.049,0.048,0.074,0.08,0.082,0.085,0.0,0.089,0.089,0.088,0.08,0.08,0.067,0.06,0.049,0.037,0.037,0.037,0.043,0.052,0.073,0.073,0.087,0.094],[0.093,0.093,0.089,0.085,0.075,0.063,0.039,0.0,0.0,0.033,0.049,0.066,0.072,0.077,0.0,0.088,0.088,0.086,0.083,0.0,0.0,0.052,0.041,0.029,0.012,0.004,0.042,0.042,0.073,0.082,0.082,0.092],[0.09,0.089,0.0,0.0,0.062,0.062,0.038,0.002,0.015,0.027,0.0,0.061,0.065,0.074,0.083,0.083,0.086,0.086,0.078,0.077,0.064,0.05,0.0,0.012,0.012,0.004,0.041,0.053,0.073,0.082,0.082,0.09],[0.087,0.008,0.08,0.075,0.058,0.058,0.039,0.0,0.0,0.031,0.045,0.057,0.067,0.067,0.002,0.0,0.078,0.078,0.072,0.072,0.065,0.058,0.035,0.0,0.0,0.0,0.0,0.045,0.045,0.073,0.082,0.087],[0.082,0.0,0.01,0.066,0.066,0.026,0.026,0.0,0.0,0.0,0.045,0.053,0.064,0.004,0.0,0.0,0.078,0.075,0.072,0.0,0.049,0.049,0.022,0.0,0.0,0.0,0.0,0.036,0.055,0.066,0.073,0.082],[0.079,0.076,0.011,0.066,0.066,0.052,0.038,0.0,0.0,0.031,0.045,0.045,0.007,0.066,0.0,0.07,0.07,0.004,0.0,0.058,0.053,0.038,0.017,0.0,0.0,0.0,0.0,0.031,0.036,0.066,0.066,0.072],[0.076,0.076,0.073,0.069,0.063,0.04,0.04,0.0,0.0,0.029,0.029,0.0,0.061,0.066,0.069,0.07,0.07,0.066,0.059,0.044,0.044,0.017,0.0,0.0,0.0,0.0,0.0,0.0,0.028,0.039,0.061,0.061]]};
 
@@ -36,28 +46,28 @@ export const OUTFIT_3D = {
   original: null,
   "black-top": { top: ["#121014"] },
   goth_velvet_dress:   { top: ["#17101a", "velvet"], bottom: ["skin"], shoes: ["#0d0b0f"], skirt: { len: "mini", color: "#17101a", folds: 9, trim: "#0d0b0f" } },
-  grunge_flannel:      { top: ["#7a1620", "plaid", "#121012"], bottom: ["#121014", "ripped"], shoes: ["#121014"] },
+  grunge_flannel:      { top: ["#7a1620", "plaid", "#121012"], bottom: ["#527aae", "ripped"], shoes: ["#121014"] },
   pastel_goth:         { top: ["#e6b3d3", "knit"], bottom: ["#e6a8c8", "stripes", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 14 } },
-  dark_hoodie:         { top: ["#141216", "knit"], bottom: ["#121014"], shoes: ["#121014"] },
+  dark_hoodie:         { top: ["#141216", "knit"], bottom: ["#478a5c"], shoes: ["#121014"] },
   burgundy_dress:      { top: ["#5c1022", "velvet"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "knee", color: "#5c1022", folds: 10 } },
-  cozy_knit:           { top: ["#3a3a40", "knit"], bottom: ["#121014"], shoes: ["#121014", "fuzzy"], skirt: { len: "mini", color: "#3a3a40", folds: 9 } },
-  streetwear:          { top: ["#141416"], bottom: ["#1a1a1e", "cargo"], shoes: ["#a01226"] },
+  cozy_knit:           { top: ["#3a3a40", "knit"], bottom: ["#8e8c98"], shoes: ["#121014", "fuzzy"], skirt: { len: "mini", color: "#8e8c98", folds: 9 } },
+  streetwear:          { top: ["#141416"], bottom: ["#7a8a4a", "cargo"], shoes: ["#a01226"] },
   goth_corset:         { top: ["#0f0d10", "corset", "#8c1020"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "gown", color: "#0f0d10", folds: 12, under: "#8c1020" } },
-  lounge_satin:        { top: ["#121014", "piping", "#a01226"], bottom: ["#121014", "piping", "#a01226"], shoes: ["#121014", "fuzzy"] },
+  lounge_satin:        { top: ["#121014", "piping", "#a01226"], bottom: ["#c98f9c", "satin"], shoes: ["#121014", "fuzzy"] },
   violet_velvet_dress: { top: ["#3d1a5c", "velvet"], bottom: ["#3d1a5c", "lace", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#3d1a5c", folds: 9, trim: "#121014" } },
   crimson_emo_hoodie:  { top: ["#7a1620", "knit"], bottom: ["#7a1620"], shoes: ["#121014"] },
   scene_kid_hoodie:    { top: ["#d41c8c", "knit"], bottom: ["#a03fa0"], shoes: ["#121014"] },
-  purple_grunge_flannel: { top: ["#4c1f73", "plaid", "#111014"], bottom: ["#121014", "ripped"], shoes: ["#121014"] },
+  purple_grunge_flannel: { top: ["#4c1f73", "plaid", "#111014"], bottom: ["#4a2a8a", "ripped"], shoes: ["#121014"] },
   violet_corset_gown:  { top: ["#0f0d10", "corset", "#5d2a8f"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "gown", color: "#0f0d10", folds: 12, under: "#7a3fa0" } },
   lilac_pastel_goth:   { top: ["#c3a6e6", "knit"], bottom: ["#c3a6e6", "stripes", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 12 } },
   midnight_plum_dress: { top: ["#3b1235", "velvet"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "knee", color: "#3b1235", folds: 11 } },
-  oxblood_knit:        { top: ["#5a1414", "knit"], bottom: ["#121014"], shoes: ["#121014", "fuzzy"], skirt: { len: "mini", color: "#5a1414", folds: 9 } },
-  violet_rose_streetwear: { top: ["#121014", "roses", "#7a3fb4"], bottom: ["#1a1a1e", "cargo"], shoes: ["#7a3fb4"] },
-  gold_trim_satin:     { top: ["#121014", "piping", "#c9a24a"], bottom: ["#121014", "piping", "#c9a24a"], shoes: ["#121014", "fuzzy"] },
+  oxblood_knit:        { top: ["#5a1414", "knit"], bottom: ["#7a3a2e", "lace", "#7a3a3a"], shoes: ["#121014", "fuzzy"], skirt: { len: "mini", color: "#7a3a2e", folds: 9 } },
+  violet_rose_streetwear: { top: ["#121014", "roses", "#7a3fb4"], bottom: ["#8270d6", "cargo"], shoes: ["#7a3fb4"] },
+  gold_trim_satin:     { top: ["#121014", "piping", "#c9a24a"], bottom: ["#c0a03a", "piping", "#c9a24a"], shoes: ["#121014", "fuzzy"] },
   witch_moon:          { top: ["#110f14", "moons", "#bfc6d8"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "gown", color: "#121014", folds: 13, under: "#5d2a8f", ragged: true } },
   vampire_gown:        { top: ["#7a0a14", "velvet"], bottom: ["#6a0f2a"], shoes: ["#b01a28"], skirt: { len: "gown", color: "#6a0f2a", folds: 12, trim: "#1a0b0e" }, collar: "#120a0c" },
   goth_beach:          { top: ["#0d0c0f", "satin"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "sarong", color: "#121014", folds: 10 } },
-  ghost_hunter:        { top: ["#121014", "leather"], bottom: ["#1a1a1e", "cargo"], shoes: ["#121014"], flashlight: true }
+  ghost_hunter:        { top: ["#121014", "leather"], bottom: ["#5a6a3a", "cargo"], shoes: ["#121014"], flashlight: true }
 };
 export const hasOutfit3D = (name) => Object.prototype.hasOwnProperty.call(OUTFIT_3D, name);
 
