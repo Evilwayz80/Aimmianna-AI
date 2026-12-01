@@ -35,7 +35,19 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.32";
+const VERSION = "Aimmianna 3D v2.4.34";
+/* 2.4.33: the music Client IDs are baked into the app as defaults, so
+   nobody has to paste anything on any phone. These are the APP's public
+   identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
+   not a secret — each person still signs in with their own Spotify /
+   Google account, and their login stays theirs. A phone that already has
+   its own values pasted keeps those; an empty field is filled from here
+   on load (see the migration just after loadState), unless Tony cleared
+   that field on purpose in Settings (musicIdsCleared). */
+const DEFAULT_SPOTIFY_CLIENT_ID = "5a021a07fe354b5cb3d11e554198186b";
+const DEFAULT_YOUTUBE_CLIENT_ID = "336677248932-ib0pjmmh1deu92ffaevj9eqmvqkbeok4.apps.googleusercontent.com";
+const DEFAULT_YOUTUBE_KEY = "AIzaSyC7VWVtqWFhD0kpoK9cofPtjaGNVixDXYo";
+const MUSIC_REDIRECT_URI = "https://evilwayz80.github.io/Aimmianna-AI/";
 let world = null;          // the 3D apartment (set in initWorld)
 let lifeSim = null, lifeLoading = false;
 let pendingLabIdea = null; // dev idea waiting to be carried into Project Lab
@@ -174,8 +186,17 @@ const DEFAULT_STATE = {
   updateUrl: "", lastUpdateCheck: 0, lastSharedReleaseNotice: 0,
   // her own styling
   autoStyle: true, lastAutoStyle: "", manualStyleDay: "", lastNightLook: "", styleHistory: [],
-  // music + video connections
-  spotifyClientId: "", spotifyAuth: null, youtubeKey: "", youtubeClientId: "", youtubeAuth: null,
+  // 2.4.34: the outfit Tony picked himself (any list — classic, closet or
+  // card game). Auto-style never overwrites it; his next pick replaces it.
+  // manualOutfitSeeded marks the one-time migration that treats whatever
+  // she's wearing when 2.4.34 first loads as his pick.
+  manualOutfit: "", manualOutfitSeeded: false,
+  // music + video connections (2.4.33: Client IDs / YouTube key baked in
+  // as defaults — see DEFAULT_SPOTIFY_CLIENT_ID etc. above)
+  spotifyClientId: DEFAULT_SPOTIFY_CLIENT_ID, spotifyAuth: null, youtubeKey: DEFAULT_YOUTUBE_KEY, youtubeClientId: DEFAULT_YOUTUBE_CLIENT_ID, youtubeAuth: null,
+  // 2.4.33: a field Tony cleared on purpose in Settings stays cleared —
+  // the defaults above only fill a field that was never filled in.
+  musicIdsCleared: { spotify: false, youtube: false, ytKey: false },
   mediaFavs: [], lastMedia: null,
   // v2.3 closet
   closet: { worn: [], seen: [], looks: [] }
@@ -185,6 +206,27 @@ function lsGet() { try { return localStorage.getItem(LS_KEY); } catch (e) { retu
 function lsSet(v) { try { localStorage.setItem(LS_KEY, v); } catch (e) { memStore = v; } }
 function freshState() { return JSON.parse(JSON.stringify(DEFAULT_STATE)); }
 let state = loadState();
+// 2.4.34: whatever she's wearing when this update first loads counts as
+// Tony's pick, so auto-style can't change her out of it on the next open
+// — the outfit in the screenshot (black rose tee, cargo pants) is an
+// auto-style look, and without this seed she would change out of it once
+// more and it would read as "still broken". His next pick replaces it
+// and then sticks (see manualOutfit in setWardrobePick). Fresh installs
+// have no outfit on, so the seed is a no-op there.
+if (!state.manualOutfitSeeded) {
+  state.manualOutfit = (state.wardrobe && state.wardrobe.outfit) || "";
+  state.manualOutfitSeeded = true;
+  saveState();
+}
+// 2.4.33: fill any music Client ID / YouTube key that is still empty from
+// the baked-in defaults — a phone that already has its own values pasted
+// keeps those, and a field Tony cleared on purpose stays cleared. This
+// runs on every load so a phone updating from 2.4.32 (whose saved state
+// holds empty strings) picks the defaults up without anyone pasting.
+if (!state.musicIdsCleared || typeof state.musicIdsCleared !== "object") state.musicIdsCleared = { spotify: false, youtube: false, ytKey: false };
+if (!(state.spotifyClientId || "").trim() && !state.musicIdsCleared.spotify) { state.spotifyClientId = DEFAULT_SPOTIFY_CLIENT_ID; saveState(); }
+if (!(state.youtubeClientId || "").trim() && !state.musicIdsCleared.youtube) { state.youtubeClientId = DEFAULT_YOUTUBE_CLIENT_ID; saveState(); }
+if (!(state.youtubeKey || "").trim() && !state.musicIdsCleared.ytKey) { state.youtubeKey = DEFAULT_YOUTUBE_KEY; saveState(); }
 // 2.4.9 permissions audit: the gyro and web-search Permissions toggles are
 // new, but those two already had Settings switches he chose — so for anyone
 // who already has a saved state, the toggles start from his existing choice
@@ -1132,6 +1174,10 @@ function wirePatchForm() {
 }
 function setWardrobePick(kind, id, file, msg) {
   state.wardrobe[kind] = id;
+  // 2.4.34: every outfit pick Tony makes — classic list, closet, card
+  // game, all funnel through here — is recorded as HIS pick, so her
+  // daily auto-style can never overwrite it (see autoStyleTick).
+  if (kind === "outfit") state.manualOutfit = id || "";
   state.wardrobePicks = state.wardrobePicks.filter((p) => p.kind !== kind);
   if (id) state.wardrobePicks.push({ kind, id, file });
   saveState(); applyFigure(); markPickedButtons();
@@ -1143,6 +1189,8 @@ function clearWardrobeKind(kind) {
     state.wardrobePicks = state.wardrobePicks.filter((p) => MAKEUP_KINDS.indexOf(p.kind) === -1);
   } else {
     state.wardrobe[kind] = "";
+    // 2.4.34: taking the outfit off releases his pick too.
+    if (kind === "outfit") state.manualOutfit = "";
     state.wardrobePicks = state.wardrobePicks.filter((p) => p.kind !== kind);
   }
   saveState(); applyFigure(); markPickedButtons();
@@ -1156,6 +1204,8 @@ function applyFullGlam() {
 function resetWardrobe() {
   state.wardrobe = { outfit: "", hair: "", lipstick: "", eyeshadow: "", blush: "", foundation: "" };
   state.wardrobePicks = [];
+  // 2.4.34: a full reset releases his pick too.
+  state.manualOutfit = "";
   saveState(); applyFigure(); markPickedButtons();
 }
 // 2.4.20: plain-language failure line for the wardrobe panels, so a list
@@ -1293,6 +1343,11 @@ function startTryOn(kind, c) {
   if (state.closet.seen.indexOf(key) === -1) state.closet.seen.push(key);
   if (!tryOn) tryOn = { before: Object.assign({}, state.wardrobe) };
   tryOn.kind = kind; tryOn.id = c.id; tryOn.label = c.label;
+  // 2.4.34: a closet tap is a pick Tony made too — mark the day manual,
+  // exactly like the classic list does. Before this, a closet pick sent
+  // her to the vanity and auto-style changed her straight back out of it
+  // when she arrived, because nothing had marked the day.
+  markManualStyle();
   // makeup toggles off if she already has that exact shade on
   if (MAKEUP_KINDS.indexOf(kind) !== -1 && state.wardrobe[kind] === c.id) setWardrobePick(kind, "", "", "");
   else setWardrobePick(kind, c.id, c.file, "");
@@ -1315,6 +1370,8 @@ function cancelTryOn() {
   if (!tryOn) return;
   const before = tryOn.before; tryOn = null;
   state.wardrobe = Object.assign({ outfit: "", hair: "", lipstick: "", eyeshadow: "", blush: "", foundation: "" }, before);
+  // 2.4.34: putting it back restores the pick she had on before, too.
+  state.manualOutfit = (before && before.outfit) || "";
   state.wardrobePicks = Object.keys(state.wardrobe).filter((k) => state.wardrobe[k]).map((k) => ({ kind: k, id: state.wardrobe[k], file: "" }));
   saveState(); applyFigure(); markPickedButtons(); renderCloset();
   els.wardrobeMsg.textContent = "Put back. Same look as before.";
@@ -1357,6 +1414,8 @@ function renderSavedLooks(box) {
     wear.addEventListener("click", () => {
       tryOn = null; markManualStyle();
       state.wardrobe = Object.assign({ outfit: "", hair: "", lipstick: "", eyeshadow: "", blush: "", foundation: "" }, l.w);
+      // 2.4.34: wearing a saved look is a pick Tony made — it sticks too.
+      state.manualOutfit = (l.w && l.w.outfit) || "";
       state.wardrobePicks = Object.keys(state.wardrobe).filter((k) => state.wardrobe[k]).map((k) => ({ kind: k, id: state.wardrobe[k], file: "" }));
       saveState(); applyFigure(); markPickedButtons(); renderCloset(); toast(l.name + " on.");
     });
@@ -1580,6 +1639,11 @@ function lookLabel(look) {
 function wearLook(look) {
   const w = { outfit: "", hair: "", lipstick: "", eyeshadow: "", blush: "", foundation: "" };
   w.outfit = look.outfit || ""; w.hair = look.hair || "";
+  // 2.4.34: this look comes from auto-style, not from Tony — so it is
+  // NOT his pick. Clearing manualOutfit here is what lets tomorrow's
+  // auto-style change her again; the gate in autoStyleTick is what stops
+  // it touching a look he picked himself.
+  state.manualOutfit = "";
   if (look.lipstick === "glam") { w.lipstick = "glam_lips"; w.eyeshadow = "glam_eyes"; w.blush = "glam_blush"; }
   else { ["lipstick", "eyeshadow", "blush", "foundation"].forEach((k) => { if (look[k]) w[k] = look[k]; }); }
   state.wardrobe = w;
@@ -1598,6 +1662,18 @@ function autoStyleTick(atVanity) {
   if (!state.autoStyle) return "";
   const now = new Date(), t = todayKey(), h = now.getHours();
   if (state.manualStyleDay === t) return "";
+  // 2.4.34 — THE FIX for "outfits don't stay": a look Tony picked
+  // himself (any list, any day) stays on until he picks another one.
+  // Before this, auto-style only held off for picks made TODAY through
+  // the classic list: a pick made yesterday, or through the closet, was
+  // fair game — so on opening the app, or when she reached the vanity
+  // after a pick, auto-style changed her straight back into the day's
+  // look (on Dec 1, a favourites day, that was the black rose tee +
+  // cargo pants in Tony's screenshot). Now, if she's wearing his pick,
+  // auto-style leaves her alone — day look, night look, vanity, all of
+  // it. She still styles herself when she's wearing an auto look (or
+  // nothing), so the daily rotation keeps working when he hasn't picked.
+  if (state.manualOutfit && state.wardrobe.outfit === state.manualOutfit) return "";
   if (h >= 21 || h < 5) {
     if (state.lastNightLook === t || h < 5 && state.lastNightLook === todayKey(new Date(now - 864e5))) return "";
     state.lastNightLook = t;
@@ -1622,6 +1698,14 @@ function refreshOutfitStatus() {
   if (!els.outfitStatus) return; // 2.4.20: a missing status line must not break opening the panel
   const { theme, look } = lookForDay(new Date());
   const manual = state.manualStyleDay === todayKey();
+  // 2.4.34: say plainly when his pick is holding, so "she changed on
+  // her own" is never a mystery — either she's wearing his pick, or the
+  // line below says which auto look she's on.
+  if (state.manualOutfit && state.wardrobe.outfit === state.manualOutfit) {
+    const o = byId(OUTFITS, state.manualOutfit);
+    els.outfitStatus.textContent = "Wearing the look you picked" + (o ? " (" + o.label + ")" : "") + " — she'll keep it until you change it. Tap “Style her today” for a fresh auto look.";
+    return;
+  }
   els.outfitStatus.textContent = !state.autoStyle ? "Her own styling: off — she wears what you pick."
     : manual ? "Today you picked her look. She'll style herself again tomorrow (" + lookForDay(new Date(Date.now() + 864e5)).theme + ")."
     : "Her own styling: " + theme + " — " + lookLabel(look) + ". Changes into loungewear after 9 pm.";
@@ -4871,7 +4955,7 @@ function buildWorldBackup() {
   try { builder = JSON.parse(localStorage.getItem(BUILDER_KEYS.shared) || "null"); } catch { builder = null; }
   try { builderSlots = JSON.parse(localStorage.getItem(BUILDER_KEYS.slots) || "null"); } catch { builderSlots = null; }
   return {
-    app: "Aimmianna 3D", kind: "aimmianna-world-backup", version: VERSION, webBuild: 273,
+    app: "Aimmianna 3D", kind: "aimmianna-world-backup", version: VERSION, webBuild: 275,
     exportedAt: new Date().toISOString(), state: JSON.parse(JSON.stringify(state)),
     builder, builderSlots
   };
@@ -5652,12 +5736,15 @@ setInterval(() => { if (!els.phoneOverlay.hidden) { const c = $("phoneClock"); i
    No account needed: paste any Spotify or YouTube link and it plays —
    Spotify in a player on her stereo, YouTube on her TV (floating window or
    full screen). Optional connections:
-   - Spotify: your own free Spotify developer Client ID (PKCE sign-in, no
-     secret) unlocks search, your playlists and liked songs, and Spotify
-     Connect control of your phone/tablet Spotify app (Premium).
-   - YouTube: a YouTube Data API key unlocks search and loading playlists;
-     a Google OAuth Client ID (web version) unlocks your own playlists and
-     liked videos.
+   - Spotify: the app's own free Spotify developer Client ID (PKCE
+     sign-in, no secret) is already filled in (2.4.33) — it unlocks
+     search, your playlists and liked songs, and Spotify Connect control
+     of your phone/tablet Spotify app (Premium). Change it in Settings
+     if you ever need to.
+   - YouTube: a YouTube Data API key (already filled in, 2.4.33)
+     unlocks search and loading playlists; a Google OAuth Client ID
+     (web version, also already filled in) unlocks your own playlists
+     and liked videos.
    Everything stays on this device. */
 const SPOTIFY_ARTISTS = { lilpeep: "spotify:artist:2kCcBybjl3SAtIcwdWpUe3", nirvana: "spotify:artist:6olE6TJLqED3rqDCT0FyPh" };
 const SP_SCOPES = "user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private user-library-read";
@@ -6079,13 +6166,19 @@ $("spRedirect").textContent = redirectUri();
 $("ytRedirect").textContent = location.origin;
 $("spConnectBtn").addEventListener("click", () => {
   if (spAuth()) { spAuthSet(null); media.refreshStatus(); toast("Spotify disconnected."); return; }
-  state.spotifyClientId = $("spClientId").value.trim(); saveNow(); media.spotifyLogin();
+  state.spotifyClientId = $("spClientId").value.trim();
+  if (!state.musicIdsCleared || typeof state.musicIdsCleared !== "object") state.musicIdsCleared = { spotify: false, youtube: false, ytKey: false };
+  state.musicIdsCleared.spotify = !state.spotifyClientId; // 2.4.33: cleared on purpose stays cleared
+  saveNow(); media.spotifyLogin();
 });
 $("ytConnectBtn").addEventListener("click", () => {
   if (ytAuth()) { ytAuthSet(null); media.refreshStatus(); toast("YouTube disconnected."); return; }
-  state.youtubeClientId = $("ytClientId").value.trim(); saveNow(); media.youtubeLogin();
+  state.youtubeClientId = $("ytClientId").value.trim();
+  if (!state.musicIdsCleared || typeof state.musicIdsCleared !== "object") state.musicIdsCleared = { spotify: false, youtube: false, ytKey: false };
+  state.musicIdsCleared.youtube = !state.youtubeClientId; // 2.4.33: cleared on purpose stays cleared
+  saveNow(); media.youtubeLogin();
 });
-$("ytKeySave").addEventListener("click", () => { const k = $("ytKeyInput").value.trim(); state.youtubeKey = k; $("ytKeyInput").value = ""; saveState(); media.refreshStatus(); toast(k ? "YouTube key saved — she can search YouTube now." : "YouTube key removed."); });
+$("ytKeySave").addEventListener("click", () => { const k = $("ytKeyInput").value.trim(); state.youtubeKey = k; $("ytKeyInput").value = ""; if (!state.musicIdsCleared || typeof state.musicIdsCleared !== "object") state.musicIdsCleared = { spotify: false, youtube: false, ytKey: false }; state.musicIdsCleared.ytKey = !k; saveState(); media.refreshStatus(); toast(k ? "YouTube key saved — she can search YouTube now." : "YouTube key removed."); });
 /* In-app connect (2.4.32): the big Connect buttons in the TV and
    Stereo panels — no hunting through Settings. They sign in whoever
    is logged in right now (Tony, Summer or Autumn) with THEIR OWN
@@ -6093,12 +6186,12 @@ $("ytKeySave").addEventListener("click", () => { const k = $("ytKeyInput").value
    on this phone yet, the button says so plainly instead of failing. */
 function connectSpotifyHere() {
   if (spAuth()) { spAuthSet(null); media.refreshStatus(); toast("Spotify disconnected — your account is off this phone."); return; }
-  if (!(state.spotifyClientId || "").trim()) { toast("Spotify sign-in needs the app's Client ID once — ask Tony to paste it in Settings → Music & video connections. Links still play meanwhile."); return; }
+  if (!(state.spotifyClientId || "").trim()) { toast("Spotify Client ID was cleared — put it back in Settings → Music & video connections. Links still play meanwhile."); return; }
   media.spotifyLogin();
 }
 function connectYouTubeHere() {
   if (ytAuth()) { ytAuthSet(null); media.refreshStatus(); toast("YouTube disconnected — your account is off this phone."); return; }
-  if (!(state.youtubeClientId || "").trim()) { toast("YouTube sign-in needs the app's Client ID once — ask Tony to paste it in Settings → Music & video connections. Links still play meanwhile."); return; }
+  if (!(state.youtubeClientId || "").trim()) { toast("YouTube Client ID was cleared — put it back in Settings → Music & video connections. Links still play meanwhile."); return; }
   media.youtubeLogin();
 }
 $("spConnectBtn2").addEventListener("click", connectSpotifyHere);
@@ -6189,8 +6282,8 @@ $("searchOn").addEventListener("change", (e) => { state.searchOn = e.target.chec
 $("cityInput").value = state.city || "";
 $("cityInput").addEventListener("change", (e) => { state.city = e.target.value.trim(); saveState(); toast(state.city ? "She'll check the weather for " + state.city + "." : "City cleared."); });
 $("autoStyleOn").checked = state.autoStyle !== false;
-$("autoStyleOn").addEventListener("change", (e) => { state.autoStyle = e.target.checked; if (state.autoStyle) state.manualStyleDay = ""; saveState(); refreshOutfitStatus(); toast(state.autoStyle ? "She'll pick her own look for each day of the week." : "She'll wear whatever you pick."); });
-$("styleTodayBtn").addEventListener("click", () => { state.manualStyleDay = ""; state.lastAutoStyle = ""; state.lastNightLook = ""; state.autoStyle = true; $("autoStyleOn").checked = true; saveState(); holdRoutine(30000); world.goToSpot("vanity").then(() => { const l = autoStyleTick(true); if (l) speakLine(l); refreshOutfitStatus(); }); });
+$("autoStyleOn").addEventListener("change", (e) => { state.autoStyle = e.target.checked; if (state.autoStyle) { state.manualStyleDay = ""; state.manualOutfit = ""; } saveState(); refreshOutfitStatus(); toast(state.autoStyle ? "She'll pick her own look for each day of the week." : "She'll wear whatever you pick."); });
+$("styleTodayBtn").addEventListener("click", () => { state.manualStyleDay = ""; state.lastAutoStyle = ""; state.lastNightLook = ""; state.manualOutfit = ""; state.autoStyle = true; $("autoStyleOn").checked = true; saveState(); holdRoutine(30000); world.goToSpot("vanity").then(() => { const l = autoStyleTick(true); if (l) speakLine(l); refreshOutfitStatus(); }); });
 $("autonomyOn").checked = state.autonomy !== false;
 $("autonomyOn").addEventListener("change", (e) => { state.autonomy = e.target.checked; saveState(); });
 function saveVoice(kind, keyId, voiceId, statusFn, clearModel) {
@@ -6342,7 +6435,7 @@ $("lightMode").checked = !!state.lightMode;
 $("lightMode").addEventListener("change", (e) => { state.lightMode = e.target.checked; saveState(); world.setLightMode && world.setLightMode(state.lightMode); });
 
 /* ================= updates + backup ================= */
-const APP_BUILD = 273;
+const APP_BUILD = 275;
 const SHARED_RELEASE = { revision: 229, text: "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android." };
 function showSharedRelease(remote) {
   const available = remote && Number.isSafeInteger(remote.revision) && remote.revision > SHARED_RELEASE.revision &&
