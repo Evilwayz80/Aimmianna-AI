@@ -35,7 +35,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.36";
+const VERSION = "Aimmianna 3D v2.4.37";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -452,53 +452,61 @@ function onPanelOpened(id) {
    for, in plain words. What it is NOT: Muse is not an API this web app
    can call. There is no live two-way link, no Muse login and no Muse
    credential anywhere in this app — and this code never pretends there
-   is. Tapping a thing builds the exact ask in her words, and Tony
-   copies it (or shares it through the phone's own share sheet) into
-   Muse, where Shadow does the work and hands the answer back. The
-   request text is never saved on the phone — it lives only in the
-   composer until it is copied or shared.
-   Privacy: only Tony sees the private groups (mail, calendar, files,
-   social, travel bookings, money). A guest sees only their own music
-   and their own photos — never Tony's mail, calendar, files or money.
+   is. Tapping a thing builds the exact ask in her words, and the person
+   logged in copies it (or shares it through the phone's own share
+   sheet) into Muse, where Shadow does the work and hands the answer
+   back. The request text is never saved on the phone — it lives only
+   in the composer until it is copied or shared.
+   Per-person (2.4.37): every ask is built for the person logged in,
+   and only for them. Tony sees his own mail, calendar, files, money
+   and the rest; Summer sees hers; Autumn sees hers. The request text
+   is addressed from that person ("Hi Shadow, it's Summer asking for
+   Summer — …") and every request template uses {name}, filled in with
+   the logged-in person's name, so an ask can never name another
+   person's accounts. A guest Tony hasn't named by code sees only
+   their own music and photos — never anyone's mail, calendar, files
+   or money. The hub never stores anyone's password and can't sign
+   anyone in: each person's own accounts still need connecting on
+   their own phone (their own Gmail/Google/Spotify and the rest).
    Music already lives in the app (TV / stereo), so those items open
    the in-app panels instead of asking Muse. Nothing here touches her
    core, PIN/access, self-patches, wardrobes or the constitution. */
 const ASK_MUSE_GROUPS = [
   { group: "Mail", blurb: "Gmail — what came in, and what needs an answer.", items: [
-    { id: "mail-check", title: "Check my email", what: "What's new, and what actually matters.", request: "can you check Tony's Gmail and tell me what's new and what actually matters? Just the important ones, in plain words." },
-    { id: "mail-find", title: "Find an email about…", what: "Hunt one down by who sent it or what it's about.", request: "can you find an email in Tony's Gmail for me? I'll say who it's from or what it's about in the details below." },
-    { id: "mail-draft", title: "Draft a reply for me", what: "She tells Muse what to say, Muse drafts it.", request: "can you draft a reply to an email for Tony? I'll say which email and what it should say in the details below. Don't send it — draft only." },
+    { id: "mail-check", title: "Check my email", what: "What's new, and what actually matters.", request: "can you check {name}'s Gmail and tell me what's new and what actually matters? Just the important ones, in plain words." },
+    { id: "mail-find", title: "Find an email about…", what: "Hunt one down by who sent it or what it's about.", request: "can you find an email in {name}'s Gmail for me? I'll say who it's from or what it's about in the details below." },
+    { id: "mail-draft", title: "Draft a reply for me", what: "She tells Muse what to say, Muse drafts it.", request: "can you draft a reply to an email for {name}? I'll say which email and what it should say in the details below. Don't send it — draft only." },
   ]},
   { group: "Calendar", blurb: "What's on, and when he's free.", items: [
-    { id: "cal-today", title: "What's on today?", what: "Today's plans, in plain words.", request: "what's on Tony's calendar today? Just the plan, in plain words." },
-    { id: "cal-free", title: "When am I free?", what: "Find a gap for something.", request: "when is Tony free? I'll say what it's for and when in the details below." },
-    { id: "cal-book", title: "Book a time for me", what: "Put something on the calendar.", request: "can you book a time on Tony's calendar? I'll say what, when and who it's with in the details below." },
+    { id: "cal-today", title: "What's on today?", what: "Today's plans, in plain words.", request: "what's on {name}'s calendar today? Just the plan, in plain words." },
+    { id: "cal-free", title: "When am I free?", what: "Find a gap for something.", request: "when is {name} free? I'll say what it's for and when in the details below." },
+    { id: "cal-book", title: "Book a time for me", what: "Put something on the calendar.", request: "can you book a time on {name}'s calendar? I'll say what, when and who it's with in the details below." },
   ]},
   { group: "Files & notes", blurb: "Google Drive, Docs and Dropbox.", items: [
-    { id: "file-find", title: "Find a file", what: "A document, a note, a picture file.", request: "can you find a file for Tony in Google Drive or Dropbox? I'll say what it's called or what's in it in the details below." },
-    { id: "file-note", title: "Find a note", what: "Something he wrote down in Docs.", request: "can you find a note Tony wrote in Google Docs? I'll say what it's about in the details below." },
-    { id: "file-save", title: "Save a note for me", what: "Write something down so it isn't lost.", request: "can you save a note for Tony in Google Docs? I'll say what it should say in the details below." },
+    { id: "file-find", title: "Find a file", what: "A document, a note, a picture file.", request: "can you find a file for {name} in Google Drive or Dropbox? I'll say what it's called or what's in it in the details below." },
+    { id: "file-note", title: "Find a note", what: "Something written down in Docs.", request: "can you find a note {name} wrote in Google Docs? I'll say what it's about in the details below." },
+    { id: "file-save", title: "Save a note for me", what: "Write something down so it isn't lost.", request: "can you save a note for {name} in Google Docs? I'll say what it should say in the details below." },
   ]},
   { group: "Photos", blurb: "Find a picture on this phone.", items: [
     { id: "photo-find", title: "Find a photo of…", what: "Someone, something, some day.", request: "can you find a photo for me? I'll say who or what it's of in the details below.", guestOk: true },
     { id: "photo-latest", title: "Show my latest photos", what: "The newest ones, first.", request: "can you show me the latest photos on this phone?", guestOk: true },
   ]},
-  { group: "Music", blurb: "Already in the app — no need to ask Muse.", items: [
+  { group: "Music", blurb: "Already in the app — no need to ask Muse. If sign-in is blocked, your email needs adding first — see below.", items: [
     { id: "music-spotify", title: "Play something on Spotify", what: "Plays inside her, in the stereo — your own account.", request: "", guestOk: true, inApp: "stereoSection" },
     { id: "music-youtube", title: "Watch something on YouTube", what: "Plays inside her, on the TV — your own account.", request: "", guestOk: true, inApp: "tvSection" },
   ]},
   { group: "Social", blurb: "Instagram, Facebook and Threads.", items: [
-    { id: "social-check", title: "Check my socials", what: "What's new on Instagram, Facebook or Threads.", request: "can you check Tony's Instagram, Facebook or Threads and tell me what's new? I'll say which one in the details below." },
-    { id: "social-post", title: "Post something for me", what: "She tells Muse what to post, Muse posts it.", request: "can you post something for Tony on Instagram, Facebook or Threads? I'll say what and where in the details below. Don't post until Tony says go." },
+    { id: "social-check", title: "Check my socials", what: "What's new on Instagram, Facebook or Threads.", request: "can you check {name}'s Instagram, Facebook or Threads and tell me what's new? I'll say which one in the details below." },
+    { id: "social-post", title: "Post something for me", what: "She tells Muse what to post, Muse posts it.", request: "can you post something for {name} on Instagram, Facebook or Threads? I'll say what and where in the details below. Don't post until {name} says go." },
   ]},
   { group: "Places & travel", blurb: "Find a place, a stay, or tickets.", items: [
-    { id: "place-find", title: "Find a place nearby", what: "A restaurant, a shop, somewhere to go.", request: "can you find a place nearby for Tony? I'll say what kind of place and where in the details below." },
-    { id: "travel-stay", title: "Find a hotel or tickets", what: "A stay, a flight, an event.", request: "can you find a hotel, a flight or event tickets for Tony? I'll say where, when and what in the details below. Don't book anything until Tony says go." },
+    { id: "place-find", title: "Find a place nearby", what: "A restaurant, a shop, somewhere to go.", request: "can you find a place nearby for {name}? I'll say what kind of place and where in the details below." },
+    { id: "travel-stay", title: "Find a hotel or tickets", what: "A stay, a flight, an event.", request: "can you find a hotel, a flight or event tickets for {name}? I'll say where, when and what in the details below. Don't book anything until {name} says go." },
   ]},
-  { group: "Shopping & money", blurb: "Only ever with Tony saying yes each time.", items: [
-    { id: "shop-groceries", title: "Order groceries", what: "A delivery or pickup order.", request: "can you order groceries for Tony? I'll say what's needed and where from in the details below. Don't order until Tony says go." },
-    { id: "money-check", title: "Check my spending", what: "Bank and card spending, in plain words.", request: "can you check Tony's bank and card spending and tell me where the money went, in plain words? Only the accounts Tony already has linked." },
-    { id: "shop-order", title: "Track an order", what: "Where is it, and when does it land?", request: "can you track an order for Tony? I'll say what it is and where it's from in the details below." },
+  { group: "Shopping & money", blurb: "Only ever with you saying yes each time.", items: [
+    { id: "shop-groceries", title: "Order groceries", what: "A delivery or pickup order.", request: "can you order groceries for {name}? I'll say what's needed and where from in the details below. Don't order until {name} says go." },
+    { id: "money-check", title: "Check my spending", what: "Bank and card spending, in plain words.", request: "can you check {name}'s bank and card spending and tell me where the money went, in plain words? Only the accounts {name} already has linked." },
+    { id: "shop-order", title: "Track an order", what: "Where is it, and when does it land?", request: "can you track an order for {name}? I'll say what it is and where it's from in the details below." },
   ]},
   { group: "Web & apps", blurb: "Spotify and YouTube play inside her. Prime Video can't — Amazon doesn't let it play inside another app.", items: [
     { id: "web-search", title: "Ask her a web question", what: "She searches the web with her brain (Gemini), Perplexity as backup. Opens Talk.", request: "", inApp: "chatSection" },
@@ -507,17 +515,27 @@ const ASK_MUSE_GROUPS = [
     { id: "app-more", title: "Add another app here", what: "Tell Muse which app she should open next.", request: "can you add another app to Aimmianna's Web & apps list? I'll say which app it is in the details below." },
   ]},
   { group: "Weather & news", blurb: "Outside, and what's happening.", items: [
-    { id: "wx-today", title: "What's the weather?", what: "Today, and what's coming.", request: "what's the weather like for Tony today, and what's coming? Plain words." },
+    { id: "wx-today", title: "What's the weather?", what: "Today, and what's coming.", request: "what's the weather like for {name} today, and what's coming? Plain words." },
     { id: "news-today", title: "What's in the news?", what: "The day's news, short and plain.", request: "what's in the news today? Short and plain, just what matters." },
   ]},
 ];
 let askMuseSelected = null;
 function askMuseWho() {
   const who = whoIsLoggedIn();
-  if (who === "summer") return { name: "Summer", tony: false };
-  if (who === "autumn") return { name: "Autumn", tony: false };
-  if (who === "tony" || !isGuest()) return { name: "Tony", tony: true };
-  return { name: "our guest", tony: false };
+  if (who === "summer") return { name: "Summer", tony: false, named: true };
+  if (who === "autumn") return { name: "Autumn", tony: false, named: true };
+  if (who === "tony" || !isGuest()) return { name: "Tony", tony: true, named: true };
+  return { name: "our guest", tony: false, named: false };
+}
+/* Per-person visibility (2.4.37). Tony sees everything. Summer and
+   Autumn — named guests — see their own full set, every group, tied
+   to their own accounts. A guest Tony hasn't named sees only the
+   guestOk items: their own music and photos, never anyone's mail,
+   calendar, files, social, travel, shopping or money. */
+function askMuseCanSee(it, who) {
+  if (who.tony) return true;
+  if (who.named) return true;
+  return !!it.guestOk;
 }
 function askMuseFind(id) {
   for (const g of ASK_MUSE_GROUPS) for (const it of g.items) if (it.id === id) return it;
@@ -526,7 +544,10 @@ function askMuseFind(id) {
 function askMuseRequestText(item) {
   const who = askMuseWho();
   const details = ($("askMuseDetails") ? $("askMuseDetails").value : "").trim();
-  let text = "Hi Shadow, it's Aimmianna asking for " + who.name + " \u2014 " + item.request;
+  // Addressed from the logged-in person, and {name} in the template is
+  // filled with that same person — an ask can never name another
+  // person's accounts. ("Hi Shadow, it's Summer asking for Summer — …")
+  let text = "Hi Shadow, it's " + who.name + " asking for " + who.name + " — " + item.request.replaceAll("{name}", who.name);
   if (details) text += "\n\nDetails: " + details;
   return text + "\n\nPlease answer in plain words, one step at a time.";
 }
@@ -538,10 +559,19 @@ function renderAskMuse() {
   note.className = "help";
   note.textContent = who.tony
     ? "Muse (Shadow) isn't inside this app, so this copies the ask — open Muse, paste it, send, and Shadow hands the answer back. She can't call Muse by herself, and no Muse login lives in this app."
-    : "You're a guest, so your Ask Muse covers your own music and photos only. Tony's mail, calendar, files and money stay private to him.";
+    : who.named
+      ? "You're logged in as " + who.name + ", so this is your own Ask Muse — your mail, calendar, files and money are yours here, and nobody else's show up. Tony's stay private to him."
+      : "You're a guest, so your Ask Muse covers your own music and photos only. Nobody's mail, calendar, files or money shows up here.";
   root.appendChild(note);
+  // Honest limit, in plain words, for everyone: each person's own
+  // accounts still need connecting on their own phone. The hub can't
+  // sign anyone in by itself, and it never stores anyone's password.
+  const acct = document.createElement("p");
+  acct.className = "help";
+  acct.textContent = "Your own accounts still need signing in on your own phone — your Gmail, Google, Spotify and the rest. This hub can't sign you in by itself, and it never stores anyone's password. It only writes the ask; you send it to Muse.";
+  root.appendChild(acct);
   for (const g of ASK_MUSE_GROUPS) {
-    const items = g.items.filter((it) => who.tony || it.guestOk);
+    const items = g.items.filter((it) => askMuseCanSee(it, who));
     if (!items.length) continue;
     const h = document.createElement("h3"); h.textContent = g.group; root.appendChild(h);
     const b = document.createElement("p"); b.className = "help"; b.textContent = g.blurb; root.appendChild(b);
@@ -558,6 +588,7 @@ function renderAskMuse() {
       root.appendChild(btn);
     }
   }
+  renderTestUserBlock(root, who);
   // Prime Video (Tony-only): Amazon offers no embeddable player and no
   // public search, so full playback inside her is not possible. The
   // closest honest version: search Prime's own catalogue and open the
@@ -591,6 +622,141 @@ function renderAskMuse() {
   }
   const comp = $("askMuseComposer");
   if (comp && !askMuseSelected) comp.hidden = true;
+}
+/* ---- Test-user emails (2.4.37, per-person) ----
+   Spotify runs in Development mode and Google in Testing mode, so
+   Summer and Autumn can't sign in until Tony adds their emails as
+   test users. They're not great at tech either, so this is self-serve:
+   each of them types HER OWN Spotify email and Google email herself,
+   once, on her own phone — just the emails, never a password — and
+   saves it. The app then tells her plainly what happens next, and
+   that sign-in stays blocked until she's added.
+   Where it lives: the same per-person media-account record as her
+   music logins (mediaAccountFor(mediaPersonKey())), so the emails
+   belong to the logged-in person only — Summer's field reads and
+   writes Summer's record, Autumn's hers, nobody else's. The request
+   reaches Tony the same honest way every Ask Muse ask does: she
+   copies/shares it to him (share sheet into Muse), because there is
+   no private cross-phone channel in this app — the shared feed shows
+   to everyone, so an email must never go in it. Tony's hub lists the
+   test-user requests saved on this phone so he can act on them. No
+   passwords anywhere: these are email fields only. */
+function testUserEmailOk(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || "").trim());
+}
+function testUserEmailsGet() {
+  const a = mediaAccountFor(mediaPersonKey());
+  return { spotifyEmail: a.spotifyEmail || "", googleEmail: a.googleEmail || "" };
+}
+/* Blocked until added: she saved an email for a service but has no
+   sign-in for it yet — the service will still refuse her, and the
+   app says so instead of glitching. */
+function testUserBlockedFor(acct) {
+  return {
+    spotify: !!(acct && acct.spotifyEmail && !acct.spotifyAuth),
+    google: !!(acct && acct.googleEmail && !acct.youtubeAuth),
+  };
+}
+function testUserRequestText(name, emails) {
+  const parts = [];
+  if (emails.spotifyEmail) parts.push("My Spotify email is " + emails.spotifyEmail + ".");
+  if (emails.googleEmail) parts.push("My Google email is " + emails.googleEmail + ".");
+  return "Hi Tony, it's " + name + " — please add me as a test user so I can sign in to music in Aimmianna. " + parts.join(" ") + " Once you've added me, I'll be able to sign in.";
+}
+function renderTestUserBlock(root, who) {
+  if (who.tony) {
+    // Tony-only: the requests saved on THIS phone, so he can act on
+    // them. A request typed on her own phone reaches him when she
+    // shares it to him — it never travels here by itself.
+    const h = document.createElement("h3"); h.textContent = "Test-user requests"; root.appendChild(h);
+    const b = document.createElement("p"); b.className = "help";
+    b.textContent = "Spotify and Google only let test users sign in. When Summer or Autumn sends you her email, add it on Spotify (Development mode) and Google (Testing mode) — then she can sign in.";
+    root.appendChild(b);
+    const list = document.createElement("div"); list.id = "testUserRequests"; root.appendChild(list);
+    const names = { summer: "Summer", autumn: "Autumn" };
+    let any = false;
+    for (const key of ["summer", "autumn"]) {
+      const a = mediaAccountFor(key);
+      if (!a.spotifyEmail && !a.googleEmail) continue;
+      any = true;
+      const blocked = testUserBlockedFor(a);
+      const p = document.createElement("p"); p.className = "help";
+      p.textContent = names[key] + ": " +
+        (a.spotifyEmail ? "Spotify " + a.spotifyEmail + (blocked.spotify ? " (not added yet — sign-in still blocked)" : " (signed in)") + ". " : "") +
+        (a.googleEmail ? "Google " + a.googleEmail + (blocked.google ? " (not added yet — sign-in still blocked)" : " (signed in)") + "." : "");
+      list.appendChild(p);
+    }
+    if (!any) {
+      const p = document.createElement("p"); p.className = "help";
+      p.textContent = "No test-user requests saved on this phone yet. If she typed her email on her own phone, she sends it to you with the share button in her hub, and it arrives in Muse.";
+      list.appendChild(p);
+    }
+    return;
+  }
+  if (!who.named) return; // a guest Tony hasn't named gets no email field
+  const h = document.createElement("h3"); h.textContent = "Your music sign-in"; root.appendChild(h);
+  const b = document.createElement("p"); b.className = "help";
+  b.textContent = "Spotify and YouTube need Tony to add your email as a test user first — that's Spotify and Google's rule while the app is in test mode, not a glitch. Type your own emails below — just the emails, never a password — save them once, then send the request to Tony.";
+  root.appendChild(b);
+  const saved = testUserEmailsGet();
+  const mkField = (id, label, value, placeholder) => {
+    const lab = document.createElement("label"); lab.setAttribute("for", id); lab.textContent = label; root.appendChild(lab);
+    const inp = document.createElement("input");
+    inp.type = "email"; inp.id = id; inp.maxLength = 120; inp.value = value;
+    inp.placeholder = placeholder; inp.setAttribute("autocomplete", "off");
+    root.appendChild(inp);
+    return inp;
+  };
+  const spInput = mkField("testUserSpotifyEmail", "Your Spotify email", saved.spotifyEmail, "the email on your Spotify account");
+  const goInput = mkField("testUserGoogleEmail", "Your Google email", saved.googleEmail, "the email on your Google / YouTube account");
+  const saveBtn = document.createElement("button");
+  saveBtn.type = "button"; saveBtn.id = "testUserSaveBtn"; saveBtn.className = "wide-btn accent";
+  saveBtn.textContent = "Save my emails";
+  root.appendChild(saveBtn);
+  const status = document.createElement("p"); status.id = "testUserStatus"; status.className = "status-line"; root.appendChild(status);
+  const next = document.createElement("p"); next.className = "help";
+  next.textContent = "What happens next: Tony / Muse will add this email, then you can sign in.";
+  root.appendChild(next);
+  const refreshBlocked = () => {
+    const old = $("testUserBlockedNote"); if (old) old.remove();
+    const blocked = testUserBlockedFor(mediaAccountFor(mediaPersonKey()));
+    if (!blocked.spotify && !blocked.google) return;
+    const note = document.createElement("p");
+    note.id = "testUserBlockedNote"; note.className = "help";
+    note.textContent = "Not added yet — until Tony / Muse adds this email, sign-in will still be blocked"
+      + (blocked.spotify && blocked.google ? " for Spotify and YouTube" : blocked.spotify ? " for Spotify" : " for YouTube")
+      + ". That's Spotify and Google's rule, not a glitch in her. Tony / Muse will add this email, then you can sign in.";
+    status.after(note);
+  };
+  refreshBlocked();
+  saveBtn.addEventListener("click", () => {
+    const sp = spInput.value.trim(), go = goInput.value.trim();
+    if ((sp && !testUserEmailOk(sp)) || (go && !testUserEmailOk(go))) {
+      status.textContent = "That doesn't look like an email — check it and try again.";
+      return;
+    }
+    if (!sp && !go) { status.textContent = "Type at least one email first — Spotify, Google, or both."; return; }
+    mediaAccountSave(mediaPersonKey(), { spotifyEmail: sp, googleEmail: go, testUserRequested: true });
+    status.textContent = "Saved on this phone — only you can see it here. Now send it to Tony so he can add you.";
+    refreshBlocked();
+  });
+  const sendBtn = document.createElement("button");
+  sendBtn.type = "button"; sendBtn.id = "testUserSendBtn"; sendBtn.className = "wide-btn";
+  sendBtn.textContent = "Send this to Tony";
+  root.appendChild(sendBtn);
+  sendBtn.addEventListener("click", async () => {
+    const emails = testUserEmailsGet();
+    if (!emails.spotifyEmail && !emails.googleEmail) { status.textContent = "Save your email first, then send it."; return; }
+    const text = testUserRequestText(who.name, emails);
+    if (navigator.share) {
+      try { await navigator.share({ text }); status.textContent = "Shared. Pick Muse in the share sheet and send it to Tony."; return; }
+      catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    const ok = await askMuseCopyText(text);
+    status.textContent = ok
+      ? "Copied. Open Muse, paste it to Tony, send — he'll add your email and then you can sign in."
+      : "Copy didn't work on this phone — long-press the request, copy it yourself, then send it to Tony in Muse.";
+  });
 }
 function askMuseSelect(id) {
   const it = askMuseFind(id); if (!it) return;
@@ -5228,7 +5394,7 @@ function buildWorldBackup() {
   try { builder = JSON.parse(localStorage.getItem(BUILDER_KEYS.shared) || "null"); } catch { builder = null; }
   try { builderSlots = JSON.parse(localStorage.getItem(BUILDER_KEYS.slots) || "null"); } catch { builderSlots = null; }
   return {
-    app: "Aimmianna 3D", kind: "aimmianna-world-backup", version: VERSION, webBuild: 277,
+    app: "Aimmianna 3D", kind: "aimmianna-world-backup", version: VERSION, webBuild: 278,
     exportedAt: new Date().toISOString(), state: JSON.parse(JSON.stringify(state)),
     builder, builderSlots
   };
@@ -6708,7 +6874,7 @@ $("lightMode").checked = !!state.lightMode;
 $("lightMode").addEventListener("change", (e) => { state.lightMode = e.target.checked; saveState(); world.setLightMode && world.setLightMode(state.lightMode); });
 
 /* ================= updates + backup ================= */
-const APP_BUILD = 277;
+const APP_BUILD = 278;
 const SHARED_RELEASE = { revision: 229, text: "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android." };
 function showSharedRelease(remote) {
   const available = remote && Number.isSafeInteger(remote.revision) && remote.revision > SHARED_RELEASE.revision &&
