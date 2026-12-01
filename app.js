@@ -35,7 +35,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.35";
+const VERSION = "Aimmianna 3D v2.4.36";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -355,9 +355,10 @@ const PANEL_TITLES = {
   calendarSection: "Calendar", bedSection: "Bedtime", alarmSection: "Alarm Clock",
   settingsSection: "Settings", skillsSection: "Her Skills & Bond", lifeSection: "Private Game Mode", cardsSection: "Card Games",
   routinesSection: "Routines", posesSection: "Poses", rulesSection: "Rules & Appreciation",
-  summerSection: "Summer's Wardrobe", parkSection: "Skate Park", builderSection: "Builder World"
+  summerSection: "Summer's Wardrobe", parkSection: "Skate Park", builderSection: "Builder World",
+  askMuseSection: "Ask Muse"
 };
-const TALL = { chatSection: 1, wardrobeSection: 1, careSection: 1, gamesSection: 1, settingsSection: 1, skillsSection: 1, tvSection: 1, stereoSection: 1, lifeSection: 1, cardsSection: 1, routinesSection: 1, posesSection: 1, rulesSection: 1, parkSection: 1, builderSection: 1 };
+const TALL = { chatSection: 1, wardrobeSection: 1, careSection: 1, gamesSection: 1, settingsSection: 1, skillsSection: 1, tvSection: 1, stereoSection: 1, lifeSection: 1, cardsSection: 1, routinesSection: 1, posesSection: 1, rulesSection: 1, parkSection: 1, builderSection: 1, askMuseSection: 1 };
 let openPanelId = "";
 function openPanel(id) {
   if (IS_ANDROID_WALLPAPER) return;
@@ -443,7 +444,272 @@ function onPanelOpened(id) {
   if (id === "parkSection") renderPark();
   if (id === "builderSection") renderBuilder();
   if (id === "tvSection" || id === "stereoSection") { media.renderFavs(); media.refreshStatus(); }
+  if (id === "askMuseSection") renderAskMuse();
 }
+
+/* ---------------- 2.4.36: Ask Muse hub ----------------
+   What it is: a list of useful things Aimmianna can ask Muse (Shadow)
+   for, in plain words. What it is NOT: Muse is not an API this web app
+   can call. There is no live two-way link, no Muse login and no Muse
+   credential anywhere in this app — and this code never pretends there
+   is. Tapping a thing builds the exact ask in her words, and Tony
+   copies it (or shares it through the phone's own share sheet) into
+   Muse, where Shadow does the work and hands the answer back. The
+   request text is never saved on the phone — it lives only in the
+   composer until it is copied or shared.
+   Privacy: only Tony sees the private groups (mail, calendar, files,
+   social, travel bookings, money). A guest sees only their own music
+   and their own photos — never Tony's mail, calendar, files or money.
+   Music already lives in the app (TV / stereo), so those items open
+   the in-app panels instead of asking Muse. Nothing here touches her
+   core, PIN/access, self-patches, wardrobes or the constitution. */
+const ASK_MUSE_GROUPS = [
+  { group: "Mail", blurb: "Gmail — what came in, and what needs an answer.", items: [
+    { id: "mail-check", title: "Check my email", what: "What's new, and what actually matters.", request: "can you check Tony's Gmail and tell me what's new and what actually matters? Just the important ones, in plain words." },
+    { id: "mail-find", title: "Find an email about…", what: "Hunt one down by who sent it or what it's about.", request: "can you find an email in Tony's Gmail for me? I'll say who it's from or what it's about in the details below." },
+    { id: "mail-draft", title: "Draft a reply for me", what: "She tells Muse what to say, Muse drafts it.", request: "can you draft a reply to an email for Tony? I'll say which email and what it should say in the details below. Don't send it — draft only." },
+  ]},
+  { group: "Calendar", blurb: "What's on, and when he's free.", items: [
+    { id: "cal-today", title: "What's on today?", what: "Today's plans, in plain words.", request: "what's on Tony's calendar today? Just the plan, in plain words." },
+    { id: "cal-free", title: "When am I free?", what: "Find a gap for something.", request: "when is Tony free? I'll say what it's for and when in the details below." },
+    { id: "cal-book", title: "Book a time for me", what: "Put something on the calendar.", request: "can you book a time on Tony's calendar? I'll say what, when and who it's with in the details below." },
+  ]},
+  { group: "Files & notes", blurb: "Google Drive, Docs and Dropbox.", items: [
+    { id: "file-find", title: "Find a file", what: "A document, a note, a picture file.", request: "can you find a file for Tony in Google Drive or Dropbox? I'll say what it's called or what's in it in the details below." },
+    { id: "file-note", title: "Find a note", what: "Something he wrote down in Docs.", request: "can you find a note Tony wrote in Google Docs? I'll say what it's about in the details below." },
+    { id: "file-save", title: "Save a note for me", what: "Write something down so it isn't lost.", request: "can you save a note for Tony in Google Docs? I'll say what it should say in the details below." },
+  ]},
+  { group: "Photos", blurb: "Find a picture on this phone.", items: [
+    { id: "photo-find", title: "Find a photo of…", what: "Someone, something, some day.", request: "can you find a photo for me? I'll say who or what it's of in the details below.", guestOk: true },
+    { id: "photo-latest", title: "Show my latest photos", what: "The newest ones, first.", request: "can you show me the latest photos on this phone?", guestOk: true },
+  ]},
+  { group: "Music", blurb: "Already in the app — no need to ask Muse.", items: [
+    { id: "music-spotify", title: "Play something on Spotify", what: "Plays inside her, in the stereo — your own account.", request: "", guestOk: true, inApp: "stereoSection" },
+    { id: "music-youtube", title: "Watch something on YouTube", what: "Plays inside her, on the TV — your own account.", request: "", guestOk: true, inApp: "tvSection" },
+  ]},
+  { group: "Social", blurb: "Instagram, Facebook and Threads.", items: [
+    { id: "social-check", title: "Check my socials", what: "What's new on Instagram, Facebook or Threads.", request: "can you check Tony's Instagram, Facebook or Threads and tell me what's new? I'll say which one in the details below." },
+    { id: "social-post", title: "Post something for me", what: "She tells Muse what to post, Muse posts it.", request: "can you post something for Tony on Instagram, Facebook or Threads? I'll say what and where in the details below. Don't post until Tony says go." },
+  ]},
+  { group: "Places & travel", blurb: "Find a place, a stay, or tickets.", items: [
+    { id: "place-find", title: "Find a place nearby", what: "A restaurant, a shop, somewhere to go.", request: "can you find a place nearby for Tony? I'll say what kind of place and where in the details below." },
+    { id: "travel-stay", title: "Find a hotel or tickets", what: "A stay, a flight, an event.", request: "can you find a hotel, a flight or event tickets for Tony? I'll say where, when and what in the details below. Don't book anything until Tony says go." },
+  ]},
+  { group: "Shopping & money", blurb: "Only ever with Tony saying yes each time.", items: [
+    { id: "shop-groceries", title: "Order groceries", what: "A delivery or pickup order.", request: "can you order groceries for Tony? I'll say what's needed and where from in the details below. Don't order until Tony says go." },
+    { id: "money-check", title: "Check my spending", what: "Bank and card spending, in plain words.", request: "can you check Tony's bank and card spending and tell me where the money went, in plain words? Only the accounts Tony already has linked." },
+    { id: "shop-order", title: "Track an order", what: "Where is it, and when does it land?", request: "can you track an order for Tony? I'll say what it is and where it's from in the details below." },
+  ]},
+  { group: "Web & apps", blurb: "Spotify and YouTube play inside her. Prime Video can't — Amazon doesn't let it play inside another app.", items: [
+    { id: "web-search", title: "Ask her a web question", what: "She searches the web with her brain (Gemini), Perplexity as backup. Opens Talk.", request: "", inApp: "chatSection" },
+    { id: "app-spotify", title: "Play Spotify inside her", what: "Plays inside her, in the stereo — your own account.", request: "", guestOk: true, inApp: "stereoSection" },
+    { id: "app-youtube", title: "Watch YouTube inside her", what: "Plays inside her, on the TV — your own account.", request: "", guestOk: true, inApp: "tvSection" },
+    { id: "app-more", title: "Add another app here", what: "Tell Muse which app she should open next.", request: "can you add another app to Aimmianna's Web & apps list? I'll say which app it is in the details below." },
+  ]},
+  { group: "Weather & news", blurb: "Outside, and what's happening.", items: [
+    { id: "wx-today", title: "What's the weather?", what: "Today, and what's coming.", request: "what's the weather like for Tony today, and what's coming? Plain words." },
+    { id: "news-today", title: "What's in the news?", what: "The day's news, short and plain.", request: "what's in the news today? Short and plain, just what matters." },
+  ]},
+];
+let askMuseSelected = null;
+function askMuseWho() {
+  const who = whoIsLoggedIn();
+  if (who === "summer") return { name: "Summer", tony: false };
+  if (who === "autumn") return { name: "Autumn", tony: false };
+  if (who === "tony" || !isGuest()) return { name: "Tony", tony: true };
+  return { name: "our guest", tony: false };
+}
+function askMuseFind(id) {
+  for (const g of ASK_MUSE_GROUPS) for (const it of g.items) if (it.id === id) return it;
+  return null;
+}
+function askMuseRequestText(item) {
+  const who = askMuseWho();
+  const details = ($("askMuseDetails") ? $("askMuseDetails").value : "").trim();
+  let text = "Hi Shadow, it's Aimmianna asking for " + who.name + " \u2014 " + item.request;
+  if (details) text += "\n\nDetails: " + details;
+  return text + "\n\nPlease answer in plain words, one step at a time.";
+}
+function renderAskMuse() {
+  const root = $("askMuseRoot"); if (!root) return;
+  const who = askMuseWho();
+  root.innerHTML = "";
+  const note = document.createElement("p");
+  note.className = "help";
+  note.textContent = who.tony
+    ? "Muse (Shadow) isn't inside this app, so this copies the ask — open Muse, paste it, send, and Shadow hands the answer back. She can't call Muse by herself, and no Muse login lives in this app."
+    : "You're a guest, so your Ask Muse covers your own music and photos only. Tony's mail, calendar, files and money stay private to him.";
+  root.appendChild(note);
+  for (const g of ASK_MUSE_GROUPS) {
+    const items = g.items.filter((it) => who.tony || it.guestOk);
+    if (!items.length) continue;
+    const h = document.createElement("h3"); h.textContent = g.group; root.appendChild(h);
+    const b = document.createElement("p"); b.className = "help"; b.textContent = g.blurb; root.appendChild(b);
+    for (const it of items) {
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "ask-item";
+      const t = document.createElement("b"); t.textContent = it.title;
+      const w = document.createElement("span"); w.textContent = it.what;
+      btn.append(t, w);
+      btn.addEventListener("click", () => {
+        if (it.inApp) { openPanel(it.inApp); return; }
+        askMuseSelect(it.id);
+      });
+      root.appendChild(btn);
+    }
+  }
+  // Prime Video (Tony-only): Amazon offers no embeddable player and no
+  // public search, so full playback inside her is not possible. The
+  // closest honest version: search Prime's own catalogue and open the
+  // title in Prime Video on this phone, where it plays. The search link
+  // is Amazon's own instant-video search URL. Nothing is copied,
+  // scraped or played from anywhere but Amazon.
+  if (who.tony) {
+    const ph = document.createElement("h3"); ph.textContent = "Prime Video"; root.appendChild(ph);
+    const pn = document.createElement("p"); pn.className = "help";
+    pn.textContent = "Tap a title and it opens in a free-floating window inside her — move it around, close it any time. Amazon doesn't offer a player for Prime like Spotify and YouTube have, so if Prime shows blank there, Amazon is blocking it inside her — tap \u201cOpen outside her\u201d and it plays in Prime Video.";
+    root.appendChild(pn);
+    const pInput = document.createElement("input");
+    pInput.type = "text"; pInput.id = "primeSearchInput"; pInput.maxLength = 120;
+    pInput.placeholder = "A movie or show on Prime"; pInput.setAttribute("aria-label", "Search Prime Video");
+    root.appendChild(pInput);
+    const pGo = document.createElement("button");
+    pGo.type = "button"; pGo.className = "wide-btn accent"; pGo.textContent = "Search Prime Video";
+    pGo.addEventListener("click", () => {
+      const q = pInput.value.trim();
+      if (!q) { toast("Type a title first."); return; }
+      openPrimeFreeform("https://www.amazon.com/gp/aw/s/?rh=i%3Ainstant-video&k=" + encodeURIComponent(q), "Prime Video: " + q);
+    });
+    root.appendChild(pGo);
+    const pOpen = document.createElement("button");
+    pOpen.type = "button"; pOpen.className = "wide-btn"; pOpen.textContent = "Open Prime Video";
+    pOpen.addEventListener("click", () => openPrimeFreeform("https://www.primevideo.com/", "Prime Video"));
+    root.appendChild(pOpen);
+    const ps = document.createElement("p"); ps.className = "status-line";
+    ps.textContent = "Freeform first — a floating window inside her. If Amazon blocks it there, open it outside her instead.";
+    root.appendChild(ps);
+  }
+  const comp = $("askMuseComposer");
+  if (comp && !askMuseSelected) comp.hidden = true;
+}
+function askMuseSelect(id) {
+  const it = askMuseFind(id); if (!it) return;
+  askMuseSelected = id;
+  const comp = $("askMuseComposer"); if (!comp) return;
+  comp.hidden = false;
+  $("askMusePickedTitle").textContent = it.title;
+  $("askMuseRequest").textContent = askMuseRequestText(it);
+  $("askMuseStatus").textContent = "";
+  comp.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+function askMuseRefreshPreview() {
+  const it = askMuseSelected ? askMuseFind(askMuseSelected) : null;
+  if (it && $("askMuseRequest")) $("askMuseRequest").textContent = askMuseRequestText(it);
+}
+async function askMuseCopyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch (e) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand("copy"); ta.remove(); return ok;
+    } catch (e2) { return false; }
+  }
+}
+$("askMuseDetails")?.addEventListener("input", askMuseRefreshPreview);
+$("askMuseCopyBtn")?.addEventListener("click", async () => {
+  const it = askMuseSelected ? askMuseFind(askMuseSelected) : null; if (!it) return;
+  const ok = await askMuseCopyText(askMuseRequestText(it));
+  $("askMuseStatus").textContent = ok
+    ? "Copied. Open Muse, paste it to Shadow, send — he'll do it and hand the answer back."
+    : "Copy didn't work on this phone — long-press the ask above, copy it yourself, then paste it in Muse.";
+  if (ok) toast("Ask copied for Muse.");
+});
+$("askMuseShareBtn")?.addEventListener("click", async () => {
+  const it = askMuseSelected ? askMuseFind(askMuseSelected) : null; if (!it) return;
+  const text = askMuseRequestText(it);
+  if (navigator.share) {
+    try { await navigator.share({ text }); $("askMuseStatus").textContent = "Shared. Pick Muse in the share sheet and send it to Shadow."; return; }
+    catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  const ok = await askMuseCopyText(text);
+  $("askMuseStatus").textContent = ok
+    ? "Sharing isn't on this phone, so I copied it instead — open Muse, paste it to Shadow, send."
+    : "Sharing and copy both failed on this phone — long-press the ask above, copy it yourself, then paste it in Muse.";
+});
+
+
+
+/* ---- Prime Video Freeform window (2.4.36) ----
+   A free-floating window inside her: movable by dragging its top bar,
+   closable any time, Prime loaded in a frame. Amazon may refuse to
+   load inside a frame at all (that is Amazon's call, not a bug in this
+   window) — so the window never pretends the frame worked: a watchdog
+   shows the plain fallback if the frame errors or never loads, and the
+   note under the frame stays visible saying to tap "Open outside her"
+   if Prime shows blank. The fallback opens the same link in Prime
+   Video on the phone, where it plays. No scraping, no copied streams. */
+let primeFfUrl = "";
+let primeFfTimer = null;
+function primeFfShowFallback() {
+  const fb = $("primeFfFallback"), fr = $("primeFfFrame");
+  if (fb) fb.hidden = false;
+  if (fr) fr.style.display = "none";
+}
+function openPrimeFreeform(url, title) {
+  const win = $("primeFreeform"); if (!win) return;
+  primeFfUrl = url;
+  clearTimeout(primeFfTimer);
+  $("primeFfTitle").textContent = title || "Prime Video";
+  $("primeFfFallback").hidden = true;
+  const fr = $("primeFfFrame");
+  fr.style.display = "";
+  win.hidden = false;
+  let loaded = false;
+  fr.onload = () => { loaded = true; };
+  fr.onerror = () => primeFfShowFallback();
+  fr.src = url;
+  // A frame Amazon blocks may never fire load; if nothing loads in
+  // 8 seconds, show the fallback instead of an empty window.
+  primeFfTimer = setTimeout(() => { if (!loaded) primeFfShowFallback(); }, 8000);
+}
+function closePrimeFreeform() {
+  const win = $("primeFreeform"); if (!win) return;
+  clearTimeout(primeFfTimer);
+  try { $("primeFfFrame").src = "about:blank"; } catch (e) {}
+  win.hidden = true;
+  primeFfUrl = "";
+}
+function primeFfOpenOutside() {
+  if (primeFfUrl) window.open(primeFfUrl, "_blank");
+  closePrimeFreeform();
+}
+$("primeFfOutsideBtn")?.addEventListener("click", primeFfOpenOutside);
+$("primeFfCloseBtn")?.addEventListener("click", closePrimeFreeform);
+$("primeFfFallbackOutsideBtn")?.addEventListener("click", primeFfOpenOutside);
+(function primeFfDrag() {
+  const bar = $("primeFfBar"), win = $("primeFreeform");
+  if (!bar || !win) return;
+  let sx = 0, sy = 0, ox = 0, oy = 0, dragging = false;
+  bar.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button")) return;
+    dragging = true;
+    const r = win.getBoundingClientRect();
+    sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top;
+    win.style.transform = "none"; win.style.left = ox + "px"; win.style.top = oy + "px";
+    try { bar.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  bar.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const nx = Math.max(0, Math.min(window.innerWidth - 120, ox + e.clientX - sx));
+    const ny = Math.max(0, Math.min(window.innerHeight - 80, oy + e.clientY - sy));
+    win.style.left = nx + "px"; win.style.top = ny + "px";
+  });
+  const stop = () => { dragging = false; };
+  bar.addEventListener("pointerup", stop);
+  bar.addEventListener("pointercancel", stop);
+})();
 
 /* ---------------- sayings (SAYINGS.json, verbatim from Android v23) ---------------- */
 let SAYINGS = null;
@@ -4962,7 +5228,7 @@ function buildWorldBackup() {
   try { builder = JSON.parse(localStorage.getItem(BUILDER_KEYS.shared) || "null"); } catch { builder = null; }
   try { builderSlots = JSON.parse(localStorage.getItem(BUILDER_KEYS.slots) || "null"); } catch { builderSlots = null; }
   return {
-    app: "Aimmianna 3D", kind: "aimmianna-world-backup", version: VERSION, webBuild: 276,
+    app: "Aimmianna 3D", kind: "aimmianna-world-backup", version: VERSION, webBuild: 277,
     exportedAt: new Date().toISOString(), state: JSON.parse(JSON.stringify(state)),
     builder, builderSlots
   };
@@ -6442,7 +6708,7 @@ $("lightMode").checked = !!state.lightMode;
 $("lightMode").addEventListener("change", (e) => { state.lightMode = e.target.checked; saveState(); world.setLightMode && world.setLightMode(state.lightMode); });
 
 /* ================= updates + backup ================= */
-const APP_BUILD = 276;
+const APP_BUILD = 277;
 const SHARED_RELEASE = { revision: 229, text: "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android." };
 function showSharedRelease(remote) {
   const available = remote && Number.isSafeInteger(remote.revision) && remote.revision > SHARED_RELEASE.revision &&
