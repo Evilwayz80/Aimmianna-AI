@@ -464,6 +464,11 @@ export function createLiveClient(opts = {}) {
   return {
     connect, disconnect, sendEmote, sharedAdd, sharedDel,
     makeCode, setCode, clearToken, hasToken,
+    // 2.4.32: the stored live token, for the app only — it derives guest
+    // codes from it (same token on Tony's phone and the guest's phone,
+    // so a code Tony makes works on the guest's own phone). Never
+    // displayed, never sent anywhere by the app.
+    getToken: () => storeGet(),
     isConnected: () => state === "live",
     getState: () => state,
     getWho: () => who,
