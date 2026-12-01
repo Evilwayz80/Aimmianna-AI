@@ -35,7 +35,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.34";
+const VERSION = "Aimmianna 3D v2.4.35";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -205,6 +205,14 @@ let memStore = null; // in-memory fallback when localStorage is blocked (some em
 function lsGet() { try { return localStorage.getItem(LS_KEY); } catch (e) { return memStore; } }
 function lsSet(v) { try { localStorage.setItem(LS_KEY, v); } catch (e) { memStore = v; } }
 function freshState() { return JSON.parse(JSON.stringify(DEFAULT_STATE)); }
+// 2.4.35: saveTimer MUST be declared before state loads. The 2.4.34
+// manual-outfit seed and the 2.4.33 music migration both call saveState()
+// during load, and saveState() touches saveTimer. With `let saveTimer`
+// declared after those blocks, the first load on any updating phone threw
+// "ReferenceError: Cannot access 'saveTimer' before initialization" and
+// the entry screen never rendered (Tony's 2.4.34 screenshot). Function
+// declarations hoist, `let` does not — so the declaration lives here.
+let saveTimer = null;
 let state = loadState();
 // 2.4.34: whatever she's wearing when this update first loads counts as
 // Tony's pick, so auto-style can't change her out of it on the next open
@@ -254,7 +262,6 @@ function loadState() {
     return out;
   } catch (e) { return freshState(); }
 }
-let saveTimer = null;
 function saveState() {
   if (IS_ANDROID_WALLPAPER) return;
   clearTimeout(saveTimer);
@@ -4955,7 +4962,7 @@ function buildWorldBackup() {
   try { builder = JSON.parse(localStorage.getItem(BUILDER_KEYS.shared) || "null"); } catch { builder = null; }
   try { builderSlots = JSON.parse(localStorage.getItem(BUILDER_KEYS.slots) || "null"); } catch { builderSlots = null; }
   return {
-    app: "Aimmianna 3D", kind: "aimmianna-world-backup", version: VERSION, webBuild: 275,
+    app: "Aimmianna 3D", kind: "aimmianna-world-backup", version: VERSION, webBuild: 276,
     exportedAt: new Date().toISOString(), state: JSON.parse(JSON.stringify(state)),
     builder, builderSlots
   };
@@ -6435,7 +6442,7 @@ $("lightMode").checked = !!state.lightMode;
 $("lightMode").addEventListener("change", (e) => { state.lightMode = e.target.checked; saveState(); world.setLightMode && world.setLightMode(state.lightMode); });
 
 /* ================= updates + backup ================= */
-const APP_BUILD = 275;
+const APP_BUILD = 276;
 const SHARED_RELEASE = { revision: 229, text: "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android." };
 function showSharedRelease(remote) {
   const available = remote && Number.isSafeInteger(remote.revision) && remote.revision > SHARED_RELEASE.revision &&
