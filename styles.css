@@ -1035,3 +1035,20 @@ body.wallpaper .sp-dock, body.wallpaper .tv-ov.pip { bottom: calc(var(--safe-b) 
 .board-card span { font-size: 13px; color: var(--muted); }
 .board-card .btn-row { margin-top: 8px; }
 .board-card .btn-row > * { margin: 0; }
+
+/* 2.4.36: Ask Muse hub */
+.ask-item { display: block; width: 100%; text-align: left; margin: 6px 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font: 16px var(--font-body); cursor: pointer; }
+.ask-item b { display: block; font-size: 15px; }
+.ask-item span { font-size: 13px; color: var(--muted); }
+.ask-req { white-space: pre-wrap; font-size: 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+
+/* 2.4.36: Prime Video Freeform window — a free-floating window inside her */
+.prime-ff { position: fixed; z-index: 60; left: 50%; top: 10%; transform: translateX(-50%); width: min(94vw, 560px); background: #14101c; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
+.prime-ff-bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--panel); cursor: grab; touch-action: none; }
+.prime-ff-bar:active { cursor: grabbing; }
+.prime-ff-title { flex: 1; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prime-ff-btn { flex: none; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg2); color: var(--text); font: 14px var(--font-body); cursor: pointer; }
+#primeFfFrame { display: block; width: 100%; height: 320px; border: 0; background: #000; }
+.prime-ff-note { margin: 0; padding: 8px 10px; font-size: 13px; color: var(--muted); }
+.prime-ff-fallback { padding: 0 10px 12px; }
+.prime-ff-fallback p { font-size: 14px; }
