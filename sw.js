@@ -10,7 +10,7 @@
    goes into the version cache either.
    2.4.24 — models are Draco-compressed; the Draco decoder (vendor/draco/)
    is precached with the shell so the first model load never waits on it. */
-const VERSION = "aimmianna-3d-v2.4.37";
+const VERSION = "aimmianna-3d-v2.4.38";
 const MODELS_CACHE = "aimmianna-models";
 const MAX_VERSION_CACHE_BYTES = 5 * 1024 * 1024;
 const SHELL = [
@@ -21,7 +21,12 @@ const SHELL = [
   "vendor/loaders/DRACOLoader.js",
   "vendor/draco/draco_decoder.js", "vendor/draco/draco_decoder.wasm", "vendor/draco/draco_wasm_wrapper.js"
 ];
-self.addEventListener("install", (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL))); });
+self.addEventListener("install", (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+// 2.4.38: skipWaiting once the new shell is cached, so a close + reopen
+// actually activates the new version instead of leaving the old worker
+// in "waiting" until every client closes (home-screen apps can hold the
+// old worker for days). The in-app updater already posts skipWaiting
+// when Tony taps Update; this covers the plain close/reopen path.
 self.addEventListener("activate", (e) => {
   // Old version caches go; the models cache stays — it is persistent by
   // design (its name never starts with "aimmianna-3d-").
