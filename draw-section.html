@@ -1,0 +1,138 @@
+<!-- Draw and colour — fragment for Aimmianna 3D app (2.4.31 integration).
+     Paste this whole <section> into index.html, inside the sheet/panel area
+     next to the other sections (e.g. right after wardrobeSection).
+     No emoji anywhere in this fragment. -->
+<section id="drawSection" aria-label="Draw and colour">
+  <h2>Draw and Colour</h2>
+  <p class="help">Draw on the flat page, or tap "Draw on the easel" to paint on the big easel in the living room. Your pictures stay on this device only. They never go into her memory.</p>
+
+  <div class="draw-mode-row">
+    <button type="button" class="wide-btn accent" id="drawEaselBtn" aria-pressed="false">Draw on the easel</button>
+    <span id="drawModeLabel" class="draw-mode-label">Flat page</span>
+  </div>
+
+  <div id="drawWrap" class="draw-wrap">
+    <canvas id="drawCanvas" width="1024" height="768" aria-label="Drawing page. Touch and drag to draw."></canvas>
+    <p id="drawEaselHint" class="draw-easel-hint" hidden>Now draw on the easel in the living room. Tap and drag on the easel board. Your flat page is safe underneath.</p>
+  </div>
+  <p id="drawStatus" class="status-line" aria-live="polite"></p>
+
+  <h3>Tools</h3>
+  <div class="draw-tools" role="toolbar" aria-label="Drawing tools">
+    <button type="button" class="draw-tool-btn" id="drawTool-brush" data-tool="brush">Brush</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-pencil" data-tool="pencil">Pencil</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-marker" data-tool="marker">Marker</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-spray" data-tool="spray">Spray</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-eraser" data-tool="eraser">Rubber</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-fill" data-tool="fill">Fill bucket</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-picker" data-tool="picker">Pick a colour</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-smudge" data-tool="smudge">Smudge</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-line" data-tool="line">Line</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-rect" data-tool="rect">Rectangle</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-circle" data-tool="circle">Circle</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-star" data-tool="star">Star shape</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-heart" data-tool="heart">Heart shape</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-text" data-tool="text">Words</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-sticker" data-tool="sticker">Sticker</button>
+  </div>
+
+  <h3>Stickers</h3>
+  <p class="help">Tap a sticker, then tap the page to stamp it. No pictures from the internet — these are all drawn here.</p>
+  <div class="draw-stickers" role="toolbar" aria-label="Stickers">
+    <button type="button" class="draw-sticker-btn" id="drawSticker-star" data-sticker="star">Star</button>
+    <button type="button" class="draw-sticker-btn" id="drawSticker-heart" data-sticker="heart">Heart</button>
+    <button type="button" class="draw-sticker-btn" id="drawSticker-skull" data-sticker="skull">Skull</button>
+    <button type="button" class="draw-sticker-btn" id="drawSticker-moon" data-sticker="moon">Moon</button>
+    <button type="button" class="draw-sticker-btn" id="drawSticker-bat" data-sticker="bat">Bat</button>
+    <button type="button" class="draw-sticker-btn" id="drawSticker-flower" data-sticker="flower">Flower</button>
+    <button type="button" class="draw-sticker-btn" id="drawSticker-crown" data-sticker="crown">Crown</button>
+    <button type="button" class="draw-sticker-btn" id="drawSticker-paw" data-sticker="paw">Paw</button>
+  </div>
+
+  <h3>Colour</h3>
+  <div class="draw-colours">
+    <div id="drawPalette" class="draw-palette" role="toolbar" aria-label="Colour palette">
+      <button type="button" data-color="#000000" style="background:#000000" aria-label="Black">Black</button>
+      <button type="button" data-color="#ffffff" style="background:#ffffff" aria-label="White">White</button>
+      <button type="button" data-color="#ff2e63" style="background:#ff2e63" aria-label="Hot pink">Hot pink</button>
+      <button type="button" data-color="#e60039" style="background:#e60039" aria-label="Red">Red</button>
+      <button type="button" data-color="#ff8fb3" style="background:#ff8fb3" aria-label="Soft pink">Soft pink</button>
+      <button type="button" data-color="#b388ff" style="background:#b388ff" aria-label="Lilac">Lilac</button>
+      <button type="button" data-color="#7b2fbe" style="background:#7b2fbe" aria-label="Purple">Purple</button>
+      <button type="button" data-color="#3b82f6" style="background:#3b82f6" aria-label="Blue">Blue</button>
+      <button type="button" data-color="#22c55e" style="background:#22c55e" aria-label="Green">Green</button>
+      <button type="button" data-color="#facc15" style="background:#facc15" aria-label="Yellow">Yellow</button>
+      <button type="button" data-color="#fb923c" style="background:#fb923c" aria-label="Orange">Orange</button>
+      <button type="button" data-color="#8d5524" style="background:#8d5524" aria-label="Brown">Brown</button>
+      <button type="button" data-color="#9ca3af" style="background:#9ca3af" aria-label="Grey">Grey</button>
+      <button type="button" data-color="#00e5ff" style="background:#00e5ff" aria-label="Bright blue">Bright blue</button>
+    </div>
+    <label class="draw-color-pick">Pick any colour
+      <input type="color" id="drawColor" value="#ff2e63">
+    </label>
+  </div>
+
+  <div class="draw-sliders">
+    <label for="drawSize">Brush size: <span id="drawSizeLabel">12</span></label>
+    <input type="range" id="drawSize" min="1" max="80" step="1" value="12">
+    <label class="check-row"><input type="checkbox" id="drawGlow"> Glow / neon</label>
+  </div>
+
+  <h3>Colouring pages and guides</h3>
+  <label for="drawTemplate">Pick a page</label>
+  <select id="drawTemplate">
+    <option value="blank" selected>Blank page</option>
+    <option value="lined">Lined paper</option>
+    <option value="grid">Squares (grid paper)</option>
+    <option value="dots">Dot grid</option>
+    <optgroup label="Goth colouring">
+      <option value="goth-skull">Skull with a bow</option>
+      <option value="goth-bat">Bat</option>
+      <option value="goth-moon">Crescent moon</option>
+      <option value="goth-rose">Rose</option>
+      <option value="goth-web">Spider web</option>
+    </optgroup>
+    <optgroup label="Cute colouring">
+      <option value="cute-kitten">Kitten face</option>
+      <option value="cute-bunny">Bunny</option>
+      <option value="cute-cupcake">Cupcake</option>
+      <option value="cute-balloon">Heart balloon</option>
+      <option value="cute-flower">Flower</option>
+    </optgroup>
+    <optgroup label="Holiday colouring">
+      <option value="holiday-tree">Christmas tree</option>
+      <option value="holiday-pumpkin">Pumpkin</option>
+      <option value="holiday-egg">Easter egg</option>
+      <option value="holiday-heart">Valentine heart</option>
+      <option value="holiday-firework">Firework (4th July)</option>
+    </optgroup>
+  </select>
+  <label class="check-row"><input type="checkbox" id="drawKeepTemplate"> Keep the guide lines in my saved picture</label>
+  <p class="help">The guide is faint, just to colour over. It is not saved with your picture unless you tick the box above.</p>
+
+  <h3>Layers</h3>
+  <p class="help">Layers are see-through sheets stacked on top of each other. Draw on one sheet at a time.</p>
+  <ul id="drawLayers" class="draw-layers"></ul>
+  <button type="button" class="wide-btn" id="drawAddLayer">Add a layer</button>
+
+  <h3>Undo and redo</h3>
+  <div class="btn-row">
+    <button type="button" class="wide-btn" id="drawUndo">Undo</button>
+    <button type="button" class="wide-btn" id="drawRedo">Redo</button>
+  </div>
+
+  <h3>Save my picture</h3>
+  <div class="btn-row">
+    <button type="button" class="wide-btn accent" id="drawSave">Save my picture</button>
+    <button type="button" class="wide-btn" id="drawExport">Save as PNG file</button>
+  </div>
+  <div class="btn-row">
+    <button type="button" class="wide-btn" id="drawNew">New picture</button>
+    <button type="button" class="wide-btn" id="drawClear">Clear this layer</button>
+  </div>
+  <p id="drawSaveNote" class="status-line" aria-live="polite"></p>
+
+  <h3>My saved pictures</h3>
+  <p class="help">Saved on this device only. Up to 20 pictures are kept — the oldest one is dropped when you save a 21st.</p>
+  <ul id="drawSavedList" class="draw-saved-list"></ul>
+</section>
