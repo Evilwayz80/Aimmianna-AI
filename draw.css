@@ -1,0 +1,253 @@
+/* Draw and colour — dark goth styling to match the Aimmianna app.
+   Plain words, big buttons. No emoji. */
+
+#drawSection {
+  --draw-bg: #0d0a12;
+  --draw-card: #17101f;
+  --draw-line: #3a2b4d;
+  --draw-text: #f3eef7;
+  --draw-muted: #b9a8c9;
+  --draw-pink: #ff2e63;
+  --draw-red: #e60039;
+  --draw-lilac: #b388ff;
+  background: var(--draw-bg);
+  color: var(--draw-text);
+}
+
+#drawSection h2,
+#drawSection h3 {
+  color: var(--draw-text);
+  font-family: Cinzel, serif;
+  margin: 18px 0 8px;
+}
+
+#drawSection h2 { font-size: 1.4rem; }
+#drawSection h3 { font-size: 1.05rem; color: var(--draw-lilac); }
+
+#drawSection .help {
+  color: var(--draw-muted);
+  font-size: 0.92rem;
+  line-height: 1.45;
+  margin: 6px 0 10px;
+}
+
+#drawSection label { color: var(--draw-text); }
+
+#drawSection select,
+#drawSection input[type="color"] {
+  background: var(--draw-card);
+  color: var(--draw-text);
+  border: 1px solid var(--draw-line);
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 1rem;
+  max-width: 100%;
+}
+
+#drawSection input[type="range"] { width: 100%; accent-color: var(--draw-pink); }
+
+#drawSection .check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1rem;
+  padding: 8px 0;
+  cursor: pointer;
+}
+
+#drawSection .check-row input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--draw-pink);
+}
+
+.draw-mode-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+
+.draw-mode-label {
+  color: var(--draw-muted);
+  font-weight: 600;
+}
+
+.draw-wrap {
+  background: #ffffff;
+  border: 2px solid var(--draw-line);
+  border-radius: 12px;
+  overflow: hidden;
+  touch-action: none;
+}
+
+#drawCanvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+  cursor: crosshair;
+  background: #ffffff;
+}
+
+.draw-easel-hint {
+  background: var(--draw-card);
+  color: var(--draw-text);
+  margin: 0;
+  padding: 12px;
+  font-size: 0.95rem;
+}
+
+#drawSection .status-line {
+  min-height: 1.2em;
+  color: var(--draw-lilac);
+  font-size: 0.95rem;
+  margin: 8px 0;
+}
+
+.draw-tools,
+.draw-stickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.draw-tool-btn,
+.draw-sticker-btn {
+  min-height: 48px;
+  min-width: 76px;
+  padding: 10px 14px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--draw-text);
+  background: var(--draw-card);
+  border: 2px solid var(--draw-line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.draw-tool-btn.active,
+.draw-sticker-btn.active {
+  background: var(--draw-pink);
+  border-color: var(--draw-pink);
+  color: #ffffff;
+}
+
+.draw-tool-btn:active,
+.draw-sticker-btn:active { transform: scale(0.97); }
+
+.draw-colours { display: flex; flex-direction: column; gap: 12px; }
+
+.draw-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.draw-palette button {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  border: 3px solid transparent;
+  color: transparent;
+  font-size: 0;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.draw-palette button.active { border-color: #ffffff; outline: 2px solid var(--draw-pink); }
+
+.draw-color-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1rem;
+}
+
+.draw-color-pick input[type="color"] {
+  width: 64px;
+  height: 48px;
+  padding: 2px;
+  cursor: pointer;
+}
+
+.draw-sliders { margin: 12px 0; }
+
+.draw-layers,
+.draw-saved-list {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+}
+
+.draw-layers li,
+.draw-saved-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  background: var(--draw-card);
+  border: 1px solid var(--draw-line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+
+.draw-layers li.active-layer { border-color: var(--draw-pink); }
+
+.draw-layers .layer-name {
+  flex: 1;
+  min-width: 90px;
+  font-weight: 600;
+  background: none;
+  border: none;
+  color: var(--draw-text);
+  font-size: 1rem;
+  text-align: left;
+  padding: 8px 4px;
+  cursor: pointer;
+}
+
+.draw-layers .layer-name.hidden-layer { opacity: 0.45; text-decoration: line-through; }
+
+.draw-layers button,
+.draw-saved-list button {
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 0.9rem;
+  background: #241a30;
+  color: var(--draw-text);
+  border: 1px solid var(--draw-line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.draw-saved-list img {
+  width: 72px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--draw-line);
+  background: #ffffff;
+}
+
+.draw-saved-list .saved-name {
+  flex: 1;
+  min-width: 110px;
+  font-size: 0.95rem;
+}
+
+#drawSection .btn-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+
+#drawSection .btn-row .wide-btn { flex: 1; min-width: 140px; }
+
+#drawSection .wide-btn {
+  min-height: 52px;
+  font-size: 1.05rem;
+}
