@@ -17,14 +17,36 @@ import { remoteLookahead } from "./live.js"; // 2.4.23: network target smoothing
    lists even when the 3D world has not booted — a failed or slow world
    load used to leave her panel silently empty. The per-world picks and
    the apply function stay inside createWorld. */
+/* 2.4.31: every outfit now carries a real 3D spec — top / bottom /
+   shoes as [hex, pattern?, altHex?] in the same recipe format
+   outfits3d.js uses for Aimmianna, so the repaint can actually paint
+   her figure instead of a soft colour cast. A gown is one piece: its
+   top and bottom are the same colour, so it reads as a dress down to
+   the knee (her calves stay bare — the mask has no gown-length region).
+   accent still drives her aura glow; tint is kept for back-compat.
+   Nails are recorded and shown; the Tripo figure's hands are one
+   piece, so polish has no separate texels to paint. Tan is real: it
+   tints her skin texels in the repaint (see repaintGuestFigure). */
 export const SUMMER_WARDROBE = {
   outfit: [
-    { id: "midnight_velvet", label: "Midnight Velvet Gown", desc: "Black velvet, blood-red corset lacing", accent: 0x8a0f2e, tint: [1, 0.97, 0.98] },
-    { id: "crimson_princess", label: "Crimson Princess Gown", desc: "Deep crimson silk, black lace trim", accent: 0xc01535, tint: [1, 0.94, 0.94] },
-    { id: "lilac_moonlight", label: "Lilac Moonlight Gown", desc: "Pale lilac chiffon, silver moon beads", accent: 0xb9a7e8, tint: [0.97, 0.96, 1] },
-    { id: "onyx_ballgown", label: "Onyx Ballgown", desc: "Black satin, silver chains, sheer sleeves", accent: 0x9aa0b5, tint: [0.96, 0.97, 1] },
-    { id: "rose_thorn", label: "Rose Thorn Gown", desc: "Dark rose velvet, thorn embroidery", accent: 0xd13a6e, tint: [1, 0.95, 0.97] },
-    { id: "starlight_goth", label: "Starlight Gothic Gown", desc: "Midnight blue, star sequins, sheer cape", accent: 0x4a6fd6, tint: [0.95, 0.97, 1] },
+    { id: "midnight_velvet", label: "Midnight Velvet Gown", desc: "Black velvet, blood-red corset lacing", accent: 0x8a0f2e, tint: [1, 0.97, 0.98], top: ["#17101a", "velvet"], bottom: ["#17101a"], shoes: ["#0d0b0f"] },
+    { id: "crimson_princess", label: "Crimson Princess Gown", desc: "Deep crimson silk, black lace trim", accent: 0xc01535, tint: [1, 0.94, 0.94], top: ["#8a0f2e", "velvet"], bottom: ["#8a0f2e"], shoes: ["#1a0b0e"] },
+    { id: "lilac_moonlight", label: "Lilac Moonlight Gown", desc: "Pale lilac chiffon, silver moon beads", accent: 0xb9a7e8, tint: [0.97, 0.96, 1], top: ["#b9a7e8", "satin"], bottom: ["#b9a7e8"], shoes: ["#d8d8e8"] },
+    { id: "onyx_ballgown", label: "Onyx Ballgown", desc: "Black satin, silver chains, sheer sleeves", accent: 0x9aa0b5, tint: [0.96, 0.97, 1], top: ["#121014", "satin"], bottom: ["#121014"], shoes: ["#9aa0b5"] },
+    { id: "rose_thorn", label: "Rose Thorn Gown", desc: "Dark rose velvet, thorn embroidery", accent: 0xd13a6e, tint: [1, 0.95, 0.97], top: ["#5c1022", "velvet"], bottom: ["#5c1022"], shoes: ["#7a1030"] },
+    { id: "starlight_goth", label: "Starlight Gothic Gown", desc: "Midnight blue, star sequins, sheer cape", accent: 0x4a6fd6, tint: [0.95, 0.97, 1], top: ["#1a2340", "velvet"], bottom: ["#1a2340"], shoes: ["#4a6fd6"] },
+    { id: "midnight_corset", label: "Midnight Corset Dress", desc: "Black corset dress, red lacing", accent: 0x8c1020, tint: [1, 0.95, 0.96], top: ["#17101a", "corset", "#8c1020"], bottom: ["#17101a"], shoes: ["#0d0b0f"] },
+    { id: "velvet_skater", label: "Velvet Skater Dress", desc: "Deep plum velvet, flared skirt", accent: 0x6a2a8a, tint: [0.98, 0.95, 1], top: ["#2a0f2e", "velvet"], bottom: ["#2a0f2e"], shoes: ["#1a1a1a"] },
+    { id: "goth_street", label: "Goth Street Set", desc: "Black top, ripped jeans, red boots", accent: 0xa01226, tint: [1, 0.96, 0.96], top: ["#121014"], bottom: ["#1a1a1e", "ripped"], shoes: ["#a01226"] },
+    { id: "pastel_princess", label: "Pastel Princess", desc: "Pink knit top, striped skirt", accent: 0xe6a8c8, tint: [1, 0.96, 0.99], top: ["#e6b3d3", "knit"], bottom: ["#e6a8c8", "stripes", "#121014"], shoes: ["#121014"] },
+    { id: "witch_moon_gown", label: "Witch Moon Gown", desc: "Black gown, silver moons", accent: 0xbfc6d8, tint: [0.96, 0.97, 1], top: ["#110f14", "moons", "#bfc6d8"], bottom: ["#110f14"], shoes: ["#121014"] },
+    { id: "blood_rose", label: "Blood Rose Ballgown", desc: "Dark red velvet ballgown", accent: 0xb01a28, tint: [1, 0.94, 0.95], top: ["#5c1022", "velvet"], bottom: ["#5c1022"], shoes: ["#b01a28"] },
+    { id: "lace_doll", label: "Lace Doll Dress", desc: "Black lace dress, pale trim", accent: 0xe8d8e0, tint: [0.99, 0.97, 0.98], top: ["#1a1216", "lace", "#e8d8e0"], bottom: ["#1a1216"], shoes: ["#121014"] },
+    { id: "plaid_emo", label: "Plaid Emo Set", desc: "Red plaid shirt, black jeans", accent: 0x7a1620, tint: [1, 0.95, 0.96], top: ["#7a1620", "plaid", "#121012"], bottom: ["#121014"], shoes: ["#121014"] },
+    { id: "satin_slay", label: "Satin Slumber Set", desc: "Dark satin pyjamas, fuzzy slippers", accent: 0x2a1a2e, tint: [0.98, 0.96, 1], top: ["#2a1a2e", "satin"], bottom: ["#2a1a2e", "satin"], shoes: ["#121014", "fuzzy"] },
+    { id: "midnight_swim", label: "Midnight Swim", desc: "Black satin swimsuit, bare legs", accent: 0x0d0c0f, tint: [1, 0.97, 0.98], top: ["#0d0c0f", "satin"], bottom: ["skin"], shoes: ["#121014"] },
+    { id: "moonlight_corset_gown", label: "Moonlight Corset Gown", desc: "Black corset gown, violet lacing", accent: 0x5d2a8f, tint: [0.97, 0.95, 1], top: ["#0f0d10", "corset", "#5d2a8f"], bottom: ["#0f0d10"], shoes: ["#121014"] },
+    { id: "crimson_hoodie", label: "Crimson Emo Hoodie", desc: "Crimson knit hoodie set", accent: 0x7a1620, tint: [1, 0.95, 0.96], top: ["#7a1620", "knit"], bottom: ["#7a1620"], shoes: ["#121014"] },
   ],
   shoes: [
     { id: "mary_janes", label: "Platform Mary Janes", desc: "Black patent, chunky platform", accent: 0x222222 },
@@ -56,8 +78,69 @@ export const SUMMER_WARDROBE = {
     { id: "silver_blonde", label: "Silver Blonde", desc: "Icy silver blonde", accent: 0xd8d8e8, tint: [0.98, 0.98, 1] },
     { id: "deep_burgundy", label: "Deep Burgundy", desc: "Rich burgundy, all over", accent: 0x7a1030, tint: [1, 0.93, 0.95] },
   ],
+  nails: [
+    { id: "nails_blood", label: "Blood-Red Nails", desc: "Deep red polish, almond shape", accent: 0xa01028 },
+    { id: "nails_black", label: "Black Nails", desc: "Glossy black polish", accent: 0x1a1a1a },
+    { id: "nails_lilac", label: "Lilac Nails", desc: "Soft lilac polish", accent: 0xb9a7e8 },
+    { id: "nails_glitter", label: "Silver Glitter Nails", desc: "Silver glitter polish", accent: 0xd8d8e8 },
+    { id: "nails_french", label: "French Pink Nails", desc: "Soft pink with white tips", accent: 0xe8a0b0 },
+    { id: "nails_none", label: "No Polish", desc: "Bare nails", accent: 0xd8b8a8 },
+  ],
+  tan: [
+    { id: "tan_none", label: "Her Usual Skin", desc: "No tan — her natural tone", accent: 0xd8a08a, mul: [1, 1, 1] },
+    { id: "tan_kissed", label: "Sun-Kissed", desc: "A light warm glow", accent: 0xc89070, mul: [0.97, 0.9, 0.84] },
+    { id: "tan_golden", label: "Golden Tan", desc: "Warm golden bronze", accent: 0xb07850, mul: [0.93, 0.83, 0.73] },
+    { id: "tan_deep", label: "Deep Bronze", desc: "Deep bronze tan", accent: 0x96603f, mul: [0.86, 0.73, 0.61] },
+  ],
 };
-export const SUMMER_WARDROBE_DEFAULT = { outfit: "midnight_velvet", shoes: "mary_janes", makeup: "smoky_doll", hair: "loose_waves", dye: "crimson_ends" };
+export const SUMMER_WARDROBE_DEFAULT = { outfit: "midnight_velvet", shoes: "mary_janes", makeup: "smoky_doll", hair: "loose_waves", dye: "crimson_ends", nails: "nails_blood", tan: "tan_none" };
+
+/* Autumn's wardrobe catalogue (2.4.31): 14 outfits, modern mom style,
+   maybe chic alt — the collection Tony planned 2026-12-01. Same recipe
+   format as Summer's: top / bottom / shoes repaint her figure through
+   her own UV mask (assets/models/autumn-mask.png). Dresses are one
+   piece (top and bottom the same colour). Shoes are matched per outfit
+   in the spec, and the separate shoes pick wins when one is chosen.
+   Hair and extras are recorded and shown; her Tripo hair is one mesh,
+   so a hairstyle pick can't reshape it on the figure. */
+export const AUTUMN_WARDROBE = {
+  outfit: [
+    { id: "cozy_mom", label: "Cozy Mom", desc: "Cream knit sweater, blue jeans, white sneakers", accent: 0xe8dcc8, top: ["#e8dcc8", "knit"], bottom: ["#3a5a8a"], shoes: ["#f0f0f0"] },
+    { id: "school_run", label: "School Run", desc: "Oversized grey hoodie, black leggings, pink trainers", accent: 0xd41c8c, top: ["#6a6a72", "knit"], bottom: ["#121014"], shoes: ["#d41c8c"] },
+    { id: "coffee_date", label: "Coffee Date", desc: "Beige trench, white tee, blue jeans, ankle boots", accent: 0xc8b89a, top: ["#c8b89a"], bottom: ["#3a5a8a"], shoes: ["#6a4a2a"] },
+    { id: "soft_day", label: "Soft Day", desc: "Dusty pink cardigan, white top, light jeans, flats", accent: 0xd8a8b8, top: ["#d8a8b8", "knit"], bottom: ["#a8c0d8"], shoes: ["#e8dcc8"] },
+    { id: "errands", label: "Errands", desc: "Navy puffer jacket, black jeans, boots", accent: 0x1a2340, top: ["#1a2340"], bottom: ["#121014"], shoes: ["#2a2a2e"] },
+    { id: "chic_alt_black", label: "Chic Alt Black", desc: "Black leather jacket, band tee, ripped black jeans, boots", accent: 0x121014, top: ["#121014", "leather"], bottom: ["#121014", "ripped"], shoes: ["#1a1a1a"] },
+    { id: "alt_floral", label: "Alt Floral", desc: "Black floral midi dress, denim jacket, boots", accent: 0xc83a6e, top: ["#121014", "roses", "#c83a6e"], bottom: ["#121014"], shoes: ["#2a2a2e"] },
+    { id: "burgundy_night", label: "Burgundy Night", desc: "Burgundy velvet top, black skinny jeans, heels", accent: 0x5c1022, top: ["#5c1022", "velvet"], bottom: ["#121014"], shoes: ["#7a1030"] },
+    { id: "plaid_edge", label: "Plaid Edge", desc: "Red and black plaid shirt, black jeans, combat boots", accent: 0x7a1620, top: ["#7a1620", "plaid", "#121012"], bottom: ["#121014"], shoes: ["#1a1a1a"] },
+    { id: "date_night", label: "Date Night", desc: "Black wrap dress, gold earrings, heels", accent: 0xc9a24a, top: ["#121014"], bottom: ["#121014"], shoes: ["#c9a24a"] },
+    { id: "family_photo", label: "Family Photo", desc: "Sage green midi dress, cream cardigan, flats", accent: 0x8aa888, top: ["#8aa888"], bottom: ["#8aa888"], shoes: ["#e8dcc8"] },
+    { id: "holiday", label: "Holiday", desc: "Red sweater dress, black tights, boots", accent: 0x8c1020, top: ["#8c1020", "knit"], bottom: ["#121014"], shoes: ["#2a2a2e"] },
+    { id: "lounge", label: "Lounge", desc: "Pink hoodie, grey joggers, fluffy socks", accent: 0xd8a8b8, top: ["#d8a8b8", "knit"], bottom: ["#6a6a72"], shoes: ["#f0f0f0"] },
+    { id: "sleep", label: "Sleep", desc: "Soft pink satin pyjama set", accent: 0xe8b8c8, top: ["#e8b8c8", "satin"], bottom: ["#e8b8c8", "satin"], shoes: ["#f0f0f0"] },
+  ],
+  shoes: [
+    { id: "sneakers", label: "White Sneakers", desc: "White everyday sneakers", accent: 0xf0f0f0 },
+    { id: "boots", label: "Boots", desc: "Black everyday boots", accent: 0x1a1a1a },
+    { id: "ankle_boots", label: "Ankle Boots", desc: "Tan ankle boots", accent: 0x6a4a2a },
+    { id: "flats", label: "Flats", desc: "Cream ballet flats", accent: 0xe8dcc8 },
+    { id: "heels", label: "Heels", desc: "Burgundy heels", accent: 0x7a1030 },
+  ],
+  hair: [
+    { id: "usual", label: "Her Usual Hair", desc: "Her usual style, down", accent: 0x8a5a3a },
+    { id: "messy_bun", label: "Messy Bun", desc: "Hair up in a messy bun", accent: 0x8a5a3a },
+    { id: "straightened", label: "Straightened", desc: "Pin-straight, centre part", accent: 0x8a5a3a },
+  ],
+  extras: [
+    { id: "gold_hoops", label: "Gold Hoops", desc: "Gold hoop earrings", accent: 0xc9a24a },
+    { id: "cross_necklace", label: "Cross Necklace", desc: "Her cross necklace", accent: 0xd8d8e8 },
+    { id: "tote_bag", label: "Tote Bag", desc: "Her everyday tote bag", accent: 0x8a5a3a },
+    { id: "sunglasses", label: "Sunglasses", desc: "Dark sunglasses", accent: 0x1a1a1a },
+    { id: "all_extras", label: "All Of Them", desc: "Hoops, cross, tote and sunglasses", accent: 0xc9a24a },
+  ],
+};
+export const AUTUMN_WARDROBE_DEFAULT = { outfit: "cozy_mom", shoes: "sneakers", hair: "usual", extras: "gold_hoops" };
 
 /* 2.4.22 — Builder World catalogue (module scope, exported so the panel
    and the harness read the same lists the world builds from). The field
@@ -1954,14 +2037,14 @@ export function createWorld(opts) {
      only, and nothing about her private side goes to the shared world. */
   const GUEST_HEIGHT = 1.86; // 2.4.17: Autumn 5'8" (1.86) — was 1.7
   const GUEST_MODEL = "Autumn_Tripo3d_0_ggkz.glb";
-  const GUEST_VERSION = "2424"; // 2.4.24: Draco-compressed (44,463,092 bytes, was 72,332,108) — bump ONLY when her file actually changes
-  const GUEST_PARTS = 5; // chunked upload: .part0..4, 8,892,619 bytes each (last 8,892,616) — Draco file is 44,463,092 bytes
+  const GUEST_VERSION = "2432"; // 2.4.32: head_match re-baked on face width (x1.819, was x1.674); Draco 44,463,460 bytes — bump ONLY when her file actually changes
+  const GUEST_PARTS = 5; // chunked upload: .part0..4, 8,892,692 bytes each — Draco file is 44,463,460 bytes
   // Summer (2.4.14) — 1.78 units, the 5'5" anchor of the 2.4.17 balance.
   // She is now 0.03 shorter than Aimmianna (1.81), not level with her.
   const SUMMER_HEIGHT = 1.78;
   const SUMMER_MODEL = "Summer_0_cy1n.glb";
-  const SUMMER_VERSION = "2424"; // 2.4.24: Draco-compressed (46,062,796 bytes, was 71,976,144) — bump ONLY when her file actually changes
-  const SUMMER_PARTS = 5; // chunked upload: .part0..4, 9,212,560 bytes each (last 9,212,556) — Draco file is 46,062,796 bytes
+  const SUMMER_VERSION = "2432"; // 2.4.32: head_match re-baked on face width (x2.002, was x1.610); Draco 46,065,864 bytes — bump ONLY when her file actually changes
+  const SUMMER_PARTS = 5; // chunked upload: .part0..4, 9,213,173 bytes each (last 9,213,172) — Draco file is 46,065,864 bytes
   /* Chunked GLB loader (2.4.14 patch) — the git push to github.com is
      blocked, so big models ship as ~16 MB pieces through the Contents
      API instead of one file. Fetch the parts in order, glue the bytes
@@ -2473,8 +2556,8 @@ export function createWorld(opts) {
      wiring of any kind. */
   const TONY_HEIGHT = 1.92; // 2.4.17: Tony 5'10" (1.92) — was 1.78
   const TONY_MODEL = "Tony_0_7ymz.glb";
-  const TONY_VERSION = "2424"; // 2.4.24: Draco-compressed (35,228,268 bytes, was 63,016,952) — bump ONLY when his file actually changes
-  const TONY_PARTS = 5; // chunked upload: .part0..4, 7,045,654 bytes each (last 7,045,652) — Draco file is 35,228,268 bytes
+  const TONY_VERSION = "2432"; // 2.4.32: head_match re-baked on face width (x2.781, was x1.792); Draco 35,230,780 bytes — bump ONLY when his file actually changes
+  const TONY_PARTS = 5; // chunked upload: .part0..4, 7,046,156 bytes each — Draco file is 35,230,780 bytes
   const tony = {
     pos: new THREE.Vector3(SPOTS.living_center.x, 0, SPOTS.living_center.z + 0.55),
     heading: 0, moving: false, emoteLeft: 0, heartPending: false,
@@ -3102,33 +3185,98 @@ export function createWorld(opts) {
     her.heading = cart.heading;
   }
 
-  /* ------------ Summer's wardrobe (2.4.14): high-class goth emo
-     princess — she is a barbie doll, a princess, not a casual t-shirt
-     girl. Heavy on stock from the start: outfits, shoes, makeup,
-     hairstyles and hair dye. Her Tripo model is one mesh / one
-     material, so outfits cannot swap per-region the way Aimmianna's
-     multi-piece wardrobe does — an outfit pick sets a subtle colour
-     cast on her figure plus the matching aura glow under her feet, and
-     the pick is saved and shown in her wardrobe panel. Hair dye shifts
-     the cast toward the dye colour. Makeup, shoes and hairstyle picks
-     are recorded and shown; they need a multi-mesh model to change on
-     the figure itself. The full beauty salon (nails, tan, sauna, salon
-     rooms) is queued for a later wardrobe expansion, not this version. */
+  /* ------------ Summer's + Autumn's wardrobes (2.4.14 / 2.4.31):
+     high-class goth emo princess for Summer, modern mom / chic alt
+     for Autumn. Both Tripo models are one mesh / one material — but
+     the mask-repaint fix (2.4.31) means an outfit pick now really
+     repaints her figure: each guest has her own UV mask
+     (assets/models/summer-mask.png / autumn-mask.png, built from the
+     model's own skinning: top = torso + arms, bottom = hips + legs,
+     shoes = feet, face / hair / skin always left alone), and
+     buildOutfitTexture repaints the top, bottom and shoes regions
+     from the outfit's own spec — so tops, bottoms and shoes finally
+     change separately, and a dress (top and bottom the same colour)
+     reads as one piece. Hair dye tints her hair texels and tan tints
+     her skin texels in the same repaint pass. Makeup, hairstyle,
+     nails and Autumn's extras are recorded and shown in the panel;
+     the figure's face, hair and hands are one piece, so those picks
+     have no separate texels to paint. The old whole-figure colour
+     cast is gone — it recoloured her skin too. */
+  // 2.4.31: repaint one guest figure from her own mask. The original
+  // texture is kept the first time so every repaint starts clean
+  // (repainting a repaint would compound the shading) and "usual"
+  // can put her real clothes back. A slow tap that lands after a
+  // newer pick is dropped by the token, so rapid tapping can never
+  // leave the wrong outfit on her.
+  function guestMesh(av) {
+    if (!av || !av.model) return null;
+    let found = null;
+    av.model.traverse((mesh) => { if (!found && mesh.isSkinnedMesh) found = mesh; });
+    if (!found) av.model.traverse((mesh) => { if (!found && mesh.isMesh) found = mesh; });
+    return found;
+  }
+  function hexCss(hex) { return "#" + ("000000" + (hex >>> 0).toString(16)).slice(-6); }
+  function tintGuestCanvas(canvas, dyeTint, tanMul) {
+    // Hair dye + tan, straight on the repainted canvas. Hair texels
+    // are dark brown (same rule the mask builder used); skin texels
+    // are peach (same rule buildOutfitTexture uses). Both are left
+    // alone by the mask repaint, so this pass is the only place they
+    // change — and a pick of "usual" dye / no tan passes 1.0s, so
+    // nothing moves.
+    if ((!dyeTint || (dyeTint[0] === 1 && dyeTint[1] === 1 && dyeTint[2] === 1)) &&
+        (!tanMul || (tanMul[0] === 1 && tanMul[1] === 1 && tanMul[2] === 1))) return;
+    const g = canvas.getContext("2d", { willReadFrequently: true });
+    const img = g.getImageData(0, 0, canvas.width, canvas.height), d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], gg = d[i + 1], b = d[i + 2];
+      const isHair = r < 110 && gg < 85 && b < 70 && r >= gg && (r - b) > 12 && (r - b) < 90;
+      const isSkin = r > 90 && gg > 50 && r > gg && gg > b && (r - gg) < 100 && (gg - b) > 8;
+      if (isHair && dyeTint) { d[i] = Math.min(255, r * dyeTint[0]); d[i + 1] = Math.min(255, gg * dyeTint[1]); d[i + 2] = Math.min(255, b * dyeTint[2]); }
+      else if (isSkin && tanMul) { d[i] = Math.min(255, r * tanMul[0]); d[i + 1] = Math.min(255, gg * tanMul[1]); d[i + 2] = Math.min(255, b * tanMul[2]); }
+    }
+    g.putImageData(img, 0, 0);
+  }
+  async function repaintGuestFigure(av, maskUrl, spec, opts) {
+    const mesh = guestMesh(av);
+    if (!mesh || !mesh.material || !mesh.material.map) return false;
+    if (!av._origMap) av._origMap = mesh.material.map;
+    const token = (av._repaintToken = (av._repaintToken || 0) + 1);
+    const finish = (tex) => {
+      if (token !== av._repaintToken) { if (tex) tex.dispose(); return false; }
+      if (av._repaintedMap && av._repaintedMap !== tex) av._repaintedMap.dispose();
+      av._repaintedMap = tex || null;
+      mesh.material.map = tex || av._origMap;
+      mesh.material.emissiveMap = mesh.material.map;
+      mesh.material.color.setRGB(1, 1, 1);
+      mesh.material.needsUpdate = true;
+      return true;
+    };
+    if (!spec) return finish(null);
+    try {
+      const tex = await buildOutfitTexture(av._origMap, spec, maskUrl);
+      if (token !== av._repaintToken) { tex.dispose(); return false; }
+      tintGuestCanvas(tex.image, opts && opts.dyeTint, opts && opts.tanMul);
+      tex.needsUpdate = true;
+      return finish(tex);
+    } catch (e) {
+      console.warn("Guest wardrobe repaint failed; keeping her usual look.", e);
+      return finish(null);
+    }
+  }
   // SUMMER_WARDROBE + SUMMER_WARDROBE_DEFAULT live at module scope now (exported, see top of file).
   const summerWardrobe = { ...SUMMER_WARDROBE_DEFAULT };
   let summerWardrobeApplied = false;
-  function applySummerWardrobe() {
+  async function applySummerWardrobe() {
     const outfit = SUMMER_WARDROBE.outfit.find((o) => o.id === summerWardrobe.outfit) || SUMMER_WARDROBE.outfit[0];
+    const shoes = SUMMER_WARDROBE.shoes.find((o) => o.id === summerWardrobe.shoes);
     const dye = SUMMER_WARDROBE.dye.find((o) => o.id === summerWardrobe.dye) || SUMMER_WARDROBE.dye[0];
+    const tan = SUMMER_WARDROBE.tan.find((o) => o.id === summerWardrobe.tan) || SUMMER_WARDROBE.tan[0];
+    const spec = {
+      top: outfit.top, bottom: outfit.bottom,
+      shoes: shoes ? [hexCss(shoes.accent)] : outfit.shoes
+    };
     if (summerAvatar && summerAvatar.model) {
-      // subtle cast only — a strong tint would recolour her skin too
-      summerAvatar.model.traverse((mesh) => {
-        if (!mesh.isMesh) return;
-        mesh.material.color.setRGB(
-          Math.min(1, outfit.tint[0] * dye.tint[0]),
-          Math.min(1, outfit.tint[1] * dye.tint[1]),
-          Math.min(1, outfit.tint[2] * dye.tint[2]));
-      });
+      await repaintGuestFigure(summerAvatar, "assets/models/summer-mask.png", spec, { dyeTint: dye.tint, tanMul: tan.mul });
     }
     summerAura.material.color.setHex(outfit.accent);
   }
@@ -3137,6 +3285,38 @@ export function createWorld(opts) {
     if (!list || !list.some((o) => o.id === id)) return false;
     summerWardrobe[kind] = id;
     applySummerWardrobe();
+    return true;
+  }
+  // Autumn's wardrobe (2.4.31): same repaint machinery, her own mask.
+  const autumnWardrobe = { ...AUTUMN_WARDROBE_DEFAULT };
+  let autumnWardrobeApplied = false;
+  async function applyAutumnWardrobe() {
+    const outfit = AUTUMN_WARDROBE.outfit.find((o) => o.id === autumnWardrobe.outfit) || AUTUMN_WARDROBE.outfit[0];
+    const shoes = AUTUMN_WARDROBE.shoes.find((o) => o.id === autumnWardrobe.shoes);
+    const spec = {
+      top: outfit.top, bottom: outfit.bottom,
+      shoes: shoes ? [hexCss(shoes.accent)] : outfit.shoes
+    };
+    if (guestAvatar && guestAvatar.model) {
+      await repaintGuestFigure(guestAvatar, "assets/models/autumn-mask.png", spec, null);
+    }
+    // Her aura stays her lilac purple — it never followed an outfit.
+  }
+  function setAutumnWardrobe(kind, id) {
+    const list = AUTUMN_WARDROBE[kind];
+    if (!list || !list.some((o) => o.id === id)) return false;
+    autumnWardrobe[kind] = id;
+    applyAutumnWardrobe();
+    return true;
+  }
+  // Summer's sauna (2.4.31): she walks to the bathroom tub herself
+  // (her own path — nobody is dragged along) and relaxes there. The
+  // app shows the steam status and her line; the tub is the closest
+  // thing the apartment has to a sauna room.
+  async function summerSauna() {
+    const s = SPOTS.tub;
+    if (!s || !summerAvatar || !summerAvatar.model) return false;
+    await walkGuest("summer", s.x, s.z);
     return true;
   }
 
@@ -3385,15 +3565,32 @@ export function createWorld(opts) {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const pointers = new Map();
   let downInfo = null, pinchStart = 0, zoomStart = 1;
+  // 2.4.31 — drawing easel: when the Draw panel has easel mode on, a
+  // drag on the 3D easel board paints on it instead of orbiting the
+  // camera or walking her. app.js registers the painter; it gets the
+  // phase ("down" / "move" / "up"), this raycaster, the camera and the
+  // pointer in NDC, and returns true only when it actually painted
+  // (the ray hit the board). A tap that misses the board still walks
+  // her as usual, and the camera still orbits when easel mode is off.
+  let easelPaintFn = null, easelActive = false;
+  function easelNDC(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: -((e.clientY - r.top) / r.height) * 2 + 1 };
+  }
   canvas.addEventListener("pointerdown", (e) => {
     canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (easelPaintFn && pointers.size === 1) {
+      const painted = easelPaintFn("down", ray, camera, easelNDC(e));
+      if (painted) { easelActive = true; return; }
+    }
     if (pointers.size === 1) downInfo = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false, lx: e.clientX, ly: e.clientY };
     if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinchStart = Math.hypot(a.x - b.x, a.y - b.y); zoomStart = cam.zoom; if (downInfo) downInfo.moved = true; }
   });
   canvas.addEventListener("pointermove", (e) => {
     if (!pointers.has(e.pointerId)) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (easelActive && easelPaintFn) { easelPaintFn("move", ray, camera, easelNDC(e)); return; }
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
       if (pinchStart > 0) cam.zoom = Math.max(0.55, Math.min(1.6, zoomStart * pinchStart / d));
@@ -3410,6 +3607,12 @@ export function createWorld(opts) {
   });
   const endPointer = (e) => {
     pointers.delete(e.pointerId);
+    if (easelActive) {
+      easelActive = false;
+      if (easelPaintFn) easelPaintFn("up", ray, camera, null);
+      downInfo = null; pinchStart = 0;
+      return;
+    }
     if (pointers.size === 0 && downInfo) {
       const quick = performance.now() - downInfo.t < 450;
       if (!downInfo.moved && quick) pick(e.clientX, e.clientY);
@@ -3417,7 +3620,10 @@ export function createWorld(opts) {
     }
   };
   canvas.addEventListener("pointerup", endPointer);
-  canvas.addEventListener("pointercancel", (e) => { pointers.delete(e.pointerId); downInfo = null; });
+  canvas.addEventListener("pointercancel", (e) => {
+    pointers.delete(e.pointerId); downInfo = null;
+    if (easelActive) { easelActive = false; if (easelPaintFn) easelPaintFn("up", ray, camera, null); }
+  });
   canvas.addEventListener("wheel", (e) => { e.preventDefault(); cam.zoom = Math.max(0.55, Math.min(1.6, cam.zoom * (1 + e.deltaY * 0.001))); }, { passive: false });
   canvas.addEventListener("dblclick", () => { cam.yaw = 0; cam.pitch = 0; cam.zoom = 1; });
 
@@ -3568,6 +3774,7 @@ export function createWorld(opts) {
     // beside her, as before.
     if (guestAvatar && guestAvatar.model && guestAvatar.group.visible) {
       stepFade(guestAvatar.group, guest, dt); // 2.4.23: room-jump / join / leave fade
+      if (!autumnWardrobeApplied) { autumnWardrobeApplied = true; applyAutumnWardrobe(); }
       if (skate.riders.has("autumn")) {
         const sideX = Math.cos(her.heading), sideZ = -Math.sin(her.heading);
         guestTmp.set(her.pos.x + sideX * 0.55, 0, her.pos.z + sideZ * 0.55);
@@ -3855,6 +4062,9 @@ export function createWorld(opts) {
   /* ------------ public API */
   return {
     THREE, scene, camera, renderer,
+    // 2.4.31: drawing easel — app.js registers a painter here (see the
+    // pointer handlers above). Pass null to turn it off.
+    setEaselPaint: (fn) => { easelPaintFn = fn || null; },
     hitsAimmiannaAt(x, y) {
       if (!(x >= 0 && x < 1 && y >= 0 && y < 1)) return false;
       const hit = hitAt(x * window.innerWidth, y * window.innerHeight);
@@ -3908,6 +4118,11 @@ export function createWorld(opts) {
     getSummer: () => ({ ready: !!(summerAvatar && summerAvatar.model), failed: !!(summerAvatar && summerAvatar.modelFailed), mode: (summerAvatar && summerAvatar.motion) || null, moving: summer.moving, pos: { x: +summer.pos.x.toFixed(2), z: +summer.pos.z.toFixed(2) }, heading: +summer.heading.toFixed(2) }),
     setSummerWardrobe,
     getSummerWardrobe: () => ({ picks: { ...summerWardrobe }, catalogue: SUMMER_WARDROBE }),
+    summerSauna,
+    // Autumn's wardrobe (2.4.31): same deal as Summer's — her own
+    // catalogue, her own mask, picks saved per device.
+    setAutumnWardrobe,
+    getAutumnWardrobe: () => ({ picks: { ...autumnWardrobe }, catalogue: AUTUMN_WARDROBE }),
     // Aura circles (2.4.19): one glow disc under each of the four
     // shared-apartment figures, always on. Summer's colour follows her
     // outfit pick; the others are fixed signature colours.
