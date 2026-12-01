@@ -17,6 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="draw.css">
 <script>window.__API_BASE__ = "__PORT_8000__";</script>
 </head>
 <body>
@@ -79,6 +80,7 @@
   <button type="button" data-goto="gamesSection"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="10" rx="4"/><path d="M8 11v4M6 13h4M15.5 12.5h.01M18 14h.01"/></svg><span>Games</span></button>
   <button type="button" data-goto="hubSection"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>More</span></button>
 </nav>
+<button type="button" id="freeVoiceBtn" class="free-voice-btn" aria-label="Talk to her — tap to talk">🎙</button>
 
 <div id="sheet" class="sheet" aria-hidden="true" role="dialog" aria-labelledby="sheetTitle">
   <div class="sheet-head">
@@ -92,6 +94,8 @@
       <button type="button" data-goto="chatSection"><span class="hi">✶</span>Talk</button>
       <button type="button" data-goto="wardrobeSection"><span class="hi">♰</span>Wardrobe</button>
       <button type="button" data-goto="summerSection"><span class="hi">♛</span>Summer's Wardrobe</button>
+      <button type="button" data-goto="autumnSection"><span class="hi">❀</span>Autumn's Wardrobe</button>
+      <button type="button" data-goto="drawSection"><span class="hi">✎</span>Draw &amp; Colour</button>
       <button type="button" data-goto="careSection"><span class="hi">✧</span>Care &amp; Makeup</button>
       <button type="button" data-goto="gamesSection"><span class="hi">☾</span>Games</button>
       <button type="button" data-goto="cardsSection"><span class="hi">♠</span>Card Games</button>
@@ -111,6 +115,7 @@
       <button type="button" data-goto="parkSection"><span class="hi">🛹</span>Skate Park</button>
       <button type="button" data-goto="builderSection"><span class="hi">🧱</span>Builder World</button>
       <button type="button" data-goto="settingsSection"><span class="hi">⚙</span>Settings</button>
+      <button type="button" data-goto="patchSection"><span class="hi">✚</span>Self-patches</button>
     </div>
     <div class="btn-row">
       <button id="readBtn" class="wide-btn" type="button">Read with her</button>
@@ -471,7 +476,7 @@
         <button type="button" id="quickAddBtn">Add</button>
       </div>
       <p class="help">Tip: press and hold any message to save it. Saved things live under ☆ Saved.</p>
-      <p class="help">Talk button: save a home-screen shortcut to this app with ?voice=1 at the end of the address and tapping it opens straight into talking with her. The shortcut only works when the tap opens the app — she can't listen while it's closed or the phone is locked.</p>
+      <p class="help">Talk button: save a home-screen shortcut to this app with ?voice=1 at the end of the address and tapping it opens straight into talking with her. The shortcut only works when the tap opens the app — she can't listen while it's closed or the phone is locked. Or tap the round mic button at the top right anywhere in the app — it listens while the app is open on screen, and stops when you lock the phone.</p>
     </div>
     <div id="savedPanel" class="chat-menu" hidden>
       <div class="saved-head"><b>☆ Saved</b><button type="button" id="savedCloseBtn">Close</button></div>
@@ -604,8 +609,185 @@
     <div id="summerHairList" class="pick-list"></div>
     <h3>Hair dye — tap a colour:</h3>
     <div id="summerDyeList" class="pick-list"></div>
-    <p class="help">Her figure is one piece, so a gown shows as a soft colour cast and a matching glow under her feet — the full per-piece outfit swap needs a model built with separate garments. The beauty salon (nails, tan, sauna, salon rooms) is coming in a later wardrobe expansion.</p>
+    <h3>Beauty salon — nails &amp; tan:</h3>
+    <p class="help">Nails and tan are part of her salon. Tan really changes her skin tone on the figure; nails are saved and shown — her hands are one piece, so polish has no separate bit to paint. The sauna sends her to the bathroom to relax in the steam.</p>
+    <h3>Nails — pick a polish:</h3>
+    <div id="summerNailsList" class="pick-list"></div>
+    <h3>Tan — pick her glow:</h3>
+    <div id="summerTanList" class="pick-list"></div>
+    <div class="btn-row"><button type="button" class="wide-btn" id="summerSaunaBtn">Sauna — send Summer to relax in the steam</button></div>
+    <p class="help">Her outfits really change on her figure now — tops, bottoms and shoes repaint separately through her own mask, so a gown reads as one dress and jeans stay jeans. Makeup and hairstyles are saved and shown; her face and hair are one piece, so those picks don't reshape the figure.</p>
+    <div id="summerGuestBackupBox" hidden>
+      <h3>Back up my stuff</h3>
+      <p class="help">One tap saves YOUR stuff on this phone — your outfits, hair, makeup, nails and tan, your drawings, and your own settings. It never has Tony's stuff, anyone else's stuff, or any passwords in it. It asks for your guest code first, so only you can start it.</p>
+      <div class="chat-row media-row">
+        <input type="password" id="summerGuestBackupCode" placeholder="Your guest code" autocomplete="off" aria-label="Your guest code">
+        <button type="button" id="summerGuestBackupBtn">Back up my stuff</button>
+      </div>
+      <div class="btn-row"><button type="button" class="wide-btn" id="summerGuestRestoreBtn">Bring my stuff back</button></div>
+      <input type="file" id="summerGuestRestoreFile" accept="application/json,.json" hidden>
+      <p id="summerGuestBackupStatus" class="status-line" aria-live="polite"></p>
+    </div>
   </section>
+  <section id="autumnSection" aria-label="Autumn's Wardrobe">
+    <p class="help">Autumn's collection — modern mom style, maybe chic alt. Fourteen outfits, shoes matched to each one, hairstyles and extras. Tap anything to dress her in it. Picks save on this device.</p>
+    <p id="autumnWardrobeStatus" class="status-line">Autumn: Cozy Mom • White Sneakers • Her Usual Hair • Gold Hoops</p>
+    <p id="autumnWardrobeMsg" class="status-line" aria-live="polite"></p>
+    <h3>Outfits — tap one to dress her in it:</h3>
+    <div id="autumnOutfitList" class="pick-list"></div>
+    <h3>Shoes — tap a pair:</h3>
+    <div id="autumnShoesList" class="pick-list"></div>
+    <h3>Hairstyles — tap one:</h3>
+    <div id="autumnHairList" class="pick-list"></div>
+    <h3>Extras — pick one:</h3>
+    <div id="autumnExtrasList" class="pick-list"></div>
+    <p class="help">Her outfits really change on her figure now — tops, bottoms and shoes repaint separately through her own mask. Hairstyles and extras are saved and shown; her hair is one piece, so those picks don't reshape the figure.</p>
+    <div id="autumnGuestBackupBox" hidden>
+      <h3>Back up my stuff</h3>
+      <p class="help">One tap saves YOUR stuff on this phone — your outfits, shoes, hair and extras, your drawings, and your own settings. It never has Tony's stuff, anyone else's stuff, or any passwords in it. It asks for your guest code first, so only you can start it.</p>
+      <div class="chat-row media-row">
+        <input type="password" id="autumnGuestBackupCode" placeholder="Your guest code" autocomplete="off" aria-label="Your guest code">
+        <button type="button" id="autumnGuestBackupBtn">Back up my stuff</button>
+      </div>
+      <div class="btn-row"><button type="button" class="wide-btn" id="autumnGuestRestoreBtn">Bring my stuff back</button></div>
+      <input type="file" id="autumnGuestRestoreFile" accept="application/json,.json" hidden>
+      <p id="autumnGuestBackupStatus" class="status-line" aria-live="polite"></p>
+    </div>
+  </section>
+<section id="drawSection" aria-label="Draw and colour">
+  <h2>Draw and Colour</h2>
+  <p class="help">Draw on the flat page, or tap "Draw on the easel" to paint on the big easel in the living room. Your pictures stay on this device only. They never go into her memory.</p>
+
+  <div class="draw-mode-row">
+    <button type="button" class="wide-btn accent" id="drawEaselBtn" aria-pressed="false">Draw on the easel</button>
+    <span id="drawModeLabel" class="draw-mode-label">Flat page</span>
+  </div>
+
+  <div id="drawWrap" class="draw-wrap">
+    <canvas id="drawCanvas" width="1024" height="768" aria-label="Drawing page. Touch and drag to draw."></canvas>
+    <p id="drawEaselHint" class="draw-easel-hint" hidden>Now draw on the easel in the living room. Tap and drag on the easel board. Your flat page is safe underneath.</p>
+  </div>
+  <p id="drawStatus" class="status-line" aria-live="polite"></p>
+
+  <h3>Tools</h3>
+  <div class="draw-tools" role="toolbar" aria-label="Drawing tools">
+    <button type="button" class="draw-tool-btn" id="drawTool-brush" data-tool="brush">Brush</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-pencil" data-tool="pencil">Pencil</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-marker" data-tool="marker">Marker</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-spray" data-tool="spray">Spray</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-eraser" data-tool="eraser">Rubber</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-fill" data-tool="fill">Fill bucket</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-picker" data-tool="picker">Pick a colour</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-smudge" data-tool="smudge">Smudge</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-line" data-tool="line">Line</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-rect" data-tool="rect">Rectangle</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-circle" data-tool="circle">Circle</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-star" data-tool="star">Star shape</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-heart" data-tool="heart">Heart shape</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-text" data-tool="text">Words</button>
+    <button type="button" class="draw-tool-btn" id="drawTool-sticker" data-tool="sticker">Sticker</button>
+  </div>
+
+  <h3>Stickers</h3>
+  <p class="help">Tap a sticker, then tap the page to stamp it. No pictures from the internet — these are all drawn here.</p>
+  <div class="draw-stickers" role="toolbar" aria-label="Stickers">
+    <button type="button" class="draw-sticker-btn" id="drawSticker-star" data-sticker="star">Star</button>
+    <button type="button" class="draw-sticker-btn" id="drawSticker-heart" data-sticker="heart">Heart</button>
+    <button type="button" class="draw-sticker-btn" id="drawSticker-skull" data-sticker="skull">Skull</button>
+    <button type="button" class="draw-sticker-btn" id="drawSticker-moon" data-sticker="moon">Moon</button>
+    <button type="button" class="draw-sticker-btn" id="drawSticker-bat" data-sticker="bat">Bat</button>
+    <button type="button" class="draw-sticker-btn" id="drawSticker-flower" data-sticker="flower">Flower</button>
+    <button type="button" class="draw-sticker-btn" id="drawSticker-crown" data-sticker="crown">Crown</button>
+    <button type="button" class="draw-sticker-btn" id="drawSticker-paw" data-sticker="paw">Paw</button>
+  </div>
+
+  <h3>Colour</h3>
+  <div class="draw-colours">
+    <div id="drawPalette" class="draw-palette" role="toolbar" aria-label="Colour palette">
+      <button type="button" data-color="#000000" style="background:#000000" aria-label="Black">Black</button>
+      <button type="button" data-color="#ffffff" style="background:#ffffff" aria-label="White">White</button>
+      <button type="button" data-color="#ff2e63" style="background:#ff2e63" aria-label="Hot pink">Hot pink</button>
+      <button type="button" data-color="#e60039" style="background:#e60039" aria-label="Red">Red</button>
+      <button type="button" data-color="#ff8fb3" style="background:#ff8fb3" aria-label="Soft pink">Soft pink</button>
+      <button type="button" data-color="#b388ff" style="background:#b388ff" aria-label="Lilac">Lilac</button>
+      <button type="button" data-color="#7b2fbe" style="background:#7b2fbe" aria-label="Purple">Purple</button>
+      <button type="button" data-color="#3b82f6" style="background:#3b82f6" aria-label="Blue">Blue</button>
+      <button type="button" data-color="#22c55e" style="background:#22c55e" aria-label="Green">Green</button>
+      <button type="button" data-color="#facc15" style="background:#facc15" aria-label="Yellow">Yellow</button>
+      <button type="button" data-color="#fb923c" style="background:#fb923c" aria-label="Orange">Orange</button>
+      <button type="button" data-color="#8d5524" style="background:#8d5524" aria-label="Brown">Brown</button>
+      <button type="button" data-color="#9ca3af" style="background:#9ca3af" aria-label="Grey">Grey</button>
+      <button type="button" data-color="#00e5ff" style="background:#00e5ff" aria-label="Bright blue">Bright blue</button>
+    </div>
+    <label class="draw-color-pick">Pick any colour
+      <input type="color" id="drawColor" value="#ff2e63">
+    </label>
+  </div>
+
+  <div class="draw-sliders">
+    <label for="drawSize">Brush size: <span id="drawSizeLabel">12</span></label>
+    <input type="range" id="drawSize" min="1" max="80" step="1" value="12">
+    <label class="check-row"><input type="checkbox" id="drawGlow"> Glow / neon</label>
+  </div>
+
+  <h3>Colouring pages and guides</h3>
+  <label for="drawTemplate">Pick a page</label>
+  <select id="drawTemplate">
+    <option value="blank" selected>Blank page</option>
+    <option value="lined">Lined paper</option>
+    <option value="grid">Squares (grid paper)</option>
+    <option value="dots">Dot grid</option>
+    <optgroup label="Goth colouring">
+      <option value="goth-skull">Skull with a bow</option>
+      <option value="goth-bat">Bat</option>
+      <option value="goth-moon">Crescent moon</option>
+      <option value="goth-rose">Rose</option>
+      <option value="goth-web">Spider web</option>
+    </optgroup>
+    <optgroup label="Cute colouring">
+      <option value="cute-kitten">Kitten face</option>
+      <option value="cute-bunny">Bunny</option>
+      <option value="cute-cupcake">Cupcake</option>
+      <option value="cute-balloon">Heart balloon</option>
+      <option value="cute-flower">Flower</option>
+    </optgroup>
+    <optgroup label="Holiday colouring">
+      <option value="holiday-tree">Christmas tree</option>
+      <option value="holiday-pumpkin">Pumpkin</option>
+      <option value="holiday-egg">Easter egg</option>
+      <option value="holiday-heart">Valentine heart</option>
+      <option value="holiday-firework">Firework (4th July)</option>
+    </optgroup>
+  </select>
+  <label class="check-row"><input type="checkbox" id="drawKeepTemplate"> Keep the guide lines in my saved picture</label>
+  <p class="help">The guide is faint, just to colour over. It is not saved with your picture unless you tick the box above.</p>
+
+  <h3>Layers</h3>
+  <p class="help">Layers are see-through sheets stacked on top of each other. Draw on one sheet at a time.</p>
+  <ul id="drawLayers" class="draw-layers"></ul>
+  <button type="button" class="wide-btn" id="drawAddLayer">Add a layer</button>
+
+  <h3>Undo and redo</h3>
+  <div class="btn-row">
+    <button type="button" class="wide-btn" id="drawUndo">Undo</button>
+    <button type="button" class="wide-btn" id="drawRedo">Redo</button>
+  </div>
+
+  <h3>Save my picture</h3>
+  <div class="btn-row">
+    <button type="button" class="wide-btn accent" id="drawSave">Save my picture</button>
+    <button type="button" class="wide-btn" id="drawExport">Save as PNG file</button>
+  </div>
+  <div class="btn-row">
+    <button type="button" class="wide-btn" id="drawNew">New picture</button>
+    <button type="button" class="wide-btn" id="drawClear">Clear this layer</button>
+  </div>
+  <p id="drawSaveNote" class="status-line" aria-live="polite"></p>
+
+  <h3>My saved pictures</h3>
+  <p class="help">Saved on this device only. Up to 20 pictures are kept — the oldest one is dropped when you save a 21st.</p>
+  <ul id="drawSavedList" class="draw-saved-list"></ul>
+</section>
   <section id="careSection" aria-label="Care and makeup studio">
     
     <p class="help">Pick a tool below, then tap it onto Aimmianna — tap her hair, her face or her lips. Hair, teeth and makeup — plus Bath time below, where you wash her and dry her off (her 3D tub fills up too).</p>
@@ -704,6 +886,8 @@
   <section id="tvSection" aria-label="TV">
     <h3>YouTube</h3>
     <p id="ytStatus" class="status-line">YouTube: paste links.</p>
+    <div class="btn-row"><button type="button" class="wide-btn accent" id="ytConnectBtn2">Connect YouTube</button></div>
+    <p class="help">No sign-in needed to watch — paste any YouTube link and it plays on her TV, free. Signing in is only for your own playlists and liked videos, and it signs in YOUR Google account, nobody else's.</p>
     <div class="chat-row media-row">
       <input type="text" id="ytInput" placeholder="YouTube or Drive link, or search…" autocomplete="off" enterkeyhint="go" aria-label="YouTube link or search">
       <button type="button" id="ytPlayBtn">Play</button>
@@ -737,6 +921,8 @@
     
     <h3>Spotify</h3>
     <p id="spStatus" class="status-line">Spotify: not connected.</p>
+    <div class="btn-row"><button type="button" class="wide-btn accent" id="spConnectBtn2">Connect Spotify</button></div>
+    <p class="help">Sign in with YOUR Spotify — your playlists and liked songs stay yours, nobody else sees them. Without signing in, links still play (30-second previews unless you sign in inside the player).</p>
     <div class="chat-row media-row">
       <input type="text" id="spInput" placeholder="Paste a Spotify link, or search (when connected)…" autocomplete="off" enterkeyhint="go" aria-label="Spotify link or search">
       <button type="button" id="spPlayBtn">Play</button>
@@ -859,7 +1045,7 @@
 
     <h3>Guest codes — who gets in as a guest</h3>
     <p id="guestCodeStatus" class="status-line">No guest codes yet.</p>
-    <p class="help">Each guest gets their own code, and each guest keeps the same code — your decision. Make one per guest, change one without touching anyone else's, take one away any time.</p>
+    <p class="help">Each guest gets their own code, and each guest keeps the same code — your decision. Make one per guest, change one without touching anyone else's, take one away any time. A code made here works on your guest's own phone too, once Live is set up — they type it once there and it's set up on their phone. A code made before Live was set up only works on this phone — make a fresh one and it will work on theirs. Taking a code away here takes it away on this phone; the copy on their phone keeps working until the live code changes.</p>
     <div class="btn-row">
       <button type="button" class="wide-btn" id="guestModeSameBtn">Same code each time</button>
       <button type="button" class="wide-btn" id="guestModeOneBtn">New code every visit</button>
@@ -878,6 +1064,26 @@
     <h3>This device</h3>
     <p id="deviceRoleStatus" class="status-line">This device hasn't been set up as Tony's phone or a guest yet.</p>
     <div class="btn-row"><button type="button" class="wide-btn" id="deviceRoleChangeBtn">Change how this device opens</button></div>
+    <h3>This phone — main or spare?</h3>
+    <p id="deviceTierStatus" class="status-line">This device: main phone.</p>
+    <p class="help">Your main phone (iPhone 13) is the one Tony in the apartment — it hosts Live together and holds the real memory. Your other phones are spares: they talk to her on their own, change outfits, draw, and use search, but they never start a second Tony, never join Live, and never fight the main phone for host. Your phones don't sync by themselves — memories and rules can sync through "Link another phone" below, and everything else moves by backing up on one phone and bringing it back on the other.</p>
+    <label for="deviceNameInput">What do you call this phone?</label>
+    <div class="chat-row media-row">
+      <input type="text" id="deviceNameInput" autocomplete="off" maxlength="40" placeholder="e.g. iPhone 13, A26, Tab">
+      <button type="button" id="deviceNameSaveBtn">Save name</button>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="wide-btn" data-device-name="iPhone 13">iPhone 13</button>
+      <button type="button" class="wide-btn" data-device-name="Galaxy Tab A9+">Tab A9+</button>
+      <button type="button" class="wide-btn" data-device-name="Samsung Galaxy A26">A26</button>
+      <button type="button" class="wide-btn" data-device-name="iPhone Air">iPhone Air</button>
+    </div>
+    <div class="btn-row"><button type="button" class="wide-btn" id="deviceShowSecCodeBtn">Show my secondary code</button></div>
+    <p id="deviceSecCodeBox" class="pair-code" hidden></p>
+    <p id="deviceSecCodeStatus" class="status-line"></p>
+    <div class="btn-row"><button type="button" class="wide-btn" id="deviceMakePrimaryBtn" hidden>Make this the main phone</button></div>
+    <div class="btn-row"><button type="button" class="wide-btn" id="deviceMakeSecondaryBtn" hidden>Make this a spare phone</button></div>
+    <p class="help">Only make ONE phone the main phone. If two phones say they're the main phone, Live will fight again — fix it by making one of them a spare.</p>
     <p class="help">Tony's phone gets the PIN prompt. A guest phone gets the guest-code prompt. Switch it here if this device was set up on the wrong path.</p>
 
     <h3>Live together</h3>
@@ -908,7 +1114,7 @@
     </div>
     <label class="check-row"><input type="checkbox" id="toolsOn" checked> Home skills — she can move rooms, use devices, change outfits, save reminders, memories and rules</label>
     <label class="check-row"><input type="checkbox" id="searchOn" checked> Live web search — weather, news, game tips, real-world facts</label>
-    <p class="help">Free key: open aistudio.google.com in your browser → Get API key → Create API key → copy it here. The key never leaves this device except to talk to Google's AI.</p>
+    <p class="help">One key, every phone: the same Gemini key works on your iPhone, your Android, and your tablet — paste it on each phone once and you're done. To get it on this phone, open aistudio.google.com in this phone's browser (same Google account as your Android), tap Get API key, copy it, and paste it in the box above. The key never leaves this device except to talk to Google's AI.</p>
 
     <h3>Perplexity backup — only if her usual search fails</h3>
     <p id="perplexityStatus" class="status-line">Perplexity backup: off — never used.</p>
@@ -1004,6 +1210,7 @@
 
     <h3>Music &amp; video connections</h3>
     <p class="help">Links play without connecting anything. Connecting lets her search, open your playlists, and control your apps.</p>
+    <p class="help">One app, one login each: the Client IDs below are the app's ID — the same one works for Tony, Summer and Autumn on their own phones. Each of them signs in with their own Spotify / Google account, and their login stays theirs. Nobody's password is ever stored here.</p>
     <h4>Spotify</h4>
     <label for="spClientId">Spotify Client ID</label>
     <input type="text" id="spClientId" placeholder="Paste your Spotify app's Client ID" autocomplete="off">
@@ -1081,11 +1288,55 @@
     </div>
     <input type="file" id="backupFile" accept="application/json,.json" hidden>
     <p class="help">A copy holds everything above plus your saved keys — keep it private. On iPhone, "Save a copy" opens the share sheet: choose <b>Save to Files</b>, then the <b>Aimmianna</b> folder in iCloud Drive or On My iPhone.</p>
-    <p class="status-line"><span id="appVersion">Aimmianna 3D v2.4.3</span> <span id="betaTag" class="beta-tag">BETA</span></p>
+
+    <h3>Back up everything — one tap</h3>
+    <p id="fullBackupStatus" class="status-line">Everything important, in one file.</p>
+    <div class="btn-row">
+      <button type="button" class="wide-btn accent" id="fullBackupExport">Back up everything</button>
+      <button type="button" class="wide-btn" id="fullBackupImport">Bring everything back</button>
+    </div>
+    <input type="file" id="fullBackupFile" accept="application/json,.json" hidden>
+    <p class="help">One tap saves her whole world, memories, settings, outfits, drawings, patches, guest list and codes, routines and goals — everything you'd lose if a phone died or an update went wrong. It never holds your PIN or your raw API keys — those stay on this device, and you paste a key again yourself if a new phone needs one. It asks for your PIN first, so a guest can't tap it. Before any update: tap this first, then update over the top — never uninstall first, or her memory on this phone goes.</p>
+    <p class="status-line"><span id="appVersion">Aimmianna 3D v2.4.32</span> <span id="betaTag" class="beta-tag">BETA</span></p>
     <p class="help">Shared by link only — only people Tony gives the link to. The link itself isn't a lock: the PIN above is what keeps your private chat, memory, and Settings closed even if the link spreads.</p>
     <div class="btn-row"><button type="button" class="wide-btn" id="rulesAboutBtn" data-goto="rulesSection">📜 Rules &amp; Appreciation</button></div>
     <div class="btn-row"><button type="button" class="wide-btn" id="dedicationAboutBtn">🕯️ Dedication — For Emmi</button></div>
     <p class="help">iPhone: in Safari tap Share, then "Add to Home Screen". Android: install the Aimmianna APK.</p>
+  </section>
+  <section id="patchSection" aria-label="Self-patches">
+    <p class="help">Self-patches — how she fixes herself when you can't reach Muse. You tell her in plain words what you want added, fixed, or adjusted. She writes it as a patch that sits ON TOP of her locked core, never inside it, and tests it on a copy first. Nothing goes live until YOU approve it here with your PIN. If a patch glitches, one tap turns it off and things go straight back to normal.</p>
+    <p class="help"><b>Her core is locked and read-only for her:</b> her brain, her rules, her approval gate (which can never be turned off), PINs, guest codes, her constitution, and anything outside her world. She can never patch those — not even when Muse is unavailable. A patch that tries is blocked outright.</p>
+    <p class="help">Additions work the same way: a new reply she should say is a "saying" patch, a new way she should behave is a "rule" patch, a number to tune is a "value" patch. Bigger new things she can't build as a patch, she writes down as a patch all the same, so it's waiting for Muse — and she tells you so in plain words.</p>
+    <h3>Propose a patch</h3>
+    <label for="patchTitle">Title</label>
+    <input type="text" id="patchTitle" placeholder="Short title, e.g. stop saying the wrong time" autocomplete="off">
+    <label for="patchRequest">What you asked for, in your words</label>
+    <input type="text" id="patchRequest" placeholder="What you told her to add, fix, or change" autocomplete="off">
+    <label for="patchKind">Kind</label>
+    <select id="patchKind">
+      <option value="saying">Saying — when you say certain words, she answers this instead</option>
+      <option value="rule">Rule — a new way she should behave</option>
+      <option value="value">Value — tune a safe number</option>
+    </select>
+    <label for="patchBug">What bug does it fix?</label>
+    <input type="text" id="patchBug" placeholder="The bug, in plain words" autocomplete="off">
+    <label for="patchFix">What it does instead</label>
+    <input type="text" id="patchFix" placeholder="The reply, the rule line, or the new number" autocomplete="off">
+    <label for="patchTrigger">For a saying patch: the words it listens for</label>
+    <input type="text" id="patchTrigger" placeholder="e.g. what time is it" autocomplete="off">
+    <label for="patchTarget">For a value patch: which number</label>
+    <select id="patchTarget">
+      <option value="searchTimeoutSec">Web search wait (10–60 seconds)</option>
+      <option value="perplexityTimeoutSec">Perplexity backup wait (5–30 seconds)</option>
+    </select>
+    <div class="btn-row"><button type="button" class="wide-btn accent" id="patchProposeBtn">Propose this patch</button></div>
+    <p id="patchMsg" class="status-line" aria-live="polite"></p>
+    <h3>Patches</h3>
+    <div id="patchList"></div>
+    <div class="btn-row"><button type="button" class="wide-btn" id="patchRollbackAllBtn">Turn every patch off (rollback all)</button></div>
+    <h3>Patch log</h3>
+    <p class="help">Every patch, who wrote it, what you asked for, what she changed, when, and who approved it.</p>
+    <div id="patchLogList"></div>
   </section>
   <section id="rulesSection" class="section" aria-label="Rules and Appreciation">
     <div class="hub">
@@ -1164,6 +1415,28 @@
       </div>
       <p><button type="button" class="who-link" id="whoLaterLink">Not now — just look around</button></p>
     </div>
+    <div id="whoTierView" hidden>
+      <h2>Main phone or spare phone?</h2>
+      <p class="help">Your main phone (iPhone 13) is the one Tony in the apartment. Your other phones are spares — they talk to her on their own, but never start a second Tony and never join Live.</p>
+      <div class="btn-row who-stack">
+        <button type="button" class="wide-btn accent" id="whoMainBtn">This is my main phone</button>
+        <button type="button" class="wide-btn" id="whoSpareBtn">This is one of my other phones</button>
+      </div>
+      <div id="whoSpareForm" hidden>
+        <label for="whoSparePin">Your PIN (same one as your main phone)</label>
+        <input type="password" id="whoSparePin" inputmode="numeric" autocomplete="off" placeholder="4–8 numbers">
+        <label for="whoSpareCode">Secondary code — from your main phone (Settings → This phone)</label>
+        <input type="text" id="whoSpareCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. CROW-4821">
+        <label for="whoSpareName">What do you call this phone? (optional)</label>
+        <input type="text" id="whoSpareName" autocomplete="off" maxlength="40" placeholder="e.g. A26, Tab, iPhone Air">
+        <p id="whoSpareError" class="pin-error" hidden>That didn't match — check your PIN and your secondary code and try again. Your PIN has to be the same on both phones.</p>
+        <div class="btn-row">
+          <button type="button" class="wide-btn accent" id="whoSpareGoBtn">Set up as spare</button>
+          <button type="button" class="wide-btn" id="whoSpareBackBtn">‹ Back</button>
+        </div>
+      </div>
+      <p><button type="button" class="who-link" id="whoTierBackLink">‹ Back</button></p>
+    </div>
     <div id="whoGuestView" hidden>
       <h2 id="whoGuestTitle">Enter your guest code</h2>
       <p class="help" id="whoGuestSub">Tony gave you a code — type it in. Only Tony makes codes, and only he can make you a new one.</p>
@@ -1174,6 +1447,18 @@
       <div class="btn-row">
         <button type="button" class="wide-btn accent" id="guestCodeEnterBtn">Come in</button>
         <button type="button" class="wide-btn" id="guestCodeBackBtn">‹ Back</button>
+      </div>
+      <div id="whoGuestSetup" hidden>
+        <h2>Set up your code on this phone</h2>
+        <p class="help">That code isn't on this phone yet — if Tony just made it for you, type your name and it will be set up here. It checks against the household live code, so it has to be the name Tony made it for.</p>
+        <p class="status-line">Code: <span id="whoGuestSetupCode"></span></p>
+        <label for="whoGuestSetupName">Your name</label>
+        <input type="text" id="whoGuestSetupName" autocomplete="off" maxlength="40" placeholder="Your name">
+        <p id="whoGuestSetupError" class="pin-error" hidden></p>
+        <div class="btn-row">
+          <button type="button" class="wide-btn accent" id="whoGuestSetupBtn">Set up my code</button>
+          <button type="button" class="wide-btn" id="whoGuestSetupBackBtn">‹ Back</button>
+        </div>
       </div>
       <p><button type="button" class="who-link" id="guestNeedCodeLink">Need a new code?</button> · <button type="button" class="who-link" id="guestNotGuestLink">This isn't a guest phone</button></p>
     </div>
