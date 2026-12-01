@@ -11,7 +11,7 @@
    gyro parallax, daily routine, tarot.
 
    Keys live only on this device (localStorage), never hardcoded, never logged. */
-import { createWorld, ROOMS, SPOTS, ROOM_SPOTS, roomAt, SUMMER_WARDROBE, AUTUMN_WARDROBE, BUILDER_SHAPES, BUILDER_PALETTE, BUILDER_FINISHES, BUILDER_SIZES, BUILDER_FIELD, BUILDER_BUILDERS } from "./world3d.js";
+import { createWorld, ROOMS, SPOTS, ROOM_SPOTS, roomAt, SUMMER_WARDROBE, AUTUMN_WARDROBE, TONY_WARDROBE, BUILDER_SHAPES, BUILDER_PALETTE, BUILDER_FINISHES, BUILDER_SIZES, BUILDER_FIELD, BUILDER_BUILDERS } from "./world3d.js";
 import { initDrawArt, createEasel3D, drawEasel } from "./draw.js";
 import { openMemoryLink, newPairingCode, offerPairing, claimPairing, checkRelay } from "./companion-memory.js";
 import { createLiveClient } from "./live.js"; // 2.4.23: live together (token + code helpers live on the client)
@@ -35,7 +35,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.38";
+const VERSION = "Aimmianna 3D v2.4.39";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -148,6 +148,10 @@ const DEFAULT_STATE = {
   summerWardrobe: { outfit: "midnight_velvet", shoes: "mary_janes", makeup: "smoky_doll", hair: "loose_waves", dye: "crimson_ends", nails: "nails_blood", tan: "tan_none" },
   // Autumn's wardrobe picks (2.4.31): modern mom / chic alt, shared side only.
   autumnWardrobe: { outfit: "cozy_mom", shoes: "sneakers", hair: "usual", extras: "gold_hoops" },
+  // 2.4.39: Tony's own wardrobe — grunge goth skater, his usual black
+  // skull-hoodie look plus 12 new outfits. Same pick-sticks rule as
+  // hers: a tap saves now and stays until he picks another.
+  tonyWardrobe: { outfit: "usual", shoes: "skate_shoes", hair: "usual", extras: "none" },
   wardrobePicks: [],
   careBrush: 0, careTeeth: 0, careBaths: 0, catchBest: 0,
   bedtimeOn: false, bedtimeTime: "22:30",
@@ -191,6 +195,11 @@ const DEFAULT_STATE = {
   // manualOutfitSeeded marks the one-time migration that treats whatever
   // she's wearing when 2.4.34 first loads as his pick.
   manualOutfit: "", manualOutfitSeeded: false,
+  // 2.4.39: the hair / makeup Tony picked himself, by kind. Same rule
+  // as manualOutfit, but per piece: auto-style may change her outfit
+  // and still must leave a picked hairstyle, dye or makeup alone (see
+  // wearLook). Cleared when the piece is taken off or reset.
+  manualLook: {},
   // music + video connections (2.4.33: Client IDs / YouTube key baked in
   // as defaults — see DEFAULT_SPOTIFY_CLIENT_ID etc. above)
   spotifyClientId: DEFAULT_SPOTIFY_CLIENT_ID, spotifyAuth: null, youtubeKey: DEFAULT_YOUTUBE_KEY, youtubeClientId: DEFAULT_YOUTUBE_CLIENT_ID, youtubeAuth: null,
@@ -253,6 +262,8 @@ function loadState() {
     out.wardrobe = Object.assign(freshState().wardrobe, s.wardrobe || {});
     out.summerWardrobe = Object.assign(freshState().summerWardrobe, s.summerWardrobe || {});
     out.autumnWardrobe = Object.assign(freshState().autumnWardrobe, s.autumnWardrobe || {});
+    out.tonyWardrobe = Object.assign(freshState().tonyWardrobe, s.tonyWardrobe || {});
+    out.manualLook = (s.manualLook && typeof s.manualLook === "object") ? s.manualLook : {};
     out.closet = Object.assign(freshState().closet, s.closet || {});
     out.perms = Object.assign(freshState().perms, s.perms || {});
     out.quickReplies = Array.isArray(s.quickReplies) ? s.quickReplies.filter((x) => typeof x === "string").slice(0, 8) : [];
@@ -297,7 +308,7 @@ const els = {};
  "greetingAutoBtn","greetingBtn","voiceStatus","aiStatus","perplexityStatus","typecastStatus","fishStatus",
  "elevenStatus","neuralStatus","memoryView","memoryToggle","careStatus","careCounts","careStage",
  "careFigure","careBath","careBubbles","careSteam","careSparkle","toast","toastMsg","toastAct",
- "wardrobePreview","wardrobeMsg","summerWardrobeStatus","summerWardrobeMsg","autumnWardrobeStatus","autumnWardrobeMsg","gameStatus","memoryGrid","emberField","emberTarget",
+ "wardrobePreview","wardrobeMsg","summerWardrobeStatus","summerWardrobeMsg","autumnWardrobeStatus","autumnWardrobeMsg","tonyWardrobeStatus","tonyWardrobeMsg","gameStatus","memoryGrid","emberField","emberTarget",
  "emberHint","diceFace","diceResult","tvFile","tvPlayer","tvStatus","stereoFile",
  "stereoPlayer","stereoStatus","musicMood","albumView","albumImg","albumEmpty",
  "albumLabel","albumFile","noteInput","noteList","bedtimeTime","bedtimeStatus",
@@ -355,7 +366,7 @@ const PANEL_TITLES = {
   calendarSection: "Calendar", bedSection: "Bedtime", alarmSection: "Alarm Clock",
   settingsSection: "Settings", skillsSection: "Her Skills & Bond", lifeSection: "Private Game Mode", cardsSection: "Card Games",
   routinesSection: "Routines", posesSection: "Poses", rulesSection: "Rules & Appreciation",
-  summerSection: "Summer's Wardrobe", parkSection: "Skate Park", builderSection: "Builder World",
+  summerSection: "Summer's Wardrobe", tonySection: "Tony's Wardrobe", parkSection: "Skate Park", builderSection: "Builder World",
   askMuseSection: "Ask Muse"
 };
 const TALL = { chatSection: 1, wardrobeSection: 1, careSection: 1, gamesSection: 1, settingsSection: 1, skillsSection: 1, tvSection: 1, stereoSection: 1, lifeSection: 1, cardsSection: 1, routinesSection: 1, posesSection: 1, rulesSection: 1, parkSection: 1, builderSection: 1, askMuseSection: 1 };
@@ -1064,6 +1075,43 @@ const FOUNDATIONS = [
 ];
 const FULL_GLAM_FILE = "makeup/makeup12_full_glam.png";
 const MAKEUP_KINDS = ["lipstick", "eyeshadow", "blush", "foundation"];
+/* 2.4.39: her hair, dye and makeup on the 3D figure — the same picks as
+   the portrait, repainted onto her model (buildLookTexture in
+   outfits3d.js). Hair tints are multipliers on her baked black hair
+   with red fronts, so black_red_front is identity [1,1,1]; a split,
+   balayage or dip-dye reads as an overall tint on the 3D figure — the
+   portrait still shows the real pattern, and her hairstyle's LENGTH
+   cannot change on the 3D figure (one mesh, hair is texture only).
+   Makeup is her lipstick / eyeshadow / blush colour blended onto the
+   true face (found by geometry from her model file). Foundation is a
+   multiplier on her face skin. */
+const LOOK_3D = {
+  hair: {
+    black_red_front: [1, 1, 1], purple_balayage: [0.85, 0.7, 1.25],
+    solid_crimson: [1.3, 0.55, 0.6], pastel_pink: [1.2, 0.75, 0.85],
+    teal_dipdye: [0.6, 1.05, 1.0], red_streaks: [1.15, 0.7, 0.7],
+    solid_violet: [0.85, 0.65, 1.15], caramel_balayage: [1.15, 0.9, 0.7],
+    split_black_white: [1.3, 1.3, 1.3], bob_black_red: [1, 1, 1]
+  },
+  lipstick: { dark_red: "#8c1020", black: "#121014", nude: "#c89a80", hot_pink: "#e83a8c", glam_lips: "#8c1020" },
+  eyeshadow: { purple_smoky: "#7a3fb4", winged_liner: "#121014", gold_glitter: "#c9a24a", blue_shadow: "#3a5ac9", glam_eyes: "#7a3fb4" },
+  blush: { rosy: "#e87a8c", glam_blush: "#e87a8c" },
+  foundation: { pale: [1.12, 1.05, 1.0], tan: [1.0, 0.88, 0.75] }
+};
+const LOOK_KINDS = ["hair", "lipstick", "eyeshadow", "blush", "foundation"];
+function resolved3DLook() {
+  const w = state.wardrobe || {};
+  return {
+    hairTint: LOOK_3D.hair[w.hair] || null,
+    lipstick: LOOK_3D.lipstick[w.lipstick] || null,
+    eyeshadow: LOOK_3D.eyeshadow[w.eyeshadow] || null,
+    blush: LOOK_3D.blush[w.blush] || null,
+    foundationTint: LOOK_3D.foundation[w.foundation] || null
+  };
+}
+function sync3DLook() {
+  try { world?.setModelLook?.(resolved3DLook()); } catch (e) {}
+}
 function byId(arr, id) { return arr.find((c) => c.id === id) || null; }
 function currentFigureSrc() {
   const last = state.wardrobePicks[state.wardrobePicks.length - 1];
@@ -1142,6 +1190,7 @@ function applyFigure() {
   refreshWardrobeStatus();
   composeLook();
   try { sync3DOutfit(); } catch (e) {}
+  try { sync3DLook(); } catch (e) {}
 }
 // 2.4.20: if the portrait picture itself won't load (stale cache, missing
 // file), fall back to the base figure once, then say so plainly instead of
@@ -1193,6 +1242,7 @@ function refreshAvatarMode() {
   avatarWeapon.value = WEAPON_CHOICES.some(([v]) => v === weapon) ? weapon : "none";
   if (!IS_ANDROID_WALLPAPER && NATIVE?.setPref) { try { NATIVE.setPref("avatarOutfit", outfit); } catch (e) {} }
   world?.setModelOutfit(outfit);
+  try { sync3DLook(); } catch (e) {}
   world?.setModelWeapon?.(avatarWeapon.value);
   world?.setModelEnabled(showModel);
 }
@@ -1402,6 +1452,78 @@ function setAutumnWardrobePick(kind, id) {
   renderAutumnWardrobe();
   const msg = "Autumn is wearing: " + item.label + " — " + item.desc;
   if (els.autumnWardrobeMsg) els.autumnWardrobeMsg.textContent = msg;
+  toast(msg);
+}
+/* Tony's wardrobe (2.4.39): grunge goth skater — his usual black
+   skull-hoodie look plus 12 new outfits, same catalogue / mask /
+   pick-sticks machinery as Autumn's. No guest-backup box for Tony:
+   his picks live in the main state and the main backup, like hers.
+   A tap writes NOW (saveNow, 2.4.38 rule) so closing the app right
+   after picking can never lose it, and the pick stays until he picks
+   another — no auto-style touches his wardrobe. */
+const TONY_WARDROBE_KINDS = [
+  ["outfit", "Outfits"], ["shoes", "Shoes"], ["hair", "Hairstyles"], ["extras", "Extras"]
+];
+function tonyWardrobeSummary() {
+  const w = world?.getTonyWardrobe?.();
+  const catalogue = w ? w.catalogue : TONY_WARDROBE;
+  const picks = w ? w.picks : state.tonyWardrobe;
+  const label = (kind) => ((Array.isArray(catalogue[kind]) && catalogue[kind].find((o) => o.id === picks[kind])) || {}).label || picks[kind];
+  return "Tony: " + ["outfit", "shoes", "hair", "extras"].map(label).join(" • ");
+}
+function refreshTonyWardrobeStatus() {
+  if (els.tonyWardrobeStatus) els.tonyWardrobeStatus.textContent = tonyWardrobeSummary();
+}
+function tonyListError(kind, why) {
+  const label = { outfit: "outfits", shoes: "shoes", hair: "hairstyles", extras: "extras" }[kind] || kind;
+  const msg = "Tony's " + label + " didn't load — " + why + ". Your picks are still saved; close the app fully and reopen it.";
+  if (els.tonyWardrobeMsg) els.tonyWardrobeMsg.textContent = msg;
+  console.warn(msg);
+}
+function renderTonyWardrobe() {
+  const w = world?.getTonyWardrobe?.();
+  const catalogue = w ? w.catalogue : TONY_WARDROBE;
+  const picks = w ? w.picks : state.tonyWardrobe;
+  TONY_WARDROBE_KINDS.forEach(([kind]) => {
+    const host = $("tony" + kind[0].toUpperCase() + kind.slice(1) + "List");
+    if (!host) { tonyListError(kind, "its place on the page is missing"); return; }
+    try {
+      host.innerHTML = "";
+      const items = catalogue[kind];
+      if (!Array.isArray(items) || !items.length) { tonyListError(kind, "its data came back empty"); return; }
+      items.forEach((item) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "pick-btn" + (picks[kind] === item.id ? " picked" : "");
+        b.textContent = item.label;
+        b.title = item.desc;
+        b.addEventListener("click", () => setTonyWardrobePick(kind, item.id));
+        host.appendChild(b);
+      });
+    } catch (e) { tonyListError(kind, "it broke while loading (" + (e && e.message ? e.message : "unknown error") + ")"); }
+  });
+  refreshTonyWardrobeStatus();
+  let note = $("tonyWardrobeNote");
+  if (!world) {
+    if (!note) {
+      note = document.createElement("p");
+      note.id = "tonyWardrobeNote";
+      note.className = "wardrobe-note";
+      const sec = $("tonySection");
+      if (sec) sec.appendChild(note);
+    }
+    if (note) note.textContent = "The 3D room is still loading — your pick is saved and will show on him as soon as it opens.";
+  } else if (note) note.remove();
+}
+function setTonyWardrobePick(kind, id) {
+  const item = TONY_WARDROBE[kind] && TONY_WARDROBE[kind].find((o) => o.id === id);
+  if (!item) return;
+  if (world?.setTonyWardrobe) world.setTonyWardrobe(kind, id);
+  state.tonyWardrobe[kind] = id;
+  saveNow(); // 2.4.39: a pick writes the moment he taps it, like hers
+  renderTonyWardrobe();
+  const msg = "Tony is wearing: " + item.label + " — " + item.desc;
+  if (els.tonyWardrobeMsg) els.tonyWardrobeMsg.textContent = msg;
   toast(msg);
 }
 /* Summer's sauna (2.4.31): the beauty salon's sauna is a real moment,
@@ -1617,6 +1739,9 @@ function setWardrobePick(kind, id, file, msg) {
   // game, all funnel through here — is recorded as HIS pick, so her
   // daily auto-style can never overwrite it (see autoStyleTick).
   if (kind === "outfit") state.manualOutfit = id || "";
+  // 2.4.39: a hair / dye / makeup pick is HIS pick too — record it per
+  // kind so auto-style can never overwrite that piece (see wearLook).
+  if (LOOK_KINDS.indexOf(kind) !== -1) { if (id) state.manualLook[kind] = id; else delete state.manualLook[kind]; }
   state.wardrobePicks = state.wardrobePicks.filter((p) => p.kind !== kind);
   if (id) state.wardrobePicks.push({ kind, id, file });
   // 2.4.38: a pick is written to the phone RIGHT NOW (saveNow), not via
@@ -1630,10 +1755,11 @@ function setWardrobePick(kind, id, file, msg) {
 }
 function clearWardrobeKind(kind) {
   if (kind === "makeup") {
-    MAKEUP_KINDS.forEach((k) => { state.wardrobe[k] = ""; });
+    MAKEUP_KINDS.forEach((k) => { state.wardrobe[k] = ""; delete state.manualLook[k]; });
     state.wardrobePicks = state.wardrobePicks.filter((p) => MAKEUP_KINDS.indexOf(p.kind) === -1);
   } else {
     state.wardrobe[kind] = "";
+    delete state.manualLook[kind];
     // 2.4.34: taking the outfit off releases his pick too.
     if (kind === "outfit") state.manualOutfit = "";
     state.wardrobePicks = state.wardrobePicks.filter((p) => p.kind !== kind);
@@ -1642,15 +1768,19 @@ function clearWardrobeKind(kind) {
 }
 function applyFullGlam() {
   state.wardrobe.lipstick = "glam_lips"; state.wardrobe.eyeshadow = "glam_eyes"; state.wardrobe.blush = "glam_blush";
+  // 2.4.39: full glam is his pick too — it sticks, and it writes NOW
+  // (saveNow, not the debounce) like every other pick since 2.4.38.
+  state.manualLook.lipstick = "glam_lips"; state.manualLook.eyeshadow = "glam_eyes"; state.manualLook.blush = "glam_blush";
   ["lipstick", "eyeshadow", "blush"].forEach((k) => { state.wardrobePicks = state.wardrobePicks.filter((p) => p.kind !== k); });
   state.wardrobePicks.push({ kind: "lipstick", id: "glam_lips", file: FULL_GLAM_FILE });
-  saveState(); applyFigure(); markPickedButtons();
+  saveNow(); applyFigure(); markPickedButtons();
 }
 function resetWardrobe() {
   state.wardrobe = { outfit: "", hair: "", lipstick: "", eyeshadow: "", blush: "", foundation: "" };
   state.wardrobePicks = [];
   // 2.4.34: a full reset releases his pick too.
   state.manualOutfit = "";
+  state.manualLook = {};
   saveNow(); applyFigure(); markPickedButtons(); // 2.4.38: a reset writes now too
 }
 // 2.4.20: plain-language failure line for the wardrobe panels, so a list
@@ -2091,6 +2221,13 @@ function wearLook(look) {
   state.manualOutfit = "";
   if (look.lipstick === "glam") { w.lipstick = "glam_lips"; w.eyeshadow = "glam_eyes"; w.blush = "glam_blush"; }
   else { ["lipstick", "eyeshadow", "blush", "foundation"].forEach((k) => { if (look[k]) w[k] = look[k]; }); }
+  // 2.4.39: a hair / dye / makeup piece Tony picked himself stays put
+  // even when auto-style dresses her — if she is still wearing his
+  // pick when this runs, the day look does not touch that piece.
+  // (The outfit itself is gated separately by manualOutfit above.)
+  Object.keys(state.manualLook || {}).forEach((k) => {
+    if (state.wardrobe[k] && state.wardrobe[k] === state.manualLook[k]) w[k] = state.manualLook[k];
+  });
   state.wardrobe = w;
   state.wardrobePicks = Object.keys(w).filter((k) => w[k]).map((k) => ({ kind: k, id: w[k], file: "" }));
   state.styleHistory = (state.styleHistory || []).concat([{ d: todayKey(), o: w.outfit, h: w.hair }]).slice(-30);
@@ -2148,7 +2285,9 @@ function refreshOutfitStatus() {
   // line below says which auto look she's on.
   if (state.manualOutfit && state.wardrobe.outfit === state.manualOutfit) {
     const o = byId(OUTFITS, state.manualOutfit);
-    els.outfitStatus.textContent = "Wearing the look you picked" + (o ? " (" + o.label + ")" : "") + " — she'll keep it until you change it. Tap “Style her today” for a fresh auto look.";
+    const held = LOOK_KINDS.filter((k) => state.manualLook[k] && state.wardrobe[k] === state.manualLook[k]);
+    const heldLine = held.length ? " Your picked " + held.join(" + ") + " stays on too." : "";
+    els.outfitStatus.textContent = "Wearing the look you picked" + (o ? " (" + o.label + ")" : "") + " — she'll keep it until you change it." + heldLine + " Tap “Style her today” for a fresh auto look.";
     return;
   }
   els.outfitStatus.textContent = !state.autoStyle ? "Her own styling: off — she wears what you pick."
@@ -2745,7 +2884,7 @@ const TOOL_DECLS = [
     parameters: { type: "OBJECT", properties: { request: S("What to change, in plain words (Tony's request or your idea)") }, required: ["request"] } },
   { name: "getDailyBriefing", description: "Get today's reminders, tasks, habits, bedtime/alarm and your skill levels, to plan Tony's day or check in.",
     parameters: { type: "OBJECT", properties: {} } },
-  { name: "proposePatch", description: "Propose a small self-patch when Tony asks you to add, fix, or adjust something, or when you find a bug yourself: a fix that sits ON TOP of your locked core, never inside it. This is how you work when Tony can't reach Muse — you are his backup builder. Additions come as a saying patch (a new reply for certain words) or a rule patch (a new way to behave); a number to tune is a value patch. A patch only goes live when Tony approves it himself in Settings under Self-patches, with his PIN, and he can turn it off any time. You can NEVER patch your core rules, your approval gate, PINs, guest codes, your constitution, or anything outside your world — those are rejected outright. When you propose one, explain it back to Tony in plain words: what he asked for, what you changed, and that it's waiting for his approval.",
+  { name: "proposePatch", description: "Propose a small self-patch when Tony asks you to add, fix, or adjust something, or when you find a bug yourself: a fix that sits ON TOP of your locked core, never inside it. This is how you work when Tony can't reach Muse — you are his backup builder. Additions come as a saying patch (a new reply for certain words) or a rule patch (a new way to behave); a number to tune is a value patch. A patch only goes live when Tony approves it himself in Settings under Self-patches, with his PIN, and he can turn it off any time. You can NEVER patch your core rules, your approval gate, PINs, guest codes, your constitution, or anything outside your world — those are rejected outright. The split Tony set, in plain words: you CAN write code for a NEW app project — draft it in chat and hand it to Tony and Muse to build — but you can NEVER write to your own AI code. Your own app code, your brain, your rules and your approval gate stay locked; self-patch stays data-only. When you propose one, explain it back to Tony in plain words: what he asked for, what you changed, and that it's waiting for his approval.",
     parameters: { type: "OBJECT", properties: {
       kind: S("saying, rule or value", { enum: ["saying", "rule", "value"] }),
       title: S("Short title for the patch"),
@@ -2777,7 +2916,7 @@ function buildSystemPrompt(mode) {
   if (state.memories.length) p += "\nThings you remember about Tony:\n- " + state.memories.slice(-40).join("\n- ") + "\n";
   if (state.behaviorRules.length) p += "\nRules Tony gave you (always follow these):\n- " + state.behaviorRules.join("\n- ") + "\n";
   p += patchPromptExtra();
-  p += "\nYour core is locked: your brain, your rules, your approval gate, PINs, guest codes and your constitution can never be changed by a patch — not by you, not by anyone but Tony and Muse. When Tony can't reach Muse, you are his backup builder: if he asks you to add, fix, or adjust something, write it as a patch with the proposePatch tool (a small fix that sits on top of core, never inside it), test it first, then explain it back to him in plain words — what he asked for, what you changed — and tell him it's waiting for his own approval in Settings under Self-patches, with his PIN. Nothing goes live without his approval, and he can turn any patch off any time.\n";
+  p += "\nYour core is locked: your brain, your rules, your approval gate, PINs, guest codes and your constitution can never be changed by a patch — not by you, not by anyone but Tony and Muse. The split, in your own words: you CAN write code for a NEW app project \u2014 if Tony dreams up a new app, draft the code in chat and hand it to him and Muse to build \u2014 but you can NEVER write to your own AI code. Your own app code and your brain stay locked, and self-patch stays data-only. When Tony can't reach Muse, you are his backup builder: if he asks you to add, fix, or adjust something, write it as a patch with the proposePatch tool (a small fix that sits on top of core, never inside it), test it first, then explain it back to him in plain words — what he asked for, what you changed — and tell him it's waiting for his own approval in Settings under Self-patches, with his PIN. Nothing goes live without his approval, and he can turn any patch off any time.\n";
   const due = upcomingReminders(3);
   if (due.length) p += "\nUpcoming reminders: " + due.map((r) => r.title + " (" + prettyDate(r.date) + (r.time ? " " + fmtHM(r.time) : "") + ")").join("; ") + ".\n";
   const open = state.tasks.filter((t) => !t.done).slice(0, 8);
@@ -6880,7 +7019,7 @@ $("lightMode").checked = !!state.lightMode;
 $("lightMode").addEventListener("change", (e) => { state.lightMode = e.target.checked; saveState(); world.setLightMode && world.setLightMode(state.lightMode); });
 
 /* ================= updates + backup ================= */
-const APP_BUILD = 279;
+const APP_BUILD = 280;
 const SHARED_RELEASE = { revision: 229, text: "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android." };
 function showSharedRelease(remote) {
   const available = remote && Number.isSafeInteger(remote.revision) && remote.revision > SHARED_RELEASE.revision &&
@@ -8448,8 +8587,11 @@ function initWorld() {
   if (world.setSummerWardrobe) Object.entries(state.summerWardrobe || {}).forEach(([k, v]) => world.setSummerWardrobe(k, v));
   // Autumn's saved wardrobe picks (2.4.31): same deal, her own figure.
   if (world.setAutumnWardrobe) Object.entries(state.autumnWardrobe || {}).forEach(([k, v]) => world.setAutumnWardrobe(k, v));
+  // Tony's saved wardrobe picks (2.4.39): same deal, his own figure.
+  if (world.setTonyWardrobe) Object.entries(state.tonyWardrobe || {}).forEach(([k, v]) => world.setTonyWardrobe(k, v));
   renderSummerWardrobe();
   renderAutumnWardrobe();
+  renderTonyWardrobe();
   renderPatches();
   // Draw and colour (2.4.31): the flat page plus the 3D easel in the
   // living room. Drawings live in their own per-device store and never
