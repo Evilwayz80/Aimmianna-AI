@@ -69,6 +69,36 @@ export const OUTFIT_3D = {
   goth_beach:          { top: ["#0d0c0f", "satin"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "sarong", color: "#121014", folds: 10 } },
   ghost_hunter:        { top: ["#121014", "leather"], bottom: ["#5a6a3a", "cargo"], shoes: ["#121014"], flashlight: true }
 };
+
+/* 2.4.39 — AUTUMN_BODY: Autumn's own radius profile, measured from HER
+   mesh the same way BODY was measured from Aimmianna's (per-height, per-
+   angle max radius of torso/leg verts around her own body axis). She is
+   taller and ~30% wider at the hip than Aimmianna, and her axis sits
+   further back (cz -0.006 vs 0.06) — so a skirt built on BODY sat ~0.1
+   forward of her legs and her thighs poked out the back and sides.
+   buildGarments takes the wearer's profile; Aimmianna keeps BODY. */
+export const AUTUMN_BODY = {
+  cx: -0.003, cz: -0.006,
+  ys: [0.6, 0.58, 0.56, 0.54, 0.52, 0.5, 0.48, 0.46, 0.44, 0.42, 0.4, 0.38, 0.36, 0.34, 0.32, 0.3],
+  r: [
+    [0.096, 0.088, 0.088, 0.085, 0.087, 0.089, 0.089, 0.085, 0.078, 0.081, 0.094, 0.099, 0.099, 0.094, 0.091, 0.103, 0.107, 0.106, 0.103, 0.112, 0.112, 0.106, 0.100, 0.098, 0.098, 0.096, 0.104, 0.105, 0.106, 0.105, 0.104, 0.103],
+    [0.102, 0.100, 0.093, 0.089, 0.086, 0.089, 0.089, 0.088, 0.082, 0.082, 0.094, 0.100, 0.100, 0.093, 0.102, 0.108, 0.108, 0.104, 0.110, 0.114, 0.114, 0.106, 0.101, 0.100, 0.099, 0.097, 0.104, 0.105, 0.107, 0.107, 0.105, 0.104],
+    [0.103, 0.104, 0.103, 0.100, 0.094, 0.090, 0.089, 0.089, 0.086, 0.085, 0.094, 0.101, 0.101, 0.102, 0.107, 0.109, 0.107, 0.109, 0.113, 0.116, 0.115, 0.104, 0.102, 0.102, 0.101, 0.098, 0.104, 0.106, 0.107, 0.107, 0.106, 0.104],
+    [0.107, 0.108, 0.106, 0.104, 0.101, 0.097, 0.093, 0.091, 0.089, 0.092, 0.099, 0.103, 0.105, 0.106, 0.109, 0.110, 0.109, 0.112, 0.119, 0.120, 0.115, 0.105, 0.103, 0.102, 0.102, 0.103, 0.107, 0.108, 0.107, 0.107, 0.106, 0.107],
+    [0.103, 0.099, 0.097, 0.097, 0.097, 0.095, 0.091, 0.083, 0.082, 0.091, 0.098, 0.101, 0.102, 0.102, 0.107, 0.109, 0.109, 0.109, 0.104, 0.095, 0.086, 0.078, 0.073, 0.071, 0.070, 0.072, 0.077, 0.084, 0.092, 0.099, 0.103, 0.104],
+    [0.106, 0.104, 0.101, 0.101, 0.099, 0.097, 0.092, 0.085, 0.083, 0.092, 0.099, 0.102, 0.105, 0.106, 0.109, 0.112, 0.113, 0.112, 0.108, 0.098, 0.082, 0.071, 0.066, 0.064, 0.064, 0.066, 0.071, 0.082, 0.095, 0.104, 0.107, 0.107],
+    [0.109, 0.107, 0.104, 0.102, 0.099, 0.095, 0.090, 0.082, 0.080, 0.090, 0.097, 0.102, 0.107, 0.109, 0.113, 0.115, 0.115, 0.115, 0.111, 0.102, 0.085, 0.067, 0.058, 0.055, 0.055, 0.059, 0.068, 0.085, 0.099, 0.107, 0.109, 0.110],
+    [0.111, 0.109, 0.105, 0.101, 0.096, 0.089, 0.080, 0.068, 0.063, 0.079, 0.090, 0.099, 0.105, 0.109, 0.114, 0.116, 0.116, 0.116, 0.112, 0.103, 0.086, 0.065, 0.040, 0.036, 0.040, 0.052, 0.069, 0.087, 0.100, 0.108, 0.110, 0.111],
+    [0.110, 0.107, 0.102, 0.094, 0.083, 0.068, 0.044, 0.027, 0.014, 0.029, 0.063, 0.085, 0.097, 0.106, 0.112, 0.115, 0.116, 0.115, 0.111, 0.103, 0.086, 0.064, 0.040, 0.015, 0.032, 0.051, 0.068, 0.087, 0.100, 0.107, 0.110, 0.110],
+    [0.107, 0.103, 0.096, 0.086, 0.073, 0.058, 0.042, 0.026, 0.009, 0.028, 0.053, 0.072, 0.088, 0.100, 0.108, 0.113, 0.114, 0.113, 0.109, 0.101, 0.085, 0.060, 0.002, 0.007, 0.025, 0.046, 0.065, 0.085, 0.098, 0.104, 0.108, 0.108],
+    [0.103, 0.098, 0.092, 0.084, 0.073, 0.058, 0.041, 0.041, 0.041, 0.054, 0.054, 0.073, 0.087, 0.096, 0.103, 0.109, 0.110, 0.110, 0.106, 0.098, 0.082, 0.051, 0.051, 0.051, 0.034, 0.034, 0.059, 0.082, 0.095, 0.102, 0.104, 0.105],
+    [0.099, 0.094, 0.090, 0.084, 0.074, 0.058, 0.030, 0.030, 0.030, 0.050, 0.050, 0.074, 0.087, 0.095, 0.099, 0.104, 0.106, 0.107, 0.104, 0.094, 0.075, 0.075, 0.075, 0.075, 0.051, 0.051, 0.051, 0.077, 0.092, 0.099, 0.101, 0.101],
+    [0.095, 0.092, 0.088, 0.082, 0.072, 0.054, 0.054, 0.054, 0.054, 0.071, 0.071, 0.071, 0.085, 0.093, 0.098, 0.101, 0.103, 0.103, 0.099, 0.088, 0.067, 0.067, 0.067, 0.067, 0.070, 0.070, 0.070, 0.070, 0.086, 0.095, 0.098, 0.098],
+    [0.093, 0.090, 0.086, 0.078, 0.065, 0.044, 0.044, 0.044, 0.044, 0.064, 0.064, 0.064, 0.081, 0.090, 0.096, 0.098, 0.099, 0.098, 0.093, 0.080, 0.054, 0.054, 0.054, 0.054, 0.062, 0.062, 0.062, 0.062, 0.079, 0.088, 0.093, 0.094],
+    [0.090, 0.088, 0.082, 0.073, 0.059, 0.059, 0.059, 0.059, 0.056, 0.056, 0.056, 0.056, 0.075, 0.086, 0.093, 0.096, 0.096, 0.093, 0.087, 0.073, 0.073, 0.073, 0.073, 0.073, 0.054, 0.054, 0.054, 0.054, 0.072, 0.083, 0.088, 0.090],
+    [0.088, 0.087, 0.081, 0.071, 0.056, 0.056, 0.056, 0.056, 0.051, 0.051, 0.051, 0.051, 0.072, 0.085, 0.092, 0.094, 0.093, 0.089, 0.081, 0.068, 0.068, 0.068, 0.068, 0.068, 0.068, 0.068, 0.068, 0.068, 0.068, 0.077, 0.084, 0.088]
+  ]
+};
 export const hasOutfit3D = (name) => Object.prototype.hasOwnProperty.call(OUTFIT_3D, name);
 
 /* -------------------------------------------------------------- texture */
@@ -173,16 +203,100 @@ export async function buildOutfitTexture(originalTexture, spec, maskUrl) {
   return tex;
 }
 
+/* 2.4.39: her hair, dye and makeup on the 3D figure — the same canvas
+   repaint idea as the outfit pass, but for her LOOK instead of her
+   clothes. The masks were built from her real model file:
+   - face-mask.png (RGBA): R = hair, G = lips, B = eyes, A = cheeks.
+     Hair comes from the Head-weighted triangle map; the face features
+     are the true face (found by geometry — eye/mouth-line verts), NOT
+     the face-like image Tripo projected onto her torso triangles.
+   - faceskin-mask.png (R): face + neck skin, for foundation.
+   `look` is { hairTint:[r,g,b]|null, lipstick:"#hex"|null,
+   eyeshadow:"#hex"|null, blush:"#hex"|null, foundationTint:[r,g,b]|null }.
+   Hair and foundation are multipliers (they keep her folds and shading);
+   lips/eyes/cheeks are blends toward the makeup colour. The source is
+   the outfit texture when she is wearing a 3D outfit, else her original
+   map — so the look always lands on top of what she is wearing. */
+export const FACE_MASK_URL = "assets/models/face-mask.png";
+export const FACE_SKIN_MASK_URL = "assets/models/faceskin-mask.png";
+export async function buildLookTexture(sourceTexture, look) {
+  const src = sourceTexture.image;
+  const w = src.width, h = src.height;
+  const canvas = document.createElement("canvas");
+  canvas.width = w; canvas.height = h;
+  const g = canvas.getContext("2d", { willReadFrequently: true });
+  g.drawImage(src, 0, 0, w, h);
+  const img = g.getImageData(0, 0, w, h), d = img.data;
+  const mask = await loadMask(FACE_MASK_URL);
+  const skin = await loadMask(FACE_SKIN_MASK_URL);
+  const sx = mask.w / w, sy = mask.h / h;
+  const lip = look.lipstick ? rgb(look.lipstick) : null;
+  const eye = look.eyeshadow ? rgb(look.eyeshadow) : null;
+  const blu = look.blush ? rgb(look.blush) : null;
+  for (let y = 0; y < h; y++) {
+    const my = Math.min(mask.h - 1, (y * sy) | 0) * mask.w;
+    const skx = Math.min(skin.w - 1, (x * (skin.w / w)) | 0);
+    const sy2 = Math.min(skin.h - 1, (y * (skin.h / h)) | 0) * skin.w;
+    for (let x = 0; x < w; x++) {
+      const mx = Math.min(mask.w - 1, (x * sx) | 0);
+      const mi = (my + mx) * 4;
+      const i = (y * w + x) * 4;
+      // foundation first: it tints the skin the lips/eyes/cheeks sit on
+      if (look.foundationTint && skin.d[(sy2 + skx) * 4] > 127) {
+        d[i] = Math.min(255, d[i] * look.foundationTint[0]);
+        d[i + 1] = Math.min(255, d[i + 1] * look.foundationTint[1]);
+        d[i + 2] = Math.min(255, d[i + 2] * look.foundationTint[2]);
+      }
+      if (look.hairTint && mask.d[mi] > 127) {
+        d[i] = Math.min(255, d[i] * look.hairTint[0]);
+        d[i + 1] = Math.min(255, d[i + 1] * look.hairTint[1]);
+        d[i + 2] = Math.min(255, d[i + 2] * look.hairTint[2]);
+      }
+      if (lip && mask.d[mi + 1] > 127) {
+        d[i] = d[i] + (lip[0] - d[i]) * 0.85;
+        d[i + 1] = d[i + 1] + (lip[1] - d[i + 1]) * 0.85;
+        d[i + 2] = d[i + 2] + (lip[2] - d[i + 2]) * 0.85;
+      }
+      if (eye && mask.d[mi + 2] > 127) {
+        d[i] = d[i] + (eye[0] - d[i]) * 0.7;
+        d[i + 1] = d[i + 1] + (eye[1] - d[i + 1]) * 0.7;
+        d[i + 2] = d[i + 2] + (eye[2] - d[i + 2]) * 0.7;
+      }
+      if (blu && mask.d[mi + 3] > 127) {
+        d[i] = d[i] + (blu[0] - d[i]) * 0.45;
+        d[i + 1] = d[i + 1] + (blu[1] - d[i + 1]) * 0.45;
+        d[i + 2] = d[i + 2] + (blu[2] - d[i + 2]) * 0.45;
+      }
+    }
+  }
+  g.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  for (const key of ["colorSpace", "flipY", "magFilter", "minFilter", "wrapS", "wrapT", "anisotropy", "channel"]) tex[key] = sourceTexture[key];
+  tex.needsUpdate = true;
+  return tex;
+}
+
 /* -------------------------------------------------------------- garments */
 const LEN = { mini: 0.355, knee: 0.25, gown: 0.03, sarong: 0.2 };
 const FLARE = { mini: 0.05, knee: 0.07, gown: 0.16, sarong: 0.04 };
-function bodyRadius(angleIndex, yTop, yLow) {
-  let r = 0;
-  BODY.ys.forEach((y, row) => {
+function bodyRadius(angleIndex, yTop, yLow, body = BODY) {
+  // Max profile radius at this angle over the rows between yLow and yTop.
+  // 2.4.39: the top ring calls this with yTop == yLow == 0.535, which sits
+  // exactly between the 0.52 and 0.54 grid rows, so NO row matched and it
+  // fell back to a hardcoded 0.08. That happens to be Aimmianna's hip, so
+  // her skirts fit anyway — but Autumn's waist is 0.12, and her hips poked
+  // out of the waistband. Now a miss falls back to the NEAREST row instead.
+  let r = 0, best = -1, bestD = Infinity;
+  body.ys.forEach((y, row) => {
+    const d = y < yLow ? yLow - y : y > yTop ? y - yTop : 0;
+    if (d < bestD) { bestD = d; best = row; }
     if (y <= yTop + 0.001 && y >= yLow - 0.001) {
-      for (const di of [-1, 0, 1]) r = Math.max(r, BODY.r[row][(angleIndex + di + 32) % 32]);
+      for (const di of [-1, 0, 1]) r = Math.max(r, body.r[row][(angleIndex + di + 32) % 32]);
     }
   });
+  if (!r && best >= 0) {
+    for (const di of [-1, 0, 1]) r = Math.max(r, body.r[best][(angleIndex + di + 32) % 32]);
+  }
   return r || 0.08;
 }
 function boneIndex(skeleton, name) {
@@ -259,16 +373,17 @@ function clothMaterial(hex, opts = {}) {
 function skirtGeometry(skeleton, opt) {
   const hip = boneIndex(skeleton, "Hip"), lt = boneIndex(skeleton, "L_Thigh"), rt = boneIndex(skeleton, "R_Thigh");
   const yTop = opt.yTop ?? 0.535, yLow = opt.yLow, A = 64, R = opt.rows ?? 14;
-  const cx = BODY.cx, cz = BODY.cz;
+  const B = opt.body || BODY; // the WEARER's profile (Aimmianna's by default)
+  const cx = B.cx, cz = B.cz;
   const pos = [], uv = [], si = [], sw = [], idx = [];
-  const hipMax = []; for (let a = 0; a < 32; a++) hipMax.push(bodyRadius(a, yTop, Math.max(0.36, yLow)));
+  const hipMax = []; for (let a = 0; a < 32; a++) hipMax.push(bodyRadius(a, yTop, Math.max(0.36, yLow), B));
   const from = opt.from || 0, shell = opt.shell || 1;
   for (let row = 0; row <= R; row++) {
     const t = from + (1 - from) * row / R, y = yTop + (yLow - yTop) * t;
     for (let a = 0; a <= A; a++) {
       const th = -Math.PI + 2 * Math.PI * (a % A) / A;
       const ai = Math.round((a % A) / 2) % 32;
-      const fit = bodyRadius(ai, yTop, Math.max(y, 0.36));
+      const fit = bodyRadius(ai, yTop, Math.max(y, 0.36), B);
       const top = hipMax[ai];
       let r = Math.max(fit, t * top + (1 - t) * fit) + 0.010 + opt.flare * Math.pow(t, 1.4) + (opt.extra || 0);
       r += Math.sin(th * opt.folds) * 0.006 * (0.2 + t);           // soft folds
@@ -306,17 +421,20 @@ function rigidGeometry(skeleton, boneName, geo) {
   return geo;
 }
 
-export function buildGarments(base, spec) {
+export function buildGarments(base, spec, body) {
+  // body: the WEARER's radius profile (BODY = Aimmianna's by default).
+  // A guest with a different build needs her own profile or the skirt
+  // sits on the wrong axis and her legs poke out (Autumn, 2.4.39).
   const list = [];
   if (!spec || !base?.isSkinnedMesh) return list;
   const sk = base.skeleton;
   if (spec.skirt) {
     const s = spec.skirt, yLow = LEN[s.len] ?? 0.35, flare = FLARE[s.len] ?? 0.05;
     const legMax = s.len === "gown" ? 0.55 : 0.9;
-    if (s.under) list.push(skinned(base, skirtGeometry(sk, { yLow: yLow - 0.005, flare: flare * 0.85, folds: s.folds + 3, legMax, extra: -0.004, yTop: 0.47 }), clothMaterial(s.under)));
-    list.push(skinned(base, skirtGeometry(sk, { yLow: s.under ? yLow + 0.06 : yLow, flare, folds: s.folds, legMax, ragged: s.ragged, slit: s.len === "sarong", rows: s.len === "gown" ? 20 : 12 }),
+    if (s.under) list.push(skinned(base, skirtGeometry(sk, { yLow: yLow - 0.005, flare: flare * 0.85, folds: s.folds + 3, legMax, extra: -0.004, yTop: 0.47, body }), clothMaterial(s.under)));
+    list.push(skinned(base, skirtGeometry(sk, { yLow: s.under ? yLow + 0.06 : yLow, flare, folds: s.folds, legMax, ragged: s.ragged, slit: s.len === "sarong", rows: s.len === "gown" ? 20 : 12, body }),
       clothMaterial(s.color, { opacity: s.sheer })));
-    const mainOpt = { yLow: s.under ? yLow + 0.06 : yLow, flare, folds: s.folds, legMax, ragged: s.ragged, slit: s.len === "sarong", rows: s.len === "gown" ? 20 : 12 };
+    const mainOpt = { yLow: s.under ? yLow + 0.06 : yLow, flare, folds: s.folds, legMax, ragged: s.ragged, slit: s.len === "sarong", rows: s.len === "gown" ? 20 : 12, body };
     if (s.trim) list.push(skinned(base, skirtGeometry(sk, { ...mainOpt, from: s.len === "gown" ? 0.93 : 0.82, shell: 1.025, rows: 3 }), clothMaterial(s.trim)));
   }
   if (spec.hat) {
