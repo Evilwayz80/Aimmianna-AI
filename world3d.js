@@ -536,11 +536,19 @@ const POSE_BONES = {
   // 2.4.30: was a near-copy of heart (hands together at the chest) — the
   // narrow 0.3 sideways raise kept the elbows close to the body, and the
   // 0.6 forearm bend drove both hands across the midline into an X.
-  // Now the arms open wide (0.8) and the forearms bend gently (0.35),
-  // so the hands wrap forward on their own sides instead of crossing.
+  // Widening the raise to 0.8 did NOT fix it: forward kinematics on the
+  // real GLB + idle clip show the elbows still land on the midline
+  // (x +0.009/+0.007) and the hands still swap sides (R +0.055, L -0.035).
+  // The turn ORDER was the problem: with the forward swing first, the
+  // sideways raise happens in the already-swung frame and never opens
+  // the elbows. 2.4.38 lists the sideways raise FIRST, then the forward
+  // swing, same angles (1.0 / 0.8 / 0.35) — FK-verified on the real file:
+  // elbows x -0.041/+0.057, hands R -0.078 / L +0.096, forward z +0.25,
+  // open at every point in the idle clip. Heart keeps its own order:
+  // hands meeting is correct there.
   hug: {
-    R_Upperarm: [{ axis: [0, 0, -1], angle: 1.0 }, { axis: [1, 0, 0], angle: 0.8 }],
-    L_Upperarm: [{ axis: [0, 0, -1], angle: 1.0 }, { axis: [-1, 0, 0], angle: 0.8 }],
+    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.8 }, { axis: [0, 0, -1], angle: 1.0 }],
+    L_Upperarm: [{ axis: [-1, 0, 0], angle: 0.8 }, { axis: [0, 0, -1], angle: 1.0 }],
     R_Forearm: [{ axis: [0, 0, -1], angle: 0.35 }],
     L_Forearm: [{ axis: [0, 0, -1], angle: 0.35 }]
   },
