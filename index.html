@@ -1333,7 +1333,7 @@
     </div>
     <input type="file" id="fullBackupFile" accept="application/json,.json" hidden>
     <p class="help">One tap saves her whole world, memories, settings, outfits, drawings, patches, guest list and codes, routines and goals — everything you'd lose if a phone died or an update went wrong. It never holds your PIN or your raw API keys — those stay on this device, and you paste a key again yourself if a new phone needs one. It asks for your PIN first, so a guest can't tap it. Before any update: tap this first, then update over the top — never uninstall first, or her memory on this phone goes.</p>
-    <p class="status-line"><span id="appVersion">Aimmianna 3D v2.4.39</span> <span id="betaTag" class="beta-tag">BETA</span></p>
+    <p class="status-line"><span id="appVersion">Aimmianna 3D v2.4.40</span> <span id="betaTag" class="beta-tag">BETA</span></p>
     <p class="help">Shared by link only — only people Tony gives the link to. The link itself isn't a lock: the PIN above is what keeps your private chat, memory, and Settings closed even if the link spreads.</p>
     <div class="btn-row"><button type="button" class="wide-btn" id="rulesAboutBtn" data-goto="rulesSection">📜 Rules &amp; Appreciation</button></div>
     <div class="btn-row"><button type="button" class="wide-btn" id="dedicationAboutBtn">🕯️ Dedication — For Emmi</button></div>
@@ -1611,6 +1611,9 @@
     var s = document.getElementById("loadState");
     if (s && !window.__aimmiannaReady) s.textContent = "Something broke while loading: " + String(msg).slice(0, 120);
   }
+  // 2.4.40: app code records into the same list (pick freezes, missing
+  // dress skirts) through this one hook — the list stays capped at 20.
+  window.__aimmiannaNote = note;
   window.addEventListener("error", function (e) { if (e.message) note(e.message); });
   window.addEventListener("unhandledrejection", function (e) { note((e.reason && e.reason.message) || e.reason); });
 })();
