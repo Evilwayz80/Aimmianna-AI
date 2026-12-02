@@ -35,7 +35,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.39";
+const VERSION = "Aimmianna 3D v2.4.40";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -264,6 +264,24 @@ function loadState() {
     out.autumnWardrobe = Object.assign(freshState().autumnWardrobe, s.autumnWardrobe || {});
     out.tonyWardrobe = Object.assign(freshState().tonyWardrobe, s.tonyWardrobe || {});
     out.manualLook = (s.manualLook && typeof s.manualLook === "object") ? s.manualLook : {};
+    // 2.4.40: an outfit brings its shoes — a save from 2.4.39 can hold
+    // shoes the outfit never put on (the shoes slot used to win). Once,
+    // on the first 2.4.40 load, the outfit's shoes win so the figure
+    // matches its description from the first open; a shoes pick made
+    // after that still sticks until the next outfit pick. The whole
+    // migration sits in its own try/catch — a catalogue problem must
+    // never take down the state load (2.4.35 lesson: a load-time throw
+    // used to blank the whole app). If it throws, the flag stays unset
+    // and the migration simply retries on the next load.
+    if (!s.shoesFollowMigrated) {
+      try {
+        for (const [wardrobe, catalogue] of [[out.tonyWardrobe, TONY_WARDROBE], [out.autumnWardrobe, AUTUMN_WARDROBE], [out.summerWardrobe, SUMMER_WARDROBE]]) {
+          const outfit = catalogue.outfit.find((o) => o.id === wardrobe.outfit);
+          if (outfit?.shoesId && catalogue.shoes.some((o) => o.id === outfit.shoesId)) wardrobe.shoes = outfit.shoesId;
+        }
+        out.shoesFollowMigrated = true;
+      } catch (e) { /* migration skipped this load; the state itself loads fine */ }
+    }
     out.closet = Object.assign(freshState().closet, s.closet || {});
     out.perms = Object.assign(freshState().perms, s.perms || {});
     out.quickReplies = Array.isArray(s.quickReplies) ? s.quickReplies.filter((x) => typeof x === "string").slice(0, 8) : [];
@@ -1148,6 +1166,13 @@ function lookLayers() {
 }
 let lookGen = 0, lookURL = "";
 async function composeLook() {
+  // 2.4.40: pick breadcrumb — the portrait side of a pick writes the
+  // same key the 3D side (world3d.js pickCrumb) uses. The 3D side
+  // overwrites it with finer steps as soon as it starts; this side only
+  // clears it if it still says "portrait", so a freeze in the 3D
+  // repaint keeps its own crumb.
+  try { localStorage.setItem("aimmianna_pick_crumb", JSON.stringify({ at: Date.now(), step: "portrait", name: state.wardrobe.outfit || "" })); } catch (e) {}
+  const clearPortraitCrumb = () => { try { const raw = localStorage.getItem("aimmianna_pick_crumb"); if (raw && JSON.parse(raw).step === "portrait") localStorage.removeItem("aimmianna_pick_crumb"); } catch (e) {} };
   const gen = ++lookGen;
   const { base, layers } = lookLayers();
   let img;
@@ -1155,6 +1180,7 @@ async function composeLook() {
     // 2.4.20: fail LOUD — the portrait used to stay on the old picture with
     // no word when both image files failed to come through.
     if (els.wardrobeMsg) els.wardrobeMsg.textContent = "Her portrait couldn't load — the picture files didn't come through. Close the app fully and reopen it.";
+    clearPortraitCrumb();
     return;
   } }
   const W = img.naturalWidth || 768, H = img.naturalHeight || 1190;
@@ -1175,7 +1201,7 @@ async function composeLook() {
     // read as "half loaded". Name the missing pieces instead.
     if (failedLayers && els.wardrobeMsg) els.wardrobeMsg.textContent = failedLayers + " piece" + (failedLayers > 1 ? "s" : "") + " of her look didn't load (a hair or makeup picture is missing) — the outfit is showing. Close the app fully and reopen it to retry.";
   }
-  if (gen !== lookGen) return;
+  if (gen !== lookGen) { clearPortraitCrumb(); return; }
   if (world) world.setLook(cv);
   // the flat previews (wardrobe + care studio) show the same composed look
   cv.toBlob((blob) => {
@@ -1185,6 +1211,7 @@ async function composeLook() {
     if (lookURL) setTimeout(((u) => () => URL.revokeObjectURL(u))(lookURL), 4000);
     lookURL = url;
   }, "image/png");
+  clearPortraitCrumb();
 }
 function applyFigure() {
   refreshWardrobeStatus();
@@ -1370,6 +1397,9 @@ function setSummerWardrobePick(kind, id) {
   if (!item) return;
   if (world?.setSummerWardrobe) world.setSummerWardrobe(kind, id);
   state.summerWardrobe[kind] = id;
+  // 2.4.40: an outfit brings its shoes — keep the saved state in step
+  // with the figure (the world layer does the same for the 3D side).
+  if (kind === "outfit" && item.shoesId && SUMMER_WARDROBE.shoes.some((o) => o.id === item.shoesId)) state.summerWardrobe.shoes = item.shoesId;
   saveState();
   renderSummerWardrobe();
   const msg = "Summer is wearing: " + item.label + " — " + item.desc;
@@ -1448,6 +1478,8 @@ function setAutumnWardrobePick(kind, id) {
   if (!item) return;
   if (world?.setAutumnWardrobe) world.setAutumnWardrobe(kind, id);
   state.autumnWardrobe[kind] = id;
+  // 2.4.40: an outfit brings its shoes (see setSummerWardrobePick).
+  if (kind === "outfit" && item.shoesId && AUTUMN_WARDROBE.shoes.some((o) => o.id === item.shoesId)) state.autumnWardrobe.shoes = item.shoesId;
   saveState();
   renderAutumnWardrobe();
   const msg = "Autumn is wearing: " + item.label + " — " + item.desc;
@@ -1520,6 +1552,8 @@ function setTonyWardrobePick(kind, id) {
   if (!item) return;
   if (world?.setTonyWardrobe) world.setTonyWardrobe(kind, id);
   state.tonyWardrobe[kind] = id;
+  // 2.4.40: an outfit brings its shoes (see setSummerWardrobePick).
+  if (kind === "outfit" && item.shoesId && TONY_WARDROBE.shoes.some((o) => o.id === item.shoesId)) state.tonyWardrobe.shoes = item.shoesId;
   saveNow(); // 2.4.39: a pick writes the moment he taps it, like hers
   renderTonyWardrobe();
   const msg = "Tony is wearing: " + item.label + " — " + item.desc;
@@ -7019,7 +7053,7 @@ $("lightMode").checked = !!state.lightMode;
 $("lightMode").addEventListener("change", (e) => { state.lightMode = e.target.checked; saveState(); world.setLightMode && world.setLightMode(state.lightMode); });
 
 /* ================= updates + backup ================= */
-const APP_BUILD = 280;
+const APP_BUILD = 281;
 const SHARED_RELEASE = { revision: 229, text: "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android." };
 function showSharedRelease(remote) {
   const available = remote && Number.isSafeInteger(remote.revision) && remote.revision > SHARED_RELEASE.revision &&
@@ -8740,6 +8774,18 @@ function exitChatFirst() {
 if (els.enterAptBtn) els.enterAptBtn.addEventListener("click", exitChatFirst);
 
 async function init() {
+  // 2.4.40: a stale pick breadcrumb means the last session died mid-pick
+  // (the 2.4.39 freeze). Report which step it died on into the error log
+  // so the next freeze arrives with evidence; a fresh crumb is just a
+  // reload mid-pick and is cleared quietly.
+  try {
+    const raw = localStorage.getItem("aimmianna_pick_crumb");
+    if (raw) {
+      localStorage.removeItem("aimmianna_pick_crumb");
+      const c = JSON.parse(raw);
+      if (c && c.at && Date.now() - c.at > 60000 && window.__aimmiannaNote) window.__aimmiannaNote("Wardrobe pick froze at step " + (c.step || "?") + " for outfit " + (c.name || "?") + " — tell Muse if it happens again.");
+    }
+  } catch (e) {}
   // 2.4.27: stuck-boot retry — if the line under the Enter buttons still
   // says loading ~15s after boot started, offer a plain tap to try again
   // (reload) instead of leaving a dead start screen. Fires only while the
