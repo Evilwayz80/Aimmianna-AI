@@ -29,24 +29,24 @@ import { remoteLookahead } from "./live.js"; // 2.4.23: network target smoothing
    tints her skin texels in the repaint (see repaintGuestFigure). */
 export const SUMMER_WARDROBE = {
   outfit: [
-    { id: "midnight_velvet", label: "Midnight Velvet Gown", desc: "Black velvet, blood-red corset lacing", accent: 0x8a0f2e, tint: [1, 0.97, 0.98], top: ["#17101a", "velvet"], bottom: ["#17101a"], shoes: ["#0d0b0f"] },
-    { id: "crimson_princess", label: "Crimson Princess Gown", desc: "Deep crimson silk, black lace trim", accent: 0xc01535, tint: [1, 0.94, 0.94], top: ["#8a0f2e", "velvet"], bottom: ["#8a0f2e"], shoes: ["#1a0b0e"] },
-    { id: "lilac_moonlight", label: "Lilac Moonlight Gown", desc: "Pale lilac chiffon, silver moon beads", accent: 0xb9a7e8, tint: [0.97, 0.96, 1], top: ["#b9a7e8", "satin"], bottom: ["#b9a7e8"], shoes: ["#d8d8e8"] },
-    { id: "onyx_ballgown", label: "Onyx Ballgown", desc: "Black satin, silver chains, sheer sleeves", accent: 0x9aa0b5, tint: [0.96, 0.97, 1], top: ["#121014", "satin"], bottom: ["#121014"], shoes: ["#9aa0b5"] },
-    { id: "rose_thorn", label: "Rose Thorn Gown", desc: "Dark rose velvet, thorn embroidery", accent: 0xd13a6e, tint: [1, 0.95, 0.97], top: ["#5c1022", "velvet"], bottom: ["#5c1022"], shoes: ["#7a1030"] },
-    { id: "starlight_goth", label: "Starlight Gothic Gown", desc: "Midnight blue, star sequins, sheer cape", accent: 0x4a6fd6, tint: [0.95, 0.97, 1], top: ["#1a2340", "velvet"], bottom: ["#1a2340"], shoes: ["#4a6fd6"] },
-    { id: "midnight_corset", label: "Midnight Corset Dress", desc: "Black corset dress, red lacing", accent: 0x8c1020, tint: [1, 0.95, 0.96], top: ["#17101a", "corset", "#8c1020"], bottom: ["#17101a"], shoes: ["#0d0b0f"] },
-    { id: "velvet_skater", label: "Velvet Skater Dress", desc: "Deep plum velvet, flared skirt", accent: 0x6a2a8a, tint: [0.98, 0.95, 1], top: ["#2a0f2e", "velvet"], bottom: ["#2a0f2e"], shoes: ["#1a1a1a"] },
-    { id: "goth_street", label: "Goth Street Set", desc: "Black top, ripped jeans, red boots", accent: 0xa01226, tint: [1, 0.96, 0.96], top: ["#121014"], bottom: ["#1a1a1e", "ripped"], shoes: ["#a01226"] },
-    { id: "pastel_princess", label: "Pastel Princess", desc: "Pink knit top, striped skirt", accent: 0xe6a8c8, tint: [1, 0.96, 0.99], top: ["#e6b3d3", "knit"], bottom: ["#e6a8c8", "stripes", "#121014"], shoes: ["#121014"] },
-    { id: "witch_moon_gown", label: "Witch Moon Gown", desc: "Black gown, silver moons", accent: 0xbfc6d8, tint: [0.96, 0.97, 1], top: ["#110f14", "moons", "#bfc6d8"], bottom: ["#110f14"], shoes: ["#121014"] },
-    { id: "blood_rose", label: "Blood Rose Ballgown", desc: "Dark red velvet ballgown", accent: 0xb01a28, tint: [1, 0.94, 0.95], top: ["#5c1022", "velvet"], bottom: ["#5c1022"], shoes: ["#b01a28"] },
-    { id: "lace_doll", label: "Lace Doll Dress", desc: "Black lace dress, pale trim", accent: 0xe8d8e0, tint: [0.99, 0.97, 0.98], top: ["#1a1216", "lace", "#e8d8e0"], bottom: ["#1a1216"], shoes: ["#121014"] },
-    { id: "plaid_emo", label: "Plaid Emo Set", desc: "Red plaid shirt, black jeans", accent: 0x7a1620, tint: [1, 0.95, 0.96], top: ["#7a1620", "plaid", "#121012"], bottom: ["#121014"], shoes: ["#121014"] },
-    { id: "satin_slay", label: "Satin Slumber Set", desc: "Dark satin pyjamas, fuzzy slippers", accent: 0x2a1a2e, tint: [0.98, 0.96, 1], top: ["#2a1a2e", "satin"], bottom: ["#2a1a2e", "satin"], shoes: ["#121014", "fuzzy"] },
-    { id: "midnight_swim", label: "Midnight Swim", desc: "Black satin swimsuit, bare legs", accent: 0x0d0c0f, tint: [1, 0.97, 0.98], top: ["#0d0c0f", "satin"], bottom: ["skin"], shoes: ["#121014"] },
-    { id: "moonlight_corset_gown", label: "Moonlight Corset Gown", desc: "Black corset gown, violet lacing", accent: 0x5d2a8f, tint: [0.97, 0.95, 1], top: ["#0f0d10", "corset", "#5d2a8f"], bottom: ["#0f0d10"], shoes: ["#121014"] },
-    { id: "crimson_hoodie", label: "Crimson Emo Hoodie", desc: "Crimson knit hoodie set", accent: 0x7a1620, tint: [1, 0.95, 0.96], top: ["#7a1620", "knit"], bottom: ["#7a1620"], shoes: ["#121014"] },
+    { id: "midnight_velvet", label: "Midnight Velvet Gown", desc: "Black velvet, blood-red corset lacing", accent: 0x8a0f2e, tint: [1, 0.97, 0.98], top: ["#17101a", "velvet"], bottom: ["#17101a"], shoes: ["#0d0b0f"], shoesId: "lace_boots" },
+    { id: "crimson_princess", label: "Crimson Princess Gown", desc: "Deep crimson silk, black lace trim", accent: 0xc01535, tint: [1, 0.94, 0.94], top: ["#8a0f2e", "velvet"], bottom: ["#8a0f2e"], shoes: ["#1a0b0e"], shoesId: "lace_boots" },
+    { id: "lilac_moonlight", label: "Lilac Moonlight Gown", desc: "Pale lilac chiffon, silver moon beads", accent: 0xb9a7e8, tint: [0.97, 0.96, 1], top: ["#b9a7e8", "satin"], bottom: ["#b9a7e8"], shoes: ["#d8d8e8"], shoesId: "crystal_heels" },
+    { id: "onyx_ballgown", label: "Onyx Ballgown", desc: "Black satin, silver chains, sheer sleeves", accent: 0x9aa0b5, tint: [0.96, 0.97, 1], top: ["#121014", "satin"], bottom: ["#121014"], shoes: ["#9aa0b5"], shoesId: "crystal_heels" },
+    { id: "rose_thorn", label: "Rose Thorn Gown", desc: "Dark rose velvet, thorn embroidery", accent: 0xd13a6e, tint: [1, 0.95, 0.97], top: ["#5c1022", "velvet"], bottom: ["#5c1022"], shoes: ["#7a1030"], shoesId: "velvet_flats" },
+    { id: "starlight_goth", label: "Starlight Gothic Gown", desc: "Midnight blue, star sequins, sheer cape", accent: 0x4a6fd6, tint: [0.95, 0.97, 1], top: ["#1a2340", "velvet"], bottom: ["#1a2340"], shoes: ["#4a6fd6"], shoesId: "crystal_heels" },
+    { id: "midnight_corset", label: "Midnight Corset Dress", desc: "Black corset dress, red lacing", accent: 0x8c1020, tint: [1, 0.95, 0.96], top: ["#17101a", "corset", "#8c1020"], bottom: ["#17101a"], shoes: ["#0d0b0f"], shoesId: "lace_boots" },
+    { id: "velvet_skater", label: "Velvet Skater Dress", desc: "Deep plum velvet, flared skirt", accent: 0x6a2a8a, tint: [0.98, 0.95, 1], top: ["#2a0f2e", "velvet"], bottom: ["#2a0f2e"], shoes: ["#1a1a1a"], shoesId: "lace_boots" },
+    { id: "goth_street", label: "Goth Street Set", desc: "Black top, ripped jeans, red boots", accent: 0xa01226, tint: [1, 0.96, 0.96], top: ["#121014"], bottom: ["#1a1a1e", "ripped"], shoes: ["#a01226"], shoesId: "red_boots" },
+    { id: "pastel_princess", label: "Pastel Princess", desc: "Pink knit top, striped skirt", accent: 0xe6a8c8, tint: [1, 0.96, 0.99], top: ["#e6b3d3", "knit"], bottom: ["#e6a8c8", "stripes", "#121014"], shoes: ["#121014"], shoesId: "lace_boots" },
+    { id: "witch_moon_gown", label: "Witch Moon Gown", desc: "Black gown, silver moons", accent: 0xbfc6d8, tint: [0.96, 0.97, 1], top: ["#110f14", "moons", "#bfc6d8"], bottom: ["#110f14"], shoes: ["#121014"], shoesId: "lace_boots" },
+    { id: "blood_rose", label: "Blood Rose Ballgown", desc: "Dark red velvet ballgown", accent: 0xb01a28, tint: [1, 0.94, 0.95], top: ["#5c1022", "velvet"], bottom: ["#5c1022"], shoes: ["#b01a28"], shoesId: "red_boots" },
+    { id: "lace_doll", label: "Lace Doll Dress", desc: "Black lace dress, pale trim", accent: 0xe8d8e0, tint: [0.99, 0.97, 0.98], top: ["#1a1216", "lace", "#e8d8e0"], bottom: ["#1a1216"], shoes: ["#121014"], shoesId: "lace_boots" },
+    { id: "plaid_emo", label: "Plaid Emo Set", desc: "Red plaid shirt, black jeans", accent: 0x7a1620, tint: [1, 0.95, 0.96], top: ["#7a1620", "plaid", "#121012"], bottom: ["#121014"], shoes: ["#121014"], shoesId: "lace_boots" },
+    { id: "satin_slay", label: "Satin Slumber Set", desc: "Dark satin pyjamas, fuzzy slippers", accent: 0x2a1a2e, tint: [0.98, 0.96, 1], top: ["#2a1a2e", "satin"], bottom: ["#2a1a2e", "satin"], shoes: ["#121014", "fuzzy"], shoesId: "fuzzy_slippers" },
+    { id: "midnight_swim", label: "Midnight Swim", desc: "Black satin swimsuit, bare legs", accent: 0x0d0c0f, tint: [1, 0.97, 0.98], top: ["#0d0c0f", "satin"], bottom: ["skin"], shoes: ["#121014"], shoesId: "lace_boots" },
+    { id: "moonlight_corset_gown", label: "Moonlight Corset Gown", desc: "Black corset gown, violet lacing", accent: 0x5d2a8f, tint: [0.97, 0.95, 1], top: ["#0f0d10", "corset", "#5d2a8f"], bottom: ["#0f0d10"], shoes: ["#121014"], shoesId: "lace_boots" },
+    { id: "crimson_hoodie", label: "Crimson Emo Hoodie", desc: "Crimson knit hoodie set", accent: 0x7a1620, tint: [1, 0.95, 0.96], top: ["#7a1620", "knit"], bottom: ["#7a1620"], shoes: ["#121014"], shoesId: "lace_boots" },
   ],
   shoes: [
     { id: "mary_janes", label: "Platform Mary Janes", desc: "Black patent, chunky platform", accent: 0x222222 },
@@ -54,6 +54,8 @@ export const SUMMER_WARDROBE = {
     { id: "velvet_flats", label: "Velvet Ballet Flats", desc: "Burgundy velvet, ribbon ties", accent: 0x7a1030 },
     { id: "chunky_boots", label: "Chunky Goth Boots", desc: "Black leather, silver buckles", accent: 0x333333 },
     { id: "crystal_heels", label: "Crystal Heels", desc: "Clear heel, silver glitter", accent: 0xd8d8e8 },
+    { id: "red_boots", label: "Red Goth Boots", desc: "Blood-red boots", accent: 0xa01226 },
+    { id: "fuzzy_slippers", label: "Fuzzy Slippers", desc: "Soft dark slippers", accent: 0x121014 },
   ],
   makeup: [
     { id: "smoky_doll", label: "Smoky Doll Eyes", desc: "Smoky shadow, long lashes, soft pink lips", accent: 0x6b4a5a },
@@ -105,20 +107,20 @@ export const SUMMER_WARDROBE_DEFAULT = { outfit: "midnight_velvet", shoes: "mary
    so a hairstyle pick can't reshape it on the figure. */
 export const AUTUMN_WARDROBE = {
   outfit: [
-    { id: "cozy_mom", label: "Cozy Mom", desc: "Cream knit sweater, blue jeans, white sneakers", accent: 0xe8dcc8, top: ["#e8dcc8", "knit"], bottom: ["#3a5a8a"], shoes: ["#f0f0f0"] },
-    { id: "school_run", label: "School Run", desc: "Oversized grey hoodie, black leggings, pink trainers", accent: 0xd41c8c, top: ["#6a6a72", "knit"], bottom: ["#121014"], shoes: ["#d41c8c"] },
-    { id: "coffee_date", label: "Coffee Date", desc: "Beige trench, white tee, blue jeans, ankle boots", accent: 0xc8b89a, top: ["#c8b89a"], bottom: ["#3a5a8a"], shoes: ["#6a4a2a"] },
-    { id: "soft_day", label: "Soft Day", desc: "Dusty pink cardigan, white top, light jeans, flats", accent: 0xd8a8b8, top: ["#d8a8b8", "knit"], bottom: ["#a8c0d8"], shoes: ["#e8dcc8"] },
-    { id: "errands", label: "Errands", desc: "Navy puffer jacket, black jeans, boots", accent: 0x1a2340, top: ["#1a2340"], bottom: ["#121014"], shoes: ["#2a2a2e"] },
-    { id: "chic_alt_black", label: "Chic Alt Black", desc: "Black leather jacket, band tee, ripped black jeans, boots", accent: 0x121014, top: ["#121014", "leather"], bottom: ["#121014", "ripped"], shoes: ["#1a1a1a"] },
-    { id: "alt_floral", label: "Alt Floral", desc: "Black floral midi dress, denim jacket, boots", accent: 0xc83a6e, top: ["#121014", "roses", "#c83a6e"], bottom: ["#121014"], shoes: ["#2a2a2e"], skirt: { len: "knee", color: "#121014", folds: 10 } },
-    { id: "burgundy_night", label: "Burgundy Night", desc: "Burgundy velvet top, black skinny jeans, heels", accent: 0x5c1022, top: ["#5c1022", "velvet"], bottom: ["#121014"], shoes: ["#7a1030"] },
-    { id: "plaid_edge", label: "Plaid Edge", desc: "Red and black plaid shirt, black jeans, combat boots", accent: 0x7a1620, top: ["#7a1620", "plaid", "#121012"], bottom: ["#121014"], shoes: ["#1a1a1a"] },
-    { id: "date_night", label: "Date Night", desc: "Black wrap dress, gold earrings, heels", accent: 0xc9a24a, top: ["#121014"], bottom: ["#121014"], shoes: ["#c9a24a"], skirt: { len: "knee", color: "#121014", folds: 10 } },
-    { id: "family_photo", label: "Family Photo", desc: "Sage green midi dress, cream cardigan, flats", accent: 0x8aa888, top: ["#8aa888"], bottom: ["#8aa888"], shoes: ["#e8dcc8"], skirt: { len: "knee", color: "#8aa888", folds: 10 } },
-    { id: "holiday", label: "Holiday", desc: "Red sweater dress, black tights, boots", accent: 0x8c1020, top: ["#8c1020", "knit"], bottom: ["#121014"], shoes: ["#2a2a2e"], skirt: { len: "knee", color: "#8c1020", folds: 10 } },
-    { id: "lounge", label: "Lounge", desc: "Pink hoodie, grey joggers, fluffy socks", accent: 0xd8a8b8, top: ["#d8a8b8", "knit"], bottom: ["#6a6a72"], shoes: ["#f0f0f0"] },
-    { id: "sleep", label: "Sleep", desc: "Soft pink satin pyjama set", accent: 0xe8b8c8, top: ["#e8b8c8", "satin"], bottom: ["#e8b8c8", "satin"], shoes: ["#f0f0f0"] },
+    { id: "cozy_mom", label: "Cozy Mom", desc: "Cream knit sweater, blue jeans, white sneakers", accent: 0xe8dcc8, top: ["#e8dcc8", "knit"], bottom: ["#3a5a8a"], shoes: ["#f0f0f0"], shoesId: "sneakers" },
+    { id: "school_run", label: "School Run", desc: "Oversized grey hoodie, black leggings, white sneakers", accent: 0xd41c8c, top: ["#6a6a72", "knit"], bottom: ["#121014"], shoes: ["#d41c8c"], shoesId: "sneakers" },
+    { id: "coffee_date", label: "Coffee Date", desc: "Beige trench, white tee, blue jeans, ankle boots", accent: 0xc8b89a, top: ["#c8b89a"], bottom: ["#3a5a8a"], shoes: ["#6a4a2a"], shoesId: "ankle_boots" },
+    { id: "soft_day", label: "Soft Day", desc: "Dusty pink cardigan, white top, light jeans, flats", accent: 0xd8a8b8, top: ["#d8a8b8", "knit"], bottom: ["#a8c0d8"], shoes: ["#e8dcc8"], shoesId: "flats" },
+    { id: "errands", label: "Errands", desc: "Navy puffer jacket, black jeans, boots", accent: 0x1a2340, top: ["#1a2340"], bottom: ["#121014"], shoes: ["#2a2a2e"], shoesId: "boots" },
+    { id: "chic_alt_black", label: "Chic Alt Black", desc: "Black leather jacket, band tee, ripped black jeans, boots", accent: 0x121014, top: ["#121014", "leather"], bottom: ["#121014", "ripped"], shoes: ["#1a1a1a"], shoesId: "boots" },
+    { id: "alt_floral", label: "Alt Floral", desc: "Black floral midi dress, denim jacket, boots", accent: 0xc83a6e, top: ["#121014", "roses", "#c83a6e"], bottom: ["#121014"], shoes: ["#2a2a2e"], shoesId: "boots", skirt: { len: "knee", color: "#121014", folds: 10 } },
+    { id: "burgundy_night", label: "Burgundy Night", desc: "Burgundy velvet top, black skinny jeans, heels", accent: 0x5c1022, top: ["#5c1022", "velvet"], bottom: ["#121014"], shoes: ["#7a1030"], shoesId: "heels" },
+    { id: "plaid_edge", label: "Plaid Edge", desc: "Red and black plaid shirt, black jeans, combat boots", accent: 0x7a1620, top: ["#7a1620", "plaid", "#121012"], bottom: ["#121014"], shoes: ["#1a1a1a"], shoesId: "boots" },
+    { id: "date_night", label: "Date Night", desc: "Black wrap dress, gold earrings, heels", accent: 0xc9a24a, top: ["#121014"], bottom: ["#121014"], shoes: ["#c9a24a"], shoesId: "heels", skirt: { len: "knee", color: "#121014", folds: 10 } },
+    { id: "family_photo", label: "Family Photo", desc: "Sage green midi dress, cream cardigan, flats", accent: 0x8aa888, top: ["#8aa888"], bottom: ["#8aa888"], shoes: ["#e8dcc8"], shoesId: "flats", skirt: { len: "knee", color: "#8aa888", folds: 10 } },
+    { id: "holiday", label: "Holiday", desc: "Red sweater dress, black tights, boots", accent: 0x8c1020, top: ["#8c1020", "knit"], bottom: ["#121014"], shoes: ["#2a2a2e"], shoesId: "boots", skirt: { len: "knee", color: "#8c1020", folds: 10 } },
+    { id: "lounge", label: "Lounge", desc: "Pink hoodie, grey joggers, fluffy socks", accent: 0xd8a8b8, top: ["#d8a8b8", "knit"], bottom: ["#6a6a72"], shoes: ["#f0f0f0"], shoesId: "sneakers" },
+    { id: "sleep", label: "Sleep", desc: "Soft pink satin pyjama set", accent: 0xe8b8c8, top: ["#e8b8c8", "satin"], bottom: ["#e8b8c8", "satin"], shoes: ["#f0f0f0"], shoesId: "sneakers" },
   ],
   shoes: [
     { id: "sneakers", label: "White Sneakers", desc: "White everyday sneakers", accent: 0xf0f0f0 },
@@ -157,19 +159,19 @@ export const AUTUMN_WARDROBE_DEFAULT = { outfit: "cozy_mom", shoes: "sneakers", 
    real 3D chain/cross live on his Life Lab figure, not here. */
 export const TONY_WARDROBE = {
   outfit: [
-    { id: "usual", label: "His Usual", desc: "Black skull hoodie, black jeans, black skate shoes — his baked look", accent: 0x121014, top: ["#121014"], bottom: ["#1a1a1e"], shoes: ["#121014"] },
-    { id: "skater_tee", label: "Band Tee + Ripped Jeans", desc: "Black band tee, ripped blue jeans, black skate shoes", accent: 0x527aae, top: ["#121014"], bottom: ["#527aae", "ripped"], shoes: ["#121014"] },
-    { id: "olive_cargo", label: "Olive Cargo", desc: "Black hoodie, olive cargo pants, red skate shoes", accent: 0x7a8a4a, top: ["#121014", "knit"], bottom: ["#7a8a4a", "cargo"], shoes: ["#a01226"] },
-    { id: "flannel_grunge", label: "Red Flannel", desc: "Red plaid flannel, grey skinny jeans, black boots", accent: 0x7a1620, top: ["#7a1620", "plaid", "#121012"], bottom: ["#6a6a72"], shoes: ["#1a1a1a"] },
-    { id: "burgundy_skater", label: "Burgundy Hoodie", desc: "Burgundy hoodie, burgundy pants, black skate shoes", accent: 0x5c1022, top: ["#5c1022", "knit"], bottom: ["#5c1022"], shoes: ["#121014"] },
-    { id: "forest_cargo", label: "Forest Cargo", desc: "Dark green tee, forest cargo pants, tan boots", accent: 0x2b4a34, top: ["#2b4a34"], bottom: ["#2b4a34", "cargo"], shoes: ["#6a4a2a"] },
-    { id: "plum_skater", label: "Plum Skater", desc: "Black tee, plum pants, violet kicks", accent: 0x4a2a8a, top: ["#121014"], bottom: ["#4a2a8a"], shoes: ["#7a3fb4"] },
-    { id: "rust_cargo", label: "Rust Cargo", desc: "Grey hoodie, rust cargo pants, black skate shoes", accent: 0x7a4a2a, top: ["#6a6a72", "knit"], bottom: ["#7a4a2a", "cargo"], shoes: ["#121014"] },
-    { id: "washed_denim", label: "Washed Denim", desc: "Black flannel, light stonewash denim, white skate shoes", accent: 0x8aa8cc, top: ["#121014", "plaid", "#6a7a8a"], bottom: ["#8aa8cc"], shoes: ["#e8e8e8"] },
-    { id: "checker_pants", label: "Checkerboard Pants", desc: "Black tee, black-and-white checkerboard pants, red shoes", accent: 0xe8e8e8, top: ["#121014"], bottom: ["#121014", "check", "#e8e8e8"], shoes: ["#a01226"] },
-    { id: "plaid_pants", label: "Plaid Pants", desc: "Black hoodie, red plaid pants, black boots", accent: 0x7a1620, top: ["#121014", "knit"], bottom: ["#7a1620", "plaid", "#121012"], shoes: ["#1a1a1a"] },
-    { id: "shorts_skater", label: "Skater Shorts", desc: "Black tank, bare legs, red skate shoes", accent: 0xa01226, top: ["#121014"], bottom: ["skin"], shoes: ["#a01226"] },
-    { id: "stripe_pants", label: "Striped Pants", desc: "Black hoodie, black-and-white striped pants, white shoes", accent: 0xe8e8e8, top: ["#121014", "knit"], bottom: ["#121014", "stripes", "#e8e8e8"], shoes: ["#e8e8e8"] },
+    { id: "usual", label: "His Usual", desc: "Black skull hoodie, black jeans, black skate shoes — his baked look", accent: 0x121014, top: ["#121014"], bottom: ["#1a1a1e"], shoes: ["#121014"], shoesId: "skate_shoes" },
+    { id: "skater_tee", label: "Band Tee + Ripped Jeans", desc: "Black band tee, ripped blue jeans, black skate shoes", accent: 0x527aae, top: ["#121014"], bottom: ["#527aae", "ripped"], shoes: ["#121014"], shoesId: "skate_shoes" },
+    { id: "olive_cargo", label: "Olive Cargo", desc: "Black hoodie, olive cargo pants, red skate shoes", accent: 0x7a8a4a, top: ["#121014", "knit"], bottom: ["#7a8a4a", "cargo"], shoes: ["#a01226"], shoesId: "red_skates" },
+    { id: "flannel_grunge", label: "Red Flannel", desc: "Red plaid flannel, grey skinny jeans, black boots", accent: 0x7a1620, top: ["#7a1620", "plaid", "#121012"], bottom: ["#6a6a72"], shoes: ["#1a1a1a"], shoesId: "black_boots" },
+    { id: "burgundy_skater", label: "Burgundy Hoodie", desc: "Burgundy hoodie, burgundy pants, black skate shoes", accent: 0x5c1022, top: ["#5c1022", "knit"], bottom: ["#5c1022"], shoes: ["#121014"], shoesId: "skate_shoes" },
+    { id: "forest_cargo", label: "Forest Cargo", desc: "Dark green tee, forest cargo pants, tan boots", accent: 0x2b4a34, top: ["#2b4a34"], bottom: ["#2b4a34", "cargo"], shoes: ["#6a4a2a"], shoesId: "tan_boots" },
+    { id: "plum_skater", label: "Plum Skater", desc: "Black tee, plum pants, violet kicks", accent: 0x4a2a8a, top: ["#121014"], bottom: ["#4a2a8a"], shoes: ["#7a3fb4"], shoesId: "violet_kicks" },
+    { id: "rust_cargo", label: "Rust Cargo", desc: "Grey hoodie, rust cargo pants, black skate shoes", accent: 0x7a4a2a, top: ["#6a6a72", "knit"], bottom: ["#7a4a2a", "cargo"], shoes: ["#121014"], shoesId: "skate_shoes" },
+    { id: "washed_denim", label: "Washed Denim", desc: "Black flannel, light stonewash denim, white skate shoes", accent: 0x8aa8cc, top: ["#121014", "plaid", "#6a7a8a"], bottom: ["#8aa8cc"], shoes: ["#e8e8e8"], shoesId: "white_skates" },
+    { id: "checker_pants", label: "Checkerboard Pants", desc: "Black tee, black-and-white checkerboard pants, red shoes", accent: 0xe8e8e8, top: ["#121014"], bottom: ["#121014", "check", "#e8e8e8"], shoes: ["#a01226"], shoesId: "red_skates" },
+    { id: "plaid_pants", label: "Plaid Pants", desc: "Black hoodie, red plaid pants, black boots", accent: 0x7a1620, top: ["#121014", "knit"], bottom: ["#7a1620", "plaid", "#121012"], shoes: ["#1a1a1a"], shoesId: "black_boots" },
+    { id: "shorts_skater", label: "Skater Shorts", desc: "Black tank, bare legs, red skate shoes", accent: 0xa01226, top: ["#121014"], bottom: ["skin"], shoes: ["#a01226"], shoesId: "red_skates" },
+    { id: "stripe_pants", label: "Striped Pants", desc: "Black hoodie, black-and-white striped pants, white shoes", accent: 0xe8e8e8, top: ["#121014", "knit"], bottom: ["#121014", "stripes", "#e8e8e8"], shoes: ["#e8e8e8"], shoesId: "white_skates" },
   ],
   shoes: [
     { id: "skate_shoes", label: "Black Skate Shoes", desc: "Black everyday skate shoes", accent: 0x121014 },
@@ -177,6 +179,7 @@ export const TONY_WARDROBE = {
     { id: "white_skates", label: "White Skate Shoes", desc: "White skate shoes", accent: 0xe8e8e8 },
     { id: "tan_boots", label: "Tan Boots", desc: "Tan work boots", accent: 0x6a4a2a },
     { id: "violet_kicks", label: "Violet Kicks", desc: "Violet skate shoes", accent: 0x7a3fb4 },
+    { id: "black_boots", label: "Black Boots", desc: "Black everyday boots", accent: 0x1a1a1a },
   ],
   hair: [
     { id: "usual", label: "His Usual Hair", desc: "His usual hair, down", accent: 0x2a2a2a },
@@ -707,6 +710,27 @@ const POSE_BONES = {
 };
 const POSE_BONE_NAMES = [...new Set(Object.values(POSE_BONES).flatMap((m) => Object.keys(m)))];
 
+// 2.4.40: a wardrobe pick that freezes leaves evidence. refreshOutfit
+// writes a breadcrumb (which pick, which step) to localStorage BEFORE
+// each heavy pass and clears it when the pick lands. If the tab dies
+// mid-pick — the Teal Dip-Dye freeze, 2.4.39 — the crumb is still there
+// on the next open and the app reports which step it died on, instead
+// of the freeze staying a mystery. A crumb under a minute old is just
+// a reload mid-pick and is cleared silently (see checkPickCrumb in app.js).
+const PICK_CRUMB_KEY = "aimmianna_pick_crumb";
+function pickCrumb(step, name) {
+  try { localStorage.setItem(PICK_CRUMB_KEY, JSON.stringify({ at: Date.now(), step, name: name || "" })); } catch (e) {}
+}
+function clearPickCrumb() {
+  try { localStorage.removeItem(PICK_CRUMB_KEY); } catch (e) {}
+}
+// 2.4.40: yield to the event loop between the heavy passes of a pick,
+// so the portrait can paint and the page stays responsive while the
+// repaint runs. The pixel loops themselves are fast (outfit ~67 ms,
+// look ~16 ms in the 2.4.39 benchmark), but a pick must never hold the
+// main thread across two passes without a breath.
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
 class BuiltInAvatar extends BillboardAvatar {
   setModelEnabled(enabled) {
     this.modelWanted = enabled;
@@ -906,6 +930,7 @@ class BuiltInAvatar extends BillboardAvatar {
     if ((name === this.outfitApplied && lookKey === (this.lookApplied || "")) || this.outfitLoad === cacheKey) return;
     const spec = OUTFIT_3D[name];
     this.outfitLoad = cacheKey;
+    pickCrumb("outfit-texture", name);
     try {
       let texture = null;
       this.outfitCache = this.outfitCache || new Map();
@@ -919,6 +944,8 @@ class BuiltInAvatar extends BillboardAvatar {
         if (spec && (spec.top || spec.bottom || spec.shoes)) {
           base = await buildOutfitTexture(this.originalMaps[0], spec, OUTFIT_MASK);
         }
+        await tick();
+        pickCrumb("look-texture", name);
         if (this.lookWanted) {
           texture = await buildLookTexture(base || this.originalMaps[0], this.lookWanted);
           if (base) base.dispose();
@@ -942,7 +969,20 @@ class BuiltInAvatar extends BillboardAvatar {
       this.lookApplied = lookKey;
       this.clearExtras("garmentMeshes");
       const base = this.baseSkin();
+      await tick();
+      pickCrumb("garments", name);
       for (const mesh of buildGarments(base, spec)) { base.parent.add(mesh); this.garmentMeshes.push(mesh); }
+      // 2.4.40: a dress that should have a skirt but built none says so
+      // and tries once more — the Goth Velvet Dress showed no skirt on
+      // her 3D figure in the 2.4.39 browser test while its spec and the
+      // geometry test both said a mini skirt. If the rebuild is empty
+      // too, the miss is recorded instead of failing silently.
+      if (spec?.skirt && this.garmentMeshes.length === 0) {
+        console.warn("3D dress built no skirt for " + name + "; rebuilding once.");
+        for (const mesh of buildGarments(base, spec)) { base.parent.add(mesh); this.garmentMeshes.push(mesh); }
+        if (this.garmentMeshes.length === 0 && window.__aimmiannaNote) window.__aimmiannaNote("Dress " + name + " built no skirt on the 3D figure.");
+      }
+      clearPickCrumb();
     } catch (error) {
       console.warn("3D outfit unavailable; keeping her original clothes.", error);
     } finally {
@@ -1242,12 +1282,20 @@ export function createWorld(opts) {
   const benchCushion = box(1.3, 0.06, 0.4, mat.velvetRed, 5.0, 0.5, 7.08, benchG);
   tagged(benchG, "bench");
   // Sakura trees by the koi pond — pink blossoms, petals drifting down.
+  // 2.4.40: the canopy is smaller and lower than it was, and the west
+  // tree moved a step west. The old canopy (up to y 2.9, reaching 0.75
+  // out from the trunk) sat right on the follow camera's sight line —
+  // the camera trails about 4.4 behind her at y 3.8 looking down at her
+  // head, so a tree between her and the camera filled the centre of the
+  // view (the sakura and bamboo spots were the worst). The new canopy
+  // tops out near y 2.1, so the sight line passes over it, and the west
+  // tree clears the gate path too. The hammock still hangs between them.
   const petals = [];
   function sakuraTree(x, z) {
     const g = new THREE.Group(); scene.add(g);
     cyl(0.09, 0.15, 1.7, mat.darkWood, x, 0.85, z, 8, g);
     const pinks = [0xff9ec4, 0xffb8d0, 0xff8fb8];
-    const blobs = [[0, 2.0, 0, 0.75], [0.5, 1.75, 0.2, 0.55], [-0.45, 1.8, -0.15, 0.6], [0.1, 2.3, -0.1, 0.55]];
+    const blobs = [[0, 1.7, 0, 0.48], [0.3, 1.5, 0.12, 0.36], [-0.3, 1.55, -0.1, 0.38], [0.05, 1.85, -0.05, 0.34]];
     blobs.forEach(([dx, dy, dz, r], i) => {
       const b = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshLambertMaterial({ color: pinks[i % 3] }));
       b.position.set(x + dx, dy, z + dz); b.scale.y = 0.75; g.add(b);
@@ -1255,7 +1303,7 @@ export function createWorld(opts) {
     tagged(g, "sakura");
     return g;
   }
-  sakuraTree(9.6, 6.9); sakuraTree(6.0, 7.1);
+  sakuraTree(9.6, 6.9); sakuraTree(5.7, 7.2);
   const petalMat = new THREE.MeshBasicMaterial({ color: 0xffb8d0, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
   for (let i = 0; i < 36; i++) {
     const p = new THREE.Mesh(new THREE.CircleGeometry(0.05, 6), petalMat);
@@ -3403,6 +3451,15 @@ export function createWorld(opts) {
     const list = SUMMER_WARDROBE[kind];
     if (!list || !list.some((o) => o.id === id)) return false;
     summerWardrobe[kind] = id;
+    // 2.4.40: an outfit brings its shoes — the outfit's shoesId wins over
+    // whatever the shoes slot held, so the figure wears what the
+    // description promises (a "red boots" outfit no longer keeps the
+    // old white sneakers). A separate shoes pick still sticks until the
+    // next outfit pick.
+    if (kind === "outfit") {
+      const out = SUMMER_WARDROBE.outfit.find((o) => o.id === id);
+      if (out?.shoesId && SUMMER_WARDROBE.shoes.some((o) => o.id === out.shoesId)) summerWardrobe.shoes = out.shoesId;
+    }
     applySummerWardrobe();
     return true;
   }
@@ -3426,6 +3483,11 @@ export function createWorld(opts) {
     const list = AUTUMN_WARDROBE[kind];
     if (!list || !list.some((o) => o.id === id)) return false;
     autumnWardrobe[kind] = id;
+    // 2.4.40: an outfit brings its shoes (see setSummerWardrobe).
+    if (kind === "outfit") {
+      const out = AUTUMN_WARDROBE.outfit.find((o) => o.id === id);
+      if (out?.shoesId && AUTUMN_WARDROBE.shoes.some((o) => o.id === out.shoesId)) autumnWardrobe.shoes = out.shoesId;
+    }
     applyAutumnWardrobe();
     return true;
   }
@@ -3450,6 +3512,13 @@ export function createWorld(opts) {
     const list = TONY_WARDROBE[kind];
     if (!list || !list.some((o) => o.id === id)) return false;
     tonyWardrobe[kind] = id;
+    // 2.4.40: an outfit brings its shoes (see setSummerWardrobe) — Red
+    // Flannel says "black boots", so he gets his black boots, not the
+    // black skates the shoes slot was holding.
+    if (kind === "outfit") {
+      const out = TONY_WARDROBE.outfit.find((o) => o.id === id);
+      if (out?.shoesId && TONY_WARDROBE.shoes.some((o) => o.id === out.shoesId)) tonyWardrobe.shoes = out.shoesId;
+    }
     applyTonyWardrobe();
     return true;
   }
