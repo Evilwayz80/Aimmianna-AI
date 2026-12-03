@@ -35,7 +35,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.42";
+const VERSION = "Aimmianna 3D v2.4.43";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -326,7 +326,7 @@ const els = {};
  "chatMenuBtn","chatMenu","stopSpeakBtn","menuVoiceBtn","voiceRateSel","savedOpenBtn",
  "quickAddInput","quickAddBtn","quickChips","attachBtn","imgPicker","savedPanel","savedList",
  "savedCloseBtn","savedExportBtn","savedCopyBtn","permList","yardLocBtn","enterAptBtn",
- "greetingAutoBtn","greetingBtn","voiceStatus","aiStatus","perplexityStatus","typecastStatus","fishStatus",
+ "greetingAutoBtn","greetingBtn","voiceStatus","speechVoice","aiStatus","perplexityStatus","typecastStatus","fishStatus",
  "elevenStatus","neuralStatus","memoryView","memoryToggle","careStatus","careCounts","careStage",
  "careFigure","careBath","careBubbles","careSteam","careSparkle","toast","toastMsg","toastAct",
  "wardrobePreview","wardrobeMsg","summerWardrobeStatus","summerWardrobeMsg","autumnWardrobeStatus","autumnWardrobeMsg","tonyWardrobeStatus","tonyWardrobeMsg","gameStatus","memoryGrid","emberField","emberTarget",
@@ -4082,16 +4082,32 @@ function pickDeviceVoice() {
 function speakDevice(text) {
   return new Promise((resolve) => {
     if (!("speechSynthesis" in window)) { resolve(false); return; }
+    let done = false, watch = null;
+    const finish = (ok) => { if (done) return; done = true; if (watch) clearInterval(watch); resolve(ok); };
     try {
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       if (deviceVoice) u.voice = deviceVoice;
       u.pitch = 1.0; u.rate = state.voiceRate || 1;
-      u.onend = () => resolve(true);
-      u.onerror = () => resolve(false);
+      u.onend = () => finish(true);
+      u.onerror = () => finish(false);
       window.speechSynthesis.speak(u);
-      setTimeout(() => resolve(false), 12000 + text.length * 60);
-    } catch (e) { resolve(false); }
+      // 2.4.43: never resolve on a timer while she may still be talking.
+      // The old 12s + 60ms/char timer fired mid-line on any long device-
+      // voice line, so the mic resumed while she was still speaking and
+      // heard her own voice. Now we wait for onend; the watchdog below
+      // only resolves once the phone itself says nothing is speaking
+      // (after a short grace for the utterance to start), with a hard
+      // cap so a stuck utterance can never hang the mic forever.
+      const startedAt = Date.now();
+      watch = setInterval(() => {
+        try {
+          if (Date.now() - startedAt < 700) return; // grace: let the utterance start
+          if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) finish(false);
+          else if (Date.now() - startedAt > 120000) finish(false);
+        } catch (e) { finish(false); }
+      }, 250);
+    } catch (e) { finish(false); }
   });
 }
 if ("speechSynthesis" in window) {
@@ -4117,7 +4133,10 @@ async function neuralBlob(text) {
 }
 let neuralFailAt = 0;
 async function neuralSpeak(text) {
-  if (Date.now() - neuralFailAt < 60000) throw new Error("neural cooling down");
+  // 2.4.43: fail fast when there is no voice server to reach — no 60s
+  // cooldown on a provider that cannot work here.
+  if (!state.ttsServer && !IS_ANDROID_APP) throw new Error("no voice server on this site");
+  if (Date.now() - neuralFailAt < 10000) throw new Error("neural cooling down");
   const gen = speakGen;
   const chunks = splitChunks(text, 1200);
   try {
@@ -4139,7 +4158,51 @@ async function neuralSpeak(text) {
 function voiceName(v) { return (v || "").replace("en-US-", "").replace("Neural", ""); }
 const GEMINI_SPEECH_MODEL = "gemini-3.8-flash-lite-tts";
 const GEMINI_SPEECH_VOICES = ["Sulafat", "Aoede", "Despina"];
-let geminiSpeechRequest = null, geminiSpeechRetryAt = 0;
+let geminiSpeechRequest = null, geminiSpeechRetryAt = 0, geminiSpeechFails = 0;
+/* 2.4.43: short backoff, not a 60-second lockout. One failed Gemini
+   voice line used to lock her Gemini voice out for a full minute, so a
+   single 400/429/timeout flipped her to the device voice for a minute
+   and then back — random switching, line by line. Now the first failure
+   retries on the very next line; only repeated failures lock her out,
+   briefly (10s after the 2nd, 30s after the 3rd+). */
+function geminiSpeechNoteFail() {
+  geminiSpeechFails++;
+  if (geminiSpeechFails <= 1) geminiSpeechRetryAt = 0;
+  else if (geminiSpeechFails === 2) geminiSpeechRetryAt = Date.now() + 10000;
+  else geminiSpeechRetryAt = Date.now() + 30000;
+  return geminiSpeechRetryAt > Date.now() ? geminiSpeechRetryAt - Date.now() : 0;
+}
+function geminiSpeechNoteOk() { geminiSpeechFails = 0; geminiSpeechRetryAt = 0; }
+function resetGeminiSpeechBackoff() { geminiSpeechFails = 0; geminiSpeechRetryAt = 0; }
+function geminiSpeechHttpNote(code) {
+  return ({
+    400: "Google rejected the Gemini voice request (400) — the request or voice may be wrong.",
+    401: "Google did not accept the Gemini key (401).",
+    403: "Google denied access for the Gemini voice (403). Check key and project restrictions.",
+    429: "Gemini voice quota or rate limit reached (429). Try again later."
+  })[code] || ("Gemini voice returned HTTP " + code + ".");
+}
+/* Pull the base64 WAV out of an Interactions API response. REST shape
+   (ai.google.dev/gemini-api/docs/speech-generation, read 2026-12-03):
+   steps[] -> content[] with type "audio" and base64 data; the SDK
+   convenience field output_audio.data is accepted too. The old
+   generateContent candidates[].inlineData shape is kept as a fallback
+   so an older-shaped reply still plays instead of failing. */
+function extractInteractionsAudio(data) {
+  if (!data || typeof data !== "object") return null;
+  if (data.output_audio && data.output_audio.data) return data.output_audio.data;
+  const steps = Array.isArray(data.steps) ? data.steps : [];
+  for (const step of steps) {
+    const content = Array.isArray(step && step.content) ? step.content : [];
+    for (const item of content) {
+      if (item && item.type === "audio" && item.data) return item.data;
+    }
+    if (step && step.type === "model_output" && step.output_audio && step.output_audio.data) return step.output_audio.data;
+  }
+  const parts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+  const audio = parts.find((q) => q && q.inlineData && /^audio\/wav(?:$|;)/i.test(q.inlineData.mimeType || ""));
+  return audio ? audio.inlineData.data : null;
+}
 function chosenGeminiVoice() {
   return GEMINI_SPEECH_VOICES.includes(state.geminiVoice) ? state.geminiVoice : GEMINI_SPEECH_VOICES[0];
 }
@@ -4150,23 +4213,53 @@ async function geminiSpeak(text) {
   const controller = new AbortController();
   if (geminiSpeechRequest) geminiSpeechRequest.abort();
   geminiSpeechRequest = controller;
+  const timeout = setTimeout(() => controller.abort(), 20000);
   try {
-    const r = await geminiRequest(key, {
-      contents: [{ role: "user", parts: [{ text, speech_metadata: { style: "Warm, relaxed, and conversational." } }] }],
-      generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { voice } } }
-    }, GEMINI_SPEECH_MODEL, controller.signal);
+    // 2.4.43: Gemini 3.8 TTS is now the Interactions API — Google's
+    // current speech-generation docs (read 2026-12-03) show ONLY this
+    // shape for gemini-3.8-flash-tts / gemini-3.8-flash-lite-tts:
+    // POST /v1beta/interactions, input as user_input content with a
+    // speech_metadata annotation, response_format {type:"audio"},
+    // generation_config.speech_config as an ARRAY [{voice}].
+    // The old call used :generateContent with
+    // speechConfig { voiceConfig: { voice } } — a bare {voice} that
+    // matches nothing Google documents (the old generateContent shape
+    // was voiceConfig { prebuiltVoiceConfig { voiceName } }), so the
+    // call could 400 on any line and the 60s lockout then flipped her
+    // to the device voice for a minute. That is the random switching
+    // Tony reported: Gemini voice, then device voice, then back.
+    // NOTE: no live Gemini call was made while building this — there
+    // is no key on this machine and none was asked for. The shape is
+    // documented-correct as of 2026-12-03; live proof still needs
+    // Tony's on-device "Preview Gemini voice" button.
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+      method: "POST", signal: controller.signal,
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key.trim() },
+      body: JSON.stringify({
+        model: GEMINI_SPEECH_MODEL,
+        input: [{ type: "user_input", content: [{ type: "text", text, annotations: [{ type: "speech_metadata", style: "Warm, relaxed, and conversational." }] }] }],
+        response_format: { type: "audio" },
+        generation_config: { speech_config: [{ voice }] }
+      })
+    });
     if (controller.signal.aborted || gen !== speakGen || key !== state.geminiKey) throw new Error("Voice canceled.");
-    if (!r.ok) throw new Error(r.error);
-    const parts = r.data.candidates?.[0]?.content?.parts || [];
-    const audio = parts.find((p) => p.inlineData && /^audio\/wav(?:$|;)/i.test(p.inlineData.mimeType || ""))?.inlineData;
-    if (!audio?.data) throw new Error("Gemini returned no playable voice audio.");
-    const raw = atob(audio.data);
+    if (!res.ok) throw new Error(geminiSpeechHttpNote(res.status));
+    const data = await res.json();
+    const audioB64 = extractInteractionsAudio(data);
+    if (!audioB64) throw new Error("Gemini returned no playable voice audio.");
+    const raw = atob(audioB64);
     if (raw.length <= 44 || raw.slice(0, 4) !== "RIFF" || raw.slice(8, 12) !== "WAVE") {
       throw new Error("Gemini returned incomplete voice audio.");
     }
     const bytes = Uint8Array.from(raw, (c) => c.charCodeAt(0));
-    return await playAudioBlob(new Blob([bytes], { type: "audio/wav" }));
+    const played = await playAudioBlob(new Blob([bytes], { type: "audio/wav" }));
+    geminiSpeechNoteOk();
+    return played;
+  } catch (e) {
+    if (controller.signal.aborted && e && e.name === "AbortError") throw new Error("Gemini voice timed out.");
+    throw e;
   } finally {
+    clearTimeout(timeout);
     if (geminiSpeechRequest === controller) geminiSpeechRequest = null;
   }
 }
@@ -4213,16 +4306,42 @@ function pauseMicForSpeech(gen) {
 /* Pick the mic back up after she finishes — only for the reply that
    paused it, only if Tony didn't stop it himself, and never while the
    app is hidden. A short wait lets the tail of her voice clear first. */
-function resumeMicAfterSpeech(paused, gen) {
+function resumeMicAfterSpeech(paused, gen, triesLeft) {
   if (!paused || !micPausedForSpeech || micPausedGen !== gen) return;
+  if (triesLeft === undefined) triesLeft = 10;
   micPausedForSpeech = false; micPausedGen = 0;
   if (document.hidden) { micSuppressSend = false; return; }
   setTimeout(() => {
     if (voiceListening || micStoppedByUser) { micSuppressSend = false; return; }
+    // 2.4.43: if she is still speaking (a long device-voice line whose
+    // onend hasn't fired, or the greeting clip), wait instead of
+    // starting the mic into her own voice.
+    const stillSpeaking = speaking || greetingPlaying ||
+      (("speechSynthesis" in window) && window.speechSynthesis.speaking);
+    if (stillSpeaking && triesLeft > 0) { micPausedForSpeech = true; micPausedGen = gen; resumeMicAfterSpeech(true, gen, triesLeft - 1); return; }
     micSuppressSend = false;
     startListening();
   }, 350);
 }
+/* Start the mic only once she has finished speaking. The Join, PIN and
+   chat-first timers used to fire on a fixed delay (5s / 600ms / 900ms)
+   and could start the mic mid-line; now they wait, retrying for up to
+   ~5 seconds, and leave the mic alone if Tony already tapped it. */
+function startListeningWhenQuiet(okToStart, triesLeft) {
+  if (triesLeft === undefined) triesLeft = 5;
+  const busy = speaking || greetingPlaying ||
+    (("speechSynthesis" in window) && window.speechSynthesis.speaking);
+  if (busy && triesLeft > 0) { setTimeout(() => startListeningWhenQuiet(okToStart, triesLeft - 1), 1000); return; }
+  if (!voiceListening && (!okToStart || okToStart())) startListening();
+}
+/* Hooks the Spirit Game uses so its whisper goes through the same mic
+   and voice rules instead of bypassing them (see spirit.js). */
+window.__aimmiannaVoice = {
+  pauseMicForSpeech, resumeMicAfterSpeech,
+  isSpeaking: () => speaking || greetingPlaying ||
+    (("speechSynthesis" in window) && window.speechSynthesis.speaking),
+  setVoiceStatus: (t) => { try { if (els.voiceStatus) els.voiceStatus.textContent = t; } catch (e) {} }
+};
 async function speakReply(reply, fromGemini = false) {
   setTalking(true);
   if (!voiceAllowed()) { setTimeout(() => setTalking(false), 1800); return; }
@@ -4244,8 +4363,16 @@ async function speakReply(reply, fromGemini = false) {
       try { return await geminiSpeak(reply); }
       catch (e) {
         if (gen === speakGen) {
-          geminiSpeechRetryAt = Date.now() + 60000;
-          els.geminiVoiceStatus.textContent = e.message + " Falling back to your usual voice.";
+          // 2.4.43: never fail silently. One bad line no longer locks
+          // her Gemini voice out for a minute — it retries on the next
+          // line, and only repeated failures lock it out briefly.
+          // The status lines say plainly which voice is playing and why.
+          const lockMs = geminiSpeechNoteFail();
+          const msg = "Gemini voice didn't work — using device voice. " + (e.message || "") +
+            (lockMs ? " Trying her Gemini voice again in " + Math.round(lockMs / 1000) + "s." : " Trying her Gemini voice again on the next line.");
+          els.geminiVoiceStatus.textContent = msg;
+          els.voiceStatus.textContent = "Voice: device voice (Gemini voice didn't work)";
+          if (geminiSpeechFails === 1) toast("Gemini voice didn't work — using device voice for this line.");
         }
         throw e;
       }
@@ -4254,7 +4381,12 @@ async function speakReply(reply, fromGemini = false) {
   if (state.typecastKey && state.typecastVoice) providers.push(["Typecast", () => typecastSpeak(reply)]);
   if (state.fishKey && state.fishVoice) providers.push(["Fish Audio", () => fishSpeak(reply)]);
   if (state.elevenKey && state.elevenVoice) providers.push(["ElevenLabs", () => elevenSpeak(reply)]);
-  if (!IS_ANDROID_APP || state.ttsServer) providers.push(["Natural voice", () => neuralSpeak(reply)]);
+  // 2.4.43: the "Natural voice" POSTs to /api/tts, which does not exist
+  // on GitHub Pages — every attempt 404s and then cools down for 60s.
+  // It is dead weight in the web cascade, so on web it is only tried
+  // when a voice server URL is actually saved; otherwise it is skipped
+  // entirely and the device voice is the fallback straight away.
+  if (state.ttsServer || IS_ANDROID_APP) providers.push(["Natural voice", () => neuralSpeak(reply)]);
   if (NATIVE && NATIVE.speak) providers.push(["Android voice", () => nativeSpeak(reply)]);
   providers.push(["Device voice", () => speakDevice(reply)]);
   for (const [name, speak] of providers) {
@@ -4263,7 +4395,9 @@ async function speakReply(reply, fromGemini = false) {
       const ok = await speak();
       if (gen !== speakGen) break;
       if (ok === false) continue;
-      els.voiceStatus.textContent = name.startsWith("Gemini voice:") ? name : "Voice: " + (name === "Natural voice" ? voiceName(state.neuralVoice) + " (voice server)" : name);
+      const voiceLabel = name.startsWith("Gemini voice:") ? name : "Voice: " + (name === "Natural voice" ? voiceName(state.neuralVoice) + " (voice server)" : name);
+      els.voiceStatus.textContent = voiceLabel;
+      if (els.speechVoice) { els.speechVoice.textContent = voiceLabel; els.speechVoice.hidden = false; }
       if (name.startsWith("Gemini voice:")) els.geminiVoiceStatus.textContent = name + " played.";
       break;
     }
@@ -4287,7 +4421,7 @@ function showSpeech(text) {
   els.speech.textContent = t; els.speech.hidden = false;
   els.speech.style.animation = "none"; void els.speech.offsetWidth; els.speech.style.animation = "";
   clearTimeout(speechTimer);
-  speechTimer = setTimeout(() => { els.speech.hidden = true; }, Math.min(11000, 3500 + t.length * 45));
+  speechTimer = setTimeout(() => { els.speech.hidden = true; if (els.speechVoice) els.speechVoice.hidden = true; }, Math.min(11000, 3500 + t.length * 45));
 }
 els.speakBtn.addEventListener("click", () => {
   state.speakOn = !state.speakOn; saveState(); refreshSpeakBtn();
@@ -4324,9 +4458,21 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && ac
 /* ---------------- greeting clip (once per day, toggleable) ---------------- */
 const greetingAudio = new Audio(GREETING_SRC);
 greetingAudio.preload = "auto";
-let greetingPlaying = false;
-greetingAudio.addEventListener("ended", () => { greetingPlaying = false; if (world) world.setTalking(false); });
-function stopGreeting() { try { greetingAudio.pause(); greetingAudio.currentTime = 0; } catch (e) {} greetingPlaying = false; }
+let greetingPlaying = false, greetingMicGen = 0, greetingMicPaused = false;
+greetingAudio.addEventListener("ended", () => {
+  greetingPlaying = false; if (world) world.setTalking(false);
+  // 2.4.43: the greeting clip paused the mic — pick it back up now
+  // that the clip is done, the same way a spoken reply does.
+  if (greetingMicPaused) { greetingMicPaused = false; resumeMicAfterSpeech(true, greetingMicGen); }
+});
+function stopGreeting() {
+  try { greetingAudio.pause(); greetingAudio.currentTime = 0; } catch (e) {}
+  greetingPlaying = false;
+  // No mic resume here on purpose: stopGreeting is called from
+  // stopAllVoice / a newer reply, and those own the mic now (a real
+  // stop must never resume it).
+  greetingMicPaused = false;
+}
 function playGreetingClip(manual) {
   if (!voiceAllowed()) return;
   if (manual && greetingPlaying) return;
@@ -4336,6 +4482,13 @@ function playGreetingClip(manual) {
     const p = greetingAudio.play();
     if (p && p.catch) p.catch(() => {});
     greetingPlaying = true;
+    // 2.4.43: the clip is a pre-recorded voice, different from her
+    // Gemini voice — say so plainly, and pause the mic while it
+    // plays so it can't hear the clip and auto-send it as his.
+    els.voiceStatus.textContent = "Voice: Greeting clip (recorded)";
+    if (els.speechVoice) { els.speechVoice.textContent = "Voice: Greeting clip (recorded)"; els.speechVoice.hidden = false; }
+    greetingMicGen = ++speakGen;
+    greetingMicPaused = pauseMicForSpeech(greetingMicGen);
     if (world) world.setTalking(true);
   } catch (e) {}
 }
@@ -4707,7 +4860,7 @@ function pinUnlockSucceeded() {
   // A voice deep link that hit the PIN screen still gets its mic once
   // she's open — the 900ms timer in enterChatFirst already passed.
   if (chatFirstMode === "voice" && openPanelId === "chatSection" && !voiceListening) {
-    setTimeout(() => { if (!voiceListening && openPanelId === "chatSection" && !pinNeeds("chatSection")) startListening(); }, 600);
+    setTimeout(() => startListeningWhenQuiet(() => openPanelId === "chatSection" && !pinNeeds("chatSection")), 600);
   }
 }
 $("pinUnlockBtn").addEventListener("click", () => {
@@ -6982,7 +7135,7 @@ function refreshAiStatus() {
   refreshGeminiVoiceStatus();
 }
 function refreshGeminiVoiceStatus() {
-  els.geminiVoiceStatus.textContent = !state.geminiKey ? "Gemini speech requires your Gemini key."
+  els.geminiVoiceStatus.textContent = !state.geminiKey ? "Her Gemini voice needs your key on this phone. Paste it in the box above — the same key as your Android works here."
     : geminiVoiceEnabled() ? "Gemini speech on — her voice everywhere she speaks: " + chosenGeminiVoice() + "." : "Gemini speech is off. You can still preview it.";
 }
 function refreshTypecastStatus() {
@@ -7007,10 +7160,10 @@ function refreshNeuralStatus() {
 }
 $("aiSave").addEventListener("click", () => {
   const k = $("aiKeyInput").value.trim(); if (!k) { toast("Paste your key first."); return; }
-  state.geminiKey = k; geminiSpeechRetryAt = 0; saveState(); $("aiKeyInput").value = ""; refreshAiStatus();
+  state.geminiKey = k; resetGeminiSpeechBackoff(); saveState(); $("aiKeyInput").value = ""; refreshAiStatus();
   toast("Key saved on this device only.");
 });
-$("aiRemove").addEventListener("click", () => { stopAllVoice(); state.geminiKey = ""; state.geminiVoiceOn = false; saveState(); refreshAiStatus(); toast("Key removed. She'll use her own lines."); });
+$("aiRemove").addEventListener("click", () => { stopAllVoice(); state.geminiKey = ""; state.geminiVoiceOn = false; resetGeminiSpeechBackoff(); saveState(); refreshAiStatus(); toast("Key removed. She'll use her own lines."); });
 /* Perplexity key — stored on this device only, same as the Gemini key. */
 $("perplexitySave").addEventListener("click", () => {
   const k = $("perplexityKeyInput").value.trim(); if (!k) { toast("Paste your Perplexity key first."); return; }
@@ -7104,13 +7257,13 @@ $("geminiVoiceOn").addEventListener("change", (e) => {
   }
   stopAllVoice();
   state.geminiVoiceOn = e.target.checked;
-  geminiSpeechRetryAt = 0;
+  resetGeminiSpeechBackoff();
   saveState(); refreshGeminiVoiceStatus();
 });
 $("geminiVoice").addEventListener("change", (e) => {
   stopAllVoice();
   state.geminiVoice = e.target.value;
-  geminiSpeechRetryAt = 0;
+  resetGeminiSpeechBackoff();
   saveState(); refreshGeminiVoiceStatus();
 });
 $("geminiVoiceTest").addEventListener("click", async (e) => {
@@ -7124,7 +7277,7 @@ $("geminiVoiceTest").addEventListener("click", async (e) => {
   try {
     await geminiSpeak(TEST_LINE);
     if (gen === speakGen) {
-      geminiSpeechRetryAt = 0;
+      resetGeminiSpeechBackoff();
       els.geminiVoiceStatus.textContent = "Preview played: " + voice + ".";
     }
   } catch (e) {
@@ -7205,7 +7358,7 @@ $("lightMode").checked = !!state.lightMode;
 $("lightMode").addEventListener("change", (e) => { state.lightMode = e.target.checked; saveState(); world.setLightMode && world.setLightMode(state.lightMode); });
 
 /* ================= updates + backup ================= */
-const APP_BUILD = 283;
+const APP_BUILD = 284;
 const SHARED_RELEASE = { revision: 229, text: "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android." };
 function showSharedRelease(remote) {
   const available = remote && Number.isSafeInteger(remote.revision) && remote.revision > SHARED_RELEASE.revision &&
@@ -8409,7 +8562,7 @@ function joinRoutineReminder() {
   // is set, the chat (and the mic) wait until it's entered.
   requestPinAccess("chatSection", () => {
     openPanel("chatSection");
-    setTimeout(() => { if (!voiceListening && openPanelId === "chatSection" && !pinNeeds("chatSection")) startListening(); }, 5000);
+    setTimeout(() => startListeningWhenQuiet(() => openPanelId === "chatSection" && !pinNeeds("chatSection")), 5000);
   });
 }
 // Debug/test hook (same style as __aimmiannaHeard / __world): fires a routine
@@ -8920,7 +9073,7 @@ function enterChatFirst(withVoice) {
   openPanel("chatSection");
   // The mic waits for the PIN if one is set — never listens behind the
   // PIN screen. pinUnlockSucceeded() starts it once she's open instead.
-  if (withVoice) setTimeout(() => { if (!voiceListening && !pinNeeds("chatSection")) startListening(); }, 900);
+  if (withVoice) setTimeout(() => startListeningWhenQuiet(() => !pinNeeds("chatSection")), 900);
   // Consume the deep link so a reload doesn't listen again by itself.
   try {
     const u = new URL(location.href);
