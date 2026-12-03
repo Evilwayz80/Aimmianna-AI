@@ -8,7 +8,7 @@
    The shared avatar starts with the wardrobe portrait and can swap to the
    bundled 3D model without changing navigation, camera or wallpaper input. */
 import * as THREE from "./vendor/three.module.min.js";
-import { OUTFIT_3D, hasOutfit3D, buildOutfitTexture, buildLookTexture, buildGarments, buildWeapon, hasWeapon3D, AUTUMN_BODY, SUMMER_BODY } from "./outfits3d.js";
+import { OUTFIT_3D, hasOutfit3D, buildOutfitTexture, buildOutfitTextureDownscaled, buildLookTexture, buildGarments, buildWeapon, hasWeapon3D, AUTUMN_BODY, SUMMER_BODY } from "./outfits3d.js";
 import { remoteLookahead } from "./live.js"; // 2.4.23: network target smoothing for remote figures
 
 /* Summer's wardrobe catalogue (2.4.14, moved to module scope in 2.4.19):
@@ -744,6 +744,10 @@ class BuiltInAvatar extends BillboardAvatar {
   }
 
   async loadModel() {
+    // 2.4.44: a retry (see retryAnimatedModel) re-runs this after a
+    // stiff stand-in, so a previous failure must not stick and the old
+    // group must come out before the new one goes in.
+    this.modelFailed = false;
     try {
       const { GLTFLoader } = await import("./vendor/loaders/GLTFLoader.js");
       // 2.4.24: models are Draco-compressed — the decoder lives in vendor/draco/.
@@ -845,6 +849,9 @@ class BuiltInAvatar extends BillboardAvatar {
       });
       if (!this.modelParts.length) throw new Error("Avatar has no mesh");
       this.originalMaps = this.modelParts.map((mesh) => mesh.material.map);
+      // 2.4.44: a retry replaces the old group — take it out first so
+      // two hers never stand in the room at once.
+      if (this.model && this.model.parent) this.model.parent.remove(this.model);
       this.model = group;
       this.pivot.add(group);
       this.showModel(this.modelWanted);
@@ -865,8 +872,69 @@ class BuiltInAvatar extends BillboardAvatar {
   }
 
   setOutfit(name) {
-    this.outfitWanted = hasOutfit3D(name) ? name : "original";
+    const next = hasOutfit3D(name) ? name : "original";
+    // 2.4.44: every setOutfit call is a fresh attempt at this outfit —
+    // a pick, a re-pick, a load — so it gets 3 fresh tries. The
+    // 3-failure cap used to be permanent for that outfit+look key for
+    // the whole session, so picking the same outfit again after a
+    // repaint failure could never land it, and could never say so
+    // again either. (The cap still holds inside one attempt: the
+    // re-run in refreshOutfit calls refreshOutfit directly, not this,
+    // so a permanently failing outfit still stops after 3 tries
+    // instead of spinning.) A stale failure for a previous outfit is
+    // cleared too, so the status line never blames the new pick for
+    // the old one's failure.
+    if (this.outfitFail) for (const key of Object.keys(this.outfitFail)) if (key.startsWith(next + "|")) delete this.outfitFail[key];
+    this.outfitLastFail = null;
+    this.outfitWanted = next;
     this.refreshOutfit();
+  }
+
+  // 2.4.44: live 3D outfit state, for the wardrobe status line and
+  // Settings. The app used to have all of this (outfitApplied, rigged,
+  // modelSource, fail counts) but never showed any of it, so a repaint
+  // failure was invisible. wanted/applied are outfit ids; failed is
+  // true once an outfit has failed 3 times for the current pick;
+  // lastFail carries the outfit, the try count and the reason in plain
+  // words; blocked is "static" when she is on the stiff stand-in.
+  get outfitState() {
+    const wanted = this.model?.visible ? this.outfitWanted || "original" : "original";
+    const failCount = this.outfitFail ? Object.values(this.outfitFail).reduce((a, b) => a + b, 0) : 0;
+    return {
+      wanted, applied: this.outfitApplied || "original",
+      rigged: !!this.rigged, source: this.modelSource || null,
+      loaded: !!this.model, failed: !!this.modelFailed,
+      blocked: (!this.model || !this.rigged) ? (this.model ? "static" : "loading") : null,
+      retryingModel: !!this._staticRetryScheduled && this.modelSource === "static",
+      failCount, lastFail: this.outfitLastFail || null,
+      garments: (this.garmentMeshes || []).length,
+    };
+  }
+  notifyOutfitState() {
+    // Deduplicate: refreshOutfit can run several times for one pick
+    // (re-runs, look passes), and the status line only needs to hear
+    // when something actually changed.
+    const s = this.outfitState;
+    const key = [s.wanted, s.applied, s.rigged, s.source, s.blocked, s.failCount, s.lastFail ? s.lastFail.outfit + ":" + s.lastFail.tries : "", s.garments].join("|");
+    if (key === this._lastOutfitStateKey) return;
+    this._lastOutfitStateKey = key;
+    try { window.dispatchEvent(new CustomEvent("aimmianna-outfit", { detail: s })); } catch (e) {}
+  }
+
+  // 2.4.44: if she ended up on the stiff stand-in, try her animated
+  // model once more instead of giving up for the whole session. The
+  // load can fail transiently under iOS memory pressure; one retry a
+  // few seconds later is cheap, and the status line says it is happening.
+  retryAnimatedModel() {
+    if (this._staticRetryScheduled || this.modelSource !== "static") return;
+    this._staticRetryScheduled = true;
+    this.notifyOutfitState();
+    setTimeout(() => {
+      if (this.modelSource !== "static") return;
+      this.modelFailed = false;
+      this.modelLoad = this.loadModel();
+      this.modelLoad.then(() => { this.refreshOutfit(); this.notifyOutfitState(); }).catch(() => { this.notifyOutfitState(); });
+    }, 8000);
   }
 
   // 2.4.39: her LOOK (hair/dye/makeup) on the 3D figure, not just the
@@ -940,7 +1008,11 @@ class BuiltInAvatar extends BillboardAvatar {
   }
 
   async refreshOutfit() {
-    if (!this.model || !this.rigged) return;
+    // 2.4.44: a missing or stiff model is a visible state now, not a
+    // silent return — the status line says so, and a stiff stand-in
+    // gets one retry at her animated model (see retryAnimatedModel).
+    if (!this.model) { this.notifyOutfitState(); return; }
+    if (!this.rigged) { this.retryAnimatedModel(); this.notifyOutfitState(); return; }
     this.refreshWeapon();
     const name = this.model.visible ? this.outfitWanted || "original" : "original";
     const lookKey = this.lookKey || "";
@@ -960,13 +1032,33 @@ class BuiltInAvatar extends BillboardAvatar {
         // original map instead of showing nothing.
         let base = null;
         if (spec && (spec.top || spec.bottom || spec.shoes)) {
-          base = await buildOutfitTexture(this.originalMaps[0], spec, OUTFIT_MASK);
+          try {
+            base = await buildOutfitTexture(this.originalMaps[0], spec, OUTFIT_MASK);
+          } catch (firstError) {
+            // 2.4.44: the full-size canvas repaint can fail on iOS
+            // Safari (memory), and that failure used to leave her stuck
+            // on her usual look with no visible reason. Try once more
+            // at half size — a quarter of the pixels — before giving
+            // up; a softer texture beats no outfit at all.
+            console.warn("3D outfit repaint failed at full size; trying half size.", firstError);
+            base = await buildOutfitTextureDownscaled(this.originalMaps[0], spec, OUTFIT_MASK);
+            this.outfitDownscaled = true;
+          }
         }
         await tick();
         pickCrumb("look-texture", name);
         if (this.lookWanted) {
-          texture = await buildLookTexture(base || this.originalMaps[0], this.lookWanted);
-          if (base) base.dispose();
+          try {
+            texture = await buildLookTexture(base || this.originalMaps[0], this.lookWanted);
+            if (base) base.dispose();
+          } catch (lookError) {
+            // 2.4.44: a failed look pass must not kill the whole outfit
+            // — wear the outfit without the look and say so, instead of
+            // leaving her on her usual clothes for a lipstick failure.
+            console.warn("3D look repaint failed; keeping the outfit without the look.", lookError);
+            if (window.__aimmiannaNote) window.__aimmiannaNote("Her " + name + " outfit landed, but her hair/makeup didn't repaint on the 3D figure.");
+            texture = base;
+          }
         } else {
           texture = base;
         }
@@ -986,6 +1078,9 @@ class BuiltInAvatar extends BillboardAvatar {
       this.applyOutfitMap(texture, name);
       this.lookApplied = lookKey;
       if (this.outfitFail) delete this.outfitFail[cacheKey];
+      // 2.4.44: the outfit landed, so any recorded failure is stale —
+      // the status line must not keep blaming this pick for it.
+      this.outfitLastFail = null;
       this.clearExtras("garmentMeshes");
       const base = this.baseSkin();
       await tick();
@@ -1002,6 +1097,7 @@ class BuiltInAvatar extends BillboardAvatar {
         if (this.garmentMeshes.length === 0 && window.__aimmiannaNote) window.__aimmiannaNote("Dress " + name + " built no skirt on the 3D figure.");
       }
       clearPickCrumb();
+      this.notifyOutfitState();
     } catch (error) {
       console.warn("3D outfit unavailable; keeping her original clothes.", error);
       // 2.4.41: count consecutive failures for this outfit+look — the
@@ -1010,7 +1106,17 @@ class BuiltInAvatar extends BillboardAvatar {
       // so once and the re-run below stops for this outfit.
       this.outfitFail = this.outfitFail || {};
       this.outfitFail[cacheKey] = (this.outfitFail[cacheKey] || 0) + 1;
-      if (this.outfitFail[cacheKey] === 3 && window.__aimmiannaNote) window.__aimmiannaNote("Outfit " + name + " didn't land on the 3D figure after 3 tries — still showing her usual look.");
+      const tries = this.outfitFail[cacheKey];
+      // 2.4.44: record the failure where the app can show it, and say
+      // it OUT LOUD on screen. The note used to go only to a log list
+      // nothing ever read, so Tony had no way to know the repaint had
+      // failed — the portrait changed and the 3D her just didn't.
+      this.outfitLastFail = { outfit: name, tries, reason: String((error && error.message) || error || "repaint failed").slice(0, 120), at: Date.now() };
+      if (tries === 3) {
+        if (window.__aimmiannaNote) window.__aimmiannaNote("Outfit " + name + " didn't land on the 3D figure after 3 tries — still showing her usual look.");
+        try { window.dispatchEvent(new CustomEvent("aimmianna-outfit-failed", { detail: { outfit: name, tries, reason: this.outfitLastFail.reason } })); } catch (e) {}
+      }
+      this.notifyOutfitState();
     } finally {
       if (this.outfitLoad === cacheKey) this.outfitLoad = null;
       const want = this.model.visible ? this.outfitWanted || "original" : "original";
@@ -4437,6 +4543,11 @@ export function createWorld(opts) {
     // plainly on screen when it is not the squeezed one. rigged is false
     // on the stiff stand-in; source is null while it is still loading.
     getAimmiannaModel: () => ({ rigged: !!avatar.rigged, source: avatar.modelSource || null }),
+    // 2.4.44: live 3D outfit state — what she was asked to wear, what
+    // actually landed, whether the repaint failed and why. The wardrobe
+    // status line and Settings read this; before this it existed only
+    // inside the avatar and was never shown anywhere.
+    getAimmiannaOutfit: () => avatar.outfitState,
     // Builder World (2.4.22): shapes are plain specs; the panel owns
     // the approval gate (her builds ask her first) and the saves — the
     // world just builds, moves and stands on them. builderGroundAt is
