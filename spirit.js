@@ -340,9 +340,23 @@ export function makeSpiritGame(container, deps) {
   function whisper(text) {
     try {
       if (!("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
+      // 2.4.43: the whisper used to call speechSynthesis directly,
+      // bypassing the voice cascade and the mic pause entirely — a
+      // third voice in the session, and the mic could hear it. Now it
+      // goes through the same rules as her other lines: pause the mic
+      // while it whispers, say which voice it is, and pick the mic
+      // back up when the whisper ends. If she is already speaking,
+      // the whisper queues behind her line instead of cutting it off.
+      const hook = window.__aimmiannaVoice;
+      const alreadySpeaking = hook && hook.isSpeaking ? hook.isSpeaking() : false;
+      if (!alreadySpeaking) window.speechSynthesis.cancel();
+      let paused = false, gen = 0;
+      if (hook && hook.pauseMicForSpeech) { gen = Date.now(); paused = hook.pauseMicForSpeech(gen); }
       const u = new SpeechSynthesisUtterance(text);
       u.rate = 0.7; u.pitch = 0.6; u.volume = 0.9;
+      const done = () => { if (paused && hook && hook.resumeMicAfterSpeech) { paused = false; hook.resumeMicAfterSpeech(true, gen); } };
+      u.onend = done; u.onerror = done;
+      if (hook && hook.setVoiceStatus) hook.setVoiceStatus("Voice: Spirit whisper (device voice)");
       window.speechSynthesis.speak(u);
     } catch (e) {}
   }
