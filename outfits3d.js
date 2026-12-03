@@ -237,6 +237,24 @@ export async function buildOutfitTexture(originalTexture, spec, maskUrl) {
   return tex;
 }
 
+// 2.4.44: the half-size repaint. The full-size canvas pass can fail on
+// iOS Safari (a 1024x1024 getImageData loop plus a second canvas is a
+// lot of memory on a phone that is also holding the 3D room), and when
+// it failed the outfit just stayed on her usual look with no visible
+// reason. A half-size pass uses a quarter of the pixels, so it is the
+// fallback before giving up: same colours and patterns, just a softer
+// texture — far better than no outfit at all. The mask scales to the
+// smaller canvas inside buildOutfitTexture (sx/sy are computed from
+// the source size), so the pattern lands in the right places.
+export async function buildOutfitTextureDownscaled(originalTexture, spec, maskUrl) {
+  const src = originalTexture.image;
+  const w = Math.max(2, (src.width / 2) | 0), h = Math.max(2, (src.height / 2) | 0);
+  const small = document.createElement("canvas");
+  small.width = w; small.height = h;
+  small.getContext("2d").drawImage(src, 0, 0, w, h);
+  return buildOutfitTexture({ image: small }, spec, maskUrl);
+}
+
 /* 2.4.39: her hair, dye and makeup on the 3D figure — the same canvas
    repaint idea as the outfit pass, but for her LOOK instead of her
    clothes. The masks were built from her real model file:
