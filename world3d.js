@@ -34,12 +34,12 @@ import { remoteLookahead } from "./live.js"; // 2.4.23: network target smoothing
    tints her skin texels in the repaint (see repaintGuestFigure). */
 export const SUMMER_WARDROBE = {
   outfit: [
-    { id: "midnight_velvet", label: "Midnight Velvet Gown", desc: "Black velvet, blood-red corset lacing", accent: 0x8a0f2e, tint: [1, 0.97, 0.98], top: ["#17101a", "velvet"], bottom: ["#17101a"], shoes: ["#0d0b0f"], shoesId: "lace_boots", skirt: { len: "gown", color: "#17101a", folds: 12, under: "#8c1020" } },
-    { id: "crimson_princess", label: "Crimson Princess Gown", desc: "Deep crimson silk, black lace trim", accent: 0xc01535, tint: [1, 0.94, 0.94], top: ["#8a0f2e", "velvet"], bottom: ["#8a0f2e"], shoes: ["#1a0b0e"], shoesId: "lace_boots", skirt: { len: "gown", color: "#8a0f2e", folds: 12, under: "#121014" } },
-    { id: "lilac_moonlight", label: "Lilac Moonlight Gown", desc: "Pale lilac chiffon, silver moon beads", accent: 0xb9a7e8, tint: [0.97, 0.96, 1], top: ["#b9a7e8", "satin"], bottom: ["#b9a7e8"], shoes: ["#d8d8e8"], shoesId: "crystal_heels", skirt: { len: "gown", color: "#b9a7e8", folds: 12 } },
+    { id: "midnight_velvet", label: "Midnight Velvet Gown", desc: "Black velvet, blood-red corset lacing", accent: 0x8a0f2e, tint: [1, 0.97, 0.98], top: ["#17101a", "corset", "#8c1020"], bottom: ["#17101a"], shoes: ["#0d0b0f"], shoesId: "lace_boots", skirt: { len: "gown", color: "#17101a", folds: 12, under: "#8c1020" } },
+    { id: "crimson_princess", label: "Crimson Princess Gown", desc: "Deep crimson silk, black lace trim", accent: 0xc01535, tint: [1, 0.94, 0.94], top: ["#8a0f2e", "velvetTrim", "#1a1512"], bottom: ["#8a0f2e"], shoes: ["#1a0b0e"], shoesId: "lace_boots", skirt: { len: "gown", color: "#8a0f2e", folds: 12, under: "#121014" } },
+    { id: "lilac_moonlight", label: "Lilac Moonlight Gown", desc: "Pale lilac chiffon, silver moon beads", accent: 0xb9a7e8, tint: [0.97, 0.96, 1], top: ["#b9a7e8", "sequin", "#d8d8e8"], bottom: ["#b9a7e8"], shoes: ["#d8d8e8"], shoesId: "crystal_heels", skirt: { len: "gown", color: "#b9a7e8", folds: 12 } },
     { id: "onyx_ballgown", label: "Onyx Ballgown", desc: "Black satin, silver chains, sheer sleeves", accent: 0x9aa0b5, tint: [0.96, 0.97, 1], top: ["#121014", "satin"], bottom: ["#121014"], shoes: ["#9aa0b5"], shoesId: "crystal_heels", skirt: { len: "gown", color: "#121014", folds: 12, under: "#9aa0b5" } },
     { id: "rose_thorn", label: "Rose Thorn Gown", desc: "Dark rose velvet, thorn embroidery", accent: 0xd13a6e, tint: [1, 0.95, 0.97], top: ["#5c1022", "velvet"], bottom: ["#5c1022"], shoes: ["#7a1030"], shoesId: "velvet_flats", skirt: { len: "gown", color: "#5c1022", folds: 12 } },
-    { id: "starlight_goth", label: "Starlight Gothic Gown", desc: "Midnight blue, star sequins, sheer cape", accent: 0x4a6fd6, tint: [0.95, 0.97, 1], top: ["#1a2340", "velvet"], bottom: ["#1a2340"], shoes: ["#4a6fd6"], shoesId: "crystal_heels", skirt: { len: "gown", color: "#1a2340", folds: 12 } },
+    { id: "starlight_goth", label: "Starlight Gothic Gown", desc: "Midnight blue, star sequins, sheer cape", accent: 0x4a6fd6, tint: [0.95, 0.97, 1], top: ["#1a2340", "sequin", "#dfe8ff"], bottom: ["#1a2340"], shoes: ["#4a6fd6"], shoesId: "crystal_heels", skirt: { len: "gown", color: "#1a2340", folds: 12 } },
     { id: "midnight_corset", label: "Midnight Corset Dress", desc: "Black corset dress, red lacing", accent: 0x8c1020, tint: [1, 0.95, 0.96], top: ["#17101a", "corset", "#8c1020"], bottom: ["#17101a"], shoes: ["#0d0b0f"], shoesId: "lace_boots", skirt: { len: "gown", color: "#17101a", folds: 12, under: "#8c1020" } },
     { id: "velvet_skater", label: "Velvet Skater Dress", desc: "Deep plum velvet, flared skirt", accent: 0x6a2a8a, tint: [0.98, 0.95, 1], top: ["#2a0f2e", "velvet"], bottom: ["#2a0f2e"], shoes: ["#1a1a1a"], shoesId: "lace_boots", skirt: { len: "mini", color: "#2a0f2e", folds: 9 } },
     { id: "goth_street", label: "Goth Street Set", desc: "Black top, ripped jeans, red boots", accent: 0xa01226, tint: [1, 0.96, 0.96], top: ["#121014"], bottom: ["#1a1a1e", "ripped"], shoes: ["#a01226"], shoesId: "red_boots" },
@@ -113,7 +113,7 @@ export const SUMMER_WARDROBE_DEFAULT = { outfit: "midnight_velvet", shoes: "mary
 export const AUTUMN_WARDROBE = {
   outfit: [
     { id: "cozy_mom", label: "Cozy Mom", desc: "Cream knit sweater, blue jeans, white sneakers", accent: 0xe8dcc8, top: ["#e8dcc8", "knit"], bottom: ["#3a5a8a"], shoes: ["#f0f0f0"], shoesId: "sneakers" },
-    { id: "school_run", label: "School Run", desc: "Oversized grey hoodie, black leggings, white sneakers", accent: 0xd41c8c, top: ["#6a6a72", "knit"], bottom: ["#121014"], shoes: ["#d41c8c"], shoesId: "sneakers" },
+    { id: "school_run", label: "School Run", desc: "Oversized grey hoodie, black leggings, white sneakers", accent: 0xd41c8c, top: ["#6a6a72", "knit"], bottom: ["#121014"], shoes: ["#f0f0f0"], shoesId: "sneakers" },
     { id: "coffee_date", label: "Coffee Date", desc: "Beige trench, white tee, blue jeans, ankle boots", accent: 0xc8b89a, top: ["#c8b89a"], bottom: ["#3a5a8a"], shoes: ["#6a4a2a"], shoesId: "ankle_boots" },
     { id: "soft_day", label: "Soft Day", desc: "Dusty pink cardigan, white top, light jeans, flats", accent: 0xd8a8b8, top: ["#d8a8b8", "knit"], bottom: ["#a8c0d8"], shoes: ["#e8dcc8"], shoesId: "flats" },
     { id: "errands", label: "Errands", desc: "Navy puffer jacket, black jeans, boots", accent: 0x1a2340, top: ["#1a2340"], bottom: ["#121014"], shoes: ["#2a2a2e"], shoesId: "boots" },
@@ -539,6 +539,10 @@ class BillboardAvatar {
 }
 
 const OUTFIT_MASK = new URL("./assets/models/outfit3d-mask.png", import.meta.url).href;
+// 2.4.45: the design overlay for her outfits (geometry-baked region
+// map - see outfits3d.js loadOverlay). Guests get theirs through
+// repaintGuestFigure; Autumn and Tony have none (no overlay kinds).
+const OUTFIT_OVERLAY = new URL("./assets/models/corset-overlay.png", import.meta.url).href;
 
 
 /* ---- procedural pose bones (2.4.6) ----
@@ -1033,7 +1037,7 @@ class BuiltInAvatar extends BillboardAvatar {
         let base = null;
         if (spec && (spec.top || spec.bottom || spec.shoes)) {
           try {
-            base = await buildOutfitTexture(this.originalMaps[0], spec, OUTFIT_MASK);
+            base = await buildOutfitTexture(this.originalMaps[0], spec, OUTFIT_MASK, OUTFIT_OVERLAY);
           } catch (firstError) {
             // 2.4.44: the full-size canvas repaint can fail on iOS
             // Safari (memory), and that failure used to leave her stuck
@@ -1041,7 +1045,7 @@ class BuiltInAvatar extends BillboardAvatar {
             // at half size — a quarter of the pixels — before giving
             // up; a softer texture beats no outfit at all.
             console.warn("3D outfit repaint failed at full size; trying half size.", firstError);
-            base = await buildOutfitTextureDownscaled(this.originalMaps[0], spec, OUTFIT_MASK);
+            base = await buildOutfitTextureDownscaled(this.originalMaps[0], spec, OUTFIT_MASK, OUTFIT_OVERLAY);
             this.outfitDownscaled = true;
           }
         }
@@ -3526,7 +3530,7 @@ export function createWorld(opts) {
     for (const m of av._garmentMeshes || []) { m.parent?.remove(m); m.geometry.dispose(); m.material.dispose(); }
     av._garmentMeshes = [];
   }
-  async function repaintGuestFigure(av, maskUrl, spec, opts) {
+  async function repaintGuestFigure(av, maskUrl, spec, opts, overlayUrl) {
     const mesh = guestMesh(av);
     if (!mesh || !mesh.material || !mesh.material.map) return false;
     if (!av._origMap) av._origMap = mesh.material.map;
@@ -3553,7 +3557,7 @@ export function createWorld(opts) {
     };
     if (!spec) return finish(null);
     try {
-      const tex = await buildOutfitTexture(av._origMap, spec, maskUrl);
+      const tex = await buildOutfitTexture(av._origMap, spec, maskUrl, overlayUrl || null);
       if (token !== av._repaintToken) { tex.dispose(); return false; }
       tintGuestCanvas(tex.image, opts && opts.dyeTint, opts && opts.tanMul);
       tex.needsUpdate = true;
@@ -3583,7 +3587,7 @@ export function createWorld(opts) {
       // thigh, so a skirt on Aimmianna's or Autumn's profile would sit
       // wrong and her baked dress would poke through. Returns whether
       // the repaint landed, so the first-frame apply can retry.
-      return await repaintGuestFigure(summerAvatar, "assets/models/summer-mask.png", spec, { dyeTint: dye.tint, tanMul: tan.mul, body: SUMMER_BODY });
+      return await repaintGuestFigure(summerAvatar, "assets/models/summer-mask.png", spec, { dyeTint: dye.tint, tanMul: tan.mul, body: SUMMER_BODY }, "assets/models/corset-overlay-summer.png");
     }
     return false;
   }
