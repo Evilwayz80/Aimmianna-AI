@@ -35,7 +35,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.43";
+const VERSION = "Aimmianna 3D v2.4.44";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -321,7 +321,7 @@ window.addEventListener("pagehide", saveNow);
 /* ---------------- helpers ---------------- */
 const $ = (id) => document.getElementById(id);
 const els = {};
-["idleFx","idleLabel","roomLabel","wardrobeStatus","outfitStatus","homeStatus",
+["idleFx","idleLabel","roomLabel","wardrobeStatus","appErrorLog","outfitStatus","homeStatus",
  "chatBox","chatScroll","chatInput","sendBtn","micBtn","speakBtn","chatClearBtn",
  "chatMenuBtn","chatMenu","stopSpeakBtn","menuVoiceBtn","voiceRateSel","savedOpenBtn",
  "quickAddInput","quickAddBtn","quickChips","attachBtn","imgPicker","savedPanel","savedList",
@@ -423,6 +423,9 @@ function openPanel(id) {
   $("sheetBack").style.visibility = id === "hubSection" || id === "lifeSection" ? "hidden" : "visible";
   els.sheetBody.scrollTop = 0;
   openPanelId = id;
+  // 2.4.44: Settings shows the recent-problems list when it opens, so
+  // a quiet failure on this phone is visible instead of buried in a log.
+  if (id === "settingsSection") { try { refreshAppErrorLog(); } catch (e) {} }
   refreshChatClear(); // sheet only goes clear while Talk is the open panel
   document.querySelectorAll("#dock [data-goto]").forEach((b) => b.classList.toggle("on", b.dataset.goto === id));
   onPanelOpened(id);
@@ -1314,7 +1317,75 @@ function refreshWardrobeStatus() {
   if (state.avatarOutfit && state.avatarOutfit !== "closet") {
     s += " • 3D figure is on '" + (state.avatarOutfit === "original" ? "Original pink top" : "Black top") + "' — pick any outfit to match her closet again";
   }
+  // 2.4.44: say what the 3D figure is ACTUALLY wearing, not just what
+  // was picked. The pick flow was correct all the way to the repaint,
+  // and then the repaint could fail silently on the phone — the
+  // portrait changed and the 3D her just stayed on her usual look,
+  // with nothing anywhere saying why. Now the status line names it:
+  // what she is wearing, what was asked for, and why it didn't land.
+  try {
+    const m = world?.getAimmiannaOutfit?.();
+    if (m) {
+      const outfitLabel = (id) => {
+        if (id === "original") return "Original pink top";
+        if (id === "black-top") return "Black top";
+        const o = byId(OUTFITS, id);
+        return o ? o.label : (id || "usual outfit");
+      };
+      const want = resolved3DOutfit();
+      if (m.blocked === "static") {
+        s += " • 3D figure is the stiff stand-in" + (m.retryingModel ? " — trying her animated model again…" : " — close the app fully and reopen it to try her animated model again");
+      } else if (m.blocked === "loading") {
+        s += " • 3D figure is still loading…";
+      } else if (m.lastFail && m.applied !== want) {
+        s += " • 3D figure is still on '" + outfitLabel(m.applied) + "' — '" + outfitLabel(want) + "' didn't land on her" + (m.lastFail.reason ? " (" + m.lastFail.reason + ")" : "") + ". Pick it again to try once more.";
+      } else if (m.applied !== want) {
+        s += " • 3D figure is still changing into '" + outfitLabel(want) + "'…";
+      } else {
+        s += " • 3D figure: " + outfitLabel(m.applied);
+      }
+    }
+  } catch (e) {}
   els.wardrobeStatus.textContent = s;
+}
+
+// 2.4.44: the 3D outfit talks back. refreshOutfit fires "aimmianna-
+// outfit" whenever her figure's outfit state changes (landed, failed,
+// stiff stand-in, still loading), and "aimmianna-outfit-failed" the
+// moment an outfit has failed 3 times. Before this the failure only
+// went to a log list nothing ever read — now it toasts on screen in
+// plain words, and the status line above updates with it.
+window.addEventListener("aimmianna-outfit", () => { try { refreshWardrobeStatus(); } catch (e) {} });
+window.addEventListener("aimmianna-outfit-failed", (e) => {
+  const d = (e && e.detail) || {};
+  let label = d.outfit || "";
+  try {
+    if (label === "original") label = "Original pink top";
+    else if (label === "black-top") label = "Black top";
+    else { const o = byId(OUTFITS, label); if (o) label = o.label; }
+  } catch (err) {}
+  toast((label || "That outfit") + " didn't land on the 3D figure — still showing her usual look. Pick it again to try once more.");
+  try { refreshWardrobeStatus(); } catch (err) {}
+  try { refreshAppErrorLog(); } catch (err) {}
+});
+
+// 2.4.44: the "recent problems" list in Settings. The app has recorded
+// quiet failures (pick freezes, missing dress skirts, outfits that
+// didn't land) into localStorage "aimmianna_errors_v1" for a while,
+// but nothing ever showed the list — so Tony had no way to see what
+// had gone wrong on his phone. This renders the last few entries with
+// their time, in plain words, whenever Settings opens.
+function refreshAppErrorLog() {
+  if (!els.appErrorLog) return;
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem("aimmianna_errors_v1") || "[]"); } catch (e) { list = []; }
+  if (!Array.isArray(list) || !list.length) { els.appErrorLog.textContent = "No problems recorded on this phone."; return; }
+  const last = list.slice(-5).reverse();
+  els.appErrorLog.textContent = last.map((e) => {
+    let when = "";
+    try { when = new Date(e.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch (err) {}
+    return (when ? when + " — " : "") + (e.msg || "");
+  }).join("\n");
 }
 
 /* ---------------- Summer's wardrobe (2.4.14) ----------------
@@ -7358,7 +7429,7 @@ $("lightMode").checked = !!state.lightMode;
 $("lightMode").addEventListener("change", (e) => { state.lightMode = e.target.checked; saveState(); world.setLightMode && world.setLightMode(state.lightMode); });
 
 /* ================= updates + backup ================= */
-const APP_BUILD = 284;
+const APP_BUILD = 285;
 const SHARED_RELEASE = { revision: 229, text: "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android." };
 function showSharedRelease(remote) {
   const available = remote && Number.isSafeInteger(remote.revision) && remote.revision > SHARED_RELEASE.revision &&
