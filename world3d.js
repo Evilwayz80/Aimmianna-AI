@@ -8,7 +8,7 @@
    The shared avatar starts with the wardrobe portrait and can swap to the
    bundled 3D model without changing navigation, camera or wallpaper input. */
 import * as THREE from "./vendor/three.module.min.js";
-import { OUTFIT_3D, hasOutfit3D, buildOutfitTexture, buildLookTexture, buildGarments, buildWeapon, hasWeapon3D, AUTUMN_BODY } from "./outfits3d.js";
+import { OUTFIT_3D, hasOutfit3D, buildOutfitTexture, buildLookTexture, buildGarments, buildWeapon, hasWeapon3D, AUTUMN_BODY, SUMMER_BODY } from "./outfits3d.js";
 import { remoteLookahead } from "./live.js"; // 2.4.23: network target smoothing for remote figures
 
 /* Summer's wardrobe catalogue (2.4.14, moved to module scope in 2.4.19):
@@ -21,31 +21,36 @@ import { remoteLookahead } from "./live.js"; // 2.4.23: network target smoothing
    shoes as [hex, pattern?, altHex?] in the same recipe format
    outfits3d.js uses for Aimmianna, so the repaint can actually paint
    her figure instead of a soft colour cast. A gown is one piece: its
-   top and bottom are the same colour, so it reads as a dress down to
-   the knee (her calves stay bare — the mask has no gown-length region).
-   accent still drives her aura glow; tint is kept for back-compat.
+   top and bottom are the same colour. 2.4.41: every dress/gown now
+   carries a real 3D skirt (built on her own SUMMER_BODY profile) —
+   before this the dresses had NO skirt at all, so the 3D figure could
+   only show a leg repaint, and a dark dress repainted her legs
+   near-black: the "tight black pants" Tony reported. A skirt is never
+   added to a non-dress (jeans, pyjamas, hoodie, swimsuit stay as
+   repaints). accent still drives her aura glow; tint is kept for
+   back-compat.
    Nails are recorded and shown; the Tripo figure's hands are one
    piece, so polish has no separate texels to paint. Tan is real: it
    tints her skin texels in the repaint (see repaintGuestFigure). */
 export const SUMMER_WARDROBE = {
   outfit: [
-    { id: "midnight_velvet", label: "Midnight Velvet Gown", desc: "Black velvet, blood-red corset lacing", accent: 0x8a0f2e, tint: [1, 0.97, 0.98], top: ["#17101a", "velvet"], bottom: ["#17101a"], shoes: ["#0d0b0f"], shoesId: "lace_boots" },
-    { id: "crimson_princess", label: "Crimson Princess Gown", desc: "Deep crimson silk, black lace trim", accent: 0xc01535, tint: [1, 0.94, 0.94], top: ["#8a0f2e", "velvet"], bottom: ["#8a0f2e"], shoes: ["#1a0b0e"], shoesId: "lace_boots" },
-    { id: "lilac_moonlight", label: "Lilac Moonlight Gown", desc: "Pale lilac chiffon, silver moon beads", accent: 0xb9a7e8, tint: [0.97, 0.96, 1], top: ["#b9a7e8", "satin"], bottom: ["#b9a7e8"], shoes: ["#d8d8e8"], shoesId: "crystal_heels" },
-    { id: "onyx_ballgown", label: "Onyx Ballgown", desc: "Black satin, silver chains, sheer sleeves", accent: 0x9aa0b5, tint: [0.96, 0.97, 1], top: ["#121014", "satin"], bottom: ["#121014"], shoes: ["#9aa0b5"], shoesId: "crystal_heels" },
-    { id: "rose_thorn", label: "Rose Thorn Gown", desc: "Dark rose velvet, thorn embroidery", accent: 0xd13a6e, tint: [1, 0.95, 0.97], top: ["#5c1022", "velvet"], bottom: ["#5c1022"], shoes: ["#7a1030"], shoesId: "velvet_flats" },
-    { id: "starlight_goth", label: "Starlight Gothic Gown", desc: "Midnight blue, star sequins, sheer cape", accent: 0x4a6fd6, tint: [0.95, 0.97, 1], top: ["#1a2340", "velvet"], bottom: ["#1a2340"], shoes: ["#4a6fd6"], shoesId: "crystal_heels" },
-    { id: "midnight_corset", label: "Midnight Corset Dress", desc: "Black corset dress, red lacing", accent: 0x8c1020, tint: [1, 0.95, 0.96], top: ["#17101a", "corset", "#8c1020"], bottom: ["#17101a"], shoes: ["#0d0b0f"], shoesId: "lace_boots" },
-    { id: "velvet_skater", label: "Velvet Skater Dress", desc: "Deep plum velvet, flared skirt", accent: 0x6a2a8a, tint: [0.98, 0.95, 1], top: ["#2a0f2e", "velvet"], bottom: ["#2a0f2e"], shoes: ["#1a1a1a"], shoesId: "lace_boots" },
+    { id: "midnight_velvet", label: "Midnight Velvet Gown", desc: "Black velvet, blood-red corset lacing", accent: 0x8a0f2e, tint: [1, 0.97, 0.98], top: ["#17101a", "velvet"], bottom: ["#17101a"], shoes: ["#0d0b0f"], shoesId: "lace_boots", skirt: { len: "gown", color: "#17101a", folds: 12, under: "#8c1020" } },
+    { id: "crimson_princess", label: "Crimson Princess Gown", desc: "Deep crimson silk, black lace trim", accent: 0xc01535, tint: [1, 0.94, 0.94], top: ["#8a0f2e", "velvet"], bottom: ["#8a0f2e"], shoes: ["#1a0b0e"], shoesId: "lace_boots", skirt: { len: "gown", color: "#8a0f2e", folds: 12, under: "#121014" } },
+    { id: "lilac_moonlight", label: "Lilac Moonlight Gown", desc: "Pale lilac chiffon, silver moon beads", accent: 0xb9a7e8, tint: [0.97, 0.96, 1], top: ["#b9a7e8", "satin"], bottom: ["#b9a7e8"], shoes: ["#d8d8e8"], shoesId: "crystal_heels", skirt: { len: "gown", color: "#b9a7e8", folds: 12 } },
+    { id: "onyx_ballgown", label: "Onyx Ballgown", desc: "Black satin, silver chains, sheer sleeves", accent: 0x9aa0b5, tint: [0.96, 0.97, 1], top: ["#121014", "satin"], bottom: ["#121014"], shoes: ["#9aa0b5"], shoesId: "crystal_heels", skirt: { len: "gown", color: "#121014", folds: 12, under: "#9aa0b5" } },
+    { id: "rose_thorn", label: "Rose Thorn Gown", desc: "Dark rose velvet, thorn embroidery", accent: 0xd13a6e, tint: [1, 0.95, 0.97], top: ["#5c1022", "velvet"], bottom: ["#5c1022"], shoes: ["#7a1030"], shoesId: "velvet_flats", skirt: { len: "gown", color: "#5c1022", folds: 12 } },
+    { id: "starlight_goth", label: "Starlight Gothic Gown", desc: "Midnight blue, star sequins, sheer cape", accent: 0x4a6fd6, tint: [0.95, 0.97, 1], top: ["#1a2340", "velvet"], bottom: ["#1a2340"], shoes: ["#4a6fd6"], shoesId: "crystal_heels", skirt: { len: "gown", color: "#1a2340", folds: 12 } },
+    { id: "midnight_corset", label: "Midnight Corset Dress", desc: "Black corset dress, red lacing", accent: 0x8c1020, tint: [1, 0.95, 0.96], top: ["#17101a", "corset", "#8c1020"], bottom: ["#17101a"], shoes: ["#0d0b0f"], shoesId: "lace_boots", skirt: { len: "gown", color: "#17101a", folds: 12, under: "#8c1020" } },
+    { id: "velvet_skater", label: "Velvet Skater Dress", desc: "Deep plum velvet, flared skirt", accent: 0x6a2a8a, tint: [0.98, 0.95, 1], top: ["#2a0f2e", "velvet"], bottom: ["#2a0f2e"], shoes: ["#1a1a1a"], shoesId: "lace_boots", skirt: { len: "mini", color: "#2a0f2e", folds: 9 } },
     { id: "goth_street", label: "Goth Street Set", desc: "Black top, ripped jeans, red boots", accent: 0xa01226, tint: [1, 0.96, 0.96], top: ["#121014"], bottom: ["#1a1a1e", "ripped"], shoes: ["#a01226"], shoesId: "red_boots" },
-    { id: "pastel_princess", label: "Pastel Princess", desc: "Pink knit top, striped skirt", accent: 0xe6a8c8, tint: [1, 0.96, 0.99], top: ["#e6b3d3", "knit"], bottom: ["#e6a8c8", "stripes", "#121014"], shoes: ["#121014"], shoesId: "lace_boots" },
-    { id: "witch_moon_gown", label: "Witch Moon Gown", desc: "Black gown, silver moons", accent: 0xbfc6d8, tint: [0.96, 0.97, 1], top: ["#110f14", "moons", "#bfc6d8"], bottom: ["#110f14"], shoes: ["#121014"], shoesId: "lace_boots" },
-    { id: "blood_rose", label: "Blood Rose Ballgown", desc: "Dark red velvet ballgown", accent: 0xb01a28, tint: [1, 0.94, 0.95], top: ["#5c1022", "velvet"], bottom: ["#5c1022"], shoes: ["#b01a28"], shoesId: "red_boots" },
-    { id: "lace_doll", label: "Lace Doll Dress", desc: "Black lace dress, pale trim", accent: 0xe8d8e0, tint: [0.99, 0.97, 0.98], top: ["#1a1216", "lace", "#e8d8e0"], bottom: ["#1a1216"], shoes: ["#121014"], shoesId: "lace_boots" },
+    { id: "pastel_princess", label: "Pastel Princess", desc: "Pink knit top, striped skirt", accent: 0xe6a8c8, tint: [1, 0.96, 0.99], top: ["#e6b3d3", "knit"], bottom: ["#e6a8c8", "stripes", "#121014"], shoes: ["#121014"], shoesId: "lace_boots", skirt: { len: "mini", color: "#e6a8c8", folds: 12 } },
+    { id: "witch_moon_gown", label: "Witch Moon Gown", desc: "Black gown, silver moons", accent: 0xbfc6d8, tint: [0.96, 0.97, 1], top: ["#110f14", "moons", "#bfc6d8"], bottom: ["#110f14"], shoes: ["#121014"], shoesId: "lace_boots", skirt: { len: "gown", color: "#110f14", folds: 13, under: "#5d2a8f" } },
+    { id: "blood_rose", label: "Blood Rose Ballgown", desc: "Dark red velvet ballgown", accent: 0xb01a28, tint: [1, 0.94, 0.95], top: ["#5c1022", "velvet"], bottom: ["#5c1022"], shoes: ["#b01a28"], shoesId: "red_boots", skirt: { len: "gown", color: "#5c1022", folds: 12, under: "#7a1030" } },
+    { id: "lace_doll", label: "Lace Doll Dress", desc: "Black lace dress, pale trim", accent: 0xe8d8e0, tint: [0.99, 0.97, 0.98], top: ["#1a1216", "lace", "#e8d8e0"], bottom: ["#1a1216"], shoes: ["#121014"], shoesId: "lace_boots", skirt: { len: "knee", color: "#1a1216", folds: 10, trim: "#e8d8e0" } },
     { id: "plaid_emo", label: "Plaid Emo Set", desc: "Red plaid shirt, black jeans", accent: 0x7a1620, tint: [1, 0.95, 0.96], top: ["#7a1620", "plaid", "#121012"], bottom: ["#121014"], shoes: ["#121014"], shoesId: "lace_boots" },
     { id: "satin_slay", label: "Satin Slumber Set", desc: "Dark satin pyjamas, fuzzy slippers", accent: 0x2a1a2e, tint: [0.98, 0.96, 1], top: ["#2a1a2e", "satin"], bottom: ["#2a1a2e", "satin"], shoes: ["#121014", "fuzzy"], shoesId: "fuzzy_slippers" },
     { id: "midnight_swim", label: "Midnight Swim", desc: "Black satin swimsuit, bare legs", accent: 0x0d0c0f, tint: [1, 0.97, 0.98], top: ["#0d0c0f", "satin"], bottom: ["skin"], shoes: ["#121014"], shoesId: "lace_boots" },
-    { id: "moonlight_corset_gown", label: "Moonlight Corset Gown", desc: "Black corset gown, violet lacing", accent: 0x5d2a8f, tint: [0.97, 0.95, 1], top: ["#0f0d10", "corset", "#5d2a8f"], bottom: ["#0f0d10"], shoes: ["#121014"], shoesId: "lace_boots" },
+    { id: "moonlight_corset_gown", label: "Moonlight Corset Gown", desc: "Black corset gown, violet lacing", accent: 0x5d2a8f, tint: [0.97, 0.95, 1], top: ["#0f0d10", "corset", "#5d2a8f"], bottom: ["#0f0d10"], shoes: ["#121014"], shoesId: "lace_boots", skirt: { len: "gown", color: "#0f0d10", folds: 12, under: "#7a3fa0" } },
     { id: "crimson_hoodie", label: "Crimson Emo Hoodie", desc: "Crimson knit hoodie set", accent: 0x7a1620, tint: [1, 0.95, 0.96], top: ["#7a1620", "knit"], bottom: ["#7a1620"], shoes: ["#121014"], shoesId: "lace_boots" },
   ],
   shoes: [
@@ -870,6 +875,19 @@ class BuiltInAvatar extends BillboardAvatar {
   // repaints on top of whatever outfit she is wearing, and it is part
   // of the texture cache key, so changing the look always repaints.
   setLook(look) {
+    // 2.4.41: a composed portrait canvas is NOT a 3D look. composeLook
+    // calls world.setLook(canvas) on every portrait compose, and the
+    // old code read the canvas's absent look keys as "no look" and
+    // wiped her 3D hair/dye/makeup (lookWanted = null, lookKey = "")
+    // and repaints — so a look pick never survived to the 3D figure,
+    // and the portrait changed while the 3D her stayed her usual.
+    // A canvas has none of the five look keys, so it goes to the
+    // billboard portrait (super) and never touches the 3D look.
+    // Only a real look object repaints the 3D figure.
+    if (look && typeof look === "object" && !("hairTint" in look) && !("lipstick" in look) && !("eyeshadow" in look) && !("blush" in look) && !("foundationTint" in look)) {
+      super.setLook(look);
+      return;
+    }
     const next = look && (look.hairTint || look.lipstick || look.eyeshadow || look.blush || look.foundationTint)
       ? { hairTint: look.hairTint || null, lipstick: look.lipstick || null, eyeshadow: look.eyeshadow || null, blush: look.blush || null, foundationTint: look.foundationTint || null }
       : null;
@@ -967,6 +985,7 @@ class BuiltInAvatar extends BillboardAvatar {
       if (current !== name) return;
       this.applyOutfitMap(texture, name);
       this.lookApplied = lookKey;
+      if (this.outfitFail) delete this.outfitFail[cacheKey];
       this.clearExtras("garmentMeshes");
       const base = this.baseSkin();
       await tick();
@@ -985,6 +1004,13 @@ class BuiltInAvatar extends BillboardAvatar {
       clearPickCrumb();
     } catch (error) {
       console.warn("3D outfit unavailable; keeping her original clothes.", error);
+      // 2.4.41: count consecutive failures for this outfit+look — the
+      // finally below re-runs on a stale outfit, so a permanent failure
+      // used to spin forever in the background. After 3 tries it says
+      // so once and the re-run below stops for this outfit.
+      this.outfitFail = this.outfitFail || {};
+      this.outfitFail[cacheKey] = (this.outfitFail[cacheKey] || 0) + 1;
+      if (this.outfitFail[cacheKey] === 3 && window.__aimmiannaNote) window.__aimmiannaNote("Outfit " + name + " didn't land on the 3D figure after 3 tries — still showing her usual look.");
     } finally {
       if (this.outfitLoad === cacheKey) this.outfitLoad = null;
       const want = this.model.visible ? this.outfitWanted || "original" : "original";
@@ -993,8 +1019,10 @@ class BuiltInAvatar extends BillboardAvatar {
       // look picked mid-load used to be lost (the old code only re-ran
       // for a stale outfit). refreshOutfit early-returns when there is
       // nothing to do or a newer load is already in flight, so this
-      // cannot loop.
-      if (want !== this.outfitApplied || wantKey !== (this.lookApplied || "")) this.refreshOutfit();
+      // cannot loop — and 2.4.41 stops re-running an outfit that has
+      // already failed 3 times for the same key.
+      const failKey = want + "|" + wantKey;
+      if ((want !== this.outfitApplied || wantKey !== (this.lookApplied || "")) && ((this.outfitFail && this.outfitFail[failKey]) || 0) < 3) this.refreshOutfit();
     }
   }
 
@@ -3431,7 +3459,7 @@ export function createWorld(opts) {
   }
   // SUMMER_WARDROBE + SUMMER_WARDROBE_DEFAULT live at module scope now (exported, see top of file).
   const summerWardrobe = { ...SUMMER_WARDROBE_DEFAULT };
-  let summerWardrobeApplied = false;
+  let summerWardrobeApplied = false, summerWardrobeRetryAt = 0, summerWardrobeNoted = false;
   async function applySummerWardrobe() {
     const outfit = SUMMER_WARDROBE.outfit.find((o) => o.id === summerWardrobe.outfit) || SUMMER_WARDROBE.outfit[0];
     const shoes = SUMMER_WARDROBE.shoes.find((o) => o.id === summerWardrobe.shoes);
@@ -3442,10 +3470,16 @@ export function createWorld(opts) {
       shoes: shoes ? [hexCss(shoes.accent)] : outfit.shoes,
       skirt: outfit.skirt || null
     };
-    if (summerAvatar && summerAvatar.model) {
-      await repaintGuestFigure(summerAvatar, "assets/models/summer-mask.png", spec, { dyeTint: dye.tint, tanMul: tan.mul });
-    }
     summerAura.material.color.setHex(outfit.accent);
+    if (summerAvatar && summerAvatar.model) {
+      // 2.4.41: her dresses get a real skirt, built on HER OWN profile
+      // (SUMMER_BODY) — her baked figure wears a flared dress to mid-
+      // thigh, so a skirt on Aimmianna's or Autumn's profile would sit
+      // wrong and her baked dress would poke through. Returns whether
+      // the repaint landed, so the first-frame apply can retry.
+      return await repaintGuestFigure(summerAvatar, "assets/models/summer-mask.png", spec, { dyeTint: dye.tint, tanMul: tan.mul, body: SUMMER_BODY });
+    }
+    return false;
   }
   function setSummerWardrobe(kind, id) {
     const list = SUMMER_WARDROBE[kind];
@@ -3465,7 +3499,7 @@ export function createWorld(opts) {
   }
   // Autumn's wardrobe (2.4.31): same repaint machinery, her own mask.
   const autumnWardrobe = { ...AUTUMN_WARDROBE_DEFAULT };
-  let autumnWardrobeApplied = false;
+  let autumnWardrobeApplied = false, autumnWardrobeRetryAt = 0, autumnWardrobeNoted = false;
   async function applyAutumnWardrobe() {
     const outfit = AUTUMN_WARDROBE.outfit.find((o) => o.id === autumnWardrobe.outfit) || AUTUMN_WARDROBE.outfit[0];
     const shoes = AUTUMN_WARDROBE.shoes.find((o) => o.id === autumnWardrobe.shoes);
@@ -3475,9 +3509,10 @@ export function createWorld(opts) {
       skirt: outfit.skirt || null
     };
     if (guestAvatar && guestAvatar.model) {
-      await repaintGuestFigure(guestAvatar, "assets/models/autumn-mask.png", spec, { body: AUTUMN_BODY });
+      return await repaintGuestFigure(guestAvatar, "assets/models/autumn-mask.png", spec, { body: AUTUMN_BODY });
     }
     // Her aura stays her lilac purple — it never followed an outfit.
+    return false;
   }
   function setAutumnWardrobe(kind, id) {
     const list = AUTUMN_WARDROBE[kind];
@@ -3495,7 +3530,7 @@ export function createWorld(opts) {
   // His dresses are none — every outfit is trousers or shorts — so no
   // skirt ever builds for him; the garment path stays for the girls.
   const tonyWardrobe = { ...TONY_WARDROBE_DEFAULT };
-  let tonyWardrobeApplied = false;
+  let tonyWardrobeApplied = false, tonyWardrobeRetryAt = 0, tonyWardrobeNoted = false;
   async function applyTonyWardrobe() {
     const outfit = TONY_WARDROBE.outfit.find((o) => o.id === tonyWardrobe.outfit) || TONY_WARDROBE.outfit[0];
     const shoes = TONY_WARDROBE.shoes.find((o) => o.id === tonyWardrobe.shoes);
@@ -3504,9 +3539,10 @@ export function createWorld(opts) {
       shoes: shoes ? [hexCss(shoes.accent)] : outfit.shoes
     };
     if (tonyAvatar && tonyAvatar.model) {
-      await repaintGuestFigure(tonyAvatar, "assets/models/tony-mask.png", spec, null);
+      return await repaintGuestFigure(tonyAvatar, "assets/models/tony-mask.png", spec, null);
     }
     // His aura stays ember red — it never followed an outfit.
+    return false;
   }
   function setTonyWardrobe(kind, id) {
     const list = TONY_WARDROBE[kind];
@@ -3987,7 +4023,19 @@ export function createWorld(opts) {
     // beside her, as before.
     if (guestAvatar && guestAvatar.model && guestAvatar.group.visible) {
       stepFade(guestAvatar.group, guest, dt); // 2.4.23: room-jump / join / leave fade
-      if (!autumnWardrobeApplied) { autumnWardrobeApplied = true; applyAutumnWardrobe(); }
+      if (!autumnWardrobeApplied && t >= autumnWardrobeRetryAt) {
+        autumnWardrobeApplied = true;
+        // 2.4.41: the flag only sticks when the repaint lands — a failed
+        // first-frame apply (slow texture, a hiccup) used to fail once
+        // silently and leave her in her usual clothes forever. Now it
+        // retries every 3s until it lands, and says so once.
+        applyAutumnWardrobe().then((ok) => {
+          if (!ok) {
+            autumnWardrobeApplied = false; autumnWardrobeRetryAt = t + 3;
+            if (!autumnWardrobeNoted && window.__aimmiannaNote) { autumnWardrobeNoted = true; window.__aimmiannaNote("Autumn's outfit didn't land on her 3D figure; trying again."); }
+          }
+        });
+      }
       if (skate.riders.has("autumn")) {
         const sideX = Math.cos(her.heading), sideZ = -Math.sin(her.heading);
         guestTmp.set(her.pos.x + sideX * 0.55, 0, her.pos.z + sideZ * 0.55);
@@ -4036,7 +4084,17 @@ export function createWorld(opts) {
     // idle clip, so her idle is a procedural breathing bob — never frozen.
     if (summerAvatar && summerAvatar.model && summerAvatar.group.visible) {
       stepFade(summerAvatar.group, summer, dt); // 2.4.23: room-jump / join / leave fade
-      if (!summerWardrobeApplied) { summerWardrobeApplied = true; applySummerWardrobe(); }
+      if (!summerWardrobeApplied && t >= summerWardrobeRetryAt) {
+        summerWardrobeApplied = true;
+        // 2.4.41: same retry as Autumn's (see above) — a failed first
+        // apply retries every 3s instead of leaving her stuck.
+        applySummerWardrobe().then((ok) => {
+          if (!ok) {
+            summerWardrobeApplied = false; summerWardrobeRetryAt = t + 3;
+            if (!summerWardrobeNoted && window.__aimmiannaNote) { summerWardrobeNoted = true; window.__aimmiannaNote("Summer's outfit didn't land on her 3D figure; trying again."); }
+          }
+        });
+      }
       if (skate.riders.has("summer")) {
         const sSideX = -Math.cos(her.heading), sSideZ = Math.sin(her.heading);
         summerTmp.set(her.pos.x + sSideX * 0.55, 0, her.pos.z + sSideZ * 0.55);
@@ -4088,7 +4146,17 @@ export function createWorld(opts) {
     // procedural idle is needed here.
     if (tonyAvatar && tonyAvatar.model && tonyAvatar.group.visible) {
       stepFade(tonyAvatar.group, tony, dt); // 2.4.23: room-jump / join / leave fade
-      if (!tonyWardrobeApplied) { tonyWardrobeApplied = true; applyTonyWardrobe(); }
+      if (!tonyWardrobeApplied && t >= tonyWardrobeRetryAt) {
+        tonyWardrobeApplied = true;
+        // 2.4.41: same retry as Autumn's (see above) — a failed first
+        // apply retries every 3s instead of leaving him stuck.
+        applyTonyWardrobe().then((ok) => {
+          if (!ok) {
+            tonyWardrobeApplied = false; tonyWardrobeRetryAt = t + 3;
+            if (!tonyWardrobeNoted && window.__aimmiannaNote) { tonyWardrobeNoted = true; window.__aimmiannaNote("Tony's outfit didn't land on his 3D figure; trying again."); }
+          }
+        });
+      }
       if (skate.riders.has("tony")) {
         const tFwdX = Math.sin(her.heading), tFwdZ = Math.cos(her.heading);
         tonyTmp.set(her.pos.x + tFwdX * 0.55, 0, her.pos.z + tFwdZ * 0.55);
