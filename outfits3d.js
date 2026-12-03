@@ -45,28 +45,28 @@ const C = (h) => new THREE.Color(h);
 export const OUTFIT_3D = {
   original: null,
   "black-top": { top: ["#121014"] },
-  goth_velvet_dress:   { top: ["#17101a", "velvet"], bottom: ["skin"], shoes: ["#0d0b0f"], skirt: { len: "mini", color: "#17101a", folds: 9, trim: "#0d0b0f" } },
+  goth_velvet_dress:   { top: ["#17101a", "velvet"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#0d0b0f"], skirt: { len: "mini", color: "#17101a", folds: 9, trim: "#0d0b0f" } },
   grunge_flannel:      { top: ["#7a1620", "plaid", "#121012"], bottom: ["#527aae", "ripped"], shoes: ["#121014"] },
-  pastel_goth:         { top: ["#e6b3d3", "knit"], bottom: ["#e6a8c8", "stripes", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 14 } },
+  pastel_goth:         { top: ["#c878aa", "cardigan", "#121014"], bottom: ["#e6a8c8", "stripes", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 14 } },
   dark_hoodie:         { top: ["#141216", "knit"], bottom: ["#478a5c"], shoes: ["#121014"] },
   burgundy_dress:      { top: ["#5c1022", "velvet"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "knee", color: "#5c1022", folds: 10 } },
   cozy_knit:           { top: ["#3a3a40", "knit"], bottom: ["#8e8c98"], shoes: ["#121014", "fuzzy"], skirt: { len: "mini", color: "#8e8c98", folds: 9 } },
-  streetwear:          { top: ["#141416"], bottom: ["#7a8a4a", "cargo"], shoes: ["#a01226"] },
+  streetwear:          { top: ["#141416", "chestRose", "#a01226"], bottom: ["#7a8a4a", "cargo"], shoes: ["#a01226"] },
   goth_corset:         { top: ["#0f0d10", "corset", "#8c1020"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "gown", color: "#0f0d10", folds: 12, under: "#8c1020" } },
   lounge_satin:        { top: ["#121014", "piping", "#a01226"], bottom: ["#c98f9c", "satin"], shoes: ["#121014", "fuzzy"] },
   violet_velvet_dress: { top: ["#3d1a5c", "velvet"], bottom: ["#3d1a5c", "lace", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#3d1a5c", folds: 9, trim: "#121014" } },
-  crimson_emo_hoodie:  { top: ["#7a1620", "knit"], bottom: ["#7a1620"], shoes: ["#121014"] },
+  crimson_emo_hoodie:  { top: ["#7a1620", "knit"], bottom: ["#7a1620"], shoes: ["#d8d8d8"] },
   scene_kid_hoodie:    { top: ["#d41c8c", "knit"], bottom: ["#a03fa0"], shoes: ["#121014"] },
   purple_grunge_flannel: { top: ["#4c1f73", "plaid", "#111014"], bottom: ["#4a2a8a", "ripped"], shoes: ["#121014"] },
   violet_corset_gown:  { top: ["#0f0d10", "corset", "#5d2a8f"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "gown", color: "#0f0d10", folds: 12, under: "#7a3fa0" } },
-  lilac_pastel_goth:   { top: ["#c3a6e6", "knit"], bottom: ["#c3a6e6", "stripes", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 12 } },
+  lilac_pastel_goth:   { top: ["#aa7dcd", "cardigan", "#121014"], bottom: ["#c3a6e6", "stripes", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 12 } },
   midnight_plum_dress: { top: ["#3b1235", "velvet"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "knee", color: "#3b1235", folds: 11 } },
   oxblood_knit:        { top: ["#5a1414", "knit"], bottom: ["#7a3a2e", "lace", "#7a3a3a"], shoes: ["#121014", "fuzzy"], skirt: { len: "mini", color: "#7a3a2e", folds: 9 } },
-  violet_rose_streetwear: { top: ["#121014", "roses", "#7a3fb4"], bottom: ["#8270d6", "cargo"], shoes: ["#7a3fb4"] },
+  violet_rose_streetwear: { top: ["#121014", "chestRose", "#7a3fb4"], bottom: ["#8270d6", "cargo"], shoes: ["#7a3fb4"] },
   gold_trim_satin:     { top: ["#121014", "piping", "#c9a24a"], bottom: ["#c0a03a", "piping", "#c9a24a"], shoes: ["#121014", "fuzzy"] },
   witch_moon:          { top: ["#110f14", "moons", "#bfc6d8"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "gown", color: "#121014", folds: 13, under: "#5d2a8f", ragged: true } },
   vampire_gown:        { top: ["#7a0a14", "velvet"], bottom: ["#6a0f2a"], shoes: ["#b01a28"], skirt: { len: "gown", color: "#6a0f2a", folds: 12, trim: "#1a0b0e" }, collar: "#120a0c" },
-  goth_beach:          { top: ["#0d0c0f", "satin"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "sarong", color: "#121014", folds: 10 } },
+  goth_beach:          { top: ["#0d0c0f", "corset", "#0d0c0f"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "sarong", color: "#121014", folds: 10 } },
   ghost_hunter:        { top: ["#121014", "leather"], bottom: ["#5a6a3a", "cargo"], shoes: ["#121014"], flashlight: true }
 };
 
@@ -153,9 +153,45 @@ async function loadMask(url) {
   maskCache.set(url, data);
   return data;
 }
+/* 2.4.45: the design overlay. The repaint paints in texture (UV)
+   space, where the torso is shattered into dozens of tiny atlas
+   islands - so a "centre lacing column" or "one rose on the chest"
+   cannot be drawn from texture x/y alone. The overlay is a 1024x1024
+   RGBA region map baked from the real model geometry by
+   work/gen-2.4.45-overlays.py (one per figure: corset-overlay.png for
+   her, corset-overlay-summer.png for Summer; Autumn and Tony have no
+   overlay - their outfits need none). Channels:
+     R: lacing column (255 strand, 128 eyelet, 80 column recess)
+     G: bodice (255 bust trim, 190 cardigan bow, 128 waist belt,
+        64 cardigan dress panel)
+     B: accents (255 rose petals / lace crossing, 190 piping edge,
+        128 rose centre)
+     A: thigh-high stocking (255 stocking, 128 lace band at the top)
+   The values are exact region codes, never colours: pattern() maps
+   each code to the outfit's own colours. When no overlay is loaded
+   (ov all zero) every overlay kind falls back to its plain base
+   colour - a missing overlay file must never break a repaint. */
+let overlayCache = new Map();
+async function loadOverlay(url) {
+  if (!url) return null;
+  if (overlayCache.has(url)) return overlayCache.get(url);
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  const c = document.createElement("canvas");
+  c.width = img.width; c.height = img.height;
+  const g = c.getContext("2d");
+  g.drawImage(img, 0, 0);
+  const data = { w: img.width, h: img.height, d: g.getImageData(0, 0, img.width, img.height).data };
+  overlayCache.set(url, data);
+  return data;
+}
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-function pattern(kind, x, y, base, alt, out) {
+function pattern(kind, x, y, base, alt, out, ov) {
   // returns [r,g,b] multipliers / colors written to out, plus shine factor
+  // ov is the 2.4.45 design overlay at this texel ([r,g,b,a] region
+  // codes, see above); all-zero when no overlay is loaded.
+  ov = ov || [0, 0, 0, 0];
   let c = base, shine = 1;
   switch (kind) {
     case "plaid": {
@@ -168,17 +204,104 @@ function pattern(kind, x, y, base, alt, out) {
     case "stripes": c = ((y >> 3) & 1) ? alt : base; break;
     case "check": c = (((x >> 4) + (y >> 4)) & 1) ? alt : base; break;
     case "lace": { const hole = ((x % 9) - 4) ** 2 + ((y % 9) - 4) ** 2 < 6; c = hole ? alt : base; break; }
-    case "knit": shine = 0.82 + 0.3 * Math.abs(Math.sin(x * 0.9)) ; break;
+    case "knit": shine = 0.82 + 0.2 * Math.abs(Math.sin(x * 0.9)) + 0.15 * Math.abs(Math.sin(y * 1.3)); break;
     case "velvet": shine = 0.85 + 0.25 * hash(x >> 1, y >> 1); break;
     case "satin": shine = 1.15 + 0.25 * Math.sin((x + y) * 0.05); break;
     case "leather": shine = 1.05 + 0.2 * Math.sin(x * 0.04) * Math.sin(y * 0.05); break;
     case "fuzzy": shine = 0.7 + 0.6 * hash(x, y); break;
     case "cargo": shine = (y % 64) < 2 ? 0.6 : 1; break;
     case "ripped": { const r = hash(x >> 4, y >> 3); if (r > 0.95 && ((x & 15) > 3) && ((y & 7) > 1)) { out[3] = 1; return; } shine = 0.85 + 0.3 * hash(x >> 2, y); break; }
-    case "corset": c = (x % 24) < 3 ? alt : (y % 18) < 2 ? mix(base, alt, 0.5) : base; break;
+    case "corset": {
+      // 2.4.45: the old code painted a red grid everywhere
+      // (x%24 / y%18) - that was the "no design like the picture"
+      // bug Tony reported. The picture is black velvet with a centre
+      // lacing column (criss-cross laces + eyelets), lace trim at the
+      // bust, and a waistband - all read from the geometry overlay,
+      // never from texture x/y. The red accent lives only in the
+      // skirt underlayer (the skirt spec), never on the corset.
+      shine = 0.85 + 0.25 * hash(x >> 1, y >> 1);
+      if (ov[1] >= 200) { c = [58, 52, 60]; shine = 1.1; } // bust lace trim
+      else if (ov[1] >= 110 && ov[1] < 150) { c = mix(base, [200, 200, 200], 0.18); shine = 1.15; } // waistband
+      // Crossing: only ON the lacing column (R>0). The overlay's B
+      // channel is shared: the rose disc (chestRose) is also B=255
+      // but has R=0, so without this gate the corset grows a grey
+      // rose-disc ring on the left chest (seen in the 2.4.45 render).
+      else if (ov[2] >= 200 && ov[0] > 0) { c = [62, 56, 64]; shine = 1.2; } // lace crossing
+      else if (ov[0] >= 200) { c = [40, 36, 42]; shine = 1.1; } // lace strand
+      else if (ov[0] >= 100) { c = [140, 140, 144]; shine = 1.3; } // eyelet (metallic dot)
+      else if (ov[0] > 0) { c = mix(base, [0, 0, 0], 0.35); } // column recess
+      else c = base;
+      break;
+    }
+    case "chestRose": {
+      // 2.4.45: one rose on the chest (streetwear, violet_rose_
+      // streetwear). The old "roses" kind scattered blobs everywhere;
+      // the overlay holds a single rose disc and alt is its colour.
+      // The B channel is shared with the corset's lace crossings,
+      // which are also B=255 but sit ON the lacing column (R>0) -
+      // so a petal is only a petal off the column (R<50), or the
+      // rose grows a dotted red line down the centre of the tee
+      // (seen in the 2.4.45 render) and onto the pants via spillover.
+      if (ov[2] >= 200 && ov[0] < 50) { c = alt; shine = 1.05; } // petals
+      else if (ov[2] >= 110 && ov[2] < 150 && ov[0] < 50) { c = mix(alt, [0, 0, 0], 0.45); } // dark centre
+      else { c = base; shine = 0.95 + 0.1 * hash(x >> 1, y >> 1); }
+      break;
+    }
+    case "thighhigh": {
+      // 2.4.45: thigh-high stockings (goth_velvet_dress). Overlay A
+      // marks the stocking; everywhere else the leg is bare skin.
+      // Spec is ["skin", "thighhigh", alt]: base is SKIN, alt is the
+      // stocking colour. A=128 is the lace band at the stocking top.
+      if (ov[3] >= 200) { c = alt; shine = 0.9 + 0.2 * hash(x >> 1, y >> 1); }
+      else if (ov[3] >= 100) { c = mix(alt, [220, 220, 220], 0.25); shine = 1.05; }
+      else c = SKIN;
+      break;
+    }
+    case "velvetTrim": {
+      // 2.4.45: velvet with a lace trim at the bust (Summer's
+      // crimson_princess). Overlay G marks the trim band; alt is the
+      // trim colour. Without an overlay it is plain velvet.
+      shine = 0.85 + 0.25 * hash(x >> 1, y >> 1);
+      if (ov[1] >= 200) { c = alt; shine = 1.1; }
+      else c = base;
+      break;
+    }
+    case "sequin": {
+      // 2.4.45: scattered star sequins on velvet (Summer's
+      // starlight_goth, lilac_moonlight). Small bright dots; alt is
+      // the sequin colour. The old code painted these plain velvet.
+      const r = hash(x >> 5, y >> 5), dx = (x & 31) - 16, dy = (y & 31) - 16;
+      if (r > 0.85 && dx * dx + dy * dy < 25) { c = alt; shine = 1.5; }
+      else { c = base; shine = 0.85 + 0.25 * hash(x >> 1, y >> 1); }
+      break;
+    }
+    case "cardigan": {
+      // 2.4.45: open cardigan over a dress (pastel_goth, lilac_pastel_
+      // goth). Overlay G marks the black dress panel (64) with a
+      // column of bows (190, in the cardigan's own colour) and the
+      // lace trim (255). base is the cardigan colour, alt the panel.
+      if (ov[1] >= 170 && ov[1] < 220) { c = base; shine = 1.1; } // bow
+      else if (ov[1] >= 50 && ov[1] < 100) { c = alt; shine = 0.9; } // dress panel
+      else if (ov[1] >= 200) { c = [238, 228, 232]; shine = 1.1; } // lace trim (pale)
+      else { c = base; shine = 0.82 + 0.2 * Math.abs(Math.sin(x * 0.9)) + 0.15 * Math.abs(Math.sin(y * 1.3)); }
+      break;
+    }
+    case "piping": {
+      // 2.4.45: the old code painted a piping grid everywhere
+      // (x%40 / y%56) - the same class of bug as the corset. The
+      // picture has piping only at the edges (hem, cuffs, collar),
+      // marked in overlay B=190. Elsewhere it is plain satin.
+      if (ov[2] >= 170 && ov[2] < 220) { c = alt; shine = 1.2; }
+      else { c = base; shine = 1.15 + 0.25 * Math.sin((x + y) * 0.05); }
+      break;
+    }
     case "roses": { const r = hash(x >> 5, y >> 5), dx = (x & 31) - 16, dy = (y & 31) - 16; if (r > 0.7 && dx * dx + dy * dy < 60) c = alt; break; }
-    case "moons": { const r = hash(x >> 5, y >> 5), dx = (x & 31) - 16, dy = (y & 31) - 16; if (r > 0.75 && dx * dx + dy * dy < 40 && (dx + 3) ** 2 + dy * dy > 30) c = alt; break; }
-    case "piping": c = (x % 40) < 2 || (y % 56) < 2 ? alt : base; shine = 1.15; break;
+    case "moons": {
+      const r = hash(x >> 5, y >> 5), dx = (x & 31) - 16, dy = (y & 31) - 16;
+      if (r > 0.75 && dx * dx + dy * dy < 40 && (dx + 3) ** 2 + dy * dy > 30) c = alt;
+      else if (ov[1] >= 110 && ov[1] < 150) { c = alt; shine = 1.2; } // crystal belt at the waist
+      break;
+    }
     default: break;
   }
   out[0] = c[0]; out[1] = c[1]; out[2] = c[2]; out[3] = 0; out[4] = shine;
@@ -195,7 +318,7 @@ const SKIN = [218, 160, 138];
 const isSkin = (r, g, b) => r > 90 && g > 50 && r > g && g > b && r - g < 100 && g - b > 8;
 const MEDIAN = [32, 27, 20];
 
-export async function buildOutfitTexture(originalTexture, spec, maskUrl) {
+export async function buildOutfitTexture(originalTexture, spec, maskUrl, overlayUrl) {
   const src = originalTexture.image;
   const w = src.width, h = src.height;
   const canvas = document.createElement("canvas");
@@ -204,24 +327,61 @@ export async function buildOutfitTexture(originalTexture, spec, maskUrl) {
   g.drawImage(src, 0, 0, w, h);
   const img = g.getImageData(0, 0, w, h), d = img.data;
   const mask = await loadMask(maskUrl);
+  // 2.4.45: the design overlay (see loadOverlay above). A missing or
+  // unloadable overlay must never kill the repaint - every overlay
+  // kind falls back to its plain base colour with ov all zero.
+  let overlay = null;
+  if (overlayUrl) {
+    try { overlay = await loadOverlay(overlayUrl); }
+    catch (e) { console.warn("Outfit design overlay unavailable; painting plain colours.", e); overlay = null; }
+  }
   const sx = mask.w / w, sy = mask.h / h;
+  const osx = overlay ? overlay.w / w : 0, osy = overlay ? overlay.h / h : 0;
   const parts = [spec.top, spec.bottom, spec.shoes].map((p) => p && {
-    base: p[0] === "skin" ? SKIN : rgb(p[0]), kind: p[0] === "skin" ? "skin" : p[1] || "solid", alt: p[2] ? rgb(p[2]) : null
+    // 2.4.45: a part may name its kind even when its colour is "skin"
+    // (["skin", "thighhigh", alt] = bare legs with thigh-high
+    // stockings); a bare ["skin"] still means the plain skin kind.
+    base: p[0] === "skin" ? SKIN : rgb(p[0]), kind: p[1] || (p[0] === "skin" ? "skin" : "solid"), alt: p[2] ? rgb(p[2]) : null
   });
   const out = [0, 0, 0, 0, 1];
+  const ov = [0, 0, 0, 0];
   for (let y = 0; y < h; y++) {
     const my = Math.min(mask.h - 1, (y * sy) | 0) * mask.w;
+    const oy = overlay ? Math.min(overlay.h - 1, (y * osy) | 0) * overlay.w : 0;
     for (let x = 0; x < w; x++) {
       const mi = (my + Math.min(mask.w - 1, (x * sx) | 0)) * 4;
       const k = mask.d[mi + 2] > 127 ? 2 : mask.d[mi + 1] > 127 ? 1 : mask.d[mi] > 127 ? 0 : -1;
       if (k < 0 || !parts[k]) continue;
       const i = (y * w + x) * 4, r = d[i], gg = d[i + 1], b = d[i + 2];
       if (isSkin(r, gg, b)) continue;
-      const p = parts[k];
+      if (overlay) {
+        const oi = (oy + Math.min(overlay.w - 1, (x * osx) | 0)) * 4;
+        ov[0] = overlay.d[oi]; ov[1] = overlay.d[oi + 1]; ov[2] = overlay.d[oi + 2]; ov[3] = overlay.d[oi + 3];
+      } else { ov[0] = ov[1] = ov[2] = ov[3] = 0; }
+      let p = parts[k];
+      // 2.4.45: the mask's top/bottom boundary sits at y~0.12 on the
+      // figure, but the bodice designs (corset lacing, cardigan panel,
+      // rose, trim, belt, piping hem) run down to the waist (y~0.0) -
+      // so their lower ends land in the BOTTOM mask region, where the
+      // bottom spec would paint over them. When the top kind is an
+      // overlay kind and this bottom texel carries one of its marks,
+      // paint it with the top's pattern instead. The bottom's own
+      // designs (thigh-high stockings, striped legs) use different
+      // overlay channels, so they are never stolen by this rule.
+      if (k === 1 && parts[0]) {
+        const tk = parts[0].kind;
+        const spill =
+          (tk === "corset" && (ov[0] > 0 || ov[1] > 0 || (ov[2] >= 200 && ov[0] > 0))) ||
+          (tk === "cardigan" && ov[1] > 0) ||
+          (tk === "chestRose" && ov[2] >= 200 && ov[0] < 50) ||
+          (tk === "velvetTrim" && ov[1] >= 200) ||
+          (tk === "piping" && ov[2] >= 170 && ov[2] < 220);
+        if (spill) p = parts[0];
+      }
       const L = 0.3 * r + 0.59 * gg + 0.11 * b;
       let shade = Math.pow(Math.min(1.7, Math.max(0.35, L / MEDIAN[k])), p.kind === "fishnet" ? 0.15 : 0.55);
       if (p.kind === "skin") { shade = 0.9 + 0.12 * Math.pow(Math.min(1.6, Math.max(0.6, L / MEDIAN[k])), 0.5) - 0.12; d[i] = SKIN[0] * shade; d[i + 1] = SKIN[1] * shade; d[i + 2] = SKIN[2] * shade; continue; }
-      pattern(p.kind, x, y, p.base, p.alt || p.base, out);
+      pattern(p.kind, x, y, p.base, p.alt || p.base, out, ov);
       if (out[3]) { d[i] = SKIN[0] * 0.95; d[i + 1] = SKIN[1] * 0.95; d[i + 2] = SKIN[2] * 0.95; continue; }
       shade *= out[4];
       // dark colours still need a little lift so seams and folds read
@@ -246,13 +406,13 @@ export async function buildOutfitTexture(originalTexture, spec, maskUrl) {
 // texture — far better than no outfit at all. The mask scales to the
 // smaller canvas inside buildOutfitTexture (sx/sy are computed from
 // the source size), so the pattern lands in the right places.
-export async function buildOutfitTextureDownscaled(originalTexture, spec, maskUrl) {
+export async function buildOutfitTextureDownscaled(originalTexture, spec, maskUrl, overlayUrl) {
   const src = originalTexture.image;
   const w = Math.max(2, (src.width / 2) | 0), h = Math.max(2, (src.height / 2) | 0);
   const small = document.createElement("canvas");
   small.width = w; small.height = h;
   small.getContext("2d").drawImage(src, 0, 0, w, h);
-  return buildOutfitTexture({ image: small }, spec, maskUrl);
+  return buildOutfitTexture({ image: small }, spec, maskUrl, overlayUrl);
 }
 
 /* 2.4.39: her hair, dye and makeup on the 3D figure — the same canvas
