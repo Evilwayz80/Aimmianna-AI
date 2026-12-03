@@ -358,27 +358,75 @@ function boneIndex(skeleton, name) {
    boneMatrix basis columns and the offset is its translation column,
    both of which barely move as she animates — so a wardrobe tap while
    she is mid-walk still lands the garment right, instead of baking the
-   pose at tap time into the geometry. Cached per skeleton. */
-const _skinSpaceInv = new WeakMap();
-function skinSpaceInverse(skeleton) {
-  let inv = _skinSpaceInv.get(skeleton);
-  if (inv) return inv;
+   pose at tap time into the geometry.
+   2.4.42 — FLOATING SKIRTS: the 2.4.27 recovery read the Hip bone's
+   boneMatrix straight from the skeleton, but that matrix is in WORLD
+   space: it carries her current position in the room, her yaw, and the
+   whole app transform on top of the file's own bind transform. The
+   inverse built from it therefore baked WHERE SHE WAS STANDING (and
+   which way she faced) into the garment's vertices — a skirt picked
+   at the living-room centre stayed glued to that spot in the world
+   while she walked to the couch and sat down, floating detached on
+   the floor exactly as Tony photographed ("Skirts floating", 2.4.41).
+   The 2.4.41 clearance harness never caught it: it loaded each GLB
+   standalone at the origin in bind pose, where the world matrix is
+   the identity and the two transforms coincide.
+   Fix: strip the app transform FIRST. The GLB scene root's world
+   matrix is recovered from the mesh alone — base.matrixWorld times
+   the inverse of base.bindMatrix (the mesh's own bind-time matrix,
+   which is stable; bindMatrixInverse is NOT used, because in
+   AttachedBindMode three.js rewrites it every frame to the inverse
+   of the CURRENT matrixWorld). Dividing the live Hip boneMatrix by
+   that scene matrix leaves the file's own bind transform, which
+   never moves: measured on the real file it is the same 0.489 scale
+   + 0.489 y-offset in the app hierarchy as standalone, it is stable
+   to ~1 mm / ~0.2 deg across the idle clip, and the skirt then rides
+   the bones — sitting, walking, hugging — instead of the room.
+   The inverse is recomputed fresh on every build (it is a few matrix
+   ops; the old per-skeleton cache is gone on purpose, so a pick made
+   mid-stride can never freeze that stride's hip sway into every
+   later build — each pick uses the pose at pick time, and an
+   idle/sitting pick is exact to ~1-2 mm. A pick made mid-walk can
+   still sit up to ~3 cm off the hips until the next pick, which is
+   the hip's own animation, not a detachment.) */
+function skinSpaceInverse(base) {
+  const skeleton = base.skeleton;
+  // 2.4.42: the strip below divides a CURRENT world-space boneMatrix
+  // by the CURRENT scene matrix, so the two must be from the same
+  // moment — a pick that runs right after she moves, before the next
+  // render frame, would otherwise divide a stale bone matrix by a
+  // fresh scene matrix (or vice versa) and land the garment wrong.
+  // Refresh the whole skeleton chain (root bone, ancestors first,
+  // then every bone) and the mesh before reading either matrix.
+  try { skeleton.bones[0]?.updateWorldMatrix(true, true); } catch (e) { /* fall through */ }
+  try { base.updateWorldMatrix(true, false); } catch (e) { /* fall through */ }
   try { skeleton.update(); } catch (e) { /* boneMatrices already current */ }
   const hip = boneIndex(skeleton, "Hip");
   const mats = skeleton.boneMatrices;
   if (!mats || mats.length < (hip + 1) * 16) throw new Error("3D wardrobe: skeleton bind matrix unavailable");
-  const m = new THREE.Matrix4().fromArray(mats, hip * 16);
+  let m = new THREE.Matrix4().fromArray(mats, hip * 16);
+  // 2.4.42: divide out the app transform (her position, her yaw, the
+  // room) so only the file's own bind transform remains. M_scene is
+  // the GLB scene root's world matrix, recovered from the mesh alone.
+  // NOTE: this uses base.bindMatrix, the mesh's own bind-time matrix
+  // (stable). It must NOT use base.bindMatrixInverse: in
+  // AttachedBindMode three.js rewrites that every frame to the inverse
+  // of the CURRENT matrixWorld.
+  try {
+    const mScene = new THREE.Matrix4().copy(base.matrixWorld)
+      .multiply(new THREE.Matrix4().copy(base.bindMatrix).invert());
+    m = new THREE.Matrix4().copy(mScene).invert().multiply(m);
+  } catch (e) { /* fall back to the raw world-space matrix (2.4.27) */ }
   const e = m.elements;
   const s = (Math.hypot(e[0], e[1], e[2]) + Math.hypot(e[4], e[5], e[6]) + Math.hypot(e[8], e[9], e[10])) / 3;
   if (!(s > 0)) throw new Error("3D wardrobe: skeleton bind scale unavailable");
   // Inverse of (uniform scale s + translation t): p -> (p - t) / s.
-  inv = new THREE.Matrix4().makeScale(1 / s, 1 / s, 1 / s);
+  const inv = new THREE.Matrix4().makeScale(1 / s, 1 / s, 1 / s);
   inv.setPosition(-e[12] / s, -e[13] / s, -e[14] / s);
-  _skinSpaceInv.set(skeleton, inv);
   return inv;
 }
-function toSkinSpace(skeleton, geo) {
-  const inv = skinSpaceInverse(skeleton);
+function toSkinSpace(base, geo) {
+  const inv = skinSpaceInverse(base);
   const p = geo.attributes.position, v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(inv); p.setXYZ(i, v.x, v.y, v.z); }
   return geo;
@@ -387,7 +435,7 @@ function skinned(base, geometry, material) {
   // Authored BODY-space vertices -> skin space (see note above). Uniform
   // scale + translation, so normals (computed at geometry creation) keep
   // their direction; only positions move.
-  toSkinSpace(base.skeleton, geometry);
+  toSkinSpace(base, geometry);
   const mesh = new THREE.SkinnedMesh(geometry, material);
   mesh.position.copy(base.position); mesh.quaternion.copy(base.quaternion); mesh.scale.copy(base.scale);
   mesh.bind(base.skeleton, base.bindMatrix);
@@ -419,7 +467,7 @@ function skirtGeometry(skeleton, opt) {
       const ai = Math.round((a % A) / 2) % 32;
       const fit = bodyRadius(ai, yTop, Math.max(y, 0.36), B);
       const top = hipMax[ai];
-      let r = Math.max(fit, t * top + (1 - t) * fit) + 0.010 + opt.flare * Math.pow(t, 1.4) + (opt.extra || 0);
+      let r = Math.max(fit, t * top + (1 - t) * fit) + 0.010 + 0.012 * (1 - t) + opt.flare * Math.pow(t, 1.4) + (opt.extra || 0);
       r += Math.sin(th * opt.folds) * 0.006 * (0.2 + t);           // soft folds
       let yy = y;
       if (opt.ragged && row === R) yy += (Math.abs(Math.sin(th * 7)) - 0.5) * 0.05;
@@ -464,7 +512,7 @@ export function buildGarments(base, spec, body) {
   const sk = base.skeleton;
   if (spec.skirt) {
     const s = spec.skirt, yLow = LEN[s.len] ?? 0.35, flare = FLARE[s.len] ?? 0.05;
-    const legMax = s.len === "gown" ? 0.55 : 0.9;
+    const legMax = s.len === "gown" ? 0.8 : 0.9;
     if (s.under) list.push(skinned(base, skirtGeometry(sk, { yLow: yLow - 0.005, flare: flare * 0.85, folds: s.folds + 3, legMax, extra: -0.004, yTop: 0.47, body }), clothMaterial(s.under)));
     list.push(skinned(base, skirtGeometry(sk, { yLow: s.under ? yLow + 0.06 : yLow, flare, folds: s.folds, legMax, ragged: s.ragged, slit: s.len === "sarong", rows: s.len === "gown" ? 20 : 12, body }),
       clothMaterial(s.color, { opacity: s.sheer })));
