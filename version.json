@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.48",
-  "webBuild": 289,
+  "webVersion": "2.4.51",
+  "webBuild": 292,
   "release": "beta",
-  "webNotes": "2.4.48 — Solo Creator Studio: her one place for app projects. She can take a NEW app start to finish (write it, test it by pressing every button, log bugs, fix them, write notes) and it moves Build → Test → Beta → Release → patches. Beta and release always stop for Tony's approval (his role, Windows PC, PIN). Live apps are monitored: daily health check, crash reports, star ratings and comments; with self-repair on she fixes problems and sends Tony the patch. Store kit makes a listing, icon and a ready-to-upload package for itch.io / a free site / Google Play via PWABuilder. Her own AI code stays locked. See BUILD_NOTE_2.4.48.md.",
+  "webNotes": "2.4.51 \u2014 Capabilities Phase 1: everyday-life first. Daily core (notes list, recurring/snooze/missed reminders, Today plan, task steps + break-down, focus timer, open threads, nudge settings, first-run wizard); search/connectors (Gemini 429 fall-through, Perplexity Agent API, Open-Meteo weather, OpenStreetMap, Gmail read/sort, Shortcuts bridge, hand-offs, books, dev-idea follow-up); memory + find-my-stuff (structured memories, relevance recall, things log + Finder, Lens vision, voice notes, translation); AR with her + steering mode (PWA overlay, Quick Look model, gentle steering off by default); Point, Speak, Scan (QR scan/generate, voice routing). No new keys or services. See BUILD_NOTE_2.4.51.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
