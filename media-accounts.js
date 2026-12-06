@@ -5,7 +5,10 @@
    can never show up for another person.
    What lives here per person: spotifyAuth + youtubeAuth (the OAuth
    tokens — the actual logins), favs (their recent & saved music),
-   lastMedia (what they played last).
+   lastMedia (what they played last), and gmailAuth (2.4.51: the Gmail
+   OAuth tokens — same per-person rule, so Summer and Autumn each
+   connect their own Gmail and nobody's mail ever shows up for
+   anyone else).
    What does NOT live here: the Spotify / YouTube Client IDs and the
    YouTube API key. Those are the APP's identity, not a login — one
    per device, in state, shared by everyone on that phone. Tony
