@@ -22,6 +22,7 @@ import { makeCCGGame } from "./ccg.js";
 import { makeSpiritGame } from "./spirit.js";
 import { makeRitualGame } from "./ritual.js";
 import { makeStudio } from "./studio.js"; // 2.4.48: Solo Creator Studio + app projects
+import { makeRPGGame } from "./rpg.js"; // 2.4.50: Emberfall RPG (open world, quests, combo battler, puzzles, harvest + alchemy)
 import { buildFullBackup, applyFullBackup, FULL_BACKUP_KIND, buildGuestBackup, applyGuestBackup } from "./backup.js"; // 2.4.32: one-click full backup + guest backup
 import { mediaAccountsGet, mediaAccountsSet, mediaAccountFor, mediaAccountSave, migrateMediaAccounts } from "./media-accounts.js"; // 2.4.32: per-person Spotify/YouTube accounts
 
@@ -188,6 +189,7 @@ const DEFAULT_STATE = {
   // AI code — draftCode refuses that). Saved on this device, newest first.
   codeDrafts: [],
   studio: {}, // 2.4.48: Solo Creator Studio (projects, bugs, releases, feedback)
+  rpg: {}, // 2.4.50: Emberfall RPG save (party, creatures, inventory, materials, quests, friendship, collections, flags, gold, area, chapter)
   lastCoffeeRoutine: "", lastWorkout: "",
   healthGoals: [], healthGoalsDay: "",
   // ritual room + yard (2.4.7)
@@ -471,6 +473,7 @@ function onPanelOpened(id) {
   if (id === "gamesSection") showGameTab(currentGameTab);
   if (id === "cardsSection") { try { const cg = document.getElementById("ccgRoot"); if (cg && !cg.hidden) ccg.render(); else { cardGame.sync(); cardGame.render(); } } catch (e) { console.warn("Card game unavailable", e); } }
   if (id === "studioSection") { try { studio.render(); } catch (e) { console.warn("Studio unavailable", e); } }
+  if (id === "rpgSection") { try { rpg.render(); } catch (e) { console.warn("RPG unavailable", e); } }
   if (id === "spiritSection") { try { spirit.render(); } catch (e) { console.warn("Spirit game unavailable", e); } }
   if (id === "calendarSection") renderCalendar();
   if (id === "skillsSection") renderSkills();
@@ -2871,6 +2874,21 @@ const studio = makeStudio(document.getElementById("studioRoot"), {
   approve: (go) => { if (pinIsSet()) requestPinStepUp("studioSection", go); else showPinScreen("setup", "studioSection", go); }
 });
 window.__studio = studio;
+
+/* ---------------- v2.4.50 Emberfall RPG ----------------
+   Long open-world RPG: explore six areas, main quest + side quests,
+   Killer-Instinct-style combo battler, Silent Hill / Zelda / Resident
+   Evil-style puzzles, gear + upgrades, choosable classes with natural
+   affinities (Tony = Pokémon, Autumn = MLP, Summer = Hello Kitty,
+   Aimmianna = all-rounder), harvesting + alchemy, expansion packs. */
+const rpg = makeRPGGame(document.getElementById("rpgRoot"), {
+  state: () => state,
+  save: () => saveState(),
+  toast: (m, x) => toast(m, x),
+  gainXP: (k, n) => gainXP(k, n),
+  speak: (t) => { try { speakLine(t, { quietIfRecent: true }); } catch (e) {} }
+});
+window.__rpg = rpg;
 
 /* ---------------- chat ---------------- */
 function addBubble(who, text, opts) {
