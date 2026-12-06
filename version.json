@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.48",
-  "webBuild": 289,
+  "webVersion": "2.4.49",
+  "webBuild": 290,
   "release": "beta",
-  "webNotes": "2.4.48 — Solo Creator Studio: her one place for app projects. She can take a NEW app start to finish (write it, test it by pressing every button, log bugs, fix them, write notes) and it moves Build → Test → Beta → Release → patches. Beta and release always stop for Tony's approval (his role, Windows PC, PIN). Live apps are monitored: daily health check, crash reports, star ratings and comments; with self-repair on she fixes problems and sends Tony the patch. Store kit makes a listing, icon and a ready-to-upload package for itch.io / a free site / Google Play via PWABuilder. Her own AI code stays locked. See BUILD_NOTE_2.4.48.md.",
+  "webNotes": "2.4.49 \u2014 Wardrobe expansion + fixes: arms no longer cross (the sideways-raise axis was backwards \u2014 a positive local-X turn swings the arm INWARD across the chest; the outward raise is the mirror), flat-shade repaint so the clothed base stops showing through (ghost deviation 16.53 -> 0.00), goth_beach is a real one-piece with a sheer mid-thigh sarong, Summer's Midnight Swim fixed the same way, 23 new Aimmianna outfit specs (bedroom, swim, bikinis, lingerie, minis, shorts, tops, dresses \u2014 code-ready, catalogue waits on wardrobe pictures), 23 new Summer + 17 new Autumn outfits (fully pickable), new shoes/makeup/dye/nails/extras for all three, Autumn's first overlay wired in, skirt patterns + waist chains + choker/necklace/belly-chain/bag pieces. 420 breaks + bong/blunt prop are flagged for 2.4.50. See BUILD_NOTE_2.4.49.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
