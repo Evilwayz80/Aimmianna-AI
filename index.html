@@ -18,6 +18,49 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="draw.css">
+<style>
+/* 2.4.51 daily core: per-note rows + step rows reuse the phone-list look. */
+.note-row { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid #333; }
+.note-row .grow { flex: 1; white-space: pre-wrap; overflow-wrap: anywhere; }
+.steps-row { display: flex; flex-direction: column; gap: 6px; }
+.steps-row input { flex: 1; }
+</style>
+<style>
+/* 2.4.51 (memory + find-my-stuff + lens): styles for the new pieces.
+   Reuses the existing classes where they fit (btn-row, help, muted,
+   wide-btn, signal-camera-frame); these are only the new bits. */
+.mem-row, .things-row { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--hatch-widget-border, #333); }
+.mem-row .mem-text, .things-row b { font-size: 15px; }
+.memory-list input[type="text"], .things-row input[type="text"] { width: 100%; font-size: 15px; padding: 8px; margin: 2px 0; }
+#memorySearchInput { width: 100%; font-size: 15px; padding: 10px; }
+.finder-overlay { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px; pointer-events: none; }
+.finder-card { background: rgba(10, 10, 15, 0.82); color: #fff; border: 1px solid #6b4a8a; border-radius: 10px; padding: 10px 12px; font-size: 15px; }
+.finder-card.focus { border-color: #e0aaff; box-shadow: 0 0 0 2px #e0aaff; }
+.finder-card .muted { color: #cfc4de; font-size: 13px; }
+.finder-arrow { font-size: 28px; line-height: 1; text-align: center; color: #e0aaff; }
+.chat-img.kenburns { animation: kb-pan 12s ease-in-out infinite alternate; }
+@keyframes kb-pan { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.15) translate(-2%, -2%); } }
+</style>
+<style>
+/* 2.4.51 (AR with her + steering): AR overlay styles. The view is the
+   camera feed with her picture over it — a PWA overlay, not true AR. */
+.ar-view { position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 70vh; background: #000; overflow: hidden; border-radius: 12px; }
+.ar-view video, .ar-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ar-view canvas { pointer-events: none; }
+#arFigure { position: absolute; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; filter: drop-shadow(0 4px 12px rgba(0,0,0,.6)); }
+#arFigure:active { cursor: grabbing; }
+.ar-cards { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.ar-card { pointer-events: auto; background: rgba(10, 5, 12, .78); color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 10px; padding: 10px 12px; font-size: 1rem; line-height: 1.35; }
+.ar-card .btn-row { margin-top: 8px; }
+.ar-card .wide-btn { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.35); }
+.ar-finder { background: rgba(10, 5, 12, .85); border: 1px solid rgba(255,255,255,.25); border-radius: 10px; padding: 10px 12px; margin-top: 10px; color: #fff; }
+.ar-finder .ar-card { background: rgba(255,255,255,.08); }
+.ar-focus { background: #2b0a12; color: #ffd7de; border: 1px solid #7b2fbe; border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-weight: 600; }
+.ar-poses { display: flex; flex-wrap: wrap; gap: 8px; }
+.ar-pose { padding: 10px 14px; font-size: 1.05rem; border-radius: 999px; border: 1px solid var(--hatch-widget-border, #888); background: var(--hatch-widget-surface, #222); color: var(--hatch-widget-text, #fff); }
+.ar-pose.on { border-color: #ff2e63; background: #3a0d1d; }
+a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
+</style>
 <script>window.__API_BASE__ = "__PORT_8000__";</script>
 </head>
 <body>
@@ -97,6 +140,7 @@
   <section id="hubSection" aria-label="Everything">
     <div class="hub-grid">
       <button type="button" data-goto="chatSection"><span class="hi">✶</span>Talk</button>
+      <button type="button" data-goto="qrSection"><span class="hi">◈</span>Point, Speak, Scan</button>
       <button type="button" data-goto="wardrobeSection"><span class="hi">♰</span>Wardrobe</button>
       <button type="button" data-goto="summerSection"><span class="hi">♛</span>Summer's Wardrobe</button>
       <button type="button" data-goto="autumnSection"><span class="hi">❀</span>Autumn's Wardrobe</button>
@@ -106,11 +150,18 @@
       <button type="button" data-goto="gamesSection"><span class="hi">☾</span>Games</button>
       <button type="button" data-goto="cardsSection"><span class="hi">♠</span>Card Games</button>
       <button type="button" data-goto="spiritSection"><span class="hi">☠</span>Spirit Game</button>
+      <button type="button" data-goto="arSection"><span class="hi">◉</span>AR with her</button>
       <button type="button" data-goto="tvSection"><span class="hi">▣</span>TV</button>
       <button type="button" data-goto="stereoSection"><span class="hi">♫</span>Stereo</button>
       <button type="button" data-goto="albumSection"><span class="hi">❦</span>Album</button>
       <button type="button" data-goto="notesSection"><span class="hi">✎</span>Notes</button>
+      <button type="button" data-goto="thingsSection"><span class="hi">⌕</span>My Stuff</button>
+      <button type="button" data-goto="mapSection"><span class="hi">◎</span>Maps</button>
+      <button type="button" data-goto="mailboxSection"><span class="hi">✉</span>Mailbox</button>
+      <button type="button" data-goto="booksSection"><span class="hi">❖</span>Books</button>
+      <button type="button" data-goto="shortcutsSection"><span class="hi">⚡</span>Shortcuts</button>
       <button type="button" data-goto="calendarSection"><span class="hi">▦</span>Calendar</button>
+      <button type="button" data-goto="planSection"><span class="hi">☀</span>Today</button>
       <button type="button" data-goto="bedSection"><span class="hi">☽</span>Bedtime</button>
       <button type="button" data-goto="alarmSection"><span class="hi">◔</span>Alarm</button>
       <button type="button" data-goto="skillsSection"><span class="hi">✦</span>Her Skills</button>
@@ -126,6 +177,12 @@
       <button type="button" data-goto="patchSection"><span class="hi">✚</span>Self-patches</button>
       <button type="button" data-goto="askMuseSection"><span class="hi">✉</span>Ask Muse</button>
     </div>
+    <div class="btn-row" id="quickActions" aria-label="Quick actions">
+      <button type="button" class="wide-btn accent" id="qaBriefing">Today's briefing</button>
+      <button type="button" class="wide-btn" id="qaReminder">Add reminder</button>
+      <button type="button" class="wide-btn" id="qaNote">Add note</button>
+      <button type="button" class="wide-btn" id="qaRoutine">Join today's routine</button>
+    </div>
     <div class="btn-row">
       <button id="readBtn" class="wide-btn" type="button">Read with her</button>
       <button id="lightsBtn" class="wide-btn" type="button">Lights: all moods</button>
@@ -133,6 +190,8 @@
     <p id="wardrobeStatus" class="status-line">Wardrobe: usual outfit • hair: black and red</p>
     <p id="outfitStatus" class="status-line">Outfit: Auto —</p>
     <p id="homeStatus" class="status-line">Bedtime off. Alarm off.</p>
+    <div class="btn-row"><button id="leaveAloneBtn" class="wide-btn" type="button">Leave me alone for an hour</button></div>
+    <p id="leaveAloneStatus" class="status-line"></p>
     <div id="liveBox">
       <h3>Live together</h3>
       <p id="liveStatus" class="status-line">Live isn't on yet.</p>
@@ -191,6 +250,42 @@
   </section>
   <section id="spiritSection" aria-label="Spirit game">
     <div id="spiritRoot"></div>
+  </section>
+  <section id="arSection" aria-label="AR with her">
+    <p class="help">This is her standing in your camera — a picture over the live feed, not true AR. She doesn't stick to a real spot when you move the phone; she stays where you put her on the screen. She walks you through what's due — the routine step, the next reminder, the thing you lost — and poses for photos. The real "put her in the room" moment is the Quick Look link below: that one truly places her, but she goes quiet in there.</p>
+    <div id="arView" class="ar-view">
+      <video id="arVideo" autoplay muted playsinline></video>
+      <canvas id="arCanvas"></canvas>
+      <img id="arFigure" src="assets/figure/aimmianna_human_fullbody.png" alt="Aimmianna standing in the camera view" draggable="false">
+      <div id="arCards" class="ar-cards"></div>
+    </div>
+    <p id="arStatus" class="status-line">Camera is off. Tap "Open camera" — your tap is what lets her use it. She can never open the camera herself.</p>
+    <div id="arFocusBadge" class="ar-focus" hidden></div>
+    <div class="btn-row">
+      <button type="button" class="wide-btn accent" id="arOpenBtn">Open camera</button>
+      <button type="button" class="wide-btn" id="arCloseBtn" hidden>Close camera</button>
+      <button type="button" class="wide-btn" id="arMicBtn">🎙 Talk</button>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="wide-btn" id="arPhotoBtn">Take a photo</button>
+      <button type="button" class="wide-btn" id="arVideoBtn">Record video</button>
+      <button type="button" class="wide-btn" id="arLookBtn">Look — what do you see?</button>
+    </div>
+    <div class="btn-row">
+      <button type="button" class="wide-btn" id="arFocusBtn">Stay with me 25 min</button>
+      <button type="button" class="wide-btn" id="arFinderBtn">Find my stuff</button>
+      <button type="button" class="wide-btn" id="arDoneBtn">Done — next step</button>
+    </div>
+    <div id="arFinder" class="ar-finder" hidden></div>
+    <h4>Pose her</h4>
+    <p class="help">Tap a pose — she strikes it in the apartment behind the camera and talks the part. Her picture here stays her standing pose for now; the pose pictures come later. Drag her around the screen, pinch to make her bigger or smaller.</p>
+    <p id="arPoseLabel" class="status-line">Pose: Wave</p>
+    <div id="arPoses" class="ar-poses"></div>
+    <p id="arLookOut" class="status-line"></p>
+    <h4>Place her in the room for real (AR Quick Look)</h4>
+    <p class="help">This opens her true 3D model in your phone's AR viewer — she stands on a real table or floor, life-size at 5'6", and stays put while you walk around her. She goes quiet in there — no talking, no posing, no video — come back when you've got the photo. Safari only: if you're in another browser, open this in Safari.</p>
+    <div class="btn-row"><a id="arQuickLook" rel="ar" href="aimmianna.usdz" class="wide-btn">Place her in the room (AR)</a></div>
+    <p class="help">Video is silent for now. Photos save as PNG. The camera only runs while this is open on screen — it stops when the phone locks or you leave.</p>
   </section>
   <section id="skillsSection" aria-label="Her skills and bond">
     <div class="bond-card">
@@ -506,6 +601,22 @@
       </label>
       <button type="button" id="savedOpenBtn">☆ Saved messages &amp; pictures</button>
       <div class="chat-menu-row">
+        <label for="translateLangSel">Translate to</label>
+        <select id="translateLangSel" aria-label="Translate to">
+          <option value="spanish" selected>Spanish</option>
+          <option value="french">French</option>
+          <option value="german">German</option>
+          <option value="italian">Italian</option>
+          <option value="portuguese">Portuguese</option>
+          <option value="japanese">Japanese</option>
+          <option value="korean">Korean</option>
+          <option value="chinese">Chinese</option>
+          <option value="english">English</option>
+        </select>
+        <button type="button" id="translateLastBtn">Translate my last message</button>
+      </div>
+      <p class="help">Translate: just type “how do you say good morning in Spanish?” — or point at a sign or menu, send the photo, and tap 🌐 Translate under it.</p>
+      <div class="chat-menu-row">
         <input type="text" id="quickAddInput" placeholder="Add your own quick reply…" maxlength="40" aria-label="Add your own quick reply">
         <button type="button" id="quickAddBtn">Add</button>
       </div>
@@ -523,11 +634,14 @@
     <div id="quickChips" class="quick-chips" aria-label="Quick replies"></div>
     <div class="chat-row">
       <button type="button" id="attachBtn" aria-label="Send a picture">📷</button>
+      <button type="button" id="lookBtn" aria-label="Look at the last photo and describe it">👁 Look</button>
+      <button type="button" id="voiceNoteBtn" aria-label="Record a voice note">🎙 Voice note</button>
       <input type="text" id="chatInput" placeholder="Talk to Aimmianna…" autocomplete="off" enterkeyhint="send" aria-label="Message Aimmianna">
       <button type="button" id="sendBtn">Send</button>
       <button type="button" id="micBtn" aria-label="Voice chat — tap to talk">🎙</button>
       <input type="file" id="imgPicker" accept="image/*" hidden>
     </div>
+    <p id="voiceNote" class="status-line" hidden>Voice listening doesn't work in this browser on iPhone — type to me instead and I'll still talk back.</p>
     <details id="pickupPanel" class="memory-box" hidden>
       <summary>Pick up where I left off</summary>
       <p class="help" id="pickupHelp">One next step, saved on this device. Saving a new step replaces the old one. You can also type “Where was I?” in Talk.</p>
@@ -558,11 +672,80 @@
     <div class="memory-box">
       <button id="memoryToggle" class="wide-btn" type="button">Show / hide her memory &amp; rules</button>
       <div id="memoryView" class="memory-view" hidden></div>
+      <div id="memoryList" class="memory-list" hidden></div>
+      <div class="btn-row">
+        <input type="text" id="memorySearchInput" placeholder="Search her memory &amp; chats…" maxlength="80" aria-label="Search her memory and chats">
+      </div>
+      <div class="btn-row">
+        <button id="distillMemBtn" class="wide-btn" type="button">Distill our chats</button>
+        <button id="exportMemBtn" class="wide-btn" type="button">Export memories</button>
+        <button id="importMemBtn" class="wide-btn" type="button">Import memories</button>
+        <input type="file" id="memoryImportFile" accept="application/json,.json" hidden>
+      </div>
+      <p class="help">Pin the memories that matter — pinned ones never drop off, even when her memory fills up. Press and hold any chat message to save it and remember it.</p>
       <div class="btn-row">
         <button id="clearMemoryBtn" class="wide-btn danger" type="button">Clear her memory</button>
         <button id="clearRulesBtn" class="wide-btn danger" type="button">Clear her rules</button>
       </div>
     </div>
+  </section>
+  <section id="qrSection" aria-label="Point, Speak, Scan">
+    <p class="help">Point, speak, scan — the three ways in, in one place. Talk to her, point the camera at a code, or share something as a QR. Everything here happens on this phone: the camera never records, a scan never opens anything by itself, and a QR you make is never uploaded or saved anywhere — the picture on screen is the only copy.</p>
+    <div class="btn-row">
+      <button type="button" class="wide-btn accent" id="qrTalkBtn">🎙 Talk to her</button>
+      <button type="button" class="wide-btn accent" id="qrScanBtn">📷 Scan a code</button>
+    </div>
+    <h3>Scan a QR code</h3>
+    <p class="help">Point the camera at the code. She reads it out and shows it first — a link only opens if you tap Open. You can also say “scan a code” or “make a QR for…” to her in Talk and she brings you here.</p>
+    <video id="qrVideo" autoplay muted playsinline style="width:100%;max-width:480px;background:#000;border-radius:12px;" aria-label="Camera view for scanning"></video>
+    <div class="btn-row">
+      <button type="button" class="wide-btn" id="qrStopBtn" hidden>Stop camera</button>
+      <button type="button" class="wide-btn" id="qrPhotoBtn">Scan from a photo</button>
+      <input type="file" id="qrPhotoInput" accept="image/*" hidden>
+    </div>
+    <p id="qrScanStatus" class="status-line" role="status">Camera's off until you tap Scan.</p>
+    <div id="qrResult" hidden>
+      <p id="qrResultText" class="status-line" style="word-break:break-all;"></p>
+      <div class="btn-row" id="qrResultActions"></div>
+    </div>
+    <h3>Share as a QR code</h3>
+    <p class="help">Made right here on your phone — nothing leaves it. Hold the code up and any phone camera can read it. A Wi-Fi password stays inside the picture; she never writes it out or saves it, and leaving this panel wipes it from the screen.</p>
+    <div class="btn-row">
+      <button type="button" class="wide-btn" id="qrGenAppBtn">Her app link</button>
+      <button type="button" class="wide-btn" id="qrGenTalkBtn">Talk link (?voice=1)</button>
+      <button type="button" class="wide-btn" id="qrGenGuestBtn">A guest code</button>
+      <button type="button" class="wide-btn" id="qrGenWifiBtn">Wi-Fi</button>
+      <button type="button" class="wide-btn accent" id="qrGenTextBtn">Any text</button>
+    </div>
+    <div id="qrGuestWrap" hidden>
+      <label for="qrGuestSel">Whose code?</label>
+      <select id="qrGuestSel" aria-label="Guest whose code to share"></select>
+      <p class="help">Only Tony sees this — guests never see each other's codes.</p>
+    </div>
+    <div id="qrWifiWrap" hidden>
+      <label for="qrWifiSsid">Network name</label>
+      <input type="text" id="qrWifiSsid" maxlength="32" placeholder="My Wi-Fi" autocomplete="off">
+      <label for="qrWifiPass">Password</label>
+      <input type="password" id="qrWifiPass" maxlength="63" placeholder="Wi-Fi password" autocomplete="off">
+      <label for="qrWifiAuth">Security</label>
+      <select id="qrWifiAuth" aria-label="Wi-Fi security">
+        <option value="WPA" selected>WPA / WPA2</option>
+        <option value="WEP">WEP</option>
+        <option value="nopass">No password</option>
+      </select>
+    </div>
+    <div id="qrTextWrap">
+      <label for="qrTextInput">Text for the code</label>
+      <input type="text" id="qrTextInput" maxlength="500" placeholder="Anything you want the code to say" autocomplete="off">
+    </div>
+    <div class="btn-row"><button type="button" class="wide-btn accent" id="qrMakeBtn">Make the QR</button></div>
+    <p id="qrGenStatus" class="status-line" role="status"></p>
+    <div style="text-align:center;">
+      <canvas id="qrOutCanvas" width="264" height="264" style="width:264px;height:264px;background:#fff;border-radius:8px;" aria-label="Generated QR code"></canvas>
+    </div>
+    <p id="qrOutLabel" class="status-line" style="text-align:center;"></p>
+    <div class="btn-row"><button type="button" class="wide-btn" id="qrDownloadBtn" hidden>Download the QR</button></div>
+    <p class="help">Honest limits: scanning needs the camera on and the app open — she can't scan with the phone locked. On iPhone the camera always needs your tap first. A Wi-Fi code only helps a phone whose camera can read Wi-Fi codes; the network still needs its real password typed in the box above.</p>
   </section>
   <section id="wardrobeSection" aria-label="Wardrobe">
     <div class="style-card" id="avatarModeCard" hidden>
@@ -1034,8 +1217,96 @@
     <textarea id="noteInput" rows="3" placeholder="Write a text note for the chalkboard…"></textarea>
     <button type="button" class="wide-btn" id="noteSave">Save text note</button>
     <button type="button" class="wide-btn danger" id="noteClear">Clear all text notes</button>
+    <label for="noteSearch">Search notes</label>
+    <input type="text" id="noteSearch" placeholder="Search your notes…" autocomplete="off">
     <h3>Text notes (kept from before):</h3>
     <div id="noteList" class="note-list">No text notes yet.</div>
+  </section>
+  <section id="mapSection" aria-label="Maps">
+    <h2>Maps</h2>
+    <p class="help">Maps from OpenStreetMap — no key, no sign-in. Search a place, see it on the map, then open directions in Apple Maps or Google Maps. She only uses your location if you ask for "near me" and Location is on in Permissions.</p>
+    <label for="mapSearchInput">Find a place</label>
+    <div class="chat-row media-row">
+      <input type="text" id="mapSearchInput" autocomplete="off" placeholder="e.g. Tyrone Square Mall, St. Pete" maxlength="120">
+      <button type="button" id="mapSearchBtn">Search</button>
+    </div>
+    <div class="btn-row"><button type="button" class="wide-btn" id="mapNearBtn">Near me</button></div>
+    <p id="mapStatus" class="status-line">No place picked yet.</p>
+    <div id="mapFrameWrap"></div>
+    <div class="btn-row"><button type="button" class="wide-btn" id="mapAppleBtn" hidden>Directions in Apple Maps</button><button type="button" class="wide-btn" id="mapGoogleBtn" hidden>Directions in Google Maps</button></div>
+    <p class="help">Map data © OpenStreetMap contributors.</p>
+  </section>
+  <section id="mailboxSection" aria-label="Mailbox">
+    <h2>Mailbox</h2>
+    <p class="help">Your Gmail, in her app — read, search, and trash mail. She never sends mail from here, and your login stays on this phone only. Google will show an "unverified app" warning the first time: tap Advanced, then Go, to get past it — that's normal while the app is in testing, and only people Tony added as test users can sign in.</p>
+    <p id="gmailStatus" class="status-line">Gmail: not connected.</p>
+    <div class="btn-row"><button type="button" class="wide-btn accent" id="gmailConnectBtn2">Connect Gmail</button></div>
+    <div id="mailboxBody" hidden>
+      <div class="btn-row tabs" role="tablist" id="mailTabs">
+        <button type="button" class="tab active" data-mail-tab="primary">Primary</button>
+        <button type="button" class="tab" data-mail-tab="social">Social</button>
+        <button type="button" class="tab" data-mail-tab="promotions">Promotions</button>
+        <button type="button" class="tab" data-mail-tab="updates">Updates</button>
+        <button type="button" class="tab" data-mail-tab="forums">Forums</button>
+        <button type="button" class="tab" data-mail-tab="trash">Trash</button>
+      </div>
+      <label for="mailSearchInput">Search mail (Gmail search works: from: someone, is:unread, older_than:30d)</label>
+      <div class="chat-row media-row">
+        <input type="text" id="mailSearchInput" autocomplete="off" placeholder="Search your mail…" maxlength="200">
+        <button type="button" id="mailSearchBtn">Search</button>
+      </div>
+      <div class="btn-row"><button type="button" class="wide-btn" id="mailSelectAllBtn">Select all on this page</button><button type="button" class="wide-btn" id="mailTrashSelectedBtn">Trash selected</button></div>
+      <div id="mailList"></div>
+      <p id="mailStatus" class="status-line"></p>
+      <div class="btn-row"><button type="button" class="wide-btn danger" id="mailEmptyTrashBtn">Empty trash</button></div>
+      <p id="mailEmptyConfirm" class="status-line" hidden>Emptying trash deletes everything in Trash for good — it can't be undone. Tap Empty trash again to go ahead.</p>
+    </div>
+  </section>
+  <section id="booksSection" aria-label="Books">
+    <h2>Books</h2>
+    <p class="help">Your reading list — what you're reading, what you want to read, and how far along you are. Ask her to look a book up and she'll search the web for it.</p>
+    <label for="bookTitleInput">Title</label>
+    <input type="text" id="bookTitleInput" autocomplete="off" placeholder="Book title" maxlength="160">
+    <label for="bookAuthorInput">Author (optional)</label>
+    <input type="text" id="bookAuthorInput" autocomplete="off" placeholder="Author" maxlength="120">
+    <label for="bookStatusInput">Status</label>
+    <select id="bookStatusInput">
+      <option value="want">Want to read</option>
+      <option value="reading">Reading</option>
+      <option value="finished">Finished</option>
+    </select>
+    <div class="btn-row"><button type="button" class="wide-btn accent" id="bookAddBtn">Add to my reading list</button></div>
+    <div id="bookList"></div>
+    <p id="bookStatus" class="status-line"></p>
+  </section>
+  <section id="shortcutsSection" aria-label="Shortcuts">
+    <h2>Shortcuts</h2>
+    <p class="help">These open your iPhone's Shortcuts app with the words already filled in — she hands it over, your phone does the real work (a real reminder, a real alarm, a real note, a real calendar event). One way only: nothing comes back here after it runs, so check the Shortcuts app if you want to see it done.</p>
+    <p class="help">Set it up once: open the Shortcuts app, tap +, and make four shortcuts with these exact names — "Aimmianna — Add Reminder", "Aimmianna — Add to Notes", "Aimmianna — Set Alarm", "Aimmianna — Add Calendar Event". Each one just takes the text it is given and does its one job with it (Add Reminder: "Add Reminder" with the text; Add to Notes: "Create Note" with the text; Set Alarm: "Create Alarm" with the text; Add Calendar Event: "Add New Event" with the text). Or ask Muse to build the import links for you.</p>
+    <div id="shortcutList"></div>
+    <label for="shortcutTextInput">What should it say?</label>
+    <input type="text" id="shortcutTextInput" autocomplete="off" placeholder="e.g. Call mom tomorrow at 5" maxlength="240">
+    <p id="shortcutStatus" class="status-line"></p>
+  </section>
+  <section id="thingsSection" aria-label="My Stuff">
+    <p class="help">Where you put things — so she can answer “where are my keys?” Just tell her, like “my keys are on the hook” or “I put my wallet in the car”. Newest first.</p>
+    <label for="thingItemInput">Thing</label>
+    <input type="text" id="thingItemInput" maxlength="80" autocomplete="off" placeholder="e.g. keys">
+    <label for="thingSpotInput">Spot</label>
+    <input type="text" id="thingSpotInput" maxlength="120" autocomplete="off" placeholder="e.g. on the hook">
+    <label class="check-row"><input type="checkbox" id="thingAirTag"> AirTag on this thing</label>
+    <p class="help">AirTag note: she can't track an AirTag — Apple's Find My is closed. This just marks which things have one, and holds the last spot you tell her from Find My.</p>
+    <label class="check-row"><input type="checkbox" id="thingGps"> Save with my location (so the Finder can point at it)</label>
+    <div class="btn-row"><button type="button" id="thingSaveBtn" class="wide-btn accent">Save where it is</button></div>
+    <div class="btn-row">
+      <button type="button" id="leavingBtn" class="wide-btn">I'm leaving — read out home stuff</button>
+      <button type="button" id="finderBtn" class="wide-btn">Finder view (camera)</button>
+    </div>
+    <div class="btn-row"><button type="button" id="thingHomeBtn" class="wide-btn">Set home here</button></div>
+    <label class="check-row"><input type="checkbox" id="spotWatchToggle"> Watch my spots while the app is open</label>
+    <p class="help">Place reminders only work while the app is open — a web page can't watch your location in the background, and it can't remind you when the app is closed. “I'm leaving” and the Finder work whenever you open them.</p>
+    <h3>Logged things</h3>
+    <div id="thingsList"></div>
   </section>
   <section id="calendarSection" aria-label="Calendar">
     
@@ -1052,6 +1323,24 @@
       <button type="button" class="wide-btn" id="calSave">Save note</button>
       <button type="button" class="wide-btn danger" id="calDelete">Delete note</button>
     </div>
+  </section>
+  <section id="planSection" aria-label="Today's plan">
+    <h3>Today — your plan</h3>
+    <p id="agendaNow" class="status-line"></p>
+    <h4>Today's timeline</h4>
+    <p class="help">Today's reminders, tasks, habits and routines in time order. Tap + Plan to put one in your plan, Done to check the real thing off.</p>
+    <ul id="agendaList" class="plist"></ul>
+    <h4>Your plan for today</h4>
+    <p class="help">Your picked order for today. The arrows move things up and down — checking one off here marks the real thing done.</p>
+    <ul id="planList" class="plist"></ul>
+    <h4>Focus with me</h4>
+    <p class="help">She sits at the PC with you while you work, and checks in when time's up. On iPhone the timer only runs while the app is open.</p>
+    <div id="focusBox"></div>
+    <label for="focusMinutes">Work with me for (minutes)</label>
+    <div class="btn-row"><input type="number" id="focusMinutes" min="1" max="180" value="25"><button type="button" class="wide-btn accent" id="focusStart">Start focus</button></div>
+    <h4>Open threads</h4>
+    <p class="help">Everything still open — reminders, tasks, ideas, builds, where you left off, unfinished chats — all in one place on her phone.</p>
+    <div class="btn-row"><button type="button" class="wide-btn" id="openThreadsBtn">See everything open</button></div>
   </section>
   <section id="bedSection" aria-label="Bedtime">
     
@@ -1090,6 +1379,31 @@
       <div class="btn-row"><button type="button" class="wide-btn" id="worldMenuBack">‹ Back to Permissions</button></div>
     </div>
     <p class="help">Some phone things stay out of her reach by design — other apps' private data, your passwords, and anything you never turn on. She only uses what you switch on here.</p>
+
+    <h3>Setup — what's done, what's left</h3>
+    <p id="setupStatus" class="status-line">Setup: checking…</p>
+    <div class="btn-row"><button type="button" class="wide-btn" id="setupOpenBtn">Open setup steps</button></div>
+    <ul id="setupList" class="plist"></ul>
+
+    <h3>Nudges — how she checks in</h3>
+    <p class="help">She only nudges while the app is open — on iPhone nothing can wake a closed app. These set how she talks to you when she does.</p>
+    <label for="nudgeTone">How firm should she be?</label>
+    <select id="nudgeTone"><option value="gentle">Gentle — soft check-ins</option><option value="firm">Firm — short and direct</option></select>
+    <label for="nudgeMax">Most nudges in an hour</label>
+    <input type="number" id="nudgeMax" min="1" max="10" value="3">
+    <label for="nudgeQuietStart">Quiet hours — from</label>
+    <input type="time" id="nudgeQuietStart" value="22:00">
+    <label for="nudgeQuietEnd">Quiet hours — until</label>
+    <input type="time" id="nudgeQuietEnd" value="08:00">
+    <label class="check-row"><input type="checkbox" id="nudgeCheckins" checked> Check-ins when it's been quiet</label>
+    <label class="check-row"><input type="checkbox" id="nudgeOverdue" checked> Nudges about overdue reminders</label>
+    <label class="check-row"><input type="checkbox" id="nudgeSelfcare" checked> Water and stretch reminders</label>
+
+    <h3>Steering — how much she nudges you</h3>
+    <p class="help">Steering is off until you turn it on. When it's on, she speaks up first with the next step — a "leave by" nudge before a timed reminder, a gentle "you were doing X" when you drift, and a short wrap before bedtime. She never nags about the same thing twice without something new, never shames, and stops the second you say so. Quiet hours are absolute — nothing steers inside them. Steering only works while the app is open on iPhone; bedtime and alarms still fire, they're not steering.</p>
+    <div id="steeringSettings"></div>
+    <p id="steeringStatus" class="status-line">Steering is off.</p>
+    <div class="btn-row"><button type="button" class="wide-btn" id="leaveAloneDayBtn">Leave me alone till tomorrow</button></div>
 
     <h3>Your PIN — locks your private things</h3>
     <p id="pinStatus" class="status-line">PIN: not set yet.</p>
@@ -1182,7 +1496,7 @@
       <button type="button" class="wide-btn" id="perplexityTest">Test Perplexity connection</button>
       <button type="button" class="wide-btn" id="perplexityRemove">Remove key</button>
     </div>
-    <p class="help">Only used when her usual search can't be reached, and only when "Perplexity backup" is on in Permissions — that's the lock. Get a key at perplexity.ai. The key never leaves this device except to talk to Perplexity. Perplexity never gets master control — that's Tony and Muse only.</p>
+    <p class="help">Only used when her usual search can't be reached, and only when "Perplexity backup" is on in Permissions — that's the lock. Get a key at perplexity.ai. The key never leaves this device except to talk to Perplexity. Perplexity never gets master control — that's Tony and Muse only. It now uses Perplexity's current Agent API. Perplexity's API runs on prepaid credits, not the subscription — top up a little at console.perplexity.ai if the test says you're out of credits.</p>
 
     <h3>Her speaking voice</h3>
     <label class="check-row"><input type="checkbox" id="geminiVoiceOn"> Use Gemini voice for Gemini chat replies</label>
@@ -1282,6 +1596,11 @@
     <input type="text" id="ytClientId" placeholder="xxxx.apps.googleusercontent.com (optional)" autocomplete="off">
     <button type="button" class="wide-btn accent" id="ytConnectBtn">Connect YouTube</button>
     <p class="help">Search: in console.cloud.google.com create (or reuse) a project, enable "YouTube Data API v3", then Credentials → Create API key. If your Gemini key's project has YouTube Data API enabled, she uses it automatically. Your own playlists: Credentials → OAuth client ID → Web application, add Authorized JavaScript origin <code id="ytRedirect"></code> and the same as redirect URI, then paste the Client ID. Google doesn't allow this sign-in inside the Android app — use the browser version for it; links and search work everywhere.</p>
+
+    <h4>Gmail</h4>
+    <p id="gmailSettingsStatus" class="status-line">Gmail: not connected.</p>
+    <button type="button" class="wide-btn accent" id="gmailConnectBtn">Connect Gmail</button>
+    <p class="help">Free to set up: it uses the same Google sign-in as YouTube, and the same "Aimmianna" project. It only asks for reading and sorting your mail (trash, labels, empty trash) — it never asks to send mail. Google shows an "unverified app" warning in testing: tap Advanced, then Go. Only people Tony added as test users can sign in — Summer and Autumn need adding first. On Android, sign in from the browser version, not inside the app. Disconnect any time here — your mail stays in Gmail, nothing is deleted from here except the login on this phone.</p>
 
     <h3>Live wallpaper (Android)</h3>
     <p id="wallpaperStatus" class="status-line">Live wallpaper: available in the Android app.</p>
@@ -1552,19 +1871,26 @@
       <button type="button" class="ptab" data-pane="ppNotes">Notes</button>
       <button type="button" class="ptab" data-pane="ppTasks">To-do</button>
       <button type="button" class="ptab" data-pane="ppCalendar">Calendar</button>
+      <button type="button" class="ptab" data-pane="ppThreads">Threads</button>
     </div>
     <div class="phone-body">
       <div id="ppAlerts" class="ppane">
         <ul id="alertList" class="plist"></ul>
         <div class="btn-row">
           <button type="button" class="wide-btn accent" id="briefNow">Today's briefing</button>
+          <button type="button" class="wide-btn" id="phoneQuickRoutine">Join today's routine</button>
           <button type="button" class="wide-btn" id="alertsRead">Mark all read</button>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="wide-btn" id="leaveAloneBtnPhone">Leave me alone for an hour</button>
         </div>
       </div>
       <div id="ppReminders" class="ppane" hidden>
         <div class="rem-form">
           <input type="text" id="remTitle" placeholder="Remind me to…" aria-label="Reminder">
           <div class="btn-row"><input type="date" id="remDate" aria-label="Date"><input type="time" id="remTime" aria-label="Time"></div>
+          <label for="remRepeat">Repeat</label>
+          <select id="remRepeat"><option value="none">Just once</option><option value="daily">Every day</option><option value="weekdays">Weekdays</option><option value="weekly">Every week</option></select>
           <button type="button" class="wide-btn accent" id="remAdd">Add reminder</button>
         </div>
         <ul id="remList" class="plist"></ul>
@@ -1582,6 +1908,13 @@
           <button type="button" class="wide-btn accent" id="taskAdd">Add</button>
         </div>
         <ul id="taskList" class="plist"></ul>
+      </div>
+      <div id="ppThreads" class="ppane" hidden>
+        <p id="threadsCounts" class="status-line"></p>
+        <ul id="threadsList" class="plist"></ul>
+        <div class="btn-row">
+          <button type="button" class="wide-btn" data-goto="planSection" data-closephone>Today's plan</button>
+        </div>
       </div>
       <div id="ppCalendar" class="ppane" hidden>
         <ul id="upcomingList" class="plist"></ul>
@@ -1606,6 +1939,32 @@
   <div class="tv-ov-bar">
     <button type="button" id="tvOvPlay" class="wide-btn">Play / pause</button>
     <button type="button" id="tvOvClose" class="wide-btn">Back to the apartment</button>
+  </div>
+</div>
+
+<div id="setupWizard" class="start-ov" hidden>
+  <div class="start-card">
+    <h1>Let's set her up</h1>
+    <p class="start-sub">Five quick steps — who, PIN, her brain, your city, permissions. Skip any of them and finish later in Settings.</p>
+    <ul id="setupSteps" class="plist"></ul>
+    <p class="help">Step 1 — who is this phone for?</p>
+    <div class="btn-row"><button type="button" class="wide-btn" id="wizWhoBtn">Set who this phone is for</button></div>
+    <p class="help">Step 2 — your PIN (locks your private chat and Settings).</p>
+    <div class="btn-row"><button type="button" class="wide-btn" id="wizPinBtn">Set a PIN</button></div>
+    <p class="help">Step 3 — her real AI brain (Gemini key, free).</p>
+    <input type="password" id="wizKey" placeholder="Paste your free Gemini API key here" autocomplete="off">
+    <div class="btn-row"><button type="button" class="wide-btn" id="wizKeySave">Save key</button><button type="button" class="wide-btn" id="wizKeyTest">Test it</button></div>
+    <p class="help">Step 4 — your city, for weather in the briefing.</p>
+    <input type="text" id="wizCity" placeholder="e.g. St. Petersburg, FL" autocomplete="off">
+    <div class="btn-row"><button type="button" class="wide-btn" id="wizCitySave">Save city</button></div>
+    <p class="help">Step 5 — permissions: the two that matter daily.</p>
+    <label class="check-row"><input type="checkbox" id="wizPermNotif" checked> Notifications — so reminders can pop up</label>
+    <label class="check-row"><input type="checkbox" id="wizPermCal" checked> Calendar &amp; Reminders — so she can set them</label>
+    <div class="btn-row">
+      <button type="button" class="wide-btn accent" id="wizDoneBtn">Done — I'm set up</button>
+      <button type="button" class="wide-btn" id="wizLaterBtn">Later</button>
+    </div>
+    <p id="wizStatus" class="status-line"></p>
   </div>
 </div>
 
@@ -1643,6 +2002,8 @@
   window.addEventListener("unhandledrejection", function (e) { note((e.reason && e.reason.message) || e.reason); });
 })();
 </script>
+<script src="vendor/jsqr.js"></script>
+<script src="vendor/qrcode-generator.js"></script>
 <script type="module" src="app.js"></script>
 <dialog id="signalCameraDialog" aria-labelledby="signalCameraTitle">
   <header class="signal-camera-header">
@@ -1661,6 +2022,20 @@
     <button id="signalCameraMark" type="button" class="life-button" hidden>Mark this moment</button>
     <p id="signalCameraMarkStatus" role="status"></p>
     <p>Tap the view to place the radio. It follows the screen, not a real surface.</p>
+  </footer>
+</dialog>
+
+<dialog id="finderDialog" aria-labelledby="finderTitle">
+  <header class="signal-camera-header">
+    <div><h2 id="finderTitle">Finder</h2><p id="finderStatus" role="status"></p></div>
+    <button type="button" id="finderCloseBtn" class="life-button" autofocus>Close finder</button>
+  </header>
+  <div id="finderFrame" class="signal-camera-frame">
+    <video id="finderVideo" autoplay muted playsinline aria-hidden="true"></video>
+    <div id="finderOverlay" class="finder-overlay"></div>
+  </div>
+  <footer class="signal-camera-footer">
+    <p>Saved spots show as cards with a direction arrow and a distance. The cards sit on the screen — nothing is pinned to the real room, and the arrow is a compass bearing, not a live track.</p>
   </footer>
 </dialog>
 
