@@ -10,7 +10,7 @@
    goes into the version cache either.
    2.4.24 — models are Draco-compressed; the Draco decoder (vendor/draco/)
    is precached with the shell so the first model load never waits on it. */
-const VERSION = "aimmianna-3d-v2.4.48";
+const VERSION = "aimmianna-3d-v2.4.51";
 const MODELS_CACHE = "aimmianna-models";
 const MAX_VERSION_CACHE_BYTES = 5 * 1024 * 1024;
 const SHELL = [
@@ -19,7 +19,8 @@ const SHELL = [
   "life-sim.js", "life-rules.js", "life-figures.js", "life-lessons.js", "life-stories.js", "life-projects.js",
   "life-signals.js", "life-signal-camera.js", "life-signal-sessions.js",
   "vendor/loaders/DRACOLoader.js",
-  "vendor/draco/draco_decoder.js", "vendor/draco/draco_decoder.wasm", "vendor/draco/draco_wasm_wrapper.js"
+  "vendor/draco/draco_decoder.js", "vendor/draco/draco_decoder.wasm", "vendor/draco/draco_wasm_wrapper.js",
+  "vendor/jsqr.js", "vendor/qrcode-generator.js" // 2.4.51: QR scan/generate, precached so the panel works cold
 ];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 // 2.4.38: skipWaiting once the new shell is cached, so a close + reopen
