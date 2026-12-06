@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.46",
-  "webBuild": 287,
+  "webVersion": "2.4.47",
+  "webBuild": 288,
   "release": "beta",
-  "webNotes": "2.4.46 — She can finally draft code for a NEW app project: 'create an app with me' now forces the draftCode tool call (was only offered, so the lite model refused in words), the prompt names Tony's exact wording and says 'only Tony and Muse' is ONLY about her own AI code, and a fenced code block in her text reply is captured into a draft instead of being lost. Her own AI code stays locked exactly as before — same refusal, same handler gate. Pick flow, skirts and voice untouched. Honest limit: no live Gemini call was made while building this, so whether the model actually calls draftCode on Tony's phone is unproven until he asks her on-device. See BUILD_NOTE_2.4.46.md.",
+  "webNotes": "2.4.47 — Emmi dedication card rewritten in Tony's own words (his wording, polished): she inspired him to create this, she is the inspiration behind it, she should have the credit and recognition for its development, he will keep making it better, and she will never become just a memory — never forgotten, in our hearts, in our thoughts, forever and always. Signed Autumn, Tony. Plus a small quiet 'For Emmi' button on the front of the app, so her page can be reopened any time — not a one-time page. See BUILD_NOTE_2.4.47.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
