@@ -66,8 +66,49 @@ export const OUTFIT_3D = {
   gold_trim_satin:     { top: ["#121014", "piping", "#c9a24a"], bottom: ["#c0a03a", "piping", "#c9a24a"], shoes: ["#121014", "fuzzy"] },
   witch_moon:          { top: ["#110f14", "moons", "#bfc6d8"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "gown", color: "#121014", folds: 13, under: "#5d2a8f", ragged: true } },
   vampire_gown:        { top: ["#7a0a14", "velvet"], bottom: ["#6a0f2a"], shoes: ["#b01a28"], skirt: { len: "gown", color: "#6a0f2a", folds: 12, trim: "#1a0b0e" }, collar: "#120a0c" },
-  goth_beach:          { top: ["#0d0c0f", "corset", "#0d0c0f"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "sarong", color: "#121014", folds: 10 } },
-  ghost_hunter:        { top: ["#121014", "leather"], bottom: ["#5a6a3a", "cargo"], shoes: ["#121014"], flashlight: true }
+  // 2.4.49: a real one-piece — bottom is a swimsuit kind (hip coverage
+  // from the overlay), so the black suit covers the hips and the waist
+  // instead of bare skin; sarong is a sheer mid-thigh wrap, not a long
+  // opaque drape. Shoes stay the baked boots: a platform-sandal shape
+  // needs a new shoe model, which this build does not have.
+  goth_beach:          { top: ["#0d0c0f", "corset", "#0d0c0f"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], skirt: { len: "sarong", color: "#121014", folds: 10, sheer: 0.55 } },
+  ghost_hunter:        { top: ["#121014", "leather"], bottom: ["#5a6a3a", "cargo"], shoes: ["#121014"], flashlight: true },
+  // ---- 2.4.49 new (code-ready; NOT in the app.js OUTFITS catalogue yet
+  // because each catalogue entry needs a wardrobe picture file, and the
+  // picture route is blocked for this build — see BUILD_NOTE_2.4.49.md.
+  // The specs below are complete and harness-verified on the 3D side, so
+  // they catalogue the moment pictures exist. Suggestive, never explicit.)
+  // Bedroom (adult 18+): satin slip, camisole + shorts, robe over slip.
+  bedroom_satin_slip:  { top: ["#0d0c0f", "satin"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#0d0c0f", folds: 8, sheer: 0.5, trim: "#1a1512" } },
+  bedroom_crimson_cami:{ top: ["#7a1620", "satin"], bottom: ["#7a1620", "shorts", "#121014"], shoes: ["#121014"], choker: true },
+  bedroom_violet_robe: { top: ["#3d1a5c", "velvet"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], skirt: { len: "knee", color: "#3d1a5c", folds: 10, sheer: 0.6 } },
+  // Goth mini skirts: plaid, leather + studs, lace-trim, chain waist.
+  mini_plaid_goth:     { top: ["#121014", "velvet"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#7a1620", folds: 9, pattern: "plaid", patternAlt: "#121012" } },
+  mini_leather_stud:   { top: ["#0d0c0f", "leather"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 8, pattern: "studs" } },
+  mini_lace_trim:      { top: ["#0d0c0f", "lace", "#1a1512"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#0d0c0f", folds: 9, pattern: "lace", patternAlt: "#1a1512", trim: "#1a1512" } },
+  mini_chain_goth:     { top: ["#121014", "corset", "#8c1020"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 9, chain: true } },
+  // Swim one-pieces in the goth_beach cut (lace-up corset top + swimsuit bottom).
+  swim_crimson_lace:   { top: ["#7a1620", "corset", "#7a1620"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"] },
+  swim_violet_chain:   { top: ["#3d1a5c", "corset", "#3d1a5c"], bottom: ["#3d1a5c", "swimsuit", "#1a1512"], shoes: ["#121014"], bellychain: true },
+  swim_black_mesh:     { top: ["#0d0c0f", "fishnet", "#121014"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"] },
+  // Bikinis: contrasting top and bottom read as a two-piece (the waistband trim marks the split).
+  bikini_black_lace:   { top: ["#0d0c0f", "lace", "#1a1512"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"] },
+  bikini_crimson_chain:{ top: ["#7a1620", "satin"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], bellychain: true },
+  // Lingerie: bra + panties (corset/lace top + swimsuit bottom).
+  lingerie_black_lace: { top: ["#0d0c0f", "corset", "#0d0c0f"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], choker: true },
+  lingerie_crimson:    { top: ["#7a1620", "lace", "#1a1512"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"] },
+  lingerie_violet:     { top: ["#3d1a5c", "corset", "#3d1a5c"], bottom: ["#3d1a5c", "swimsuit", "#1a1512"], shoes: ["#121014"], choker: true },
+  // Short shorts: denim cutoffs, leather, plaid (shorts kind = hot-pants coverage).
+  shorts_denim_cutoff: { top: ["#121014", "knit"], bottom: ["#527aae", "shorts", "#e8e8e8"], shoes: ["#121014"] },
+  shorts_leather:      { top: ["#0d0c0f", "leather"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"] },
+  shorts_plaid:        { top: ["#121014", "velvet"], bottom: ["#7a1620", "shorts", "#121012"], shoes: ["#121014"] },
+  // Revealing tops: crop, off-shoulder, mesh.
+  top_crop_goth:       { top: ["#0d0c0f", "velvet"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"] },
+  top_offshoulder:     { top: ["#3d1a5c", "velvet"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 9 } },
+  top_mesh_goth:       { top: ["#0d0c0f", "fishnet", "#121014"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"] },
+  // Goth mini dresses.
+  dress_goth_mini:     { top: ["#0d0c0f", "corset", "#8c1020"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#0d0c0f", folds: 10, trim: "#8c1020" }, choker: true },
+  dress_violet_mini:   { top: ["#3d1a5c", "velvet"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#3d1a5c", folds: 10, trim: "#121014" } }
 };
 
 /* 2.4.39 — AUTUMN_BODY: Autumn's own radius profile, measured from HER
@@ -302,6 +343,29 @@ function pattern(kind, x, y, base, alt, out, ov) {
       else if (ov[1] >= 110 && ov[1] < 150) { c = alt; shine = 1.2; } // crystal belt at the waist
       break;
     }
+    case "swimsuit":
+    case "shorts": {
+      // 2.4.49: hip coverage from overlay A (64 = coverage, 32 = trim
+      // band). The overlay is triangle-FILL rasterized (see
+      // gen-2.4.49-overlays.py), so the hip box is complete — the
+      // pelvis is covered, the legs below it are bare skin. The whole
+      // bottom region must NOT be painted: the baked bottoms are
+      // full-length leggings, so painting the region would make a
+      // swimsuit read as tights. The hip marks still matter for the
+      // WAIST band (see the hipClaim in buildOutfitTexture): skin
+      // texels between the baked tank top's hem and the baked bottoms
+      // that carry A=64/32 are claimed for the bottom region, so the
+      // one-piece covers the waist too. Swimsuit = satin sheen,
+      // shorts = leather sheen; both are hot-pants length (the baked
+      // bottoms only reach the upper thigh, so longer cutoffs would
+      // need a lower hem mark). The trim band is the alt colour
+      // (lace / frayed edge).
+      const satin = kind === "swimsuit";
+      if (ov[3] >= 60 && ov[3] <= 68) { c = base; shine = satin ? 1.15 + 0.25 * Math.sin((x + y) * 0.05) : 1.05 + 0.2 * Math.sin(x * 0.04) * Math.sin(y * 0.05); }
+      else if (ov[3] >= 28 && ov[3] <= 36) { c = alt; shine = satin ? 1.15 + 0.25 * Math.sin((x + y) * 0.05) : 1.05 + 0.2 * Math.sin(x * 0.04) * Math.sin(y * 0.05); }
+      else c = SKIN;
+      break;
+    }
     default: break;
   }
   out[0] = c[0]; out[1] = c[1]; out[2] = c[2]; out[3] = 0; out[4] = shine;
@@ -350,14 +414,26 @@ export async function buildOutfitTexture(originalTexture, spec, maskUrl, overlay
     const oy = overlay ? Math.min(overlay.h - 1, (y * osy) | 0) * overlay.w : 0;
     for (let x = 0; x < w; x++) {
       const mi = (my + Math.min(mask.w - 1, (x * sx) | 0)) * 4;
-      const k = mask.d[mi + 2] > 127 ? 2 : mask.d[mi + 1] > 127 ? 1 : mask.d[mi] > 127 ? 0 : -1;
-      if (k < 0 || !parts[k]) continue;
-      const i = (y * w + x) * 4, r = d[i], gg = d[i + 1], b = d[i + 2];
-      if (isSkin(r, gg, b)) continue;
+      // The overlay is read first: its hip marks can claim a texel
+      // for the bottom region (see hipClaim below).
       if (overlay) {
         const oi = (oy + Math.min(overlay.w - 1, (x * osx) | 0)) * 4;
         ov[0] = overlay.d[oi]; ov[1] = overlay.d[oi + 1]; ov[2] = overlay.d[oi + 2]; ov[3] = overlay.d[oi + 3];
       } else { ov[0] = ov[1] = ov[2] = ov[3] = 0; }
+      let k = mask.d[mi + 2] > 127 ? 2 : mask.d[mi + 1] > 127 ? 1 : mask.d[mi] > 127 ? 0 : -1;
+      // 2.4.49: hip coverage. A swimsuit/shorts bottom claims the
+      // overlay's hip marks (A 64 = coverage, 32 = trim band) even
+      // where the mask says skin or top: the waist band between the
+      // baked tank top's frilly hem and the baked bottoms is bare skin
+      // in the source, and a one-piece must cover it. Only these two
+      // kinds claim it, so crop tops and trousers are unaffected, and
+      // the skin-skip below is lifted for claimed texels on purpose.
+      const hipClaim = parts[1] && (parts[1].kind === "swimsuit" || parts[1].kind === "shorts") &&
+        ((ov[3] >= 60 && ov[3] <= 68) || (ov[3] >= 28 && ov[3] <= 36));
+      if (hipClaim) k = 1;
+      if (k < 0 || !parts[k]) continue;
+      const i = (y * w + x) * 4, r = d[i], gg = d[i + 1], b = d[i + 2];
+      if (isSkin(r, gg, b) && !hipClaim) continue;
       let p = parts[k];
       // 2.4.45: the mask's top/bottom boundary sits at y~0.12 on the
       // figure, but the bodice designs (corset lacing, cardigan panel,
@@ -378,9 +454,17 @@ export async function buildOutfitTexture(originalTexture, spec, maskUrl, overlay
           (tk === "piping" && ov[2] >= 170 && ov[2] < 220);
         if (spill) p = parts[0];
       }
-      const L = 0.3 * r + 0.59 * gg + 0.11 * b;
-      let shade = Math.pow(Math.min(1.7, Math.max(0.35, L / MEDIAN[k])), p.kind === "fishnet" ? 0.15 : 0.55);
-      if (p.kind === "skin") { shade = 0.9 + 0.12 * Math.pow(Math.min(1.6, Math.max(0.6, L / MEDIAN[k])), 0.5) - 0.12; d[i] = SKIN[0] * shade; d[i + 1] = SKIN[1] * shade; d[i + 2] = SKIN[2] * shade; continue; }
+      // 2.4.49: flat shade — the outfit colour lands true. The old
+      // luminance shade carried the baked clothes' folds, ribbing and
+      // frill hem through every outfit (the "clothed base shows
+      // through" bug): a black top over the pink tank top still read
+      // as the tank top's shape, and light tops came out blotchy
+      // (pastel_goth's cardigan was the worst). The pattern kinds
+      // still give each fabric its own texture (velvet/satin/knit
+      // shine), and the mesh lighting gives the form — so nothing
+      // looks flat. Harness ghost deviation: source 10.61, flat 0.00.
+      let shade = 1;
+      if (p.kind === "skin") { d[i] = SKIN[0]; d[i + 1] = SKIN[1]; d[i + 2] = SKIN[2]; continue; }
       pattern(p.kind, x, y, p.base, p.alt || p.base, out, ov);
       if (out[3]) { d[i] = SKIN[0] * 0.95; d[i + 1] = SKIN[1] * 0.95; d[i + 2] = SKIN[2] * 0.95; continue; }
       shade *= out[4];
@@ -489,7 +573,7 @@ export async function buildLookTexture(sourceTexture, look) {
 }
 
 /* -------------------------------------------------------------- garments */
-const LEN = { mini: 0.355, knee: 0.25, gown: 0.03, sarong: 0.2 };
+const LEN = { mini: 0.355, knee: 0.25, gown: 0.03, sarong: 0.33 }; // 2.4.49: sarong was 0.2 (just above the knee, a long opaque drape) — the picture's wrap is a sheer mid-thigh sarong, so it now ends at mid-thigh like a mini
 const FLARE = { mini: 0.05, knee: 0.07, gown: 0.16, sarong: 0.04 };
 function bodyRadius(angleIndex, yTop, yLow, body = BODY) {
   // Max profile radius at this angle over the rows between yLow and yTop.
@@ -630,6 +714,43 @@ function clothMaterial(hex, opts = {}) {
   });
 }
 
+// 2.4.49: patterned skirt cloth. Skirts are solid-colour materials by
+// default, so a plaid or striped mini read as plain black. The skirt
+// geometry carries UVs (u around, v top->bottom), so a small canvas
+// texture with the pattern drawn on it maps around the skirt. Only the
+// kinds a skirt can show at this scale: plaid, stripes, check, lace,
+// studs. (A full pattern() port is not needed — these are drawn, not
+// repainted.)
+function clothPatternMaterial(kind, base, alt) {
+  const S = 256, cv = document.createElement("canvas");
+  cv.width = S; cv.height = S;
+  const g = cv.getContext("2d");
+  g.fillStyle = base; g.fillRect(0, 0, S, S);
+  g.fillStyle = alt; g.strokeStyle = alt;
+  if (kind === "plaid") {
+    for (const p of [0, 64, 128, 192]) { g.fillRect(p, 0, 22, S); g.fillRect(0, p, S, 22); }
+    g.strokeStyle = "rgba(235,225,210,0.8)"; g.lineWidth = 2;
+    for (const p of [48, 112, 176, 240]) { g.beginPath(); g.moveTo(p, 0); g.lineTo(p, S); g.stroke(); g.beginPath(); g.moveTo(0, p); g.lineTo(S, p); g.stroke(); }
+  } else if (kind === "stripes") {
+    for (let y = 0; y < S; y += 16) g.fillRect(0, y, S, 8);
+  } else if (kind === "check") {
+    for (let y = 0; y < S; y += 32) for (let x = 0; x < S; x += 32) if (((x + y) / 32) % 2 === 0) g.fillRect(x, y, 32, 32);
+  } else if (kind === "lace") {
+    // scalloped edge along the hem (v near 1) + a dotted band above it
+    for (let x = 0; x < S; x += 16) { g.beginPath(); g.arc(x + 8, S - 10, 7, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = base;
+    for (let x = 0; x < S; x += 16) { g.beginPath(); g.arc(x + 8, S - 34, 3, 0, Math.PI * 2); g.fill(); }
+  } else if (kind === "studs") {
+    g.fillStyle = "#c8ccd4";
+    for (let y = 16; y < S; y += 32) for (let x = 16; x < S; x += 32) { g.beginPath(); g.arc(x, y, 4, 0, Math.PI * 2); g.fill(); }
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const c = C(base);
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, metalness: 0, side: THREE.DoubleSide, emissive: c.clone().multiplyScalar(0.55) });
+}
+
 function skirtGeometry(skeleton, opt) {
   const hip = boneIndex(skeleton, "Hip"), lt = boneIndex(skeleton, "L_Thigh"), rt = boneIndex(skeleton, "R_Thigh");
   const yTop = opt.yTop ?? 0.535, yLow = opt.yLow, A = 64, R = opt.rows ?? 14;
@@ -692,10 +813,18 @@ export function buildGarments(base, spec, body) {
     const s = spec.skirt, yLow = LEN[s.len] ?? 0.35, flare = FLARE[s.len] ?? 0.05;
     const legMax = s.len === "gown" ? 0.8 : 0.9;
     if (s.under) list.push(skinned(base, skirtGeometry(sk, { yLow: yLow - 0.005, flare: flare * 0.85, folds: s.folds + 3, legMax, extra: -0.004, yTop: 0.47, body }), clothMaterial(s.under)));
-    list.push(skinned(base, skirtGeometry(sk, { yLow: s.under ? yLow + 0.06 : yLow, flare, folds: s.folds, legMax, ragged: s.ragged, slit: s.len === "sarong", rows: s.len === "gown" ? 20 : 12, body }),
-      clothMaterial(s.color, { opacity: s.sheer })));
     const mainOpt = { yLow: s.under ? yLow + 0.06 : yLow, flare, folds: s.folds, legMax, ragged: s.ragged, slit: s.len === "sarong", rows: s.len === "gown" ? 20 : 12, body };
+    // 2.4.49: a patterned skirt (plaid, stripes, check, lace, studs)
+    // gets a canvas pattern texture instead of a solid colour; a waist
+    // chain is a metallic torus at the skirt waist.
+    const skirtMat = s.pattern ? clothPatternMaterial(s.pattern, s.color, s.patternAlt || "#e8e8e8") : clothMaterial(s.color, { opacity: s.sheer });
+    list.push(skinned(base, skirtGeometry(sk, { yLow: s.under ? yLow + 0.06 : yLow, flare, folds: s.folds, legMax, ragged: s.ragged, slit: s.len === "sarong", rows: s.len === "gown" ? 20 : 12, body }), skirtMat));
     if (s.trim) list.push(skinned(base, skirtGeometry(sk, { ...mainOpt, from: s.len === "gown" ? 0.93 : 0.82, shell: 1.025, rows: 3 }), clothMaterial(s.trim)));
+    if (s.chain) {
+      const chain = new THREE.TorusGeometry(0.11, 0.006, 8, 40);
+      chain.rotateX(Math.PI / 2); chain.translate(0.006, 0.53, 0.035);
+      list.push(skinned(base, rigidGeometry(sk, "Hip", chain), metal("#c8ccd4")));
+    }
   }
   if (spec.hat) {
     const g = new THREE.Group();
@@ -730,6 +859,54 @@ export function buildGarments(base, spec, body) {
     list.push(skinned(base, rigidGeometry(sk, "Hip", head), clothMaterial("#3a3a3e", { shine: true })));
     const lm = clothMaterial("#fff6c8"); lm.emissive.set("#fff2b0"); lm.emissiveIntensity = 1.2;
     list.push(skinned(base, rigidGeometry(sk, "Hip", lens), lm));
+  }
+  // 2.4.49: dress-up accessories — small 3D pieces that show exactly
+  // what the wardrobe pick says. Choker (neck), necklace + pendant
+  // (chest), belly chain (waist), bag (hip, with a chain strap). They
+  // ride on the outfit spec (an outfit can carry its own choker/bag)
+  // or on a guest's extras pick. Earrings, rings and bracelets are too
+  // small to read on the 3D figure — they need portrait-layer pictures,
+  // which this build does not have; they are not faked on the figure.
+  if (spec.choker) {
+    const geo = new THREE.TorusGeometry(0.062, 0.008, 8, 32);
+    geo.rotateX(Math.PI / 2); geo.translate(0.006, 0.70, 0.035);
+    list.push(skinned(base, rigidGeometry(sk, "Spine02", geo), metal(spec.choker === true ? "#1a1512" : spec.choker)));
+  }
+  if (spec.necklace) {
+    const geo = new THREE.TorusGeometry(0.078, 0.004, 8, 32);
+    geo.rotateX(Math.PI / 2); geo.translate(0.006, 0.68, 0.035);
+    list.push(skinned(base, rigidGeometry(sk, "Spine02", geo), metal("#c8ccd4")));
+    const pendant = new THREE.SphereGeometry(0.012, 12, 8);
+    pendant.translate(0.006, 0.63, 0.10);
+    list.push(skinned(base, rigidGeometry(sk, "Spine02", pendant), metal(spec.necklace === true ? "#8a5cff" : spec.necklace, spec.necklace === true ? "#6a3cff" : spec.necklace)));
+  }
+  if (spec.bellychain) {
+    const geo = new THREE.TorusGeometry(0.11, 0.005, 8, 40);
+    geo.rotateX(Math.PI / 2); geo.translate(0.006, 0.50, 0.035);
+    list.push(skinned(base, rigidGeometry(sk, "Hip", geo), metal("#c8ccd4")));
+  }
+  if (spec.bag) {
+    const style = typeof spec.bag === "string" ? spec.bag : "tote";
+    const col = style === "studded" ? "#1a1512" : style === "chain" ? "#2a1a20" : style === "backpack" ? "#3a1a2a" : "#1a1512";
+    const box = new THREE.BoxGeometry(0.09, 0.11, 0.03);
+    box.translate(-0.14, 0.42, 0.04);
+    list.push(skinned(base, rigidGeometry(sk, "Hip", box), clothMaterial(col, { shine: style === "chain" })));
+    const clasp = new THREE.SphereGeometry(0.008, 10, 8);
+    clasp.translate(-0.14, 0.46, 0.06);
+    list.push(skinned(base, rigidGeometry(sk, "Hip", clasp), metal("#c9a24a")));
+    if (style === "studded") {
+      for (const [dx, dy] of [[-0.03, 0.03], [0.03, 0.03], [-0.03, -0.03], [0.03, -0.03], [0, 0]]) {
+        const stud = new THREE.SphereGeometry(0.005, 8, 6);
+        stud.translate(-0.14 + dx, 0.42 + dy, 0.058);
+        list.push(skinned(base, rigidGeometry(sk, "Hip", stud), metal("#c8ccd4")));
+      }
+    }
+    if (style === "chain") {
+      // a chain strap up over the shoulder (rigid to Hip, like the bag)
+      const strap = new THREE.CylinderGeometry(0.003, 0.003, 0.16, 6);
+      strap.rotateZ(0.42); strap.translate(-0.115, 0.55, 0.045);
+      list.push(skinned(base, rigidGeometry(sk, "Hip", strap), metal("#c8ccd4")));
+    }
   }
   return list;
 }
