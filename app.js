@@ -36,7 +36,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.47";
+const VERSION = "Aimmianna 3D v2.4.49";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -146,7 +146,7 @@ const DEFAULT_STATE = {
   avatarMode: "model", avatarOutfit: "closet", avatarWeapon: "none",
   wardrobe: { outfit: "", hair: "", lipstick: "", eyeshadow: "", blush: "", foundation: "" },
   // Summer's wardrobe picks (2.4.14): goth emo princess, shared side only.
-  summerWardrobe: { outfit: "midnight_velvet", shoes: "mary_janes", makeup: "smoky_doll", hair: "loose_waves", dye: "crimson_ends", nails: "nails_blood", tan: "tan_none" },
+  summerWardrobe: { outfit: "midnight_velvet", shoes: "mary_janes", makeup: "smoky_doll", hair: "loose_waves", dye: "crimson_ends", nails: "nails_blood", tan: "tan_none", extras: "none" },
   // Autumn's wardrobe picks (2.4.31): modern mom / chic alt, shared side only.
   autumnWardrobe: { outfit: "cozy_mom", shoes: "sneakers", hair: "usual", extras: "gold_hoops" },
   // 2.4.39: Tony's own wardrobe — grunge goth skater, his usual black
@@ -1081,24 +1081,46 @@ const HAIRS = [
   { id: "solid_violet", label: "Solid Violet", desc: "All violet, head to toe", file: "hair/hair07_solid_violet.png" },
   { id: "caramel_balayage", label: "Caramel Balayage", desc: "Dark roots fading to warm caramel", file: "hair/hair08_caramel_balayage.png" },
   { id: "split_black_white", label: "Split Black + White", desc: "Half black, half white — two sides of her", file: "hair/hair09_split_black_white.png" },
-  { id: "bob_black_red", label: "Bob — Black + Red", desc: "Short black-and-red bob", file: "hair/hair10_bob_black_red.png" }
+  { id: "bob_black_red", label: "Bob — Black + Red", desc: "Short black-and-red bob", file: "hair/hair10_bob_black_red.png" },
+  // 2.4.49: more dyes (solid colours). The portrait reuses the closest
+  // existing picture (a shade approximation — the picture route is
+  // blocked for this build); the 3D figure gets the exact tint below.
+  { id: "solid_plum", label: "Solid Plum", desc: "Deep plum, all over", file: "hair/hair07_solid_violet.png" },
+  { id: "solid_burgundy", label: "Solid Burgundy", desc: "Rich burgundy, all over", file: "hair/hair03_solid_crimson.png" },
+  { id: "black_purple", label: "Black + Purple", desc: "Black with a deep purple sheen", file: "hair/hair01_purple_balayage.png" }
 ];
 const LIPSTICKS = [
   { id: "dark_red", label: "Dark Red", desc: "Deep dark red", file: "makeup/makeup01_dark_red_lips.png" },
   { id: "black", label: "Black", desc: "Black — full goth", file: "makeup/makeup02_black_lips.png" },
   { id: "nude", label: "Nude", desc: "Soft nude, barely there", file: "makeup/makeup09_nude_lips.png" },
-  { id: "hot_pink", label: "Hot Pink", desc: "Bright hot pink", file: "makeup/makeup10_hot_pink_lips.png" }
+  { id: "hot_pink", label: "Hot Pink", desc: "Bright hot pink", file: "makeup/makeup10_hot_pink_lips.png" },
+  // 2.4.49: more lipstick colours (portrait reuses the closest file).
+  { id: "blood_red", label: "Blood Red", desc: "Deep blood red", file: "makeup/makeup01_dark_red_lips.png" },
+  { id: "plum", label: "Plum", desc: "Deep plum", file: "makeup/makeup01_dark_red_lips.png" },
+  { id: "crimson_gloss", label: "Crimson Gloss", desc: "Bright crimson gloss", file: "makeup/makeup10_hot_pink_lips.png" }
 ];
 const EYESHADOWS = [
   { id: "purple_smoky", label: "Purple Smoky", desc: "Purple smoky shadow", file: "makeup/makeup04_purple_smoky.png" },
   { id: "winged_liner", label: "Winged Liner", desc: "Sharp winged liner", file: "makeup/makeup05_winged_liner.png" },
   { id: "gold_glitter", label: "Gold Glitter", desc: "Shimmery gold glitter", file: "makeup/makeup06_gold_glitter.png" },
-  { id: "blue_shadow", label: "Blue Shadow", desc: "Bold blue shadow", file: "makeup/makeup11_blue_shadow.png" }
+  { id: "blue_shadow", label: "Blue Shadow", desc: "Bold blue shadow", file: "makeup/makeup11_blue_shadow.png" },
+  // 2.4.49: more shadow colours (portrait reuses the closest file).
+  { id: "plum_smoky", label: "Plum Smoky", desc: "Plum smoky shadow", file: "makeup/makeup04_purple_smoky.png" },
+  { id: "crimson_smoky", label: "Crimson Smoky", desc: "Crimson smoky shadow", file: "makeup/makeup04_purple_smoky.png" },
+  { id: "silver_glitter", label: "Silver Glitter", desc: "Shimmery silver glitter", file: "makeup/makeup06_gold_glitter.png" }
 ];
-const BLUSHES = [{ id: "rosy", label: "Rosy", desc: "Rosy cheeks", file: "makeup/makeup03_rosy_blush.png" }];
+const BLUSHES = [
+  { id: "rosy", label: "Rosy", desc: "Rosy cheeks", file: "makeup/makeup03_rosy_blush.png" },
+  // 2.4.49: more blush colours (portrait reuses the closest file).
+  { id: "deep_rose", label: "Deep Rose", desc: "Deep rose cheeks", file: "makeup/makeup03_rosy_blush.png" },
+  { id: "plum_blush", label: "Plum Blush", desc: "Plum cheeks", file: "makeup/makeup03_rosy_blush.png" }
+];
 const FOUNDATIONS = [
   { id: "pale", label: "Pale", desc: "Pale foundation", file: "makeup/makeup07_pale_foundation.png" },
-  { id: "tan", label: "Tan", desc: "Warm tan foundation", file: "makeup/makeup08_tan_foundation.png" }
+  { id: "tan", label: "Tan", desc: "Warm tan foundation", file: "makeup/makeup08_tan_foundation.png" },
+  // 2.4.49: more foundation tones (portrait reuses the closest file).
+  { id: "porcelain", label: "Porcelain", desc: "Porcelain pale foundation", file: "makeup/makeup07_pale_foundation.png" },
+  { id: "warm_tan", label: "Warm Tan", desc: "Deeper warm tan foundation", file: "makeup/makeup08_tan_foundation.png" }
 ];
 const FULL_GLAM_FILE = "makeup/makeup12_full_glam.png";
 const MAKEUP_KINDS = ["lipstick", "eyeshadow", "blush", "foundation"];
@@ -1118,12 +1140,15 @@ const LOOK_3D = {
     solid_crimson: [1.3, 0.55, 0.6], pastel_pink: [1.2, 0.75, 0.85],
     teal_dipdye: [0.6, 1.05, 1.0], red_streaks: [1.15, 0.7, 0.7],
     solid_violet: [0.85, 0.65, 1.15], caramel_balayage: [1.15, 0.9, 0.7],
-    split_black_white: [1.3, 1.3, 1.3], bob_black_red: [1, 1, 1]
+    split_black_white: [1.3, 1.3, 1.3], bob_black_red: [1, 1, 1],
+    // 2.4.49: the new solid dyes (exact tints; portraits reuse files).
+    solid_plum: [0.95, 0.6, 0.9], solid_burgundy: [1.1, 0.5, 0.55],
+    black_purple: [0.8, 0.65, 1.1]
   },
-  lipstick: { dark_red: "#8c1020", black: "#121014", nude: "#c89a80", hot_pink: "#e83a8c", glam_lips: "#8c1020" },
-  eyeshadow: { purple_smoky: "#7a3fb4", winged_liner: "#121014", gold_glitter: "#c9a24a", blue_shadow: "#3a5ac9", glam_eyes: "#7a3fb4" },
-  blush: { rosy: "#e87a8c", glam_blush: "#e87a8c" },
-  foundation: { pale: [1.12, 1.05, 1.0], tan: [1.0, 0.88, 0.75] }
+  lipstick: { dark_red: "#8c1020", black: "#121014", nude: "#c89a80", hot_pink: "#e83a8c", glam_lips: "#8c1020", blood_red: "#a01028", plum: "#5d2a5a", crimson_gloss: "#c01535" },
+  eyeshadow: { purple_smoky: "#7a3fb4", winged_liner: "#121014", gold_glitter: "#c9a24a", blue_shadow: "#3a5ac9", glam_eyes: "#7a3fb4", plum_smoky: "#6a2a5a", crimson_smoky: "#8c1020", silver_glitter: "#c8c8d8" },
+  blush: { rosy: "#e87a8c", glam_blush: "#e87a8c", deep_rose: "#c85a6a", plum_blush: "#a05a7a" },
+  foundation: { pale: [1.12, 1.05, 1.0], tan: [1.0, 0.88, 0.75], porcelain: [1.2, 1.1, 1.05], warm_tan: [0.95, 0.8, 0.65] }
 };
 const LOOK_KINDS = ["hair", "lipstick", "eyeshadow", "blush", "foundation"];
 function resolved3DLook() {
@@ -1407,6 +1432,8 @@ const SUMMER_WARDROBE_KINDS = [
   ["dye", "Hair dye — tap a colour:"],
   ["nails", "Nails — pick a polish:"],
   ["tan", "Tan — pick her glow:"],
+  // 2.4.49: her extras (jewellery + bags that show on the figure).
+  ["extras", "Extras — pick one:"],
 ];
 function summerWardrobeSummary() {
   // 2.4.19: read picks from the world when it exists, else from the
@@ -1416,7 +1443,7 @@ function summerWardrobeSummary() {
   const picks = w ? w.picks : state.summerWardrobe;
   // 2.4.20: a broken catalogue must not throw here and take the panel down.
   const label = (kind) => ((Array.isArray(catalogue[kind]) && catalogue[kind].find((o) => o.id === picks[kind])) || {}).label || picks[kind];
-  return "Summer: " + ["outfit", "shoes", "makeup", "hair", "dye", "nails", "tan"].map(label).join(" • ");
+  return "Summer: " + ["outfit", "shoes", "makeup", "hair", "dye", "nails", "tan", "extras"].map(label).join(" • ");
 }
 function refreshSummerWardrobeStatus() {
   if (els.summerWardrobeStatus) els.summerWardrobeStatus.textContent = summerWardrobeSummary();
@@ -7521,7 +7548,7 @@ $("lightMode").checked = !!state.lightMode;
 $("lightMode").addEventListener("change", (e) => { state.lightMode = e.target.checked; saveState(); world.setLightMode && world.setLightMode(state.lightMode); });
 
 /* ================= updates + backup ================= */
-const APP_BUILD = 288;
+const APP_BUILD = 290;
 const SHARED_RELEASE = { revision: 229, text: "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android." };
 function showSharedRelease(remote) {
   const available = remote && Number.isSafeInteger(remote.revision) && remote.revision > SHARED_RELEASE.revision &&
