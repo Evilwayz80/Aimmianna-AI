@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.45",
-  "webBuild": 286,
+  "webVersion": "2.4.46",
+  "webBuild": 287,
   "release": "beta",
-  "webNotes": "2.4.45 — All wardrobes: the 3D figure now looks like the wardrobe picture for every outfit. Goth Corset and Violet Corset Gown get a real centre lacing column, lace trim and waistband (the red grid is gone); streetwear gets exactly one rose; pastel/lilac cardigans get their black dress panel and pink bows and read as pink, not white; velvet dress gets thigh-highs with bare skin; lounge/gold satin piping is edges-only; Summer's corsets, trim and sequins land; Autumn's school-run shoes are white. Pick flow, skirts, code drafts and voice untouched. See BUILD_NOTE_2.4.45.md.",
+  "webNotes": "2.4.46 — She can finally draft code for a NEW app project: 'create an app with me' now forces the draftCode tool call (was only offered, so the lite model refused in words), the prompt names Tony's exact wording and says 'only Tony and Muse' is ONLY about her own AI code, and a fenced code block in her text reply is captured into a draft instead of being lost. Her own AI code stays locked exactly as before — same refusal, same handler gate. Pick flow, skirts and voice untouched. Honest limit: no live Gemini call was made while building this, so whether the model actually calls draftCode on Tony's phone is unproven until he asks her on-device. See BUILD_NOTE_2.4.46.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
