@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.50",
-  "webBuild": 291,
+  "webVersion": "2.4.51",
+  "webBuild": 292,
   "release": "beta",
-  "webNotes": "2.4.50 — Emberfall RPG: a long open-world RPG inside the app. Explore six areas (Emberfall Town, Whisper Woods, Gloom Marsh, Hollow Mine, Starfall Ruins, Moonpetal Meadow), 16 quests (6 main + 10 side, chapter 1 “The Grey Is Spreading”), a Mortal Kombat / Street Fighter-style combo battler with Killer Instinct combo strings, 4 real puzzles (Star Door code 7319, Cold Braziers, Sealed Hollow Door, Four Bells), harvest + alchemy (15 nodes, 10 recipes), 22 creatures to bind/train/evolve, 25 gear pieces, and 4 choosable classes with natural affinities (Tony = Creature Trainer, Autumn = Harmony Keeper, Summer = Collector Crafter, Aimmianna = Twilight All-Rounder). All 2.4.49 wardrobe changes kept. 420 breaks prop work stays mapped for a later build. See BUILD_NOTE_2.4.50.md.",
+  "webNotes": "2.4.51 — Capabilities Phase 1: everyday-life first. Daily core (notes list, recurring/snooze/missed reminders, Today plan, task steps + break-down, focus timer, open threads, nudge settings, first-run wizard); search/connectors (Gemini 429 fall-through, Perplexity Agent API, Open-Meteo weather, OpenStreetMap, Gmail read/sort, Shortcuts bridge, hand-offs, books, dev-idea follow-up); memory + find-my-stuff (structured memories, relevance recall, things log + Finder, Lens vision, voice notes, translation); AR with her + steering mode (PWA overlay, Quick Look model, gentle steering off by default); Point, Speak, Scan (QR scan/generate, voice routing). No new keys or services. Keeps all 2.4.49 wardrobe changes and the 2.4.50 Emberfall RPG. See BUILD_NOTE_2.4.51.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
