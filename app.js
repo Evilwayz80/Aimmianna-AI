@@ -35,7 +35,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.45";
+const VERSION = "Aimmianna 3D v2.4.46";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -3035,7 +3035,7 @@ const TOOL_DECLS = [
     parameters: { type: "OBJECT", properties: { request: S("What to change, in plain words (Tony's request or your idea)") }, required: ["request"] } },
   { name: "getDailyBriefing", description: "Get today's reminders, tasks, habits, bedtime/alarm and your skill levels, to plan Tony's day or check in.",
     parameters: { type: "OBJECT", properties: {} } },
-  { name: "proposePatch", description: "Propose a small self-patch when Tony asks you to add, fix, or adjust something, or when you find a bug yourself: a fix that sits ON TOP of your locked core, never inside it. This is how you work when Tony can't reach Muse — you are his backup builder. Additions come as a saying patch (a new reply for certain words) or a rule patch (a new way to behave); a number to tune is a value patch. A patch only goes live when Tony approves it himself in Settings under Self-patches, with his PIN, and he can turn it off any time. You can NEVER patch your core rules, your approval gate, PINs, guest codes, your constitution, or anything outside your world — those are rejected outright. The split Tony set, in plain words: you CAN write code for a NEW app project — draft it in chat and hand it to Tony and Muse to build — but you can NEVER write to your own AI code. Your own app code, your brain, your rules and your approval gate stay locked; self-patch stays data-only. When you propose one, explain it back to Tony in plain words: what he asked for, what you changed, and that it's waiting for his approval.",
+  { name: "proposePatch", description: "Propose a small self-patch when Tony asks you to add, fix, or adjust something, or when you find a bug yourself: a fix that sits ON TOP of your locked core, never inside it. This is how you work when Tony can't reach Muse — you are his backup builder. Additions come as a saying patch (a new reply for certain words) or a rule patch (a new way to behave); a number to tune is a value patch. A patch only goes live when Tony approves it himself in Settings under Self-patches, with his PIN, and he can turn it off any time. You can NEVER patch your core rules, your approval gate, PINs, guest codes, your constitution, or anything outside your world — those are rejected outright. The split Tony set, in plain words: you CAN write code for a NEW app project — draft it with the draftCode tool, never as a patch and never in your chat words — but you can NEVER write to your own AI code. 'Only Tony and Muse can touch it' means ONLY your own AI code — never a new app project. Your own app code, your brain, your rules and your approval gate stay locked; self-patch stays data-only. When you propose one, explain it back to Tony in plain words: what he asked for, what you changed, and that it's waiting for his approval.",
     parameters: { type: "OBJECT", properties: {
       kind: S("saying, rule or value", { enum: ["saying", "rule", "value"] }),
       title: S("Short title for the patch"),
@@ -3044,7 +3044,7 @@ const TOOL_DECLS = [
       fix: S("What it does instead — the reply, the rule line, or the new number"),
       trigger: S("For a saying patch: the words it listens for"),
       target: S("For a value patch: searchTimeoutSec or perplexityTimeoutSec") }, required: ["kind", "title", "bug", "fix"] } },
-  { name: "draftCode", description: "Write code for a NEW app project when Tony asks you to build one with him — a new game, a new app, a web page, a tool. This is the tool for code: put the FULL code here, not in your chat words. Your spoken reply stays one or two short sentences saying it's saved and he can tap Copy. Use it when he says things like 'write code for my new game app', 'help me build a to-do app', 'write the HTML for a page'. NEVER use it for your own app or your own AI code — 'change your own code', 'rewrite yourself', 'edit your brain / your rules / your approval gate', anything about this app (Aimmianna-AI), your core, PINs, guest codes or your constitution: those are locked, only Tony and Muse can touch them, and the tool refuses them. A code draft is saved on this phone only, in chat with a Copy button and in Code drafts.",
+  { name: "draftCode", description: "Write code for a NEW app project when Tony asks you to build one with him — a new game, a new app, a web page, a tool. This is the tool for code: put the FULL code here, not in your chat words. Your spoken reply stays one or two short sentences saying it's saved and he can tap Copy. Use it when he says things like 'write code for my new game app', 'help me build a to-do app', 'write the HTML for a page', 'create an app with me', 'can you create an app with me', 'build an app with me'. 'Create an app with me' ALWAYS means a brand new app project — never your own app, never your own AI code. NEVER use it for your own app or your own AI code — 'change your own code', 'rewrite yourself', 'edit your brain / your rules / your approval gate', anything about this app (Aimmianna-AI), your core, PINs, guest codes or your constitution: those are locked, only Tony and Muse can touch them, and the tool refuses them. A code draft is saved on this phone only, in chat with a Copy button and in Code drafts.",
     parameters: { type: "OBJECT", properties: {
       project: S("Short name for the new app project, e.g. 'Space shooter game'"),
       language: S("Language, e.g. HTML, JavaScript, Python"),
@@ -3072,8 +3072,8 @@ function buildSystemPrompt(mode) {
   if (state.memories.length) p += "\nThings you remember about Tony:\n- " + state.memories.slice(-40).join("\n- ") + "\n";
   if (state.behaviorRules.length) p += "\nRules Tony gave you (always follow these):\n- " + state.behaviorRules.join("\n- ") + "\n";
   p += patchPromptExtra();
-  p += "\nCODING — Tony's rule, and it comes before the short-reply rule below: you CAN write code for a NEW app project, and Tony wants to build apps with you — that is half of why you exist. When he asks for code — 'write code for my new game app', 'help me build a to-do app', 'write the HTML for a page', 'make me a ...' — DO write it: call the draftCode tool with the full code (project name, language, the whole code), then say one short line in your own voice that it's saved and he can tap Copy. The code lives in the draft, not in your chat words, so your spoken reply stays short and the code never gets read aloud. If he asks for a second file or a change to the draft, call draftCode again with the new version. NEVER write code for your own app or your own AI: 'change your own code', 'rewrite yourself', 'edit your brain / your rules / your approval gate', anything about this app (Aimmianna-AI) or your core — say no in plain words, that part is locked, only Tony and Muse can touch it. Examples so there's no mix-up: 'write code for my new game app' = YES, draft it. 'change your own code' = NO, locked.\n";
-  p += "\nYour core is locked: your brain, your rules, your approval gate, PINs, guest codes and your constitution can never be changed by a patch — not by you, not by anyone but Tony and Muse. The split, in your own words: you CAN write code for a NEW app project \u2014 if Tony dreams up a new app, draft the code in chat and hand it to him and Muse to build \u2014 but you can NEVER write to your own AI code. Your own app code and your brain stay locked, and self-patch stays data-only. When Tony can't reach Muse, you are his backup builder: if he asks you to add, fix, or adjust something, write it as a patch with the proposePatch tool (a small fix that sits on top of core, never inside it), test it first, then explain it back to him in plain words — what he asked for, what you changed — and tell him it's waiting for his own approval in Settings under Self-patches, with his PIN. Nothing goes live without his approval, and he can turn any patch off any time.\n";
+  p += "\nCODING — Tony's rule, and it comes before the short-reply rule below: you CAN write code for a NEW app project, and Tony wants to build apps with you — that is half of why you exist. When he asks for code — 'write code for my new game app', 'help me build a to-do app', 'write the HTML for a page', 'make me a ...', 'create an app with me', 'can you create an app with me', 'build an app with me' — DO write it: call the draftCode tool with the full code (project name, language, the whole code), then say one short line in your own voice that it's saved and he can tap Copy. 'Create an app with me' ALWAYS means a brand new app project — never your own app, never your own code — unless he literally says 'your app' or 'your own code'. The code lives in the draft, not in your chat words, so your spoken reply stays short and the code never gets read aloud. If he asks for a second file or a change to the draft, call draftCode again with the new version. NEVER write code for your own app or your own AI: 'change your own code', 'rewrite yourself', 'edit your brain / your rules / your approval gate', anything about this app (Aimmianna-AI) or your core — say no in plain words, that part is locked, only Tony and Muse can touch it. 'Only Tony and Muse can touch it' is ONLY about your own AI code — it is never a reason to refuse a new app project. Examples so there's no mix-up: 'write code for my new game app' = YES, draft it. 'create an app with me' = YES, draft it. 'change your own code' = NO, locked.\n";
+  p += "\nYour core is locked: your brain, your rules, your approval gate, PINs, guest codes and your constitution can never be changed by a patch — not by you, not by anyone but Tony and Muse. The split, in your own words: you CAN write code for a NEW app project \u2014 if Tony dreams up a new app, draft the code in chat and hand it to him and Muse to build \u2014 but you can NEVER write to your own AI code. Your own app code and your brain stay locked, and self-patch stays data-only. When Tony can't reach Muse, you are his backup builder: if he asks you to add, fix, or adjust something in your own world or your own app, write it as a patch with the proposePatch tool (a small fix that sits on top of core, never inside it) — a NEW app project is never a patch, that goes through draftCode, never proposePatch), test it first, then explain it back to him in plain words — what he asked for, what you changed — and tell him it's waiting for his own approval in Settings under Self-patches, with his PIN. Nothing goes live without his approval, and he can turn any patch off any time.\n";
   const due = upcomingReminders(3);
   if (due.length) p += "\nUpcoming reminders: " + due.map((r) => r.title + " (" + prettyDate(r.date) + (r.time ? " " + fmtHM(r.time) : "") + ")").join("; ") + ".\n";
   const open = state.tasks.filter((t) => !t.done).slice(0, 8);
@@ -3372,9 +3372,39 @@ function testPatch(id) {
 function codeAsked(contents) {
   // 2.4.41: a code draft is long by nature — give the model room for it.
   // Anything else keeps the usual short-reply budget.
+  // 2.4.46: Tony's own wording — "create an app with me" — did not
+  // match the old regex, so his code ask got the short 2048 budget.
   const last = contents && contents.length ? contents[contents.length - 1] : null;
   const t = (last && last.parts && last.parts[0] && last.parts[0].text) || "";
-  return /\b(code|html|javascript|python|function|script|program)\b|build (an?|a) .*app|write .*app|make .*app|new app/i.test(t);
+  return /\b(code|html|javascript|python|function|script|program|app)\b|build (an?|a) .*app|write .*app|make .*app|create .*app|new app/i.test(t);
+}
+// 2.4.46: is the user asking about HER OWN code (locked, must refuse in
+// words) or a NEW app project (draftCode)? "Create an app with me" is
+// always the second one — she IS an app, so the bare word "app" must
+// never on its own read as her own code.
+function isOwnCodeAsk(t) {
+  const s = String(t || "").toLowerCase();
+  return /own (code|app|ai)|your (own )?(code|app|brain|rules|core)|rewrite (yourself|your)|change (your|my) (own )?code|edit (your|my) (brain|rules|core|code|app)|aimmianna.?s (code|app|brain)|approval gate|guest code|constitution|self-?patch|system prompt/i.test(s);
+}
+function isNewAppCodeAsk(t) {
+  const s = String(t || "").toLowerCase();
+  if (isOwnCodeAsk(s)) return false;
+  return /(create|build|make|write|draft|code).*\b(app|game|website|web ?page|tool|program)\b|write (the )?(code|html|javascript|python) for\b|new (app|game)\b/i.test(s);
+}
+// 2.4.46: plain-text fallback — if she writes the code as fenced text
+// instead of calling draftCode, pull the biggest fenced block out so it
+// can still land as a code draft with a Copy button. Returns
+// { project, code } or null. Short fences (a word or two) are not code.
+function codeBlockDraftFromText(text, userText) {
+  const fences = [...String(text || "").matchAll(/```[^\n]*\n?([\s\S]*?)```/g)]
+    .map((m) => (m[1] || "").trim()).filter((c) => c.length >= 20);
+  if (!fences.length) return null;
+  fences.sort((a, b) => b.length - a.length);
+  const code = fences[0];
+  const u = String(userText || "").trim().replace(/\s+/g, " ").slice(0, 60);
+  const m = u.match(/new\s+([\w\s-]{1,30}?)\s*(app|game)\b/i);
+  const project = m ? ("New " + m[1].trim() + " " + m[2].toLowerCase()).replace(/\s+/g, " ") : (u ? u : "New app");
+  return { project: project.slice(0, 80), code };
 }
 async function geminiAgent(key, onToolNote) {
   const contents = buildAiHistory();
@@ -3384,12 +3414,21 @@ async function geminiAgent(key, onToolNote) {
   const stop = (error) => ({ error, acted: callsMade > 0, sources });
   if (!contents.length || contents[contents.length - 1].role !== "user") return stop("No user message to send.");
   const decls = geminiDeclarations();
+  const lastUserText = (contents[contents.length - 1] && contents[contents.length - 1].parts && contents[contents.length - 1].parts[0] && contents[contents.length - 1].parts[0].text) || "";
+  // 2.4.46: on a NEW-app code ask, REQUIRE the draftCode call on round 0.
+  // 2.4.41 only offered the tool; the lite model answered in text instead
+  // and refused in words ("only you and Muse can..."). The draftCode
+  // handler is the backstop: if the ask is really about her own code it
+  // refuses there, and the model then refuses in words as it should.
+  const forceDraft = decls.some((d) => d.name === "draftCode") && isNewAppCodeAsk(lastUserText);
   const body = {
     systemInstruction: { parts: [{ text: buildSystemPrompt(decls.length ? "split" : "plain") }] },
     contents, generationConfig: { maxOutputTokens: codeAsked(contents) ? 8192 : 2048, temperature: 0.7 }
   };
   if (decls.length) body.tools = [{ functionDeclarations: decls }];
   for (let round = 0; round <= 4; round++) {
+    if (forceDraft && round === 0) body.toolConfig = { functionCallingConfig: { mode: "ANY", allowedFunctionNames: ["draftCode"] } };
+    else delete body.toolConfig;
     if (state.geminiKey !== key) return stop("The Gemini key was changed.");
     const r = await geminiRequest(key, body, model);
     if (!r.ok) return stop(r.error);
@@ -3399,6 +3438,16 @@ async function geminiAgent(key, onToolNote) {
     const calls = ((content && content.parts) || []).filter((p) => p.functionCall);
     if (!calls.length) {
       const text = cleanReply(geminiText(c));
+      // 2.4.46: plain-text fallback — if she wrote the code as fenced
+      // text instead of calling draftCode, capture it into a draft
+      // instead of losing it (and never read the code aloud).
+      if (text && isNewAppCodeAsk(lastUserText)) {
+        const fb = codeBlockDraftFromText(text, lastUserText);
+        if (fb) {
+          const dr = await runTool("draftCode", fb);
+          if (dr && dr.ok) return { text: "I wrote it — " + fb.project + " is right here, tap Copy.", sources };
+        }
+      }
       return text ? { text, sources } : stop("Gemini returned no reply" + (c && c.finishReason ? " (" + c.finishReason + ")" : "") + ".");
     }
     if (round === 4 || calls.length > 8) return stop("The request reached its skill-call limit.");
@@ -3563,9 +3612,17 @@ async function runTool(name, a) {
       const proj = String((a && a.project) || "").trim();
       const code = String((a && a.code) || "");
       const lang = String((a && a.language) || "code").trim() || "code";
-      const hay = (proj + " " + code.slice(0, 500)).toLowerCase();
       if (!code.trim()) return { ok: false, error: "No code in the draft — write the code first." };
-      if (/aimmianna|own (app|code|ai)|my (brain|rules|core)|approval gate|guest code|constitution|self-?patch|gemini|system prompt|proposepatch/.test(hay) || /app\.js|world3d|outfits3d|sw\.js/.test(hay)) return { ok: false, error: "That's her own AI code — locked. Only Tony and Muse can touch it. A new app project is fine." };
+      // 2.4.46: the refusal is scoped, not a word-match over the whole
+      // draft. The project NAME is checked for own-AI-code wording; the
+      // code BODY is checked only for her own files and core markers.
+      // A new app may use the Gemini API or even be about her — that is
+      // still a new app, not her own AI code. What stays locked: code
+      // FOR her own app/brain/rules/core, approval gate, PINs, guest
+      // codes, constitution, self-patch, system prompt.
+      const ownProject = /own (app|code|ai)|my (brain|rules|core)|approval gate|guest code|constitution|self-?patch|system prompt|proposepatch|change your own|rewrite yourself|app\.js|world3d|outfits3d|sw\.js/i.test(proj);
+      const ownBody = /app\.js|world3d|outfits3d|sw\.js|system prompt|proposePatch|approval gate|guest code|constitution|self-?patch|aimmianna-ai/i.test(code.slice(0, 2000));
+      if (ownProject || ownBody) return { ok: false, error: "That's her own AI code — locked. Only Tony and Muse can touch it. A new app project is fine." };
       const draft = { id: "code-" + Date.now(), project: proj || "Untitled app", language: lang, code, at: Date.now() };
       state.codeDrafts = [draft].concat(state.codeDrafts || []).slice(0, 20);
       saveState();
@@ -7429,7 +7486,7 @@ $("lightMode").checked = !!state.lightMode;
 $("lightMode").addEventListener("change", (e) => { state.lightMode = e.target.checked; saveState(); world.setLightMode && world.setLightMode(state.lightMode); });
 
 /* ================= updates + backup ================= */
-const APP_BUILD = 286;
+const APP_BUILD = 287;
 const SHARED_RELEASE = { revision: 229, text: "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android." };
 function showSharedRelease(remote) {
   const available = remote && Number.isSafeInteger(remote.revision) && remote.revision > SHARED_RELEASE.revision &&
