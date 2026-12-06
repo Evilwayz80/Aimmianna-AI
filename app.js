@@ -35,7 +35,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.46";
+const VERSION = "Aimmianna 3D v2.4.47";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -5535,6 +5535,9 @@ function hideWhoScreen() { $("whoScreen").hidden = true; maybeShowDedication(); 
 /* 2.4.12: dedication to Emmi on the front of the app. Words only — no photo,
    no avatar, no voice. Shows on the home screen until dismissed; the seen
    flag is per device, and the card re-opens from Settings / About.
+   2.4.47: a small "For Emmi" button on the front (home HUD) reopens the
+   card any time via showDedication() — that path never checks the seen
+   flag, so closing the card never locks it away. Not a one-time page.
    2.4.27: it only ever shows once you are INSIDE — it used to fire from the
    +4s boot timer while the start overlay was still up, and the card (z-55)
    sits above the overlay (z-40) covering the whole screen, so the Enter
@@ -5696,6 +5699,7 @@ $("whoSpareBackBtn").addEventListener("click", () => { $("whoSpareForm").hidden 
 $("whoTierBackLink").addEventListener("click", () => whoShowView("choice"));
 $("dedicationClose").addEventListener("click", () => hideDedication(true));
 $("dedicationAboutBtn").addEventListener("click", () => showDedication());
+$("dedicationFrontBtn").addEventListener("click", () => showDedication());
 $("whoGuestBtn").addEventListener("click", () => showWhoGuest(false));
 $("whoGuestSetupBtn").addEventListener("click", guestSetupCode);
 $("whoGuestSetupName").addEventListener("keydown", (e) => { if (e.key === "Enter") guestSetupCode(); });
@@ -7486,7 +7490,7 @@ $("lightMode").checked = !!state.lightMode;
 $("lightMode").addEventListener("change", (e) => { state.lightMode = e.target.checked; saveState(); world.setLightMode && world.setLightMode(state.lightMode); });
 
 /* ================= updates + backup ================= */
-const APP_BUILD = 287;
+const APP_BUILD = 288;
 const SHARED_RELEASE = { revision: 229, text: "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android." };
 function showSharedRelease(remote) {
   const available = remote && Number.isSafeInteger(remote.revision) && remote.revision > SHARED_RELEASE.revision &&
