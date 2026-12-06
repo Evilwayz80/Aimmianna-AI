@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.47",
-  "webBuild": 288,
+  "webVersion": "2.4.48",
+  "webBuild": 289,
   "release": "beta",
-  "webNotes": "2.4.47 — Emmi dedication card rewritten in Tony's own words (his wording, polished): she inspired him to create this, she is the inspiration behind it, she should have the credit and recognition for its development, he will keep making it better, and she will never become just a memory — never forgotten, in our hearts, in our thoughts, forever and always. Signed Autumn, Tony. Plus a small quiet 'For Emmi' button on the front of the app, so her page can be reopened any time — not a one-time page. See BUILD_NOTE_2.4.47.md.",
+  "webNotes": "2.4.48 — Solo Creator Studio: her one place for app projects. She can take a NEW app start to finish (write it, test it by pressing every button, log bugs, fix them, write notes) and it moves Build → Test → Beta → Release → patches. Beta and release always stop for Tony's approval (his role, Windows PC, PIN). Live apps are monitored: daily health check, crash reports, star ratings and comments; with self-repair on she fixes problems and sends Tony the patch. Store kit makes a listing, icon and a ready-to-upload package for itch.io / a free site / Google Play via PWABuilder. Her own AI code stays locked. See BUILD_NOTE_2.4.48.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."

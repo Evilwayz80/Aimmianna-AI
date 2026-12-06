@@ -21,6 +21,7 @@ import { makeCardGame } from "./cards.js";
 import { makeCCGGame } from "./ccg.js";
 import { makeSpiritGame } from "./spirit.js";
 import { makeRitualGame } from "./ritual.js";
+import { makeStudio } from "./studio.js"; // 2.4.48: Solo Creator Studio + app projects
 import { buildFullBackup, applyFullBackup, FULL_BACKUP_KIND, buildGuestBackup, applyGuestBackup } from "./backup.js"; // 2.4.32: one-click full backup + guest backup
 import { mediaAccountsGet, mediaAccountsSet, mediaAccountFor, mediaAccountSave, migrateMediaAccounts } from "./media-accounts.js"; // 2.4.32: per-person Spotify/YouTube accounts
 
@@ -186,6 +187,7 @@ const DEFAULT_STATE = {
   // 2.4.41: code drafts she wrote for NEW app projects (never her own
   // AI code — draftCode refuses that). Saved on this device, newest first.
   codeDrafts: [],
+  studio: {}, // 2.4.48: Solo Creator Studio (projects, bugs, releases, feedback)
   lastCoffeeRoutine: "", lastWorkout: "",
   healthGoals: [], healthGoalsDay: "",
   // ritual room + yard (2.4.7)
@@ -468,6 +470,7 @@ function onPanelOpened(id) {
   }
   if (id === "gamesSection") showGameTab(currentGameTab);
   if (id === "cardsSection") { try { const cg = document.getElementById("ccgRoot"); if (cg && !cg.hidden) ccg.render(); else { cardGame.sync(); cardGame.render(); } } catch (e) { console.warn("Card game unavailable", e); } }
+  if (id === "studioSection") { try { studio.render(); } catch (e) { console.warn("Studio unavailable", e); } }
   if (id === "spiritSection") { try { spirit.render(); } catch (e) { console.warn("Spirit game unavailable", e); } }
   if (id === "calendarSection") renderCalendar();
   if (id === "skillsSection") renderSkills();
@@ -2840,6 +2843,34 @@ const ritual = makeRitualGame(document.getElementById("ritualRoot"), {
   openPanel: (id) => openPanel(id)
 });
 window.__ritual = ritual;
+
+/* ---------------- v2.4.48 Solo Creator Studio ----------------
+   Her one place for app projects: build, test, bugs, beta, release,
+   patches, monitoring, feedback and store kits. She writes NEW apps only;
+   beta and release need Tony (his role, Windows PC, PIN). */
+const studio = makeStudio(document.getElementById("studioRoot"), {
+  state: () => state,
+  save: () => saveState(),
+  toast: (m, x) => toast(m, x),
+  gainXP: (k, n) => gainXP(k, n),
+  speak: (t) => { try { speakLine(t, { quietIfRecent: true }); } catch (e) {} },
+  notify: (t) => { try { addNotification(t, "learn"); } catch (e) {} },
+  ai: async (system, request) => {
+    const key = state.geminiKey;
+    if (!key) return { ok: false, error: "She needs her Gemini key (Settings) to write code." };
+    const r = await geminiRequest(key, {
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: "user", parts: [{ text: request }] }],
+      generationConfig: { maxOutputTokens: 8192, temperature: 0.7, responseMimeType: "application/json" }
+    });
+    if (!r.ok) return r;
+    return { ok: true, text: geminiText((r.data.candidates || [])[0]) };
+  },
+  isWindows: () => (navigator.userAgentData && navigator.userAgentData.platform === "Windows") || /Windows NT/i.test(navigator.userAgent),
+  canApprove: () => !isGuest(),
+  approve: (go) => { if (pinIsSet()) requestPinStepUp("studioSection", go); else showPinScreen("setup", "studioSection", go); }
+});
+window.__studio = studio;
 
 /* ---------------- chat ---------------- */
 function addBubble(who, text, opts) {
