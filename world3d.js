@@ -49,9 +49,41 @@ export const SUMMER_WARDROBE = {
     { id: "lace_doll", label: "Lace Doll Dress", desc: "Black lace dress, pale trim", accent: 0xe8d8e0, tint: [0.99, 0.97, 0.98], top: ["#1a1216", "lace", "#e8d8e0"], bottom: ["#1a1216"], shoes: ["#121014"], shoesId: "lace_boots", skirt: { len: "knee", color: "#1a1216", folds: 10, trim: "#e8d8e0" } },
     { id: "plaid_emo", label: "Plaid Emo Set", desc: "Red plaid shirt, black jeans", accent: 0x7a1620, tint: [1, 0.95, 0.96], top: ["#7a1620", "plaid", "#121012"], bottom: ["#121014"], shoes: ["#121014"], shoesId: "lace_boots" },
     { id: "satin_slay", label: "Satin Slumber Set", desc: "Dark satin pyjamas, fuzzy slippers", accent: 0x2a1a2e, tint: [0.98, 0.96, 1], top: ["#2a1a2e", "satin"], bottom: ["#2a1a2e", "satin"], shoes: ["#121014", "fuzzy"], shoesId: "fuzzy_slippers" },
-    { id: "midnight_swim", label: "Midnight Swim", desc: "Black satin swimsuit, bare legs", accent: 0x0d0c0f, tint: [1, 0.97, 0.98], top: ["#0d0c0f", "satin"], bottom: ["skin"], shoes: ["#121014"], shoesId: "lace_boots" },
+    { id: "midnight_swim", label: "Midnight Swim", desc: "Black satin swimsuit, bare legs", accent: 0x0d0c0f, tint: [1, 0.97, 0.98], top: ["#0d0c0f", "satin"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], shoesId: "lace_boots" }, // 2.4.49: was ["skin"] — the same missing-bottom bug as Aimmianna's goth_beach; now a real one-piece (hip coverage from her overlay)
     { id: "moonlight_corset_gown", label: "Moonlight Corset Gown", desc: "Black corset gown, violet lacing", accent: 0x5d2a8f, tint: [0.97, 0.95, 1], top: ["#0f0d10", "corset", "#5d2a8f"], bottom: ["#0f0d10"], shoes: ["#121014"], shoesId: "lace_boots", skirt: { len: "gown", color: "#0f0d10", folds: 12, under: "#7a3fa0" } },
     { id: "crimson_hoodie", label: "Crimson Emo Hoodie", desc: "Crimson knit hoodie set", accent: 0x7a1620, tint: [1, 0.95, 0.96], top: ["#7a1620", "knit"], bottom: ["#7a1620"], shoes: ["#121014"], shoesId: "lace_boots" },
+    // ---- 2.4.49 new (all pickable — her UI is text cards, no pictures) ----
+    // Bedroom (adult 18+, "we are all adults"): satin slip, cami + shorts, robe over slip.
+    { id: "bedroom_satin_slip", label: "Midnight Satin Slip", desc: "Black satin slip nightdress, lace trim", accent: 0x0d0c0f, tint: [1, 0.97, 0.98], top: ["#0d0c0f", "satin"], bottom: ["skin"], shoes: ["#121014"], shoesId: "lace_boots", skirt: { len: "mini", color: "#0d0c0f", folds: 8, sheer: 0.5, trim: "#1a1512" } },
+    { id: "bedroom_crimson_cami", label: "Crimson Cami Set", desc: "Crimson satin camisole + shorts", accent: 0x7a1620, tint: [1, 0.95, 0.96], top: ["#7a1620", "satin"], bottom: ["#7a1620", "shorts", "#121014"], shoes: ["#121014"], shoesId: "lace_boots", choker: true },
+    { id: "bedroom_violet_robe", label: "Violet Velvet Robe", desc: "Violet robe over a black slip", accent: 0x3d1a5c, tint: [0.97, 0.95, 1], top: ["#3d1a5c", "velvet"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], shoesId: "lace_boots", skirt: { len: "knee", color: "#3d1a5c", folds: 10, sheer: 0.6 } },
+    // Swim one-pieces in the same cut as her Midnight Swim.
+    { id: "swim_crimson_lace", label: "Crimson Lace Swim", desc: "Crimson lace-up one-piece swimsuit", accent: 0x7a1620, tint: [1, 0.95, 0.96], top: ["#7a1620", "corset", "#7a1620"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], shoesId: "lace_boots" },
+    { id: "swim_violet_chain", label: "Violet Chain Swim", desc: "Violet one-piece, belly chain", accent: 0x3d1a5c, tint: [0.97, 0.95, 1], top: ["#3d1a5c", "corset", "#3d1a5c"], bottom: ["#3d1a5c", "swimsuit", "#1a1512"], shoes: ["#121014"], shoesId: "lace_boots", bellychain: true },
+    { id: "swim_black_mesh", label: "Black Mesh Swim", desc: "Black mesh-panel one-piece swimsuit", accent: 0x0d0c0f, tint: [1, 0.97, 0.98], top: ["#0d0c0f", "fishnet", "#121014"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], shoesId: "lace_boots" },
+    // Bikinis: contrasting top and bottom read as a two-piece.
+    { id: "bikini_black_lace", label: "Black Lace Bikini", desc: "Black lace bikini top, crimson bottoms", accent: 0x0d0c0f, tint: [1, 0.97, 0.98], top: ["#0d0c0f", "lace", "#1a1512"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], shoesId: "lace_boots" },
+    { id: "bikini_crimson_chain", label: "Crimson Chain Bikini", desc: "Crimson bikini top, black bottoms, belly chain", accent: 0x7a1620, tint: [1, 0.95, 0.96], top: ["#7a1620", "satin"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], shoesId: "lace_boots", bellychain: true },
+    // Lingerie: bra + panties (lace/corset top + swimsuit bottom).
+    { id: "lingerie_black_lace", label: "Black Lace Lingerie", desc: "Black lace bra + panties, choker", accent: 0x0d0c0f, tint: [1, 0.97, 0.98], top: ["#0d0c0f", "corset", "#0d0c0f"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], shoesId: "lace_boots", choker: true },
+    { id: "lingerie_crimson", label: "Crimson Lace Lingerie", desc: "Crimson lace bra + panties", accent: 0x7a1620, tint: [1, 0.95, 0.96], top: ["#7a1620", "lace", "#1a1512"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], shoesId: "lace_boots" },
+    { id: "lingerie_violet", label: "Violet Lace Lingerie", desc: "Violet lace bra + panties, choker", accent: 0x3d1a5c, tint: [0.97, 0.95, 1], top: ["#3d1a5c", "corset", "#3d1a5c"], bottom: ["#3d1a5c", "swimsuit", "#1a1512"], shoes: ["#121014"], shoesId: "lace_boots", choker: true },
+    // Mini skirts with goth details: plaid, leather + studs, lace-trim, chain waist.
+    { id: "mini_plaid_goth", label: "Plaid Goth Mini", desc: "Crimson plaid mini skirt, velvet top", accent: 0x7a1620, tint: [1, 0.95, 0.96], top: ["#121014", "velvet"], bottom: ["skin"], shoes: ["#121014"], shoesId: "lace_boots", skirt: { len: "mini", color: "#7a1620", folds: 9, pattern: "plaid", patternAlt: "#121012" } },
+    { id: "mini_leather_stud", label: "Studded Leather Mini", desc: "Black studded leather mini skirt", accent: 0x0d0c0f, tint: [1, 0.97, 0.98], top: ["#0d0c0f", "leather"], bottom: ["skin"], shoes: ["#121014"], shoesId: "lace_boots", skirt: { len: "mini", color: "#121014", folds: 8, pattern: "studs" } },
+    { id: "mini_lace_trim", label: "Lace-Trim Mini", desc: "Black lace mini skirt, lace top", accent: 0x0d0c0f, tint: [1, 0.97, 0.98], top: ["#0d0c0f", "lace", "#1a1512"], bottom: ["skin"], shoes: ["#121014"], shoesId: "lace_boots", skirt: { len: "mini", color: "#0d0c0f", folds: 9, pattern: "lace", patternAlt: "#1a1512", trim: "#1a1512" } },
+    { id: "mini_chain_goth", label: "Chain-Waist Mini", desc: "Black mini skirt with a waist chain, corset top", accent: 0x0d0c0f, tint: [1, 0.97, 0.98], top: ["#121014", "corset", "#8c1020"], bottom: ["skin"], shoes: ["#121014"], shoesId: "lace_boots", skirt: { len: "mini", color: "#121014", folds: 9, chain: true } },
+    // Short shorts: denim cutoffs, leather.
+    { id: "shorts_denim_cutoff", label: "Denim Cutoffs", desc: "Denim cutoff shorts, knit top", accent: 0x527aae, tint: [1, 0.97, 0.98], top: ["#121014", "knit"], bottom: ["#527aae", "shorts", "#e8e8e8"], shoes: ["#121014"], shoesId: "lace_boots" },
+    { id: "shorts_leather", label: "Leather Shorts", desc: "Black leather shorts, leather top", accent: 0x0d0c0f, tint: [1, 0.97, 0.98], top: ["#0d0c0f", "leather"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], shoesId: "lace_boots" },
+    // Revealing tops: crop, off-shoulder, mesh.
+    { id: "top_crop_goth", label: "Goth Crop Top", desc: "Black velvet crop top + shorts", accent: 0x0d0c0f, tint: [1, 0.97, 0.98], top: ["#0d0c0f", "velvet"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], shoesId: "lace_boots" },
+    { id: "top_offshoulder", label: "Off-Shoulder Violet", desc: "Violet off-shoulder top + black mini", accent: 0x3d1a5c, tint: [0.97, 0.95, 1], top: ["#3d1a5c", "velvet"], bottom: ["#121014"], shoes: ["#121014"], shoesId: "lace_boots", skirt: { len: "mini", color: "#121014", folds: 9 } },
+    { id: "top_mesh_goth", label: "Mesh Goth Top", desc: "Black mesh top + shorts", accent: 0x0d0c0f, tint: [1, 0.97, 0.98], top: ["#0d0c0f", "fishnet", "#121014"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], shoesId: "lace_boots" },
+    // Dresses: goth mini dresses (her high-class glam, more of them).
+    { id: "dress_goth_mini", label: "Goth Mini Dress", desc: "Black corset mini dress, red trim, choker", accent: 0x0d0c0f, tint: [1, 0.97, 0.98], top: ["#0d0c0f", "corset", "#8c1020"], bottom: ["skin"], shoes: ["#121014"], shoesId: "lace_boots", skirt: { len: "mini", color: "#0d0c0f", folds: 10, trim: "#8c1020" }, choker: true },
+    { id: "dress_violet_mini", label: "Violet Mini Dress", desc: "Violet velvet mini dress", accent: 0x3d1a5c, tint: [0.97, 0.95, 1], top: ["#3d1a5c", "velvet"], bottom: ["skin"], shoes: ["#121014"], shoesId: "lace_boots", skirt: { len: "mini", color: "#3d1a5c", folds: 10, trim: "#121014" } },
+    { id: "dress_plum_gown", label: "Plum Ballgown", desc: "Deep plum ballgown, velvet, gold trim", accent: 0x3b1235, tint: [0.97, 0.95, 1], top: ["#3b1235", "velvet"], bottom: ["#121014"], shoes: ["#121014"], shoesId: "lace_boots", skirt: { len: "gown", color: "#3b1235", folds: 12, trim: "#c9a24a" } },
   ],
   shoes: [
     { id: "mary_janes", label: "Platform Mary Janes", desc: "Black patent, chunky platform", accent: 0x222222 },
@@ -61,6 +93,14 @@ export const SUMMER_WARDROBE = {
     { id: "crystal_heels", label: "Crystal Heels", desc: "Clear heel, silver glitter", accent: 0xd8d8e8 },
     { id: "red_boots", label: "Red Goth Boots", desc: "Blood-red boots", accent: 0xa01226 },
     { id: "fuzzy_slippers", label: "Fuzzy Slippers", desc: "Soft dark slippers", accent: 0x121014 },
+    // 2.4.49: slides, tennis shoes, heels, boots (shapes stay the baked
+    // boots on the 3D figure — a true heel/slide shape needs a new shoe
+    // model — but the colour and the pick show, and the outfit's shoesId
+    // still lands the promised colour).
+    { id: "goth_slides", label: "Goth Slides", desc: "Black slides, silver buckles", accent: 0x1a1a1a },
+    { id: "tennis_goth", label: "Goth Tennis Shoes", desc: "Black tennis shoes, white sole", accent: 0x222222 },
+    { id: "stiletto_heels", label: "Black Stiletto Heels", desc: "Black stiletto heels", accent: 0x0d0c0f },
+    { id: "platform_boots", label: "Platform Goth Boots", desc: "Black platform boots, chunky sole", accent: 0x1a1a1a },
   ],
   makeup: [
     { id: "smoky_doll", label: "Smoky Doll Eyes", desc: "Smoky shadow, long lashes, soft pink lips", accent: 0x6b4a5a },
@@ -68,6 +108,12 @@ export const SUMMER_WARDROBE = {
     { id: "princess_blush", label: "Soft Princess Blush", desc: "Rosy cheeks, glossy nude lips", accent: 0xe8a0b0 },
     { id: "moonlight_silver", label: "Silver Moonlight", desc: "Silver shimmer eyes, pale lips", accent: 0xc8c8d8 },
     { id: "classic_goth", label: "Classic Goth", desc: "Dark lips, sharp winged liner", accent: 0x2a2a2a },
+    // 2.4.49: more looks (recorded + shown in the panel; her face is one
+    // piece, so the 3D figure does not recolour — the pick is hers).
+    { id: "smoky_plum", label: "Smoky Plum Eyes", desc: "Plum smoky shadow, dark plum lips", accent: 0x6a2a5a },
+    { id: "crimson_glam", label: "Crimson Glam", desc: "Crimson shadow, crimson lips, gold shimmer", accent: 0x8c1020 },
+    { id: "violet_doll", label: "Violet Doll", desc: "Violet shadow, lilac lips, long lashes", accent: 0x7a3fb4 },
+    { id: "goth_gloss", label: "Goth Gloss", desc: "Black gloss lips, silver liner", accent: 0x1a1a1a },
   ],
   hair: [
     { id: "loose_waves", label: "Loose Waves", desc: "Soft waves past her shoulders", accent: 0x8a5a3a },
@@ -84,6 +130,10 @@ export const SUMMER_WARDROBE = {
     { id: "rose_pink", label: "Rose Pink", desc: "Soft rose pink, all over", accent: 0xe88aa8, tint: [1, 0.94, 0.97] },
     { id: "silver_blonde", label: "Silver Blonde", desc: "Icy silver blonde", accent: 0xd8d8e8, tint: [0.98, 0.98, 1] },
     { id: "deep_burgundy", label: "Deep Burgundy", desc: "Rich burgundy, all over", accent: 0x7a1030, tint: [1, 0.93, 0.95] },
+    // 2.4.49: more dyes (the tint really re-tints her hair on the figure).
+    { id: "solid_crimson", label: "Solid Crimson", desc: "Crimson, all over", accent: 0xc01535, tint: [1, 0.85, 0.85] },
+    { id: "solid_violet", label: "Solid Violet", desc: "Deep violet, all over", accent: 0x5d2a8f, tint: [0.95, 0.9, 1] },
+    { id: "plum_black", label: "Plum Black", desc: "Black with a plum sheen", accent: 0x4a1a3a, tint: [0.98, 0.94, 0.98] },
   ],
   nails: [
     { id: "nails_blood", label: "Blood-Red Nails", desc: "Deep red polish, almond shape", accent: 0xa01028 },
@@ -92,6 +142,28 @@ export const SUMMER_WARDROBE = {
     { id: "nails_glitter", label: "Silver Glitter Nails", desc: "Silver glitter polish", accent: 0xd8d8e8 },
     { id: "nails_french", label: "French Pink Nails", desc: "Soft pink with white tips", accent: 0xe8a0b0 },
     { id: "nails_none", label: "No Polish", desc: "Bare nails", accent: 0xd8b8a8 },
+    // 2.4.49: more polishes.
+    { id: "nails_plum", label: "Plum Nails", desc: "Deep plum polish", accent: 0x5d2a5a },
+    { id: "nails_crimson_glitter", label: "Crimson Glitter Nails", desc: "Crimson glitter polish", accent: 0xc01535 },
+  ],
+  // 2.4.49: her extras — jewellery and bags that SHOW on the figure.
+  // `pieces` is the 3D spec merged into her outfit (choker, necklace,
+  // bellychain, bag). Entries with no pieces (earrings, bracelets) are
+  // recorded and shown in the panel only — too small to read on the
+  // figure, and not faked.
+  extras: [
+    { id: "none", label: "No Extras", desc: "Nothing extra", accent: 0x888888, pieces: {} },
+    { id: "black_choker", label: "Black Velvet Choker", desc: "Black velvet choker", accent: 0x1a1512, pieces: { choker: "#1a1512" } },
+    { id: "spike_choker", label: "Spiked Choker", desc: "Black choker with silver spikes", accent: 0x333333, pieces: { choker: "#c8ccd4" } },
+    { id: "silver_necklace", label: "Silver Pendant Necklace", desc: "Silver chain, violet pendant", accent: 0xc8ccd4, pieces: { necklace: "#8a5cff" } },
+    { id: "gold_necklace", label: "Gold Pendant Necklace", desc: "Gold chain, crimson pendant", accent: 0xc9a24a, pieces: { necklace: "#8c1020" } },
+    { id: "belly_chain", label: "Silver Belly Chain", desc: "Silver chain at the waist", accent: 0xc8ccd4, pieces: { bellychain: true } },
+    { id: "studded_bag", label: "Studded Shoulder Bag", desc: "Black studded bag", accent: 0x1a1512, pieces: { bag: "studded" } },
+    { id: "chain_bag", label: "Chain-Strap Bag", desc: "Black bag, silver chain strap", accent: 0x2a1a20, pieces: { bag: "chain" } },
+    { id: "mini_backpack", label: "Mini Backpack", desc: "Dark plum mini backpack", accent: 0x3a1a2a, pieces: { bag: "backpack" } },
+    { id: "goth_hoops", label: "Silver Hoop Earrings", desc: "Silver hoops (shown in the panel)", accent: 0xc8ccd4, pieces: {} },
+    { id: "spike_bracelet", label: "Spiked Bracelet", desc: "Black spiked bracelet (shown in the panel)", accent: 0x333333, pieces: {} },
+    { id: "full_glam", label: "Full Glam Set", desc: "Choker, pendant, belly chain and studded bag", accent: 0xc9a24a, pieces: { choker: "#1a1512", necklace: "#8a5cff", bellychain: true, bag: "studded" } },
   ],
   tan: [
     { id: "tan_none", label: "Her Usual Skin", desc: "No tan — her natural tone", accent: 0xd8a08a, mul: [1, 1, 1] },
@@ -100,7 +172,7 @@ export const SUMMER_WARDROBE = {
     { id: "tan_deep", label: "Deep Bronze", desc: "Deep bronze tan", accent: 0x96603f, mul: [0.86, 0.73, 0.61] },
   ],
 };
-export const SUMMER_WARDROBE_DEFAULT = { outfit: "midnight_velvet", shoes: "mary_janes", makeup: "smoky_doll", hair: "loose_waves", dye: "crimson_ends", nails: "nails_blood", tan: "tan_none" };
+export const SUMMER_WARDROBE_DEFAULT = { outfit: "midnight_velvet", shoes: "mary_janes", makeup: "smoky_doll", hair: "loose_waves", dye: "crimson_ends", nails: "nails_blood", tan: "tan_none", extras: "none" };
 
 /* Autumn's wardrobe catalogue (2.4.31): 14 outfits, modern mom style,
    maybe chic alt — the collection Tony planned 2026-12-01. Same recipe
@@ -126,6 +198,32 @@ export const AUTUMN_WARDROBE = {
     { id: "holiday", label: "Holiday", desc: "Red sweater dress, black tights, boots", accent: 0x8c1020, top: ["#8c1020", "knit"], bottom: ["#121014"], shoes: ["#2a2a2e"], shoesId: "boots", skirt: { len: "knee", color: "#8c1020", folds: 10 } },
     { id: "lounge", label: "Lounge", desc: "Pink hoodie, grey joggers, fluffy socks", accent: 0xd8a8b8, top: ["#d8a8b8", "knit"], bottom: ["#6a6a72"], shoes: ["#f0f0f0"], shoesId: "sneakers" },
     { id: "sleep", label: "Sleep", desc: "Soft pink satin pyjama set", accent: 0xe8b8c8, top: ["#e8b8c8", "satin"], bottom: ["#e8b8c8", "satin"], shoes: ["#f0f0f0"], shoesId: "sneakers" },
+    // ---- 2.4.49 new (all pickable — her UI is text cards, no pictures) ----
+    // Bedroom (adult 18+, "we are all adults"): satin slip, rose cami + shorts.
+    { id: "bedroom_satin_slip", label: "Midnight Satin Slip", desc: "Black satin slip nightdress, lace trim", accent: 0x0d0c0f, top: ["#0d0c0f", "satin"], bottom: ["skin"], shoes: ["#121014"], shoesId: "heels", skirt: { len: "mini", color: "#0d0c0f", folds: 8, sheer: 0.5, trim: "#1a1512" } },
+    { id: "bedroom_rose_cami", label: "Rose Cami Set", desc: "Dusty rose satin camisole + shorts", accent: 0xd8a8b8, top: ["#d8a8b8", "satin"], bottom: ["#d8a8b8", "shorts", "#121014"], shoes: ["#121014"], shoesId: "flats" },
+    // Swim one-pieces.
+    { id: "swim_black_satin", label: "Black Satin Swim", desc: "Black satin one-piece swimsuit", accent: 0x0d0c0f, top: ["#0d0c0f", "satin"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], shoesId: "flats" },
+    { id: "swim_navy_goth", label: "Navy Goth Swim", desc: "Navy lace-up one-piece, goth trim", accent: 0x1a2340, top: ["#1a2340", "corset", "#1a2340"], bottom: ["#1a2340", "swimsuit", "#1a1512"], shoes: ["#121014"], shoesId: "flats" },
+    // Bikinis: contrasting top and bottom read as a two-piece.
+    { id: "bikini_black_classic", label: "Black Classic Bikini", desc: "Black satin bikini", accent: 0x0d0c0f, top: ["#0d0c0f", "satin"], bottom: ["#121014", "swimsuit", "#1a1512"], shoes: ["#121014"], shoesId: "flats" },
+    { id: "bikini_burgundy", label: "Burgundy Bikini", desc: "Burgundy bikini top, black bottoms", accent: 0x5c1022, top: ["#5c1022", "satin"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], shoesId: "flats" },
+    // Lingerie: bra + panties.
+    { id: "lingerie_black_lace", label: "Black Lace Lingerie", desc: "Black lace bra + panties, choker", accent: 0x0d0c0f, top: ["#0d0c0f", "corset", "#0d0c0f"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], shoesId: "heels", choker: true },
+    { id: "lingerie_rose", label: "Rose Lace Lingerie", desc: "Dusty rose lace bra + panties", accent: 0xd8a8b8, top: ["#d8a8b8", "lace", "#1a1512"], bottom: ["#d8a8b8", "swimsuit", "#1a1512"], shoes: ["#121014"], shoesId: "heels" },
+    // Skirts: modern plaid mini, leather mini, floral midi.
+    { id: "skirt_plaid_modern", label: "Modern Plaid Mini", desc: "Crimson plaid mini, cream knit top", accent: 0x7a1620, top: ["#e8dcc8", "knit"], bottom: ["skin"], shoes: ["#1a1a1a"], shoesId: "boots", skirt: { len: "mini", color: "#7a1620", folds: 9, pattern: "plaid", patternAlt: "#121012" } },
+    { id: "skirt_leather_chic", label: "Leather Mini Chic", desc: "Black studded leather mini, leather top", accent: 0x0d0c0f, top: ["#121014", "leather"], bottom: ["skin"], shoes: ["#1a1a1a"], shoesId: "boots", skirt: { len: "mini", color: "#121014", folds: 8, pattern: "studs" } },
+    { id: "skirt_floral_midi", label: "Floral Midi", desc: "Black floral midi dress, rose trim", accent: 0xc83a6e, top: ["#121014", "roses", "#c83a6e"], bottom: ["#121014"], shoes: ["#2a2a2e"], shoesId: "boots", skirt: { len: "knee", color: "#121014", folds: 10, trim: "#c83a6e" } },
+    // Shorts: denim and black, modern.
+    { id: "shorts_denim_modern", label: "Denim Shorts", desc: "Denim shorts, cream knit top", accent: 0x527aae, top: ["#e8dcc8", "knit"], bottom: ["#527aae", "shorts", "#e8e8e8"], shoes: ["#f0f0f0"], shoesId: "sneakers" },
+    { id: "shorts_black_chic", label: "Black Chic Shorts", desc: "Black shorts, velvet top", accent: 0x121014, top: ["#121014", "velvet"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#1a1a1a"], shoesId: "boots" },
+    // Tops: modern crop, alt mesh.
+    { id: "top_crop_modern", label: "Modern Crop Top", desc: "Cream crop top, blue jeans", accent: 0xe8dcc8, top: ["#e8dcc8", "knit"], bottom: ["#3a5a8a"], shoes: ["#f0f0f0"], shoesId: "sneakers" },
+    { id: "top_mesh_alt", label: "Alt Mesh Top", desc: "Black mesh top + black shorts", accent: 0x0d0c0f, top: ["#121014", "fishnet", "#121014"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#1a1a1a"], shoesId: "boots" },
+    // Dresses: modern mini, goth midi.
+    { id: "dress_modern_mini", label: "Modern Mini Dress", desc: "Black velvet mini dress, gold trim", accent: 0x121014, top: ["#121014", "velvet"], bottom: ["skin"], shoes: ["#7a1030"], shoesId: "heels", skirt: { len: "mini", color: "#121014", folds: 10, trim: "#c9a24a" } },
+    { id: "dress_goth_midi", label: "Goth Midi Dress", desc: "Black corset midi dress, red trim, choker", accent: 0x0d0c0f, top: ["#0d0c0f", "corset", "#8c1020"], bottom: ["skin"], shoes: ["#1a1a1a"], shoesId: "boots", skirt: { len: "knee", color: "#0d0c0f", folds: 10, trim: "#8c1020" }, choker: true },
   ],
   shoes: [
     { id: "sneakers", label: "White Sneakers", desc: "White everyday sneakers", accent: 0xf0f0f0 },
@@ -133,18 +231,35 @@ export const AUTUMN_WARDROBE = {
     { id: "ankle_boots", label: "Ankle Boots", desc: "Tan ankle boots", accent: 0x6a4a2a },
     { id: "flats", label: "Flats", desc: "Cream ballet flats", accent: 0xe8dcc8 },
     { id: "heels", label: "Heels", desc: "Burgundy heels", accent: 0x7a1030 },
+    // 2.4.49: slides, tennis shoes, platform boots (shapes stay the baked
+    // boots on the 3D figure — a true heel/slide shape needs a new shoe
+    // model — but the colour and the pick show).
+    { id: "slides", label: "Slides", desc: "Black slides", accent: 0x1a1a1a },
+    { id: "tennis", label: "Tennis Shoes", desc: "White tennis shoes", accent: 0xf0f0f0 },
+    { id: "platform_boots", label: "Platform Boots", desc: "Black platform boots", accent: 0x1a1a1a },
   ],
   hair: [
     { id: "usual", label: "Her Usual Hair", desc: "Her usual style, down", accent: 0x8a5a3a },
     { id: "messy_bun", label: "Messy Bun", desc: "Hair up in a messy bun", accent: 0x8a5a3a },
     { id: "straightened", label: "Straightened", desc: "Pin-straight, centre part", accent: 0x8a5a3a },
+    // 2.4.49: two more styles (recorded + shown; her hair is one mesh).
+    { id: "low_pony", label: "Low Ponytail", desc: "Low ponytail, face-framing strands", accent: 0x8a5a3a },
+    { id: "half_up", label: "Half-Up", desc: "Half-up, half-down", accent: 0x8a5a3a },
   ],
   extras: [
-    { id: "gold_hoops", label: "Gold Hoops", desc: "Gold hoop earrings", accent: 0xc9a24a },
-    { id: "cross_necklace", label: "Cross Necklace", desc: "Her cross necklace", accent: 0xd8d8e8 },
-    { id: "tote_bag", label: "Tote Bag", desc: "Her everyday tote bag", accent: 0x8a5a3a },
-    { id: "sunglasses", label: "Sunglasses", desc: "Dark sunglasses", accent: 0x1a1a1a },
-    { id: "all_extras", label: "All Of Them", desc: "Hoops, cross, tote and sunglasses", accent: 0xc9a24a },
+    // 2.4.49: `pieces` is the 3D spec merged into her outfit (choker,
+    // necklace, bellychain, bag). Entries with no pieces (hoops,
+    // sunglasses) are recorded and shown in the panel only — too small
+    // to read on the figure, and not faked.
+    { id: "gold_hoops", label: "Gold Hoops", desc: "Gold hoop earrings", accent: 0xc9a24a, pieces: {} },
+    { id: "cross_necklace", label: "Cross Necklace", desc: "Her cross necklace", accent: 0xd8d8e8, pieces: { necklace: "#c9a24a" } },
+    { id: "tote_bag", label: "Tote Bag", desc: "Her everyday tote bag", accent: 0x8a5a3a, pieces: { bag: "tote" } },
+    { id: "sunglasses", label: "Sunglasses", desc: "Dark sunglasses", accent: 0x1a1a1a, pieces: {} },
+    { id: "all_extras", label: "All Of Them", desc: "Hoops, cross, tote and sunglasses", accent: 0xc9a24a, pieces: { necklace: "#c9a24a", bag: "tote" } },
+    { id: "black_choker", label: "Black Velvet Choker", desc: "Black velvet choker", accent: 0x1a1512, pieces: { choker: "#1a1512" } },
+    { id: "belly_chain", label: "Silver Belly Chain", desc: "Silver chain at the waist", accent: 0xc8ccd4, pieces: { bellychain: true } },
+    { id: "studded_bag", label: "Studded Shoulder Bag", desc: "Black studded bag", accent: 0x1a1512, pieces: { bag: "studded" } },
+    { id: "chain_bag", label: "Chain-Strap Bag", desc: "Black bag, silver chain strap", accent: 0x2a1a20, pieces: { bag: "chain" } },
   ],
 };
 export const AUTUMN_WARDROBE_DEFAULT = { outfit: "cozy_mom", shoes: "sneakers", hair: "usual", extras: "gold_hoops" };
@@ -550,14 +665,22 @@ const OUTFIT_OVERLAY = new URL("./assets/models/corset-overlay.png", import.meta
    billboard body bobs/sways (BillboardAvatar.update) and, for the 3D model,
    selected skeleton bones are rotated on top of the idle clip. Bone axes were
    measured from the GLB bind pose (eyes define forward = +Z, right = -X):
-   upper-arm forward swing ~= local -Z, sideways raise ~= local +/-X
-   (R:+X, L:-X), forearm bend ~= local -Z, spine/head nod ~= local -Z.
+   upper-arm forward swing ~= local -Z, forearm bend ~= local -Z, spine/head
+   nod ~= local -Z.
+   2.4.49 — the old comment said a sideways raise was local +/-X with
+   (R:+X, L:-X). That is BACKWARDS, proven by FK on the real GLB: a
+   positive local-X turn swings the upper arm INWARD across the chest
+   (R:+X and L:-X both bring the hands toward and past the midline),
+   which is why cheer, stretch, happy, excited, workout, skate, hips,
+   sad and wave all read as crossed arms. The OUTWARD raise is the
+   mirror: R:-X, L:+X. Inward (R:+X, L:-X) is only correct where the
+   hands are MEANT to meet — hug and heart — and those keep it.
    Each entry is bone -> [{axis (local unit vector), angle (radians, positive
    moves the limb in the stated direction), osc (optional wave)}]. Applied
    after mixer.update() each frame, so the clip is never fought. */
 const POSE_BONES = {
   wave: {
-    R_Upperarm: [{ axis: [1, 0, 0], angle: 1.9, osc: { amp: 0.35, speed: 6 } }],
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.9, osc: { amp: 0.35, speed: 6 } }],
     R_Forearm: [{ axis: [0, 0, -1], angle: 0.4 }],
     Head: [{ axis: [-0.5, 0, -0.87], angle: -0.12 }]
   },
@@ -567,10 +690,13 @@ const POSE_BONES = {
     Head: [{ axis: [-0.5, 0, -0.87], angle: 0.25 }]
   },
   hips: {
-    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.5 }],
-    L_Upperarm: [{ axis: [-1, 0, 0], angle: 0.5 }],
-    R_Forearm: [{ axis: [0, 0, -1], angle: 1.5 }],
-    L_Forearm: [{ axis: [0, 0, -1], angle: 1.5 }]
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 0.5 }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 0.5 }],
+    // 2.4.49: forearm was 1.5 — it pulled both hands from the hips to
+    // nearly meeting at the front waist, which read as crossed arms.
+    // 0.9 keeps the hands on the hips.
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.9 }],
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.9 }]
   },
   bow: {
     Spine02: [{ axis: [0, 0, -1], angle: 0.5 }],
@@ -631,8 +757,10 @@ const POSE_BONES = {
     L_Upperarm: [{ axis: [-1, 0, 0], angle: 0.1 }]
   },
   cheer: {
-    R_Upperarm: [{ axis: [1, 0, 0], angle: 2.3 }],
-    L_Upperarm: [{ axis: [-1, 0, 0], angle: 2.3 }],
+    // 2.4.49: upperarm was 2.3 — past vertical, both arms crossed
+    // overhead. 1.5 is a proper cheer (arms up and out, hands apart).
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.5 }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.5 }],
     R_Forearm: [{ axis: [0, 0, -1], angle: 0.3 }],
     L_Forearm: [{ axis: [0, 0, -1], angle: 0.3 }],
     Head: [{ axis: [-0.5, 0, -0.87], angle: -0.2 }]
@@ -654,28 +782,33 @@ const POSE_BONES = {
     Head: [{ axis: [-0.5, 0, -0.87], angle: 0.2 }]
   },
   workout: {
-    R_Upperarm: [{ axis: [1, 0, 0], angle: 1.2, osc: { amp: 0.5, speed: 5 } }],
-    L_Upperarm: [{ axis: [-1, 0, 0], angle: 1.2, osc: { amp: 0.5, speed: 5 } }],
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.2, osc: { amp: 0.5, speed: 5 } }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.2, osc: { amp: 0.5, speed: 5 } }],
     R_Forearm: [{ axis: [0, 0, -1], angle: 0.2 }],
     L_Forearm: [{ axis: [0, 0, -1], angle: 0.2 }]
   },
   stretch: {
-    R_Upperarm: [{ axis: [1, 0, 0], angle: 1.8 }],
-    L_Upperarm: [{ axis: [-1, 0, 0], angle: 1.8 }],
+    // 2.4.49: upperarm was 1.8 — past the point where the hands meet
+    // overhead and cross. 1.5 keeps them up and apart.
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.5 }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.5 }],
     Spine02: [{ axis: [0, 0, -1], angle: -0.15 }]
   },
   // 2.4.11 mood poses — Tony asked for sad, happy, thankful, grateful, excited.
   sad: {
     Spine02: [{ axis: [0, 0, -1], angle: 0.35 }],
     Head: [{ axis: [-0.5, 0, -0.87], angle: 0.5 }],
-    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.2 }],
-    L_Upperarm: [{ axis: [-1, 0, 0], angle: 0.2 }],
-    R_Forearm: [{ axis: [0, 0, -1], angle: 0.15 }],
-    L_Forearm: [{ axis: [0, 0, -1], angle: 0.15 }]
+    // 2.4.49: the forearm turns are dropped — they pulled the hands to
+    // +/-0.06, nearly meeting at the front, which read as crossed.
+    // Arms hang with a slight raise now; the slump carries the mood.
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 0.2 }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 0.2 }]
   },
   happy: {
-    R_Upperarm: [{ axis: [1, 0, 0], angle: 1.6, osc: { amp: 0.2, speed: 4 } }],
-    L_Upperarm: [{ axis: [-1, 0, 0], angle: 1.6, osc: { amp: 0.2, speed: 4 } }],
+    // 2.4.49: amp 0.2 -> 0.15 — the 1.6 raise peaks at 1.8, right at
+    // the crossing threshold; 1.75 max keeps margin.
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.6, osc: { amp: 0.15, speed: 4 } }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.6, osc: { amp: 0.15, speed: 4 } }],
     R_Forearm: [{ axis: [0, 0, -1], angle: 0.5 }],
     L_Forearm: [{ axis: [0, 0, -1], angle: 0.5 }],
     Spine02: [{ axis: [0, 0, -1], angle: -0.15 }],
@@ -698,8 +831,11 @@ const POSE_BONES = {
     Head: [{ axis: [-0.5, 0, -0.87], angle: 0.2 }]
   },
   excited: {
-    R_Upperarm: [{ axis: [1, 0, 0], angle: 2.4, osc: { amp: 0.4, speed: 7 } }],
-    L_Upperarm: [{ axis: [-1, 0, 0], angle: 2.4, osc: { amp: 0.4, speed: 7 } }],
+    // 2.4.49: upperarm was 2.4 with a 0.4 swing — at the swing's peak
+    // (2.8) both arms crossed overhead, same as cheer. 1.5 + 0.25
+    // peaks at 1.75, hands up and apart.
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.5, osc: { amp: 0.25, speed: 7 } }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.5, osc: { amp: 0.25, speed: 7 } }],
     R_Forearm: [{ axis: [0, 0, -1], angle: 0.4 }],
     L_Forearm: [{ axis: [0, 0, -1], angle: 0.4 }],
     Spine02: [{ axis: [0, 0, -1], angle: -0.2 }],
@@ -711,10 +847,12 @@ const POSE_BONES = {
   skate: {
     Spine02: [{ axis: [0, 0, -1], angle: 0.3 }],
     Head: [{ axis: [-0.5, 0, -0.87], angle: -0.1 }],
-    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.9 }],
-    L_Upperarm: [{ axis: [-1, 0, 0], angle: 0.9 }],
-    R_Forearm: [{ axis: [0, 0, -1], angle: 0.4 }],
-    L_Forearm: [{ axis: [0, 0, -1], angle: 0.4 }]
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 0.9 }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 0.9 }],
+    // 2.4.49: forearm was 0.4 — with the 0.9 raise it brought the
+    // hands just across the midline. 0.15 keeps them apart.
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.15 }],
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.15 }]
   }
 };
 const POSE_BONE_NAMES = [...new Set(Object.values(POSE_BONES).flatMap((m) => Object.keys(m)))];
@@ -3575,10 +3713,16 @@ export function createWorld(opts) {
     const shoes = SUMMER_WARDROBE.shoes.find((o) => o.id === summerWardrobe.shoes);
     const dye = SUMMER_WARDROBE.dye.find((o) => o.id === summerWardrobe.dye) || SUMMER_WARDROBE.dye[0];
     const tan = SUMMER_WARDROBE.tan.find((o) => o.id === summerWardrobe.tan) || SUMMER_WARDROBE.tan[0];
+    const extras = (SUMMER_WARDROBE.extras || []).find((o) => o.id === summerWardrobe.extras) || null;
     const spec = {
       top: outfit.top, bottom: outfit.bottom,
       shoes: shoes ? [hexCss(shoes.accent)] : outfit.shoes,
-      skirt: outfit.skirt || null
+      skirt: outfit.skirt || null,
+      // 2.4.49: the outfit's own accessories (choker/bellychain on the
+      // lingerie and cami sets) plus the picked extras — the extras pick
+      // wins where both name the same piece.
+      choker: outfit.choker || null, bellychain: outfit.bellychain || null,
+      ...(extras && extras.pieces ? extras.pieces : {})
     };
     summerAura.material.color.setHex(outfit.accent);
     if (summerAvatar && summerAvatar.model) {
@@ -3613,13 +3757,23 @@ export function createWorld(opts) {
   async function applyAutumnWardrobe() {
     const outfit = AUTUMN_WARDROBE.outfit.find((o) => o.id === autumnWardrobe.outfit) || AUTUMN_WARDROBE.outfit[0];
     const shoes = AUTUMN_WARDROBE.shoes.find((o) => o.id === autumnWardrobe.shoes);
+    const extras = (AUTUMN_WARDROBE.extras || []).find((o) => o.id === autumnWardrobe.extras) || null;
     const spec = {
       top: outfit.top, bottom: outfit.bottom,
       shoes: shoes ? [hexCss(shoes.accent)] : outfit.shoes,
-      skirt: outfit.skirt || null
+      skirt: outfit.skirt || null,
+      // 2.4.49: the outfit's own accessories plus the picked extras —
+      // the extras pick wins where both name the same piece.
+      choker: outfit.choker || null, bellychain: outfit.bellychain || null,
+      ...(extras && extras.pieces ? extras.pieces : {})
     };
     if (guestAvatar && guestAvatar.model) {
-      return await repaintGuestFigure(guestAvatar, "assets/models/autumn-mask.png", spec, { body: AUTUMN_BODY });
+      // 2.4.49: her overlay (hip coverage for swimsuit/lingerie/shorts
+      // bottoms, plus the corset lacing and belt marks) is passed now —
+      // before this build she had no overlay at all, so her swimsuit
+      // bottoms would have had the same missing-bottom bug as
+      // Aimmianna's goth_beach.
+      return await repaintGuestFigure(guestAvatar, "assets/models/autumn-mask.png", spec, { body: AUTUMN_BODY }, "assets/models/corset-overlay-autumn.png");
     }
     // Her aura stays her lilac purple — it never followed an outfit.
     return false;
