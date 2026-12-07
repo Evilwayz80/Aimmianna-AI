@@ -129,6 +129,7 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
   <button type="button" data-goto="hubSection"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>More</span></button>
 </nav>
 <button type="button" id="freeVoiceBtn" class="free-voice-btn" aria-label="Talk to her — tap to talk">🎙</button>
+<button type="button" id="topAttachBtn" class="free-voice-btn attach-top-btn" aria-label="Send her a photo, video or file">📎</button>
 
 <div id="sheet" class="sheet" aria-hidden="true" role="dialog" aria-labelledby="sheetTitle">
   <div class="sheet-head">
@@ -156,6 +157,7 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
       <button type="button" data-goto="albumSection"><span class="hi">❦</span>Album</button>
       <button type="button" data-goto="notesSection"><span class="hi">✎</span>Notes</button>
       <button type="button" data-goto="thingsSection"><span class="hi">⌕</span>My Stuff</button>
+      <button type="button" id="filesHubBtn" data-goto="filesSection"><span class="hi">🗂</span>Our Files</button>
       <button type="button" data-goto="mapSection"><span class="hi">◎</span>Maps</button>
       <button type="button" data-goto="mailboxSection"><span class="hi">✉</span>Mailbox</button>
       <button type="button" data-goto="booksSection"><span class="hi">❖</span>Books</button>
@@ -634,12 +636,14 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
     <div id="quickChips" class="quick-chips" aria-label="Quick replies"></div>
     <div class="chat-row">
       <button type="button" id="attachBtn" aria-label="Send a picture">📷</button>
+      <button type="button" id="fileBtn" aria-label="Send a video or file">📎</button>
       <button type="button" id="lookBtn" aria-label="Look at the last photo and describe it">👁 Look</button>
       <button type="button" id="voiceNoteBtn" aria-label="Record a voice note">🎙 Voice note</button>
       <input type="text" id="chatInput" placeholder="Talk to Aimmianna…" autocomplete="off" enterkeyhint="send" aria-label="Message Aimmianna">
       <button type="button" id="sendBtn">Send</button>
       <button type="button" id="micBtn" aria-label="Voice chat — tap to talk">🎙</button>
       <input type="file" id="imgPicker" accept="image/*" hidden>
+      <input type="file" id="filePicker" accept="image/*,video/*,.pdf,.txt,.md,.doc,.docx" hidden>
     </div>
     <p id="voiceNote" class="status-line" hidden>Voice listening doesn't work in this browser on iPhone — type to me instead and I'll still talk back.</p>
     <details id="pickupPanel" class="memory-box" hidden>
@@ -1307,6 +1311,13 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
     <p class="help">Place reminders only work while the app is open — a web page can't watch your location in the background, and it can't remind you when the app is closed. “I'm leaving” and the Finder work whenever you open them.</p>
     <h3>Logged things</h3>
     <div id="thingsList"></div>
+  </section>
+  <section id="filesSection" aria-label="Our Files">
+    <p class="help">Our Files — photos, videos and files you send her, kept in one place you both can open. Tony only: guests never see this. Files live on this phone first, and in her private cloud store too when the cloud is on, so your other phone sees the same files.</p>
+    <div class="btn-row"><button type="button" id="filesUploadBtn" class="wide-btn accent">📎 Send her a photo, video or file</button></div>
+    <p id="filesStatus" class="status-line"></p>
+    <div id="filesList" class="files-list"></div>
+    <p class="help">Biggest file: 50 MB. To trim a video, tap ✂ Trim to 1 min on it — or just tell her in Talk, like “trim the boat video to a minute”. Trims run on this phone when the phone allows it; if it won't, she'll say so plainly and Muse can cut it instead.</p>
   </section>
   <section id="calendarSection" aria-label="Calendar">
     
