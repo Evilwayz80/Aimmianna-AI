@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.51",
-  "webBuild": 292,
+  "webVersion": "2.4.52",
+  "webBuild": 293,
   "release": "beta",
-  "webNotes": "2.4.51 — Capabilities Phase 1: everyday-life first. Daily core (notes list, recurring/snooze/missed reminders, Today plan, task steps + break-down, focus timer, open threads, nudge settings, first-run wizard); search/connectors (Gemini 429 fall-through, Perplexity Agent API, Open-Meteo weather, OpenStreetMap, Gmail read/sort, Shortcuts bridge, hand-offs, books, dev-idea follow-up); memory + find-my-stuff (structured memories, relevance recall, things log + Finder, Lens vision, voice notes, translation); AR with her + steering mode (PWA overlay, Quick Look model, gentle steering off by default); Point, Speak, Scan (QR scan/generate, voice routing). No new keys or services. Keeps all 2.4.49 wardrobe changes and the 2.4.50 Emberfall RPG. See BUILD_NOTE_2.4.51.md.",
+  "webNotes": "2.4.52 \u2014 Setup wizard escape fix: .start-ov set display:flex, which beat the [hidden] attribute, so the first-run wizard could never hide (Done / Later did nothing) and showed even with every step ticked. Added the .start-ov[hidden] override the other overlays already have. No other changes.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
