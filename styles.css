@@ -164,8 +164,13 @@ label { display: block; font-size: 14px; color: var(--muted); margin-top: 10px; 
 }
 
 /* ---------- Wardrobe / Care ---------- */
-.preview-wrap { text-align: center; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; }
-.preview-wrap img { max-height: 380px; max-width: 100%; object-fit: contain; }
+/* 2.4.55: the frame hugs the picture — width: fit-content makes the panel
+   exactly as wide as the image, so a tall 768x1190 portrait no longer sits
+   as a narrow strip in a full-width panel with dark bars left and right.
+   The image keeps its fixed 380px height (same as before) and width auto,
+   so both the default figure and every outfit picture keep their aspect. */
+.preview-wrap { width: fit-content; max-width: 100%; margin: 0 auto; text-align: center; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; }
+.preview-wrap img { display: block; height: 380px; width: auto; max-width: 100%; object-fit: contain; }
 .pick-list { display: flex; flex-direction: column; gap: 8px; }
 .pick-list button { text-align: left; }
 .pick-list button.picked { border-color: var(--gold); background: #33231a; color: var(--gold); }
@@ -495,6 +500,18 @@ body.sheet-open #dock { transform: translateX(-50%) translateY(140%); opacity: 0
    so it stays hidden until he's inside. */
 .free-voice-btn { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; z-index: 35; width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--gold); background: rgba(14,10,18,.9); color: #fff; font-size: 24px; display: grid; place-items: center; box-shadow: 0 6px 20px rgba(0,0,0,.55); cursor: pointer; }
 .free-voice-btn.listening { background: #b3122e; border-color: #ff5b7a; animation: freeVoicePulse 1.2s ease-in-out infinite; }
+/* 2.4.55: attach sits immediately left of the mic, same size and style. */
+.free-voice-btn.attach-top-btn { right: 72px; font-size: 22px; }
+/* 2.4.55: Our Files list. */
+.files-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.file-row { display: flex; gap: 10px; align-items: center; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; }
+.file-thumb { width: 56px; height: 56px; flex: none; display: grid; place-items: center; font-size: 26px; background: #1a1026; border-radius: 8px; overflow: hidden; }
+.file-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.file-mid { flex: 1; min-width: 0; }
+.file-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-meta { font-size: 12px; color: var(--muted); }
+.file-acts { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.file-acts .img-save { margin: 0; }
 @keyframes freeVoicePulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,91,122,.55); } 50% { box-shadow: 0 0 0 10px rgba(255,91,122,0); } }
 
 /* ---------- bottom sheet ---------- */
