@@ -42,7 +42,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.54";
+const VERSION = "Aimmianna 3D v2.4.55";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -488,7 +488,8 @@ const els = {};
 ["idleFx","idleLabel","roomLabel","wardrobeStatus","appErrorLog","outfitStatus","homeStatus",
  "chatBox","chatScroll","chatInput","sendBtn","micBtn","speakBtn","chatClearBtn",
  "chatMenuBtn","chatMenu","stopSpeakBtn","menuVoiceBtn","voiceRateSel","savedOpenBtn",
- "quickAddInput","quickAddBtn","quickChips","attachBtn","imgPicker","savedPanel","savedList",
+ "quickAddInput","quickAddBtn","quickChips","attachBtn","imgPicker","fileBtn","filePicker","topAttachBtn","filesHubBtn",
+ "filesList","filesStatus","filesUploadBtn","savedPanel","savedList",
  "savedCloseBtn","savedExportBtn","savedCopyBtn","permList","yardLocBtn","enterAptBtn",
  "greetingAutoBtn","greetingBtn","voiceStatus","speechVoice","aiStatus","perplexityStatus","typecastStatus","fishStatus",
  "elevenStatus","neuralStatus","memoryView","memoryToggle","careStatus","careCounts","careStage",
@@ -557,9 +558,9 @@ const PANEL_TITLES = {
   settingsSection: "Settings", skillsSection: "Her Skills & Bond", lifeSection: "Private Game Mode", cardsSection: "Card Games",
   routinesSection: "Routines", posesSection: "Poses", rulesSection: "Rules & Appreciation", planSection: "Today — Your Plan",
   summerSection: "Summer's Wardrobe", tonySection: "Tony's Wardrobe", parkSection: "Skate Park", builderSection: "Builder World",
-  askMuseSection: "Ask Muse", mapSection: "Maps", mailboxSection: "Mailbox", booksSection: "Books", shortcutsSection: "Shortcuts", thingsSection: "My Stuff", arSection: "AR with her", qrSection: "Point, Speak, Scan" // 2.4.51 (find-my-stuff) + (AR with her) + (mic/camera/QR)
+  askMuseSection: "Ask Muse", mapSection: "Maps", mailboxSection: "Mailbox", booksSection: "Books", shortcutsSection: "Shortcuts", thingsSection: "My Stuff", arSection: "AR with her", qrSection: "Point, Speak, Scan", filesSection: "Our Files" // 2.4.55 (shared files)
 };
-const TALL = { chatSection: 1, wardrobeSection: 1, careSection: 1, gamesSection: 1, settingsSection: 1, skillsSection: 1, tvSection: 1, stereoSection: 1, lifeSection: 1, cardsSection: 1, routinesSection: 1, posesSection: 1, rulesSection: 1, parkSection: 1, builderSection: 1, askMuseSection: 1, planSection: 1, mapSection: 1, mailboxSection: 1, booksSection: 1, shortcutsSection: 1, thingsSection: 1, arSection: 1, qrSection: 1 };
+const TALL = { chatSection: 1, wardrobeSection: 1, careSection: 1, gamesSection: 1, settingsSection: 1, skillsSection: 1, tvSection: 1, stereoSection: 1, lifeSection: 1, cardsSection: 1, routinesSection: 1, posesSection: 1, rulesSection: 1, parkSection: 1, builderSection: 1, askMuseSection: 1, planSection: 1, mapSection: 1, mailboxSection: 1, booksSection: 1, shortcutsSection: 1, thingsSection: 1, arSection: 1, qrSection: 1, filesSection: 1 };
 let openPanelId = "";
 function openPanel(id) {
   if (IS_ANDROID_WALLPAPER) return;
@@ -572,7 +573,8 @@ function openPanel(id) {
   // 2.4.10: guests never see the private areas — no PIN screen either,
   // just a plain stop. Tony's private chat, memory, and Settings are his.
   // The Rules & Appreciation page lives inside Settings, so it is his too.
-  if (isGuest() && (id === "chatSection" || id === "settingsSection" || id === "rulesSection" || id === "mailboxSection")) {
+  // 2.4.55: Our Files is Tony-only, same as the private areas above.
+  if (isGuest() && (id === "chatSection" || id === "settingsSection" || id === "rulesSection" || id === "mailboxSection" || id === "filesSection")) {
     toast("That's Tony's private side — guests stay in the shared side.");
     return;
   }
@@ -597,6 +599,8 @@ function openPanel(id) {
   // 2.4.44: Settings shows the recent-problems list when it opens, so
   // a quiet failure on this phone is visible instead of buried in a log.
   if (id === "settingsSection") { try { refreshAppErrorLog(); } catch (e) {} refreshGmailStatus(); }
+  // 2.4.55: Our Files re-renders when it opens, so the list is never stale.
+  if (id === "filesSection") { try { renderFiles(); } catch (e) {} }
   refreshChatClear(); // sheet only goes clear while Talk is the open panel
   document.querySelectorAll("#dock [data-goto]").forEach((b) => b.classList.toggle("on", b.dataset.goto === id));
   onPanelOpened(id);
@@ -3171,6 +3175,40 @@ function addBubble(who, text, opts) {
     kb.addEventListener("click", (e) => { e.stopPropagation(); const on = im.classList.toggle("kenburns"); kb.textContent = on ? "✦ Stop" : "✦ Animate"; });
     b.appendChild(kb);
     if (text) b.appendChild(document.createTextNode(text));
+  } else if (opts.file) {
+    // 2.4.55 (Our Files): a shared file in chat — playable / openable
+    // right here, with the same Open / Trim actions as Our Files. The
+    // media itself loads async from the local store (or the cloud copy);
+    // the chat record only ever holds the file's meta.
+    const f = opts.file;
+    const isVid = /^video\//.test(f.type || "");
+    const isImg = /^image\//.test(f.type || "");
+    const cap = document.createElement("div");
+    cap.textContent = (isVid ? "🎬 Video you sent" : isImg ? "🖼 Photo you sent" : "📎 File you sent") + (f.name ? " — " + f.name : "") + (f.size ? " (" + filesSize(f.size) + ")" : "");
+    cap.style.cssText = "font-size:11px;opacity:.75";
+    b.appendChild(cap);
+    let media = null;
+    if (isVid) { media = document.createElement("video"); media.controls = true; media.playsInline = true; media.style.cssText = "width:100%;border-radius:8px;margin:4px 0"; b.appendChild(media); }
+    const openBtn = document.createElement("button"); openBtn.type = "button"; openBtn.className = "img-save"; openBtn.textContent = isVid ? "▶ Open video" : "⬇ Open / download";
+    openBtn.addEventListener("click", (e) => { e.stopPropagation(); filesOpen(f.id); });
+    b.appendChild(openBtn);
+    if (isVid) {
+      const tr = document.createElement("button"); tr.type = "button"; tr.className = "img-save"; tr.textContent = "✂ Trim to 1 min";
+      tr.addEventListener("click", (e) => { e.stopPropagation(); filesTrim(f.id, 60); });
+      b.appendChild(tr);
+    }
+    if (isImg) {
+      const look = document.createElement("button"); look.type = "button"; look.className = "img-save"; look.textContent = "👁 Look";
+      look.addEventListener("click", async (e) => { e.stopPropagation(); const blob = await filesBlobFor(f.id); if (!blob) { toast("I can't open that photo right now."); return; } const du = await filesBlobToDataUrl(blob); if (du) describePhoto(du); });
+      b.appendChild(look);
+    }
+    if (text) b.appendChild(document.createTextNode(text));
+    filesBlobFor(f.id).then((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      if (isVid && media) media.src = url;
+      else if (isImg) { const im = document.createElement("img"); im.className = "chat-img"; im.src = url; im.alt = "Photo in chat"; b.insertBefore(im, cap.nextSibling); }
+    });
   } else if (opts.audio) {
     // 2.4.51 (voice notes): a voice note is a chat message with audio,
     // the same pattern as photos. Plays back right here in the chat.
@@ -3200,7 +3238,7 @@ function addBubble(who, text, opts) {
 function renderChat() {
   els.chatBox.innerHTML = "";
   if (!state.chat.length) { addBubble("her", "Heyy, Tony. I'm Aimmianna. Talk to me straight — what's on your mind, bestie?"); return; }
-  state.chat.forEach((m, i) => addBubble(m.who, m.text, { sources: m.sources, img: m.img, audio: m.audio, name: m.name, idx: i, code: m.code }));
+  state.chat.forEach((m, i) => addBubble(m.who, m.text, { sources: m.sources, img: m.img, audio: m.audio, file: m.file, name: m.name, idx: i, code: m.code }));
 }
 /* ================= 2.4.51 — memory (structured) =================
    Reuses: the existing state.memories store, saveState(), the Gemini
@@ -5272,6 +5310,9 @@ async function sendChat() {
   // text, and the Translate row in Chat options does the same thing.
   const trAsk = parseTranslateAsk(text);
   if (trAsk) { await doTranslate(trAsk, text); return; }
+  // 2.4.55 (Our Files): "trim it to a minute" goes straight to the trim
+  // — before Gemini, same as the translate fast path above.
+  if (await handleTrimAsk(text)) return;
   // 2.4.51: no-Gemini fast paths — weather (Open-Meteo) and plain facts
   // (Wikipedia). They answer before the AI loop runs, with a key or
   // without one, and cost no Gemini quota.
@@ -6476,7 +6517,7 @@ const PERMS_DEF = [
   { key: "camera", label: "Camera", line: "Lets her use the camera for the spirit game's AR lens and for scanning QR codes. Nothing is recorded or sent." },
   { key: "notifications", label: "Notifications", line: "Lets her pop a reminder on your phone even when the app is in the background." },
   { key: "location", label: "Location", line: "Lets her set the yard light from your real sunrise and sunset, and find places near you when you ask for 'near me'. She asks first before using it for maps." },
-  { key: "photos", label: "Photos & Files", line: "Lets you send her pictures in chat, and lets her save pictures you tap Save on." },
+  { key: "photos", label: "Photos & Files", line: "Lets you send her pictures, videos and files in chat and in Our Files, and lets her save pictures you tap Save on." },
   { key: "calendar", label: "Calendar & Reminders", line: "Lets her set reminders and goals for you, and put them on the calendar." },
   { key: "devComputer", label: "Computer (her desk PC)", line: "Lets her use the computer for your calendar and notes." },
   { key: "devPhone", label: "Phone (on her desk)", line: "Lets her use the phone on her desk for messages and calls." },
@@ -8073,6 +8114,338 @@ els.imgPicker.addEventListener("change", async () => {
     deliverHerReply(pickOne(PIC_ACKS), "");
   });
 });
+/* ================= 2.4.55 — Our Files (shared files / joint storage) ====
+   Tony asked (Dec 7): a photos/files attachments option on her chat and
+   app, so he can send her a file and she can work with it — one joint
+   store they both access. Two legs, local first:
+   - On-device IndexedDB ("aimmianna-files-v1") is the real store: files
+     work even with no signal, and nothing is lost if the cloud leg fails.
+   - The live worker's /files endpoints (R2 bucket aimmianna-files) are the
+     cloud copy, so his other phone sees the same files. Token auth via
+     Authorization header only — never in a URL, a log, or a file. The
+     household token is the same on every household phone, so the worker
+     cannot tell Tony from a guest: the app gates by role instead — guests
+     never see the buttons, the section, or the list (hide + refuse here
+     and in openPanel). Photos keep the exact 2.4.54 flow above; this adds
+     video/file handling alongside it. Chat stores file META only (id,
+     name, type, size) — never the bytes — so her saved chat never bloats.
+   Limits, stated plainly: 50 MB per file, 200 files in the cloud list.
+   When the cloud list is full the upload is refused with a plain message;
+   the local copy is still kept. */
+const FILES_MAX_BYTES = 50 * 1024 * 1024; // 50 MB per file
+const FILES_MAX_COUNT = 200; // cloud list cap
+const FILES_API_BASE = "https://aimmianna-live.aimmianna.workers.dev";
+const FILES_DB = "aimmianna-files-v1";
+const FILE_ACKS = [
+  "Got it — it's in Our Files now. I can open it whenever you need it.",
+  "Saved to Our Files. It's ours now — I'll keep it safe for you.",
+  "That's in Our Files. Want me to look at it, or trim it, or just keep it?"
+];
+function filesSize(n) {
+  n = Number(n) || 0;
+  if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(n >= 10 * 1024 * 1024 ? 0 : 1) + " MB";
+  if (n >= 1024) return Math.round(n / 1024) + " KB";
+  return n + " B";
+}
+let filesDbPromise = null;
+function filesDb() {
+  if (filesDbPromise) return filesDbPromise;
+  filesDbPromise = new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) { reject(new Error("no-idb")); return; }
+    const req = indexedDB.open(FILES_DB, 1);
+    req.onupgradeneeded = () => { req.result.createObjectStore("files", { keyPath: "id" }); };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("idb-open"));
+  });
+  return filesDbPromise;
+}
+function filesIdbPut(rec) { return filesDb().then((db) => new Promise((res, rej) => { const r = db.transaction("files", "readwrite").objectStore("files").put(rec); r.onsuccess = () => res(true); r.onerror = () => rej(r.error || new Error("idb-put")); })); }
+function filesIdbAll() { return filesDb().then((db) => new Promise((res, rej) => { const r = db.transaction("files", "readonly").objectStore("files").getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error || new Error("idb-get")); })); }
+function filesIdbGet(id) { return filesDb().then((db) => new Promise((res, rej) => { const r = db.transaction("files", "readonly").objectStore("files").get(id); r.onsuccess = () => res(r.result || null); r.onerror = () => rej(r.error || new Error("idb-get")); })); }
+function filesIdbDel(id) { return filesDb().then((db) => new Promise((res, rej) => { const r = db.transaction("files", "readwrite").objectStore("files").delete(id); r.onsuccess = () => res(true); r.onerror = () => rej(r.error || new Error("idb-del")); })); }
+function filesToken() { try { return guestLiveToken() || ""; } catch (e) { return ""; } }
+async function filesCloudList() {
+  const t = filesToken(); if (!t) return null;
+  try { const r = await fetch(FILES_API_BASE + "/files", { headers: { Authorization: "Bearer " + t } }); if (!r.ok) return null; return await r.json(); }
+  catch (e) { return null; }
+}
+async function filesCloudUpload(rec) {
+  const t = filesToken(); if (!t) return false;
+  try {
+    const r = await fetch(FILES_API_BASE + "/files/" + encodeURIComponent(rec.id), { method: "PUT",
+      headers: { Authorization: "Bearer " + t, "x-file-name": encodeURIComponent(rec.name), "x-file-type": rec.type || "application/octet-stream" }, body: rec.blob });
+    return r.ok;
+  } catch (e) { return false; }
+}
+async function filesCloudDownload(id) {
+  const t = filesToken(); if (!t) return null;
+  try { const r = await fetch(FILES_API_BASE + "/files/" + encodeURIComponent(id), { headers: { Authorization: "Bearer " + t } }); if (!r.ok) return null; return await r.blob(); }
+  catch (e) { return null; }
+}
+async function filesCloudDelete(id) {
+  const t = filesToken(); if (!t) return false;
+  try { const r = await fetch(FILES_API_BASE + "/files/" + encodeURIComponent(id), { method: "DELETE", headers: { Authorization: "Bearer " + t } }); return r.ok; }
+  catch (e) { return false; }
+}
+async function filesBlobFor(id) {
+  try { const rec = await filesIdbGet(id); if (rec && rec.blob) return rec.blob; } catch (e) {}
+  return filesCloudDownload(id);
+}
+function filesBlobToDataUrl(blob) {
+  return new Promise((resolve) => { const fr = new FileReader(); fr.onload = () => resolve(String(fr.result || "")); fr.onerror = () => resolve(""); fr.readAsDataURL(blob); });
+}
+function filesVideoThumb(blob) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (thumb) => { if (done) return; done = true; resolve(thumb); };
+    try {
+      const url = URL.createObjectURL(blob);
+      const v = document.createElement("video");
+      v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
+      const cleanup = () => URL.revokeObjectURL(url);
+      v.onloadedmetadata = () => { try { v.currentTime = Math.min(0.5, (v.duration || 1) / 4); } catch (e) { cleanup(); finish(null); } };
+      v.onseeked = () => {
+        try {
+          const c = document.createElement("canvas"); const w = 240;
+          c.width = w; c.height = Math.max(1, Math.round(w * (v.videoHeight || 135) / (v.videoWidth || 240)));
+          c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+          const thumb = c.toDataURL("image/jpeg", 0.72); cleanup(); finish(thumb);
+        } catch (e) { cleanup(); finish(null); }
+      };
+      v.onerror = () => { cleanup(); finish(null); };
+      setTimeout(() => { cleanup(); finish(null); }, 8000);
+    } catch (e) { finish(null); }
+  });
+}
+async function saveSharedFile(file, opts) {
+  opts = opts || {};
+  if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return null; }
+  if (!permOn("photos")) { askPerm("photos", "Photos & Files are off — turn on Photos & Files in Permissions if you want to send me files."); return null; }
+  if (!file) return null;
+  if (file.size > FILES_MAX_BYTES) { toast("That file is over 50 MB — too big for Our Files. Send it to Muse in chat instead and he'll handle it."); return null; }
+  const id = uid();
+  const meta = { id, name: file.name || "file", type: file.type || "", size: file.size || 0, at: Date.now(), cloud: false, thumb: null };
+  if (/^image\//.test(file.type)) { meta.thumb = await new Promise((res) => downscaleImage(file, 240, (d) => res(d || null))); }
+  else if (/^video\//.test(file.type)) { meta.thumb = await filesVideoThumb(file); }
+  try { await filesIdbPut({ ...meta, blob: file }); }
+  catch (e) { toast("I couldn't keep that file on this phone — storage might be full. Try a smaller one."); return null; }
+  const fmeta = { id: meta.id, name: meta.name, type: meta.type, size: meta.size, at: meta.at };
+  state.chat.push({ who: "you", text: "", file: fmeta, name: meta.name });
+  addBubble("you", "", { file: fmeta, name: meta.name, idx: state.chat.length - 1 });
+  saveState(); noteActivity(); gainXP("companion", 1);
+  renderFiles();
+  // Cloud copy in the background — the local copy is already saved, so a
+  // cloud failure never loses the file.
+  filesCloudUpload({ ...meta, blob: file }).then(async (ok) => {
+    if (!ok) return;
+    try { const rec = await filesIdbGet(id); if (rec) { rec.cloud = true; await filesIdbPut(rec); } } catch (e) {}
+    renderFiles();
+  });
+  if (!opts.quiet) deliverHerReply(pickOne(FILE_ACKS), "");
+  return meta;
+}
+async function handleSharedFiles(fileList) {
+  const files = Array.from(fileList || []);
+  for (const f of files) { await saveSharedFile(f); }
+}
+async function filesOpen(id) {
+  if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return; }
+  const blob = await filesBlobFor(id);
+  if (!blob) { toast("I can't open that one right now — it's not on this phone and the cloud didn't answer."); return; }
+  const url = URL.createObjectURL(blob);
+  window.open(url, "_blank");
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+async function filesDownload(id, name) {
+  if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return; }
+  const blob = await filesBlobFor(id);
+  if (!blob) { toast("I can't reach that file right now."); return; }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a"); a.href = url; a.download = name || "file";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+async function filesDelete(id) {
+  if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return; }
+  try { await filesIdbDel(id); } catch (e) {}
+  filesCloudDelete(id);
+  state.chat = (state.chat || []).filter((m) => !(m.file && m.file.id === id));
+  saveState(); renderChat(); renderFiles();
+  toast("Deleted from Our Files.");
+}
+async function renderFiles() {
+  const list = els.filesList; if (!list) return;
+  let local = [];
+  try { local = await filesIdbAll(); } catch (e) { local = []; }
+  local.sort((a, b) => (b.at || 0) - (a.at || 0));
+  let cloud = null;
+  try { cloud = await filesCloudList(); } catch (e) { cloud = null; }
+  const have = new Set(local.map((f) => f.id));
+  const rows = local.slice();
+  if (cloud && Array.isArray(cloud.files)) {
+    for (const c of cloud.files) { if (!have.has(c.id)) rows.push({ id: c.id, name: c.name, type: c.type, size: c.size, at: c.at, cloud: true, cloudOnly: true }); }
+    rows.sort((a, b) => (b.at || 0) - (a.at || 0));
+  }
+  if (els.filesStatus) els.filesStatus.textContent = rows.length
+    ? rows.length + " file" + (rows.length === 1 ? "" : "s") + " in Our Files" + (cloud ? " · cloud on" : " · cloud off — on this phone only for now") + ". Biggest file: 50 MB, " + FILES_MAX_COUNT + " files max in the cloud."
+    : "Nothing in Our Files yet — send me a photo, video or file and I'll keep it here for us.";
+  list.innerHTML = "";
+  for (const f of rows) {
+    const row = document.createElement("div"); row.className = "file-row";
+    const th = document.createElement("div"); th.className = "file-thumb";
+    if (f.thumb) { const im = document.createElement("img"); im.src = f.thumb; im.alt = ""; th.appendChild(im); }
+    else th.textContent = /^video\//.test(f.type || "") ? "🎬" : /^image\//.test(f.type || "") ? "🖼" : "📎";
+    row.appendChild(th);
+    const mid = document.createElement("div"); mid.className = "file-mid";
+    const nm = document.createElement("div"); nm.className = "file-name"; nm.textContent = f.name || "file"; mid.appendChild(nm);
+    const mt = document.createElement("div"); mt.className = "file-meta";
+    mt.textContent = filesSize(f.size) + " · " + new Date(f.at || Date.now()).toLocaleDateString() + (f.cloud ? " · ☁ cloud" : f.cloudOnly ? " · ☁ cloud only" : " · 📱 this phone");
+    mid.appendChild(mt);
+    row.appendChild(mid);
+    const acts = document.createElement("div"); acts.className = "file-acts";
+    const openBtn = document.createElement("button"); openBtn.type = "button"; openBtn.className = "img-save"; openBtn.textContent = "Open";
+    openBtn.addEventListener("click", () => filesOpen(f.id)); acts.appendChild(openBtn);
+    const dlBtn = document.createElement("button"); dlBtn.type = "button"; dlBtn.className = "img-save"; dlBtn.textContent = "Download";
+    dlBtn.addEventListener("click", () => filesDownload(f.id, f.name)); acts.appendChild(dlBtn);
+    if (/^video\//.test(f.type || "")) {
+      const trBtn = document.createElement("button"); trBtn.type = "button"; trBtn.className = "img-save"; trBtn.textContent = "✂ Trim to 1 min";
+      trBtn.addEventListener("click", () => filesTrim(f.id, 60)); acts.appendChild(trBtn);
+    }
+    const delBtn = document.createElement("button"); delBtn.type = "button"; delBtn.className = "img-save"; delBtn.textContent = "Delete";
+    delBtn.addEventListener("click", () => filesDelete(f.id)); acts.appendChild(delBtn);
+    row.appendChild(acts);
+    list.appendChild(row);
+  }
+}
+/* Video trim (2.4.55): re-record the first N seconds with MediaRecorder
+   from the video element's own stream — no server, no ffmpeg, nothing
+   leaves the phone. Honest limits: it only runs where the phone's browser
+   supports MediaRecorder + captureStream (iPhone Safari: unproven until
+   Tony tries it — see the build note). If it can't run, she says so
+   plainly and points at Muse instead of pretending. ffmpeg.wasm was
+   evaluated and NOT shipped: GitHub Pages can't set the COOP/COEP headers
+   it needs for threads, so it would run single-threaded and heavy on a
+   phone-sized clip. */
+function filesTrimSupported() {
+  try {
+    if (!("MediaRecorder" in window)) return false;
+    const v = document.createElement("video");
+    return !!(v.captureStream || v.mozCaptureStream);
+  } catch (e) { return false; }
+}
+function filesTrimVideo(blob, seconds) {
+  return new Promise((resolve) => {
+    try {
+      const url = URL.createObjectURL(blob);
+      const v = document.createElement("video");
+      v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url;
+      const fail = (error) => { URL.revokeObjectURL(url); resolve({ ok: false, error }); };
+      v.onloadedmetadata = async () => {
+        try {
+          const stream = v.captureStream ? v.captureStream() : v.mozCaptureStream();
+          if (!stream) { fail("no-capture"); return; }
+          const mimes = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp8,opus", "video/webm"];
+          let mime = "";
+          for (const m of mimes) { try { if (MediaRecorder.isTypeSupported(m)) { mime = m; break; } } catch (e) {} }
+          const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 5000000 } : undefined);
+          const chunks = [];
+          rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+          const done = new Promise((res) => { rec.onstop = res; });
+          const dur = Math.min(seconds, v.duration || seconds);
+          try { await v.play(); } catch (e) {}
+          try { rec.start(250); } catch (e) { fail("recorder-start"); return; }
+          await new Promise((r) => setTimeout(r, dur * 1000));
+          try { rec.stop(); } catch (e) {}
+          try { v.pause(); } catch (e) {}
+          await done;
+          URL.revokeObjectURL(url);
+          resolve({ ok: true, blob: new Blob(chunks, { type: rec.mimeType || "video/mp4" }), mime: rec.mimeType || "" });
+        } catch (e) { fail(e && e.message ? e.message : "trim-failed"); }
+      };
+      v.onerror = () => fail("video-load");
+      setTimeout(() => fail("video-timeout"), 15000);
+    } catch (e) { resolve({ ok: false, error: e && e.message ? e.message : "trim-failed" }); }
+  });
+}
+async function filesTrim(id, seconds) {
+  if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return; }
+  let rec = null;
+  try { rec = await filesIdbGet(id); } catch (e) { rec = null; }
+  let blob = rec && rec.blob;
+  if (!blob) blob = await filesCloudDownload(id);
+  if (!blob) { toast("I can't reach that video right now."); return; }
+  const type = (rec && rec.type) || blob.type || "";
+  if (!/^video\//.test(type)) { toast("That's not a video — trims only work on videos."); return; }
+  if (!filesTrimSupported()) {
+    deliverHerReply("I can't trim video on this phone — it won't let me re-record it. Send the clip to Muse in chat and he'll cut it to a minute for you, then send it back.", "");
+    return;
+  }
+  toast("Trimming to the first " + seconds + " seconds — keep the app open…");
+  const r = await filesTrimVideo(blob, seconds);
+  if (!r.ok) { deliverHerReply("That trim didn't work on this phone — send the clip to Muse in chat and he'll cut it for you.", ""); return; }
+  const base = String((rec && rec.name) || "video").replace(/\.[^.]+$/, "");
+  const f = new File([r.blob], base + " (first " + seconds + "s).mp4", { type: r.blob.type || "video/mp4" });
+  const meta = await saveSharedFile(f, { quiet: true });
+  if (meta) deliverHerReply("Done — trimmed it to the first " + seconds + " seconds. It's in Our Files as \"" + meta.name + "\" — ready for Marketplace.", "");
+}
+/* "Trim it to a minute" in chat: narrow match — a trim verb plus a video
+   word or a duration — so normal chat never trips it. Runs before Gemini,
+   same as the translate fast path. */
+function parseTrimAsk(text) {
+  const t = String(text || "").toLowerCase();
+  if (!/(trim|cut|shorten|crop)\b/.test(t)) return null;
+  if (!/(video|clip|boat|minute|\bmin\b|second)/.test(t)) return null;
+  let secs = 60;
+  let m = t.match(/(\d+)\s*(min|minute)/);
+  if (m) secs = parseInt(m[1], 10) * 60;
+  else { m = t.match(/(\d+)\s*(sec|second)/); if (m) secs = parseInt(m[1], 10); }
+  return { seconds: Math.max(5, Math.min(600, secs || 60)) };
+}
+async function latestVideoFile() {
+  try {
+    const all = await filesIdbAll();
+    const vids = all.filter((f) => /^video\//.test(f.type || "")).sort((a, b) => (b.at || 0) - (a.at || 0));
+    return vids[0] || null;
+  } catch (e) { return null; }
+}
+async function handleTrimAsk(text) {
+  const ask = parseTrimAsk(text);
+  if (!ask) return false;
+  const vid = await latestVideoFile();
+  if (!vid) { deliverHerReply("Send me the video first — tap 📎 next to the mic at the top right, or 📎 in Talk — then tell me how long to cut it to and I'll trim it.", text); return true; }
+  if (!filesTrimSupported()) { deliverHerReply("I can't trim video on this phone — it won't let me re-record it. Send the clip to Muse in chat and he'll cut it to " + ask.seconds + " seconds for you.", text); return true; }
+  deliverHerReply("On it — trimming \"" + vid.name + "\" to the first " + ask.seconds + " seconds. Keep the app open a sec.", text);
+  filesTrim(vid.id, ask.seconds);
+  return true;
+}
+els.topAttachBtn?.addEventListener("click", () => {
+  if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return; }
+  if (!permOn("photos")) { askPerm("photos", "Photos & Files are off — turn on Photos & Files in Permissions if you want to send me files."); return; }
+  els.filePicker.click();
+});
+els.fileBtn?.addEventListener("click", () => {
+  if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return; }
+  if (!permOn("photos")) { askPerm("photos", "Photos & Files are off — turn on Photos & Files in Permissions if you want to send me files."); return; }
+  els.filePicker.click();
+});
+els.filesUploadBtn?.addEventListener("click", () => {
+  if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return; }
+  if (!permOn("photos")) { askPerm("photos", "Photos & Files are off — turn on Photos & Files in Permissions if you want to send me files."); return; }
+  els.filePicker.click();
+});
+els.filePicker?.addEventListener("change", async () => {
+  const files = Array.from(els.filePicker.files || []);
+  els.filePicker.value = "";
+  await handleSharedFiles(files);
+});
+// 2.4.55: guests never see the attach controls or the Our Files entry —
+// same load-time hide pattern as the bedroom row (function-level refusal
+// above is the second layer).
+if (isGuest()) {
+  const tb = $("topAttachBtn"); if (tb) tb.hidden = true;
+  const fb = $("fileBtn"); if (fb) fb.hidden = true;
+  const hb = $("filesHubBtn"); if (hb) hb.hidden = true;
+}
 /* ================= 2.4.51 — wiring: My Stuff, Look, voice notes, Translate =================
    All plain-words permission asks, all big buttons, camera off by default. */
 els.lookBtn?.addEventListener("click", async () => {
@@ -10953,7 +11326,7 @@ $("lightMode").checked = !!state.lightMode;
 $("lightMode").addEventListener("change", (e) => { state.lightMode = e.target.checked; saveState(); world.setLightMode && world.setLightMode(state.lightMode); });
 
 /* ================= updates + backup ================= */
-const APP_BUILD = 295;
+const APP_BUILD = 296;
 const SHARED_RELEASE = { revision: 229, text: "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android." };
 function showSharedRelease(remote) {
   const available = remote && Number.isSafeInteger(remote.revision) && remote.revision > SHARED_RELEASE.revision &&
@@ -12063,7 +12436,7 @@ const HEALTH_REMINDERS = [
     remind: "Time to eat — she's at the table. Grab something?" },
   { id: "move", label: "Move and stretch", emoji: "🧘", hours: [10, 14, 16], spot: "rug", pose: "stretch", kind: "health", goalId: "stretch",
     line: "Move with me for a sec — stretch it out. Your body's been sitting too long.",
-    remind: "Move and stretch — she's on the rug. Join her for a minute?" },
+    remind: "She's on the rug. Join her for a minute?" },
   { id: "winddown", label: "Wind down for sleep", emoji: "🌙", hours: [22], spot: "bed", pose: "lie", kind: "health", goalId: "sleep",
     line: "It's getting late. Wind down with me — screens off soon, yeah? Sleep by 11 if you can.",
     remind: "Wind-down time — she's heading to bed. Time to slow down?" }
