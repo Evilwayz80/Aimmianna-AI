@@ -108,7 +108,31 @@ export const OUTFIT_3D = {
   top_mesh_goth:       { top: ["#0d0c0f", "fishnet", "#121014"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"] },
   // Goth mini dresses.
   dress_goth_mini:     { top: ["#0d0c0f", "corset", "#8c1020"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#0d0c0f", folds: 10, trim: "#8c1020" }, choker: true },
-  dress_violet_mini:   { top: ["#3d1a5c", "velvet"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#3d1a5c", folds: 10, trim: "#121014" } }
+  dress_violet_mini:   { top: ["#3d1a5c", "velvet"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#3d1a5c", folds: 10, trim: "#121014" } },
+  // ---- 2.4.53 new (code-ready; NOT in the app.js OUTFITS catalogue yet —
+  // same picture rule as 2.4.49: each catalogue entry needs a wardrobe
+  // picture file, and the image tool declined every wardrobe-picture
+  // request this build too (4 single-outfit pictures + 1 small sheet,
+  // all integrity_check_failed, fully-clothed included). The specs below
+  // are complete and harness-verified on the 3D side, so they catalogue
+  // the moment pictures exist — Tony supplies them, or the picture route
+  // is retried as a new request. AIMMIANNA ONLY. Suggestive, never explicit.)
+  // More bedroom (adult 18+): long silk slips, lace camisole set, robe, violet silk slip.
+  bedroom_black_silk:  { top: ["#0d0c0f", "satin"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "knee", color: "#0d0c0f", folds: 10, sheer: 0.55, trim: "#1a1512" } },
+  bedroom_crimson_silk:{ top: ["#7a1620", "satin"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "knee", color: "#7a1620", folds: 10, sheer: 0.55, trim: "#121014" } },
+  bedroom_plum_lace:   { top: ["#3d1a5c", "lace", "#1a1512"], bottom: ["#3d1a5c", "shorts", "#121014"], shoes: ["#121014"], choker: true },
+  bedroom_black_robe:  { top: ["#0d0c0f", "velvet"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], skirt: { len: "knee", color: "#0d0c0f", folds: 10, sheer: 0.6 }, choker: true },
+  bedroom_violet_silk: { top: ["#3d1a5c", "satin"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#3d1a5c", folds: 8, sheer: 0.6, trim: "#121014" }, bellychain: true },
+  // More lingerie: bra + panties (corset/lace/fishnet top + swimsuit bottom).
+  lingerie_plum_lace:  { top: ["#3d1a5c", "lace", "#1a1512"], bottom: ["#3d1a5c", "swimsuit", "#1a1512"], shoes: ["#121014"], choker: true },
+  lingerie_crimson_silk:{ top: ["#7a1620", "satin"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"] },
+  lingerie_black_sheer:{ top: ["#0d0c0f", "fishnet", "#121014"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], bellychain: true },
+  // More swim one-pieces in the goth_beach cut.
+  swim_plum_lace:      { top: ["#3d1a5c", "corset", "#3d1a5c"], bottom: ["#3d1a5c", "swimsuit", "#1a1512"], shoes: ["#121014"] },
+  swim_crimson_mesh:   { top: ["#7a1620", "fishnet", "#121014"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], choker: true },
+  // More bikinis: contrasting top and bottom read as a two-piece.
+  bikini_violet_lace:  { top: ["#3d1a5c", "lace", "#1a1512"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], bellychain: true },
+  bikini_black_chain:  { top: ["#0d0c0f", "satin"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], bellychain: true }
 };
 
 /* 2.4.39 — AUTUMN_BODY: Autumn's own radius profile, measured from HER
