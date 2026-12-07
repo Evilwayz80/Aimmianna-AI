@@ -153,7 +153,7 @@ is untouched.
 ## Verification
 - `node --check` clean: app.js, sw.js, live.js, worker src/index.js,
   worker smoke test.
-- `work/test-2.4.55-files.mjs` — ALL 2.4.55 CHECKS PASSED (43 checks:
+- `work/test-2.4.55-files.mjs` — ALL 2.4.55 CHECKS PASSED (41 checks:
   versions, attach buttons, guest gating, Our Files store/render,
   trim math, worker endpoints + R2 binding, both fixes, token hygiene).
 - Worker smoke test (`live-server-2423`, `npm test`) — ALL SMOKE CHECKS
