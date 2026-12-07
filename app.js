@@ -42,7 +42,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.53";
+const VERSION = "Aimmianna 3D v2.4.54";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -1248,7 +1248,26 @@ const OUTFITS = [
   { id: "witch_moon", label: "Moon Witch Dress", desc: "Layered black witch dress, crescent-moon embroidery, crystal corset belt", file: "outfits/outfit21_witch_moon.webp", isNew: true },
   { id: "vampire_gown", label: "Vampire Countess Gown", desc: "Blood-red velvet gown, lace collar and gloves, velvet cape", file: "outfits/outfit22_vampire_gown.webp", isNew: true },
   { id: "goth_beach", label: "Goth Beach Swim", desc: "Lace-up black swimsuit, sheer mesh sarong, platform sandals", file: "outfits/outfit23_goth_beach.webp", isNew: true },
-  { id: "ghost_hunter", label: "Ghost Hunter Jacket", desc: "Leather moto jacket, skull tee, strapped cargos, flashlight on the belt", file: "outfits/outfit24_ghost_hunter.webp", isNew: true }
+  { id: "ghost_hunter", label: "Ghost Hunter Jacket", desc: "Leather moto jacket, skull tee, strapped cargos, flashlight on the belt", file: "outfits/outfit24_ghost_hunter.webp", isNew: true },
+  // v2.4.54 — Tony's pictures, new specs only (outfit60-74). outfit25-59
+  // stay RESERVED and empty: 0 of the 35 bedroom/lingerie/swim/bikini
+  // specs from 2.4.49 + 2.4.53 got a picture from this batch — none of
+  // the usable images shows those outfits. See BUILD_NOTE_2.4.54.md.
+  { id: "catalina_goth", label: "Catalina Goth", desc: "Black crop top, long sheer black skirt, thigh straps, white boots", file: "outfits/outfit60_catalina_goth.webp", isNew: true },
+  { id: "yuna_cardigan", label: "Yuna Cardigan", desc: "Lavender cardigan, black mini, black boots", file: "outfits/outfit61_yuna_cardigan.webp", isNew: true },
+  { id: "ayaka_mini", label: "Ayaka Mini", desc: "Black sleeveless top, pleated black mini with red trim, black boots", file: "outfits/outfit62_ayaka_mini.webp", isNew: true },
+  { id: "wednesday_addams", label: "Wednesday Addams", desc: "Black pinstripe corset, white collar, pleated black mini", file: "outfits/outfit63_wednesday_addams.webp", isNew: true },
+  { id: "lil_peep_hoodie_pink", label: "Lil Peep Hoodie — Pink", desc: "Pink Lil Peep hoodie, black pants", file: "outfits/outfit64_lil_peep_hoodie_pink.webp", isNew: true },
+  { id: "lil_peep_hoodie_black", label: "Lil Peep Hoodie — Black", desc: "Black Lil Peep hoodie, black pants", file: "outfits/outfit65_lil_peep_hoodie_black.webp", isNew: true },
+  { id: "lil_peep_hoodie_wings", label: "Lil Peep Hoodie — Wings", desc: "Black winged-skull Lil Peep hoodie, black pants", file: "outfits/outfit66_lil_peep_hoodie_wings.webp", isNew: true },
+  { id: "nugoth_f1_ruffle_mini", label: "Nu-Goth Ruffle Mini", desc: "Black ruffle mini dress with cardigan, thigh-highs, platform boots", file: "outfits/outfit67_nugoth_f1_ruffle_mini.webp", isNew: true },
+  { id: "nugoth_f2_band_tee", label: "Nu-Goth Band Tee", desc: "Black band tee, black shorts, fishnets, platform boots", file: "outfits/outfit68_nugoth_f2_band_tee.webp", isNew: true },
+  { id: "nugoth_f6_witchcraft_tee", label: "Nu-Goth Witchcraft Tee", desc: "WITCHCRAFT tee, black shorts, fishnets, platform boots", file: "outfits/outfit69_nugoth_f6_witchcraft_tee.webp", isNew: true },
+  { id: "nugoth_f7_lace_corset", label: "Nu-Goth Lace Corset", desc: "Black lace corset, ruffle mini, fishnets, platform boots", file: "outfits/outfit70_nugoth_f7_lace_corset.webp", isNew: true },
+  { id: "skirt_ruched_maxi", label: "Ruched Maxi Skirt", desc: "Black crop top, ruched black maxi skirt", file: "outfits/outfit71_skirt_ruched_maxi.webp", isNew: true },
+  { id: "skirt_layered_tulle", label: "Layered Tulle Skirt", desc: "Black crop top, layered black tulle skirt", file: "outfits/outfit72_skirt_layered_tulle.webp", isNew: true },
+  { id: "skirt_wrap", label: "Wrap Maxi Skirt", desc: "Black crop top, black wrap maxi skirt", file: "outfits/outfit73_skirt_wrap.webp", isNew: true },
+  { id: "skirt_asym_pants", label: "Asymmetrical Skirt Pants", desc: "Black crop top, asymmetrical black skirt over black pants", file: "outfits/outfit74_skirt_asym_pants.webp", isNew: true }
 ];
 const OUTFIT_STYLE = {
   goth_velvet_dress: "goth", grunge_flannel: "grunge", pastel_goth: "alt", dark_hoodie: "emo", burgundy_dress: "goth",
@@ -1256,7 +1275,12 @@ const OUTFIT_STYLE = {
   violet_velvet_dress: "goth", crimson_emo_hoodie: "emo", scene_kid_hoodie: "emo", purple_grunge_flannel: "grunge",
   violet_corset_gown: "goth", lilac_pastel_goth: "alt", midnight_plum_dress: "goth", oxblood_knit: "grunge",
   violet_rose_streetwear: "alt", gold_trim_satin: "lounge",
-  witch_moon: "witchy", vampire_gown: "vampire", goth_beach: "beach", ghost_hunter: "hunter"
+  witch_moon: "witchy", vampire_gown: "vampire", goth_beach: "beach", ghost_hunter: "hunter",
+  catalina_goth: "goth", yuna_cardigan: "alt", ayaka_mini: "goth", wednesday_addams: "goth",
+  lil_peep_hoodie_pink: "emo", lil_peep_hoodie_black: "emo", lil_peep_hoodie_wings: "emo",
+  nugoth_f1_ruffle_mini: "goth", nugoth_f2_band_tee: "grunge", nugoth_f6_witchcraft_tee: "grunge",
+  nugoth_f7_lace_corset: "goth",
+  skirt_ruched_maxi: "goth", skirt_layered_tulle: "goth", skirt_wrap: "goth", skirt_asym_pants: "goth"
 };
 const STYLE_NAMES = { goth: "Goth", grunge: "Grunge", alt: "Alt", emo: "Emo", cozy: "Cozy", lounge: "Lounge", witchy: "Witchy", vampire: "Vampire", beach: "Beach", hunter: "Ghost Hunter" };
 OUTFITS.forEach((o) => { o.style = OUTFIT_STYLE[o.id] || "alt"; o.desc = STYLE_NAMES[o.style] + " — " + o.desc + (o.isNew ? " (new)" : ""); });
@@ -10929,7 +10953,7 @@ $("lightMode").checked = !!state.lightMode;
 $("lightMode").addEventListener("change", (e) => { state.lightMode = e.target.checked; saveState(); world.setLightMode && world.setLightMode(state.lightMode); });
 
 /* ================= updates + backup ================= */
-const APP_BUILD = 294;
+const APP_BUILD = 295;
 const SHARED_RELEASE = { revision: 229, text: "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android." };
 function showSharedRelease(remote) {
   const available = remote && Number.isSafeInteger(remote.revision) && remote.revision > SHARED_RELEASE.revision &&
