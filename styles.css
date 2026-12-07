@@ -1065,3 +1065,9 @@ body.wallpaper .sp-dock, body.wallpaper .tv-ov.pip { bottom: calc(var(--safe-b) 
 .prime-ff-note { margin: 0; padding: 8px 10px; font-size: 13px; color: var(--muted); }
 .prime-ff-fallback { padding: 0 10px 12px; }
 .prime-ff-fallback p { font-size: 14px; }
+
+/* 2.4.52: .start-ov sets display:flex, which beats the UA [hidden] rule —
+   so the setup wizard could never hide (Done / Later did nothing, and it
+   showed even with every step ticked). Same [hidden] override .pin-screen
+   and .dedication-card already have. */
+.start-ov[hidden] { display: none; }
