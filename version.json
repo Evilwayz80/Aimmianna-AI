@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.52",
-  "webBuild": 293,
+  "webVersion": "2.4.53",
+  "webBuild": 294,
   "release": "beta",
-  "webNotes": "2.4.52 \u2014 Setup wizard escape fix: .start-ov set display:flex, which beat the [hidden] attribute, so the first-run wizard could never hide (Done / Later did nothing) and showed even with every step ticked. Added the .start-ov[hidden] override the other overlays already have. No other changes.",
+  "webNotes": "2.4.53 — Adult bedroom wardrobes + activities, Aimmianna only. 12 more mature 18+ bedroom/lingerie/swim/bikini specs built code-ready in OUTFIT_3D (harness-verified); her 23 new 2.4.49 specs stay code-ready, still not pickable — the image tool declined every wardrobe-picture request again (4 single-outfit pictures + 1 small sheet, all integrity_check_failed, fully-clothed included), so no new pictures exist to catalogue them with. Tony supplies pictures, or the picture route is retried as a new request. Bedroom activities: Cuddle up + Sleep together routines (21:00 / 23:00, Tony-only) and Bedtime-panel buttons (hidden for guests); 5 new private-chat paths (stay the night, cuddle in bed, morning after, hold all night, goodnight in bed). Suggestive, never explicit. Keeps all 2.4.49 wardrobe changes, 2.4.50 RPG and 2.4.51 capabilities. See BUILD_NOTE_2.4.53.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
