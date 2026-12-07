@@ -217,7 +217,7 @@ viewed and re-cut where it leaked text or a neighbouring panel:
   on-device check.
 - `node --check` clean on app.js, outfits3d.js, sw.js.
 
-## Files changed (21, deployed to main via Contents API)
+## Files changed (20, deployed to main via Contents API)
 - `outfits3d.js` — 15 new specs in `OUTFIT_3D` (outfit60–74).
 - `app.js` — VERSION 2.4.54 / APP_BUILD 295; 15 new `OUTFITS`
   catalogue entries; 15 new `OUTFIT_STYLE` entries.
