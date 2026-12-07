@@ -132,7 +132,75 @@ export const OUTFIT_3D = {
   swim_crimson_mesh:   { top: ["#7a1620", "fishnet", "#121014"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], choker: true },
   // More bikinis: contrasting top and bottom read as a two-piece.
   bikini_violet_lace:  { top: ["#3d1a5c", "lace", "#1a1512"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], bellychain: true },
-  bikini_black_chain:  { top: ["#0d0c0f", "satin"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], bellychain: true }
+  bikini_black_chain:  { top: ["#0d0c0f", "satin"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], bellychain: true },
+  // ---- 2.4.54 new (Tony-supplied pictures; catalogue entries in app.js
+  // OUTFITS as outfit60-74). The 35 specs from 2.4.49 (outfit25-47) and
+  // 2.4.53 (outfit48-59) are STILL code-ready and NOT pickable — none of
+  // this batch's usable pictures shows a bedroom slip, bikini, lingerie
+  // set, swim one-piece, or the specific minis/shorts/tops/dresses in
+  // those specs, so outfit25-59 stay RESERVED and empty. Do NOT reuse
+  // those slots for new specs. New specs below are built ONLY where the
+  // picture matches the spec (top, bottom, shoes, dress shape); flagged
+  // ones that could not be built faithfully were skipped, not faked —
+  // see BUILD_NOTE_2.4.54.md. Suggestive, never explicit.)
+  // Catalina (29): black crop top + long sheer black skirt + thigh
+  // straps. Long/maxi length renders faithfully: LEN.gown is floor
+  // length (used by the gowns) and sheer is an established skirt
+  // option (bedroom slips). Thigh straps + bare midriff + white/red
+  // boots do NOT render (no strap piece; top paints the whole torso;
+  // shoes are a single-colour repaint, white reads light grey).
+  catalina_goth:       { top: ["#0d0c0f", "velvet"], bottom: ["skin"], shoes: ["#d8d8d8"], skirt: { len: "gown", color: "#0d0c0f", folds: 12, sheer: 0.55, trim: "#1a1512" }, choker: true },
+  // Yuna (20): lavender cardigan + black mini + black boots.
+  yuna_cardigan:       { top: ["#9a7fd0", "cardigan", "#121014"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 9 } },
+  // Ayaka Kurogami (19): black sleeveless top + black pleated mini,
+  // red trim + black boots.
+  ayaka_mini:          { top: ["#0d0c0f", "velvet"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#0d0c0f", folds: 10, pattern: "lace", patternAlt: "#1a1512", trim: "#8c1020" } },
+  // Wednesday Addams flat lay: black pinstripe corset + white collar +
+  // black pleated mini skirt. The white collar DOES render (the collar
+  // piece, as on vampire_gown). Picture is the text-free window over
+  // the central costume; the platform shoes + left sleeve sit outside
+  // that window (text block overlaps them) — spec shoes stay plain
+  // black boots, as on most specs.
+  wednesday_addams:    { top: ["#0d0c0f", "corset", "#121014"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 10, trim: "#1a1512" }, collar: "#e8e8e8" },
+  // Lil Peep hoodies (product shots, hoodie only): hoodie top speccs
+  // exactly like outfit04 dark_hoodie — knit top + pants bottom +
+  // shoes. Prints are not renderable on the 3D figure (same as the
+  // existing hoodies); the picture carries the print.
+  lil_peep_hoodie_pink:{ top: ["#e6a8c8", "knit"], bottom: ["#121014"], shoes: ["#121014"] },
+  lil_peep_hoodie_black:{ top: ["#141216", "knit"], bottom: ["#121014"], shoes: ["#121014"] },
+  lil_peep_hoodie_wings:{ top: ["#141216", "knit"], bottom: ["#121014"], shoes: ["#121014"] },
+  // Nu-Goth lineup figures 1, 2, 6, 7 (figure 5 skipped — the
+  // "Nu-Goth" text runs across her plaid skirt, no clean window).
+  // f1: black ruffle mini dress + cardigan + black thigh-highs.
+  nugoth_f1_ruffle_mini:{ top: ["#121014", "cardigan", "#121014"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 10 }, choker: true },
+  // f2: black band tee + black shorts. Fishnet thigh-highs cannot
+  // render together with shorts (one bottom kind only); shorts are
+  // the bottom garment, so they win.
+  nugoth_f2_band_tee:  { top: ["#121014", "knit"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"] },
+  // f6: WITCHCRAFT tee + black shorts + fishnets. Same 3D spec as f2
+  // (tee prints are not renderable); the pictures differ.
+  nugoth_f6_witchcraft_tee:{ top: ["#121014", "knit"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"] },
+  // f7: black lace corset + ruffle mini + fishnet thigh-highs
+  // (thighhigh kind is solid black — the fishnet weave itself does
+  // not render on legs).
+  nugoth_f7_lace_corset:{ top: ["#0d0c0f", "corset", "#0d0c0f"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#0d0c0f", folds: 10, pattern: "lace", patternAlt: "#1a1512" }, choker: true },
+  // Gothic Bottom Wear grid skirts (waist-down panels; top is the
+  // black crop/velvet from the grid's black crop tops). Pants panels
+  // are reference-only — no new pants specs.
+  // Ruched Maxi Skirt: black ruched floor-length skirt (gown length).
+  skirt_ruched_maxi:   { top: ["#0d0c0f", "velvet"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "gown", color: "#0d0c0f", folds: 12 } },
+  // Layered Tulle Skirt: black tiered tulle — opaque tiers end at the
+  // knee, sheer tulle continues to mid-calf; knee is the closest
+  // available length below gown, sheer carries the tulle read.
+  skirt_layered_tulle: { top: ["#0d0c0f", "velvet"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "knee", color: "#0d0c0f", folds: 12, sheer: 0.4 } },
+  // Wrap Skirt: black wrap maxi with slit + fishnet underlayer — the
+  // slit and fishnet do not render (slit exists only on sarong);
+  // the floor-length wrap silhouette does.
+  skirt_wrap:          { top: ["#0d0c0f", "velvet"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "gown", color: "#0d0c0f", folds: 10 } },
+  // Asymmetrical Skirt Pants: black layered skirt over black pants.
+  // Asymmetry does not render (skirts are symmetric); a knee skirt
+  // over a black pants bottom carries the layered look.
+  skirt_asym_pants:    { top: ["#0d0c0f", "velvet"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "knee", color: "#121014", folds: 8 } }
 };
 
 /* 2.4.39 — AUTUMN_BODY: Autumn's own radius profile, measured from HER
