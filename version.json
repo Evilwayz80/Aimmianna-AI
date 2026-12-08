@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.59",
-  "webBuild": 300,
+  "webVersion": "2.4.60",
+  "webBuild": 301,
   "release": "beta",
-  "webNotes": "2.4.59 — AR with her is bigger and easier now: when the camera opens it fills the whole phone screen, edge to edge, and the main controls sit in one big thumb bar at the bottom — Exit, Talk, the big pink photo button, video, next pose, hide the buttons. One tap takes a photo or starts video, one tap switches pose, tap the empty view to hide the buttons for a clean shot and tap again to bring them back. Exit takes you straight back to the apartment. See BUILD_NOTE_2.4.59.md.",
+  "webNotes": "2.4.60 — Tools & Skills, her coder tools (Tony only, PIN-gated): a Tools & Skills page from the More menu with six skills — App Builder (opens Solo Studio), Project Starter (saves a small real app/game template into Our Files), Test Runner (loads one of your web app files and checks it loads, has no errors, and fits a phone screen), Market Kit (drafts an itch.io store listing — title, description, tags, price, share words; drafts only, never posts), Maintenance (health check of her live site, version and changelog, backup of her data and an Our Files list to keep), and Linux Bridge (download the small helper for your Linux box so she can run commands, run tests and push updates there — not connected until you install it and start it). See BUILD_NOTE_2.4.60.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
