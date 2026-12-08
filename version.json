@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.55",
-  "webBuild": 296,
+  "webVersion": "2.4.56",
+  "webBuild": 297,
   "release": "beta",
-  "webNotes": "2.4.55 \u2014 Our Files (shared files / joint storage): attach button next to the mic top-right and in the chat row; photos, videos and files land in Our Files (Tony-only) with open/download/delete and a video trim to a length he names; on-device IndexedDB store first, R2 cloud copy via the live worker when it is on. Wardrobe portrait frame now hugs the picture (no more black bars on tall outfit pictures). Move-and-stretch routine popup no longer repeats its name. See BUILD_NOTE_2.4.55.md.",
+  "webNotes": "2.4.56 \u2014 8 new pickable outfits from Tony's second picture batch (outfit75-82): Leather Jacket Shorts, Jack Skellington, Brocade Corset Red, Purple Skull Plaid, Sally Patchwork, Misfits Plaid, Puppy Paw, Red Corset Plaid. The 35 bedroom/lingerie/swim/bikini outfits still wait on pictures that actually show those outfits \u2014 none of this batch showed them either. See BUILD_NOTE_2.4.56.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
