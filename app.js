@@ -42,7 +42,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.58";
+const VERSION = "Aimmianna 3D v2.4.59";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -10026,6 +10026,34 @@ function arLoop() {
   arDrawFrame();
   arState.raf = requestAnimationFrame(arLoop);
 }
+/* 2.4.59 (AR full-screen): while the camera runs, the sheet stretches
+   to full-viewport and the camera fills the whole phone, edge to edge.
+   The class only ever goes on while AR is open, and arStop() always
+   takes it off — leaving the panel, closing the sheet, or tapping Exit
+   all put everything back. Re-placing the figure after each switch
+   matters: her on-screen spot is stored in px, and the view just
+   changed size. */
+function arEnterFullscreen() { document.body.classList.add("ar-fullscreen"); arPlaceFigure(); }
+function arExitFullscreen() { document.body.classList.remove("ar-fullscreen"); arPlaceFigure(); }
+/* 2.4.59: tap the empty camera view to hide the buttons and cards for a
+   clean shot; tap again to bring them back. Taps on her, a button, or a
+   card never hide anything — they drag her or do their job. */
+function arToggleUi() {
+  const view = $("arView"); if (!view) return;
+  view.classList.toggle("ar-ui-hidden");
+}
+/* 2.4.59: one tap, next pose — no scrolling down to the pose list. The
+   label on the button always shows the pose she's in now. */
+function arNextPose() {
+  const idx = POSES.findIndex((p) => p.id === arState.pose);
+  const next = POSES[(idx + 1) % POSES.length];
+  arSetPose(next.id, { speak: true });
+  arRefreshPoseCycleLabel();
+}
+function arRefreshPoseCycleLabel() {
+  const lab = $("arPoseCycleLabel");
+  if (lab) { const p = POSES.find((x) => x.id === arState.pose); lab.textContent = p ? p.label : "Pose"; }
+}
 async function arStart() {
   if (arState.open) return;
   if (!permOn("camera")) { askPerm("camera", "My camera is off — turn on Camera in Permissions if you want AR with her."); refreshArStatus(); return; }
@@ -10039,6 +10067,8 @@ async function arStart() {
   const v = $("arVideo");
   if (v) { v.srcObject = arState.stream; try { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
   arState.open = true;
+  arEnterFullscreen(); // 2.4.59: camera open means full-screen, edge to edge
+  const avOpen = $("arView"); if (avOpen) avOpen.classList.remove("ar-ui-hidden"); // 2.4.59: fresh open always shows the buttons
   arPlaceFigure();
   arState.raf = requestAnimationFrame(arLoop);
   arRenderCards();
@@ -10046,6 +10076,8 @@ async function arStart() {
   speakLine("Okay, I'm here — camera's open, love. What are we doing first?", { quietIfRecent: true });
 }
 function arStop() {
+  arExitFullscreen(); // 2.4.59: camera off means the sheet goes back to normal
+  const avStop = $("arView"); if (avStop) avStop.classList.remove("ar-ui-hidden"); // 2.4.59: never leave the buttons hidden for next time
   if (arState.raf) { cancelAnimationFrame(arState.raf); arState.raf = null; }
   if (arState.recording) arStopVideo(true);
   if (arState.stream) { arState.stream.getTracks().forEach((t) => t.stop()); arState.stream = null; }
@@ -10064,6 +10096,11 @@ function refreshArStatus() {
   if (openBtn) openBtn.hidden = arState.open;
   if (closeBtn) closeBtn.hidden = !arState.open;
   const recBtn = $("arVideoBtn"); if (recBtn) recBtn.textContent = arState.recording ? "Stop video — saving" : "Record video";
+  // 2.4.59: the thumb bar shows the same state — red pulsing while
+  // recording, and the pose button's label always names her pose.
+  const barVid = $("arBarVideoBtn");
+  if (barVid) { barVid.classList.toggle("recording", arState.recording); const l = $("arBarVideoLabel"); if (l) l.textContent = arState.recording ? "Stop" : "Video"; }
+  arRefreshPoseCycleLabel();
   const fb = $("arFocusBadge");
   if (fb) fb.hidden = !(state.arFocus && state.arFocus.until > Date.now());
 }
@@ -10370,6 +10407,14 @@ function arLocalCommand(raw) {
   on("arFocusBtn", () => arStartFocus(25));
   on("arFinderBtn", () => { const b = $("arFinder"); if (b) { b.hidden = !b.hidden; if (!b.hidden) { arRenderFinder(); arEnsurePosition(); } } });
   on("arDoneBtn", () => arMarkStepDone());
+  // 2.4.59: thumb bar — one tap each, right where his thumb is. Exit
+  // stops the camera AND closes the sheet, back to the apartment.
+  on("arExitBtn", () => { arStop(); closePanel(); });
+  on("arBarTalkBtn", () => startListening());
+  on("arShutterBtn", () => arTakePhoto());
+  on("arBarVideoBtn", () => { if (arState.recording) arStopVideo(); else arStartVideo(); });
+  on("arPoseCycleBtn", () => arNextPose());
+  on("arHideUiBtn", () => arToggleUi());
   on("leaveAloneBtn", () => leaveAlone(3600e3));
   on("leaveAloneBtnPhone", () => leaveAlone(3600e3));
   on("leaveAloneDayBtn", () => leaveAloneTillTomorrow());
@@ -10398,6 +10443,14 @@ function arLocalCommand(raw) {
     const up = (e) => { pointers.delete(e.pointerId); if (pointers.size < 2) pinchStart = 0; };
     fig.addEventListener("pointerup", up);
     fig.addEventListener("pointercancel", up);
+    // 2.4.59: tap the empty view to hide the UI for a clean shot, tap
+    // again to bring it back. Buttons, cards and her never trigger it.
+    view.addEventListener("click", (e) => {
+      if (e.target.closest("#arBar, .ar-card, #arFigure")) return;
+      arToggleUi();
+    });
+    // 2.4.59: rotating the phone resizes the view — keep her placed.
+    window.addEventListener("resize", () => { if (arState.open) arPlaceFigure(); });
   }
 })();
 
