@@ -42,7 +42,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.55";
+const VERSION = "Aimmianna 3D v2.4.56";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -1271,7 +1271,18 @@ const OUTFITS = [
   { id: "skirt_ruched_maxi", label: "Ruched Maxi Skirt", desc: "Black crop top, ruched black maxi skirt", file: "outfits/outfit71_skirt_ruched_maxi.webp", isNew: true },
   { id: "skirt_layered_tulle", label: "Layered Tulle Skirt", desc: "Black crop top, layered black tulle skirt", file: "outfits/outfit72_skirt_layered_tulle.webp", isNew: true },
   { id: "skirt_wrap", label: "Wrap Maxi Skirt", desc: "Black crop top, black wrap maxi skirt", file: "outfits/outfit73_skirt_wrap.webp", isNew: true },
-  { id: "skirt_asym_pants", label: "Asymmetrical Skirt Pants", desc: "Black crop top, asymmetrical black skirt over black pants", file: "outfits/outfit74_skirt_asym_pants.webp", isNew: true }
+  { id: "skirt_asym_pants", label: "Asymmetrical Skirt Pants", desc: "Black crop top, asymmetrical black skirt over black pants", file: "outfits/outfit74_skirt_asym_pants.webp", isNew: true },
+  // v2.4.56 — Tony's second picture batch, 8 new specs (outfit75-82).
+  // outfit25-59 stay RESERVED and empty: 0 of the 35 got a picture
+  // from this batch either. See BUILD_NOTE_2.4.56.md.
+  { id: "leather_jacket_shorts", label: "Leather Jacket Shorts", desc: "Black leather jacket, black crop, black shorts, fishnets, studded choker", file: "outfits/outfit75_leather_jacket_shorts.webp", isNew: true },
+  { id: "jack_skellington", label: "Jack Skellington", desc: "Jack Skellington crop, black ruffle mini, striped thigh-highs, platform boots", file: "outfits/outfit76_jack_skellington.webp", isNew: true },
+  { id: "brocade_corset_red", label: "Brocade Corset Red", desc: "Black brocade corset, red ruffle mini, lace thigh-highs, platform boots", file: "outfits/outfit77_brocade_corset_red.webp", isNew: true },
+  { id: "purple_skull_plaid", label: "Purple Skull Plaid", desc: "Purple skull crop, purple plaid pleated mini, fishnet thigh-highs", file: "outfits/outfit78_purple_skull_plaid.webp", isNew: true },
+  { id: "sally_patchwork", label: "Sally Patchwork", desc: "Patchwork Sally crop, patchwork shorts, striped socks", file: "outfits/outfit79_sally_patchwork.webp", isNew: true },
+  { id: "misfits_plaid", label: "Misfits Plaid", desc: "Misfits skull tee, grey plaid mini, striped knee socks, black boots", file: "outfits/outfit80_misfits_plaid.webp", isNew: true },
+  { id: "puppy_paw", label: "Puppy Paw", desc: "Puppy paw-print crop, black pleated mini, varsity jacket, platform sneakers", file: "outfits/outfit81_puppy_paw.webp", isNew: true },
+  { id: "red_corset_plaid", label: "Red Corset Plaid", desc: "Red off-shoulder corset top, red plaid mini, fishnets, leg warmers", file: "outfits/outfit82_red_corset_plaid.webp", isNew: true }
 ];
 const OUTFIT_STYLE = {
   goth_velvet_dress: "goth", grunge_flannel: "grunge", pastel_goth: "alt", dark_hoodie: "emo", burgundy_dress: "goth",
@@ -1284,7 +1295,10 @@ const OUTFIT_STYLE = {
   lil_peep_hoodie_pink: "emo", lil_peep_hoodie_black: "emo", lil_peep_hoodie_wings: "emo",
   nugoth_f1_ruffle_mini: "goth", nugoth_f2_band_tee: "grunge", nugoth_f6_witchcraft_tee: "grunge",
   nugoth_f7_lace_corset: "goth",
-  skirt_ruched_maxi: "goth", skirt_layered_tulle: "goth", skirt_wrap: "goth", skirt_asym_pants: "goth"
+  skirt_ruched_maxi: "goth", skirt_layered_tulle: "goth", skirt_wrap: "goth", skirt_asym_pants: "goth",
+  leather_jacket_shorts: "goth", jack_skellington: "witchy", brocade_corset_red: "goth",
+  purple_skull_plaid: "grunge", sally_patchwork: "witchy", misfits_plaid: "grunge",
+  puppy_paw: "alt", red_corset_plaid: "goth"
 };
 const STYLE_NAMES = { goth: "Goth", grunge: "Grunge", alt: "Alt", emo: "Emo", cozy: "Cozy", lounge: "Lounge", witchy: "Witchy", vampire: "Vampire", beach: "Beach", hunter: "Ghost Hunter" };
 OUTFITS.forEach((o) => { o.style = OUTFIT_STYLE[o.id] || "alt"; o.desc = STYLE_NAMES[o.style] + " — " + o.desc + (o.isNew ? " (new)" : ""); });
@@ -11326,7 +11340,7 @@ $("lightMode").checked = !!state.lightMode;
 $("lightMode").addEventListener("change", (e) => { state.lightMode = e.target.checked; saveState(); world.setLightMode && world.setLightMode(state.lightMode); });
 
 /* ================= updates + backup ================= */
-const APP_BUILD = 296;
+const APP_BUILD = 297;
 const SHARED_RELEASE = { revision: 229, text: "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android." };
 function showSharedRelease(remote) {
   const available = remote && Number.isSafeInteger(remote.revision) && remote.revision > SHARED_RELEASE.revision &&
