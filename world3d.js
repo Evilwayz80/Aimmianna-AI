@@ -10,6 +10,7 @@
 import * as THREE from "./vendor/three.module.min.js";
 import { OUTFIT_3D, hasOutfit3D, buildOutfitTexture, buildOutfitTextureDownscaled, buildLookTexture, buildGarments, buildWeapon, hasWeapon3D, captureBindSkin, AUTUMN_BODY, SUMMER_BODY } from "./outfits3d.js";
 import { remoteLookahead } from "./live.js"; // 2.4.23: network target smoothing for remote figures
+import { createLifeState, computeIdleLife, pickWanderTarget, nextWanderDwell, LIFE_BONE_NAMES } from "./avatarLife.js"; // 2.4.58: idle life + wandering (pure math; FK-verified on the real GLB)
 
 /* Summer's wardrobe catalogue (2.4.14, moved to module scope in 2.4.19):
    high-class goth emo princess — 6 gowns, 5 shoes, 5 makeup, 6 hairstyles,
@@ -969,6 +970,14 @@ class BuiltInAvatar extends BillboardAvatar {
       this._poseWeight = 0;
       this._poseQ = new THREE.Quaternion();
       this._poseAxis = new THREE.Vector3();
+      // 2.4.58: refs for the idle-life layer (breathing, weight shifts,
+      // look-around, talk nods) — same pattern as the pose bones, and
+      // the same temps. Bones missing from the file are skipped at
+      // apply time. See avatarLife.js for what the GLB actually has
+      // (no eyelid/jaw bones, no eye or mouth morphs — no blink).
+      this.lifeBones = {};
+      if (rigged) for (const name of LIFE_BONE_NAMES) { const b = scene.getObjectByName(name); if (b) this.lifeBones[name] = b; }
+      this._lifeState = createLifeState();
       scene.traverse((mesh) => {
         if (!mesh.isMesh) return;
         // A small fill keeps the textured model legible in the gothic room.
@@ -1318,6 +1327,23 @@ class BuiltInAvatar extends BillboardAvatar {
     }
   }
 
+  applyIdleLife(mode, dt, t, talking) {
+    // 2.4.58: breathing, weight shifts, look-around and talk nods on
+    // the real skeleton — applied after mixer.update() like the pose
+    // bones, so the clip is never fought. The angle math lives in
+    // avatarLife.js (pure, node-tested against the real GLB); this
+    // only maps bone names to refs and multiplies the quaternions.
+    if (!this.lifeBones || !this.mixer) return;
+    const turns = computeIdleLife(t, dt, this._lifeState, { mode, talking });
+    for (const turn of turns) {
+      const bone = this.lifeBones[turn.bone];
+      if (!bone) continue;
+      this._poseAxis.set(turn.axis[0], turn.axis[1], turn.axis[2]).normalize();
+      this._poseQ.setFromAxisAngle(this._poseAxis, turn.angle);
+      bone.quaternion.multiply(this._poseQ);
+    }
+  }
+
   update(dt, t, camera, pose) {
     super.update(dt, t, camera, pose);
     if (!this.model?.visible) return;
@@ -1327,6 +1353,7 @@ class BuiltInAvatar extends BillboardAvatar {
       this.playMotion(walking ? "walk" : "idle");
       this.mixer.update(dt);
       this.applyPoseBones(mode, dt, t);
+      this.applyIdleLife(mode, dt, t, !!pose.talking);
       if (mode !== "lie") {
         const target = walking ? pose.heading : this.yaw;
         if (!Number.isFinite(this.modelYaw)) this.modelYaw = this.yaw;
@@ -2434,6 +2461,10 @@ export function createWorld(opts) {
     path: [], speed: 1.55, spot: "living_center", pose: null, activity: "vibe",
     talking: false, room: "living", moveDir: 0, heading: 0, arriveCb: null, mode: "idle"
   };
+  // 2.4.58: autonomous wandering — she walks the room on her own when
+  // nothing else has her. See stepWander (near goToSpot). First wander
+  // ~25 s after the world opens, if she has been idle that long.
+  const wander = { enabled: true, onWander: false, count: 0, nextAt: 25, home: null };
   // 2.4.6 pose override: a temporary pose (from the Poses menu, chat, or a
   // routine) that wins over the spot pose / activity until it expires.
   let poseOverride = null, poseOverrideUntil = 0;
@@ -4007,6 +4038,44 @@ export function createWorld(opts) {
     avatar.object3d.position.copy(her.pos);
   }
 
+  // 2.4.58 — she wanders on her own. After a quiet dwell (18–48 s)
+  // with nothing else driving her, she walks to another plain spot in
+  // the SAME room — a real 3D walk (walk clip + her.path, same as a
+  // floor tap) — pauses there, and every third wander drifts back to
+  // her home spot. Target picking is pure (avatarLife.js): same room
+  // only, never a pose spot, indoor targets inside the central z band
+  // so she never covers the top buttons or the bottom nav in room view
+  // (in follow mode the camera tracks her, so she is centred anyway).
+  // Never while the host drives her (herRemote), a routine/pose owns
+  // her, she is talking, skating, driving the cart, or in Life view.
+  // A tap, a routine, or a chat tool can still send her anywhere at
+  // any time — goToSpot/goToPoint replace her.path, and the wander
+  // simply waits for the next quiet dwell.
+  function stepWander(dt, t) {
+    if (!wander.enabled || herRemote || life) return;
+    if (wander.onWander) {
+      if (!her.path.length) {
+        // She arrived (or the walk was cut short) — pause here a while.
+        wander.onWander = false;
+        wander.nextAt = t + nextWanderDwell(Math.random);
+      }
+      return;
+    }
+    if (her.path.length) return; // already walking somewhere
+    if (t < wander.nextAt) return; // still dwelling
+    if (poseOverride && Date.now() < poseOverrideUntil) return;
+    if (her.pose || her.talking) return; // seated/lying/bathing, or talking
+    if (skate.riders.has("aimmianna") || cart.driving) return;
+    if (wander.home == null) wander.home = her.spot || "living_center";
+    const room = roomAt(her.pos.x, her.pos.z);
+    const target = pickWanderTarget(room, her.spot, wander.home, wander.count, SPOTS, ROOM_SPOTS, ROOMS, Math.random);
+    if (!target) { wander.nextAt = t + nextWanderDwell(Math.random); return; }
+    wander.count += 1;
+    wander.onWander = true;
+    if (target.spot) goToSpot(target.spot);
+    else goToPoint(target.x, target.z);
+  }
+
   /* ------------ camera rig */
   const cam = {
     mode: "follow", room: null, followWho: null, // 2.4.22: null = her; "tony"/"summer"/"autumn" = that guest's avatar
@@ -4261,6 +4330,8 @@ export function createWorld(opts) {
         onArrive(her.spot);
       }
     }
+    // 2.4.58: she wanders on her own when nothing else has her.
+    stepWander(dt, t);
     // Builder World (2.4.22): driving the Moon Cart owns her position
     // for the frame, and standing on what was built lifts her onto
     // platforms and up ramps — the ground under her feet is the top of
@@ -4296,7 +4367,7 @@ export function createWorld(opts) {
     her.mode = mode;
     const lamp = roomLights[nowRoom];
     const lit = LAMP_MODES[lamp.mode].i ? 1 : 0.72;
-    avatar.update(dt, t, camera, { mode, moveDir: her.moveDir, heading: her.heading, brightness: lit });
+    avatar.update(dt, t, camera, { mode, moveDir: her.moveDir, heading: her.heading, brightness: lit, talking: her.talking });
 
     // Autumn (2.4.13): she idles facing Aimmianna and walks her OWN path
     // when her controller sends her somewhere — she no longer follows
@@ -4732,6 +4803,11 @@ export function createWorld(opts) {
     builderSelect, builderSetPlacing, builderGroundAt, builderDrive, getBuilder,
     setActivity: (a) => { her.activity = a; },
     setTalking: (on) => { her.talking = !!on; },
+    // 2.4.58: autonomous wandering on/off (on by default; app.js can
+    // wire it to a setting later). Turning it off never stops a walk
+    // already in progress — it just stops new ones from starting.
+    setWander: (on) => { wander.enabled = !!on; },
+    getWander: () => ({ enabled: wander.enabled, onWander: wander.onWander, count: wander.count, home: wander.home }),
     setFollow, setRoomView,
     getCameraMode: () => (cam.mode === "follow" ? "follow" : cam.room),
     requestGyro, applyScreenTilt, gyroOn: () => cam.gyro.on,
