@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.56",
-  "webBuild": 297,
+  "webVersion": "2.4.57",
+  "webBuild": 298,
   "release": "beta",
-  "webNotes": "2.4.56 \u2014 14 new pickable outfits from Tony's two picture batches (outfit75-88): Leather Jacket Shorts, Jack Skellington, Brocade Corset Red, Purple Skull Plaid, Sally Patchwork, Misfits Plaid, Puppy Paw, Red Corset Plaid, Burgundy Fur Mini, Shearling Turtleneck, Burgundy Lace Halter, Two Fold Dress, Black Halter Ruffle, Brown Knit Sweater Dress. The 35 bedroom/lingerie/swim/bikini outfits still wait on pictures that actually show those outfits \u2014 none of either batch showed them. See BUILD_NOTE_2.4.56.md.",
+  "webNotes": "2.4.57 \u2014 two fixes from Tony's iPhone screenshot: the gold rings around the top-right mic and attach buttons are gone (they were a permanent border; a ring now shows only while the mic is actually listening), and the floating-skirt bug is fixed at the root \u2014 the wardrobe bind transform is now snapshotted at rest pose when the model loads, so a skirt picked mid-walk or mid-sit can no longer bake the hip's stride into the garment until the next pick (Red Corset Plaid was the outfit in the screenshot). See BUILD_NOTE_2.4.57.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
