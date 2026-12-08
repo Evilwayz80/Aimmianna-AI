@@ -708,11 +708,15 @@ input[type="url"], input[type="date"] { width: 100%; min-height: 44px; padding: 
 .start-link { background: none; border: 0; color: var(--purple-soft); margin-top: 8px; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 .start-hint { font-size: 12.5px; color: var(--muted); margin-top: 12px; }
 
-/* toast with action */
-.toast { display: flex; align-items: center; gap: 10px; bottom: calc(var(--safe-b) + 88px); z-index: 45; font-size: 14px; }
+/* toast with action — 2.4.59: z-index above the fullscreen AR layer (300)
+   so "Photo saved" and "Recording" are still visible while the camera
+   fills the screen. */
+.toast { display: flex; align-items: center; gap: 10px; bottom: calc(var(--safe-b) + 88px); z-index: 400; font-size: 14px; }
 .toast[hidden] { display: none; }
 .toast button { min-height: 32px; padding: 4px 12px; font-size: 13px; border-color: var(--gold); color: var(--gold); flex: none; }
 body.sheet-open .toast { bottom: calc(min(64dvh, 640px) + 12px); }
+/* 2.4.59: in fullscreen AR the toast sits just above the thumb bar. */
+body.ar-fullscreen .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 108px); }
 
 /* wallpaper mode (Android live wallpaper) */
 body.wallpaper #startOverlay { display: none; }
