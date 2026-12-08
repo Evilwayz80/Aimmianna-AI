@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.57",
-  "webBuild": 298,
+  "webVersion": "2.4.58",
+  "webBuild": 299,
   "release": "beta",
-  "webNotes": "2.4.57 \u2014 two fixes from Tony's iPhone screenshot: the gold rings around the top-right mic and attach buttons are gone (they were a permanent border; a ring now shows only while the mic is actually listening), and the floating-skirt bug is fixed at the root \u2014 the wardrobe bind transform is now snapshotted at rest pose when the model loads, so a skirt picked mid-walk or mid-sit can no longer bake the hip's stride into the garment until the next pick (Red Corset Plaid was the outfit in the screenshot). See BUILD_NOTE_2.4.57.md.",
+  "webNotes": "2.4.58 — she is more alive now, both ways Tony asked for: her 3D avatar breathes, shifts her weight and looks around on her own (real bone animation on the GLB — spine, hips, neck and head; the file has no eyelid or jaw bones and no eye/mouth morphs, so there is no blink or lip movement, and none is faked), she nods while she talks, and after a quiet while she wanders the room on her own — a real walk to another spot in the same room, pausing often, drifting back to her home spot, never covering the top buttons or the bottom nav. See BUILD_NOTE_2.4.58.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
