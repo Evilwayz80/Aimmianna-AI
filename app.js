@@ -22,6 +22,7 @@ import { makeCCGGame } from "./ccg.js";
 import { makeSpiritGame } from "./spirit.js";
 import { makeRitualGame } from "./ritual.js";
 import { makeStudio } from "./studio.js"; // 2.4.48: Solo Creator Studio + app projects
+import { makeTools } from "./tools.js"; // 2.4.60: Tools & Skills — coder tools (data-driven skill list)
 import { makeRPGGame } from "./rpg.js"; // 2.4.50: Emberfall RPG (open world, quests, combo battler, puzzles, harvest + alchemy)
 import { buildFullBackup, applyFullBackup, FULL_BACKUP_KIND, buildGuestBackup, applyGuestBackup } from "./backup.js"; // 2.4.32: one-click full backup + guest backup
 import { mediaAccountsGet, mediaAccountsSet, mediaAccountFor, mediaAccountSave, migrateMediaAccounts } from "./media-accounts.js"; // 2.4.32: per-person Spotify/YouTube accounts
@@ -42,7 +43,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.59";
+const VERSION = "Aimmianna 3D v2.4.60";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -558,9 +559,10 @@ const PANEL_TITLES = {
   settingsSection: "Settings", skillsSection: "Her Skills & Bond", lifeSection: "Private Game Mode", cardsSection: "Card Games",
   routinesSection: "Routines", posesSection: "Poses", rulesSection: "Rules & Appreciation", planSection: "Today — Your Plan",
   summerSection: "Summer's Wardrobe", tonySection: "Tony's Wardrobe", parkSection: "Skate Park", builderSection: "Builder World",
-  askMuseSection: "Ask Muse", mapSection: "Maps", mailboxSection: "Mailbox", booksSection: "Books", shortcutsSection: "Shortcuts", thingsSection: "My Stuff", arSection: "AR with her", qrSection: "Point, Speak, Scan", filesSection: "Our Files" // 2.4.55 (shared files)
+  askMuseSection: "Ask Muse", mapSection: "Maps", mailboxSection: "Mailbox", booksSection: "Books", shortcutsSection: "Shortcuts", thingsSection: "My Stuff", arSection: "AR with her", qrSection: "Point, Speak, Scan", filesSection: "Our Files", // 2.4.55 (shared files)
+  toolsSection: "Tools & Skills" // 2.4.60 (coder tools — Tony only)
 };
-const TALL = { chatSection: 1, wardrobeSection: 1, careSection: 1, gamesSection: 1, settingsSection: 1, skillsSection: 1, tvSection: 1, stereoSection: 1, lifeSection: 1, cardsSection: 1, routinesSection: 1, posesSection: 1, rulesSection: 1, parkSection: 1, builderSection: 1, askMuseSection: 1, planSection: 1, mapSection: 1, mailboxSection: 1, booksSection: 1, shortcutsSection: 1, thingsSection: 1, arSection: 1, qrSection: 1, filesSection: 1 };
+const TALL = { chatSection: 1, wardrobeSection: 1, careSection: 1, gamesSection: 1, settingsSection: 1, skillsSection: 1, tvSection: 1, stereoSection: 1, lifeSection: 1, cardsSection: 1, routinesSection: 1, posesSection: 1, rulesSection: 1, parkSection: 1, builderSection: 1, askMuseSection: 1, planSection: 1, mapSection: 1, mailboxSection: 1, booksSection: 1, shortcutsSection: 1, thingsSection: 1, arSection: 1, qrSection: 1, filesSection: 1, toolsSection: 1 };
 let openPanelId = "";
 function openPanel(id) {
   if (IS_ANDROID_WALLPAPER) return;
@@ -574,7 +576,8 @@ function openPanel(id) {
   // just a plain stop. Tony's private chat, memory, and Settings are his.
   // The Rules & Appreciation page lives inside Settings, so it is his too.
   // 2.4.55: Our Files is Tony-only, same as the private areas above.
-  if (isGuest() && (id === "chatSection" || id === "settingsSection" || id === "rulesSection" || id === "mailboxSection" || id === "filesSection")) {
+  // 2.4.60: Tools & Skills is Tony-only too — coder tools, PIN-gated.
+  if (isGuest() && (id === "chatSection" || id === "settingsSection" || id === "rulesSection" || id === "mailboxSection" || id === "filesSection" || id === "toolsSection")) {
     toast("That's Tony's private side — guests stay in the shared side.");
     return;
   }
@@ -582,7 +585,7 @@ function openPanel(id) {
   // view and Saved live inside it) and Settings / master controls.
   // Everything else in the app stays open without one. If locked, the
   // PIN screen shows and the panel opens once the right PIN is entered.
-  if ((id === "chatSection" || id === "settingsSection" || id === "rulesSection" || id === "mailboxSection") && pinNeeds(id)) {
+  if ((id === "chatSection" || id === "settingsSection" || id === "rulesSection" || id === "mailboxSection" || id === "toolsSection") && pinNeeds(id)) {
     requestPinAccess(id, () => openPanel(id));
     return;
   }
@@ -648,6 +651,7 @@ function onPanelOpened(id) {
   if (id === "gamesSection") showGameTab(currentGameTab);
   if (id === "cardsSection") { try { const cg = document.getElementById("ccgRoot"); if (cg && !cg.hidden) ccg.render(); else { cardGame.sync(); cardGame.render(); } } catch (e) { console.warn("Card game unavailable", e); } }
   if (id === "studioSection") { try { studio.render(); } catch (e) { console.warn("Studio unavailable", e); } }
+  if (id === "toolsSection") { try { tools.render(); } catch (e) { console.warn("Tools unavailable", e); } } // 2.4.60: Tools & Skills
   if (id === "rpgSection") { try { rpg.render(); } catch (e) { console.warn("RPG unavailable", e); } }
   if (id === "spiritSection") { try { spirit.render(); } catch (e) { console.warn("Spirit game unavailable", e); } }
   if (id === "calendarSection") renderCalendar();
@@ -3141,6 +3145,22 @@ const studio = makeStudio(document.getElementById("studioRoot"), {
   approve: (go) => { if (pinIsSet()) requestPinStepUp("studioSection", go); else showPinScreen("setup", "studioSection", go); }
 });
 window.__studio = studio;
+
+/* ---------------- v2.4.60 Tools & Skills (coder tools) ---------------- */
+const tools = makeTools(document.getElementById("toolsSection"), {
+  openPanel: (id) => openPanel(id),
+  toast: (m, x) => toast(m, x),
+  uid: () => uid(),
+  getVersion: () => VERSION,
+  backupJSON: () => backupJSON(),
+  downloadJson: (n, d) => downloadJson(n, d),
+  todayKey: (d) => todayKey(d),
+  filesIdbAll: () => filesIdbAll(),
+  filesIdbPut: (rec) => filesIdbPut(rec),
+  filesBlobFor: (id) => filesBlobFor(id),
+  renderFiles: () => renderFiles(),
+});
+window.__tools = tools;
 
 /* ---------------- v2.4.50 Emberfall RPG ----------------
    Long open-world RPG: explore six areas, main quest + side quests,
