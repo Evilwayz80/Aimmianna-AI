@@ -1098,3 +1098,25 @@ body.wallpaper .sp-dock, body.wallpaper .tv-ov.pip { bottom: calc(var(--safe-b) 
    showed even with every step ticked). Same [hidden] override .pin-screen
    and .dedication-card already have. */
 .start-ov[hidden] { display: none; }
+
+/* ---------- Tools & Skills (2.4.60) ---------- */
+.tools-list { display: grid; gap: 10px; }
+.tool-card { border: 1px solid var(--border); border-radius: 14px; background: var(--panel2); padding: 12px; }
+.tool-card h3 { margin: 0 0 4px; font-size: 17px; }
+.tool-card p { margin: 0 0 10px; color: var(--muted); font-size: 14px; line-height: 1.4; }
+.tool-card .wide-btn { min-height: 48px; }
+.tool-panel h3 { margin: 4px 0 8px; }
+.tool-panel h4 { margin: 14px 0 6px; }
+.tool-panel .wide-btn, .tool-panel select, .tool-panel input, .tool-panel textarea { min-height: 48px; }
+.tool-panel label { display: block; margin: 10px 0 4px; font-weight: 700; font-size: 14px; }
+.tool-panel select, .tool-panel input, .tool-panel textarea { width: 100%; box-sizing: border-box; }
+.tool-results { display: grid; gap: 8px; margin-top: 10px; }
+.tool-check { border: 1px solid var(--border); border-radius: 10px; background: var(--panel); padding: 10px 12px; }
+.tool-check b { display: block; font-size: 14px; }
+.tool-check span { font-size: 13px; color: var(--muted); line-height: 1.4; display: block; }
+.tool-check.pass b { color: #8be89b; }
+.tool-check.fail b { color: #ff9d9d; }
+.tool-frame-wrap { margin-top: 10px; }
+.tool-frame-wrap iframe { width: 390px; max-width: 100%; height: 320px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+.tool-steps { font-size: 14px; line-height: 1.55; padding-left: 20px; margin: 6px 0; }
+.tool-steps code { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; font-size: 13px; }
