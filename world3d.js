@@ -8,7 +8,7 @@
    The shared avatar starts with the wardrobe portrait and can swap to the
    bundled 3D model without changing navigation, camera or wallpaper input. */
 import * as THREE from "./vendor/three.module.min.js";
-import { OUTFIT_3D, hasOutfit3D, buildOutfitTexture, buildOutfitTextureDownscaled, buildLookTexture, buildGarments, buildWeapon, hasWeapon3D, AUTUMN_BODY, SUMMER_BODY } from "./outfits3d.js";
+import { OUTFIT_3D, hasOutfit3D, buildOutfitTexture, buildOutfitTextureDownscaled, buildLookTexture, buildGarments, buildWeapon, hasWeapon3D, captureBindSkin, AUTUMN_BODY, SUMMER_BODY } from "./outfits3d.js";
 import { remoteLookahead } from "./live.js"; // 2.4.23: network target smoothing for remote figures
 
 /* Summer's wardrobe catalogue (2.4.14, moved to module scope in 2.4.19):
@@ -930,6 +930,16 @@ class BuiltInAvatar extends BillboardAvatar {
       }
       const { scene, animations } = gltf;
       if (rigged) {
+        // 2.4.57: snapshot the wardrobe bind transform while the skeleton
+        // is still at rest pose (before any clip plays). A pick made
+        // mid-walk used to bake the hip's stride into the skirt until
+        // the next pick — see captureBindSkin in outfits3d.js. Wrapped
+        // so a capture failure can never break the model load.
+        try {
+          let baseMesh = null;
+          scene.traverse((m) => { if (!baseMesh && m.isSkinnedMesh) baseMesh = m; });
+          if (baseMesh) captureBindSkin(baseMesh);
+        } catch (e) { /* fall back to the live derivation at build time */ }
         this.mixer = new THREE.AnimationMixer(scene);
         this.actions = Object.fromEntries(animations.map((clip) => [clip.name, this.mixer.clipAction(clip)]));
         this.playMotion("idle");
@@ -2550,6 +2560,14 @@ export function createWorld(opts) {
         loader.setDRACOLoader(dracoLoader);
         const gltf = await loadChunkedGlb(loader, this.modelFile, this.partCount, this.version);
         const { scene: model, animations } = gltf;
+        // 2.4.57: same bind-pose snapshot as Aimmianna's model (see
+        // captureBindSkin in outfits3d.js) — a skirt picked mid-walk
+        // used to bake the stride into the garment until the next pick.
+        try {
+          let baseMesh = null;
+          model.traverse((m) => { if (!baseMesh && m.isSkinnedMesh) baseMesh = m; });
+          if (baseMesh) captureBindSkin(baseMesh);
+        } catch (e) { /* fall back to the live derivation at build time */ }
         this.mixer = new THREE.AnimationMixer(model);
         this.actions = Object.fromEntries(animations.map((clip) => [clip.name, this.mixer.clipAction(clip)]));
         // The slim_petite morph target is baked with weight 1; pin it on
