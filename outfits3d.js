@@ -200,7 +200,59 @@ export const OUTFIT_3D = {
   // Asymmetrical Skirt Pants: black layered skirt over black pants.
   // Asymmetry does not render (skirts are symmetric); a knee skirt
   // over a black pants bottom carries the layered look.
-  skirt_asym_pants:    { top: ["#0d0c0f", "velvet"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "knee", color: "#121014", folds: 8 } }
+  skirt_asym_pants:    { top: ["#0d0c0f", "velvet"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "knee", color: "#121014", folds: 8 } },
+  // v2.4.56 — Tony's second picture batch (Dec 7 ~23:45 EST), 8 new
+  // specs only (outfit75-82). outfit25-59 stay RESERVED and empty: 0
+  // of the 35 got a picture from this batch either — no slip,
+  // lingerie, bikini, or swim one-piece in it. See BUILD_NOTE_2.4.56.md.
+  // Leather jacket (seated 3/4 shot): black leather moto jacket,
+  // zipped over a black crop, black shorts + fishnet thigh-highs.
+  // Fishnets cannot render with shorts (one bottom kind only);
+  // shorts are the bottom garment, so they win. Boots are not visible
+  // in the seated shot — plain black boots. Studded choker renders.
+  leather_jacket_shorts:{ top: ["#121014", "leather"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], choker: true },
+  // Jack Skellington: pinstripe crop with the Jack face + black
+  // ruffle mini + striped thigh-highs + platform boots. The face
+  // print does not render (knit is a flat colour); the stripes kind
+  // carries the striped thigh-highs. The source carries a very faint
+  // diagonal stock watermark across the middle — it survives the
+  // crop because it spans the whole figure.
+  jack_skellington:    { top: ["#121014", "knit"], bottom: ["#e8e8e8", "stripes", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 10 } },
+  // Brocade corset (left panel only — right side is detail crops):
+  // black/silver brocade corset + red ruffle mini + lace thigh-highs
+  // + platform boots. Brocade does not render (corset is solid +
+  // lacing); lace weave does not render (thighhigh is solid black).
+  brocade_corset_red:  { top: ["#0d0c0f", "corset", "#121014"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#8c1020", folds: 10 } },
+  // Purple skull crop + purple plaid pleated mini + fishnet
+  // thigh-highs. Skull print does not render; plaid renders on the
+  // skirt (pattern plaid); fishnet weave does not render.
+  purple_skull_plaid: { top: ["#121014", "knit"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#5b2a86", folds: 9, pattern: "plaid", patternAlt: "#121014" } },
+  // Sally patchwork: cream/black patchwork off-shoulder crop +
+  // patchwork shorts + striped socks. Patchwork does not render
+  // (single cream); striped socks lose to shorts (one bottom kind);
+  // shoes are not visible (seated) — plain black boots. The crop
+  // cuts the "4/6" carousel badge and the "Lala" signature at the
+  // right edge, and with them her left hand and the tip of her
+  // left foot.
+  sally_patchwork:     { top: ["#d8cbb0", "knit"], bottom: ["#d8cbb0", "shorts", "#121014"], shoes: ["#121014"] },
+  // Misfits skull tee + grey plaid mini + striped knee socks + black
+  // boots. Tee print does not render; stripes kind renders
+  // thigh-high (the socks are knee-high — closest available).
+  misfits_plaid:       { top: ["#121014", "knit"], bottom: ["#e8e8e8", "stripes", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#6a6a72", folds: 9, pattern: "plaid", patternAlt: "#121014" } },
+  // Puppy paw set (left panel only): white paw-print crop + black
+  // pleated mini + black/white varsity jacket + platform sneakers.
+  // The jacket cannot render as a separate piece — the top is the
+  // white crop (her torso shows the crop; the jacket is worn open
+  // off-shoulder) and the picture carries the jacket and the paw
+  // prints. Sneakers read as plain black boots (single-colour
+  // repaint).
+  puppy_paw:           { top: ["#e8e2d8", "knit"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 9 } },
+  // Red/black corset mannequin (product shot): red off-shoulder
+  // corset top with black lace-up panel + red plaid asymmetrical
+  // mini + fishnets + striped leg warmers + platform shoes.
+  // Asymmetry does not render; fishnet weave does not render;
+  // leg warmers do not render.
+  red_corset_plaid:    { top: ["#7a0f1e", "corset", "#121014"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#8c1020", folds: 10, pattern: "plaid", patternAlt: "#121014" } }
 };
 
 /* 2.4.39 — AUTUMN_BODY: Autumn's own radius profile, measured from HER
