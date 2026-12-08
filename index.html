@@ -47,6 +47,40 @@
 .ar-view { position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 70vh; background: #000; overflow: hidden; border-radius: 12px; }
 .ar-view video, .ar-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .ar-view canvas { pointer-events: none; }
+/* 2.4.59 (AR full-screen + thumb bar): while the camera runs, the sheet
+   goes full-viewport and the camera fills the whole phone, edge to edge
+   — no letterbox, no small box. The sheet is already position:fixed, so
+   the fullscreen is done by stretching the sheet itself (a fixed child
+   would be trapped by the sheet's transform). The sheet head and
+   everything below the view hide while fullscreen; the view's own bar
+   is the way out. Safe-area insets keep the bar clear of the home
+   indicator and the cards clear of the notch. */
+body.ar-fullscreen { overflow: hidden; }
+body.ar-fullscreen #sheet { height: 100dvh; max-width: none; left: 0; right: 0; bottom: 0; width: auto; border: 0; border-radius: 0; z-index: 300; }
+body.ar-fullscreen .sheet-head { display: none; }
+body.ar-fullscreen .sheet-body { padding: 0; overflow: hidden; }
+body.ar-fullscreen #arSection { height: 100%; display: flex; flex-direction: column; }
+body.ar-fullscreen #arSection > :not(#arView) { display: none; }
+body.ar-fullscreen .ar-view { flex: 1 1 auto; width: 100%; max-height: none; aspect-ratio: auto; border-radius: 0; min-height: 0; }
+body.ar-fullscreen .ar-cards { top: calc(8px + env(safe-area-inset-top, 0px)); }
+/* 2.4.59 — thumb bar: the main AR controls live at the bottom of the
+   camera view, thumb-reachable, big enough to hit without looking.
+   The bar shows in the small sheet view too — same buttons, same place. */
+.ar-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; justify-content: space-evenly; align-items: flex-end; gap: 4px; padding: 10px 8px calc(10px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, rgba(0,0,0,.6)); pointer-events: none; }
+.ar-bar-btn { pointer-events: auto; flex: 1 1 0; min-width: 48px; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 16px; border: 1px solid rgba(255,255,255,.35); background: rgba(10,5,12,.72); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; padding: 6px 2px; }
+.ar-bar-btn:active { background: rgba(255,46,99,.5); }
+.ar-bar-label { font-size: 11px; line-height: 1.2; font-weight: 600; }
+.ar-bar-btn.ar-shutter { flex: 1.25 1 0; min-width: 64px; min-height: 68px; border-radius: 50%; font-size: 28px; background: rgba(255,46,99,.85); border-color: #fff; }
+.ar-bar-btn.recording { background: #c00; border-color: #fff; animation: ar-rec-pulse 1.2s ease-in-out infinite; }
+@keyframes ar-rec-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,0,0,.5); } 50% { box-shadow: 0 0 0 8px rgba(255,0,0,0); } }
+/* 2.4.59 — tap the empty camera view to hide the buttons and cards for
+   a clean shot; tap again to bring them back. The Hide button does the
+   same thing. Taps on her, a button, or a card never hide anything. */
+.ar-view.ar-ui-hidden .ar-bar, .ar-view.ar-ui-hidden .ar-cards { display: none; }
+/* 2.4.59 — every AR button is thumb-sized: 48px minimum, no more
+   fiddly little taps. */
+#arSection .wide-btn { min-height: 48px; }
+#arSection .ar-pose { min-height: 48px; display: inline-flex; align-items: center; }
 #arFigure { position: absolute; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; filter: drop-shadow(0 4px 12px rgba(0,0,0,.6)); }
 #arFigure:active { cursor: grabbing; }
 .ar-cards { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
@@ -254,12 +288,23 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
     <div id="spiritRoot"></div>
   </section>
   <section id="arSection" aria-label="AR with her">
-    <p class="help">This is her standing in your camera — a picture over the live feed, not true AR. She doesn't stick to a real spot when you move the phone; she stays where you put her on the screen. She walks you through what's due — the routine step, the next reminder, the thing you lost — and poses for photos. The real "put her in the room" moment is the Quick Look link below: that one truly places her, but she goes quiet in there.</p>
+    <p class="help">This is her standing in your camera — a picture over the live feed, not true AR. She doesn't stick to a real spot when you move the phone; she stays where you put her on the screen. When the camera opens it fills the whole screen — the big pink button takes the photo, the bar at the bottom is everything else. Tap the empty view to hide the buttons for a clean shot, tap again to bring them back. She walks you through what's due — the routine step, the next reminder, the thing you lost — and poses for photos. The real "put her in the room" moment is the Quick Look link below: that one truly places her, but she goes quiet in there.</p>
     <div id="arView" class="ar-view">
       <video id="arVideo" autoplay muted playsinline></video>
       <canvas id="arCanvas"></canvas>
       <img id="arFigure" src="assets/figure/aimmianna_human_fullbody.png" alt="Aimmianna standing in the camera view" draggable="false">
       <div id="arCards" class="ar-cards"></div>
+      <!-- 2.4.59: thumb bar — the main controls, one tap each, at the
+           bottom of the camera view. Exit is the first button, big and
+           obvious; the shutter is the big pink one in the middle. -->
+      <div id="arBar" class="ar-bar" role="toolbar" aria-label="AR camera controls">
+        <button type="button" id="arExitBtn" class="ar-bar-btn" aria-label="Exit AR — back to the apartment"><span aria-hidden="true">✕</span><span class="ar-bar-label">Exit</span></button>
+        <button type="button" id="arBarTalkBtn" class="ar-bar-btn" aria-label="Talk to her"><span aria-hidden="true">🎙</span><span class="ar-bar-label">Talk</span></button>
+        <button type="button" id="arShutterBtn" class="ar-bar-btn ar-shutter" aria-label="Take a photo"><span aria-hidden="true">📷</span><span class="ar-bar-label">Photo</span></button>
+        <button type="button" id="arBarVideoBtn" class="ar-bar-btn" aria-label="Record video"><span aria-hidden="true">🎥</span><span class="ar-bar-label" id="arBarVideoLabel">Video</span></button>
+        <button type="button" id="arPoseCycleBtn" class="ar-bar-btn" aria-label="Next pose"><span aria-hidden="true">💃</span><span class="ar-bar-label" id="arPoseCycleLabel">Wave</span></button>
+        <button type="button" id="arHideUiBtn" class="ar-bar-btn" aria-label="Hide the buttons for a clean photo"><span aria-hidden="true">🙈</span><span class="ar-bar-label">Hide</span></button>
+      </div>
     </div>
     <p id="arStatus" class="status-line">Camera is off. Tap "Open camera" — your tap is what lets her use it. She can never open the camera herself.</p>
     <div id="arFocusBadge" class="ar-focus" hidden></div>
