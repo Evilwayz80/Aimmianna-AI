@@ -830,8 +830,39 @@ function boneIndex(skeleton, name) {
    idle/sitting pick is exact to ~1-2 mm. A pick made mid-walk can
    still sit up to ~3 cm off the hips until the next pick, which is
    the hip's own animation, not a detachment.) */
+/* 2.4.57 — the bind transform is a property of the FILE, not the pose.
+   skinSpaceInverse below derives the BODY->skin conversion from the Hip
+   bone's CURRENT boneMatrix, so a pick made mid-walk or mid-sit baked
+   that stride's hip sway into the skirt until the next pick (measured
+   in node against the real GLB: a walk-time build stayed ~5-6 cm off
+   after returning to idle, and the 2.4.56 screenshot showed the Red
+   Corset Plaid skirt floating ~10 cm to her left, tilted — a pick made
+   at a bigger walk moment). The fix: snapshot the conversion once per
+   skeleton, right after the GLB loads while the skeleton is still at
+   rest pose (before any clip plays). At rest pose the derivation is
+   exact (scale 0.489 + 0.489 y-offset for her model); the scale part
+   is pose-independent, only the offset leaks the pose, and the
+   snapshot removes the leak for every garment that goes through
+   skinSpaceInverse — skirts, dresses, hats, collars, chains, bags —
+   not just one outfit. A skeleton that was never captured keeps the
+   old live derivation as fallback, so nothing else changes behaviour. */
+const bindSkinCache = new WeakMap();
+export function captureBindSkin(base) {
+  try {
+    if (!base?.skeleton) return;
+    if (bindSkinCache.has(base.skeleton)) return;
+    // At rest pose the live derivation IS the bind transform, so this
+    // one call both derives and stores it.
+    bindSkinCache.set(base.skeleton, skinSpaceInverse(base));
+  } catch (e) { /* fall back to the live derivation at build time */ }
+}
 function skinSpaceInverse(base) {
   const skeleton = base.skeleton;
+  // 2.4.57: use the bind-pose snapshot when one was captured (see
+  // captureBindSkin below) — the conversion must not depend on the
+  // pose she happens to be in when the outfit is picked.
+  const cached = bindSkinCache.get(skeleton);
+  if (cached) return cached;
   // 2.4.42: the strip below divides a CURRENT world-space boneMatrix
   // by the CURRENT scene matrix, so the two must be from the same
   // moment — a pick that runs right after she moves, before the next
