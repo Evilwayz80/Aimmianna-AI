@@ -252,7 +252,42 @@ export const OUTFIT_3D = {
   // mini + fishnets + striped leg warmers + platform shoes.
   // Asymmetry does not render; fishnet weave does not render;
   // leg warmers do not render.
-  red_corset_plaid:    { top: ["#7a0f1e", "corset", "#121014"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#8c1020", folds: 10, pattern: "plaid", patternAlt: "#121014" } }
+  red_corset_plaid:    { top: ["#7a0f1e", "corset", "#121014"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#8c1020", folds: 10, pattern: "plaid", patternAlt: "#121014" } },
+  // v2.4.56 batch 2 — Tony's 10-image drop (first half of "20 more"),
+  // 6 new specs only (outfit83-88). Still 0 of the 35: the flat-lay
+  // star-chain halter + thong matches no revealing-top / shorts spec
+  // (no chain-halter top kind; thong is not a spec bottom), and the
+  // black bra / lace bra / lace panty panels match no lingerie spec
+  // (a bra is not a corset / lace / satin top). See BUILD_NOTE_2.4.56.md.
+  // Burgundy faux-fur cropped jacket + navy pleated mini + burgundy
+  // knee boots (mannequin flat-lay, left panel). No fur kind — velvet
+  // in burgundy carries the plush cropped jacket; the fur texture
+  // itself does not render.
+  burgundy_fur_mini:   { top: ["#7a1620", "velvet"], bottom: ["skin"], shoes: ["#7a1620"], skirt: { len: "mini", color: "#1a2440", folds: 9 } },
+  // Black shearling jacket + white turtleneck crop + black pleated
+  // skirt with white ruffle hem (flat-lay, main outfit only). The
+  // jacket cannot render as a separate piece — the top is the white
+  // knit crop (her torso shows the crop; the jacket is worn open)
+  // and the picture carries the jacket. The white hem reads as skirt
+  // trim.
+  shearling_turtleneck:{ top: ["#e8e2d8", "knit"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 10, trim: "#e8e2d8" } },
+  // Burgundy lace halter mini dress with a long lace train/sash
+  // (flat-lay, dress panel only). Lace renders on the top and on the
+  // skirt (pattern lace). The train/sash does not render.
+  burgundy_lace_halter:{ top: ["#7a1620", "lace", "#121014"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#7a1620", folds: 9, pattern: "lace", patternAlt: "#121014" } },
+  // "Two Fold Dress" (product sheet, main dress panel only): black
+  // halter top with ring detail + tiered black ruffle skirt. The
+  // ring, criss-cross straps, and chain belt do not render.
+  two_fold_dress:      { top: ["#121014", "velvet"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 12 } },
+  // Black halter sheer ruffle mini dress (mannequin, whole image).
+  // The bare midriff / open sides do not render (the top paints the
+  // whole torso); sheer carries the ruffle read.
+  black_halter_ruffle: { top: ["#121014", "velvet"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 12, sheer: 0.4 } },
+  // Oversized brown off-shoulder knit sweater dress + thigh-high
+  // brown boots (AI-art adult woman). Same pattern as cozy_knit /
+  // oxblood_knit: knit top + mini skirt in the same brown carry the
+  // sweater dress; boots are a single-colour repaint.
+  brown_knit_sweater_dress:{ top: ["#6b543a", "knit"], bottom: ["skin"], shoes: ["#6b543a"], skirt: { len: "mini", color: "#6b543a", folds: 8 } }
 };
 
 /* 2.4.39 — AUTUMN_BODY: Autumn's own radius profile, measured from HER
