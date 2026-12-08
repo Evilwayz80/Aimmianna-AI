@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.58",
-  "webBuild": 299,
+  "webVersion": "2.4.59",
+  "webBuild": 300,
   "release": "beta",
-  "webNotes": "2.4.58 — she is more alive now, both ways Tony asked for: her 3D avatar breathes, shifts her weight and looks around on her own (real bone animation on the GLB — spine, hips, neck and head; the file has no eyelid or jaw bones and no eye/mouth morphs, so there is no blink or lip movement, and none is faked), she nods while she talks, and after a quiet while she wanders the room on her own — a real walk to another spot in the same room, pausing often, drifting back to her home spot, never covering the top buttons or the bottom nav. See BUILD_NOTE_2.4.58.md.",
+  "webNotes": "2.4.59 — AR with her is bigger and easier now: when the camera opens it fills the whole phone screen, edge to edge, and the main controls sit in one big thumb bar at the bottom — Exit, Talk, the big pink photo button, video, next pose, hide the buttons. One tap takes a photo or starts video, one tap switches pose, tap the empty view to hide the buttons for a clean shot and tap again to bring them back. Exit takes you straight back to the apartment. See BUILD_NOTE_2.4.59.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
