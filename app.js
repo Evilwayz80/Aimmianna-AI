@@ -1282,7 +1282,16 @@ const OUTFITS = [
   { id: "sally_patchwork", label: "Sally Patchwork", desc: "Patchwork Sally crop, patchwork shorts, striped socks", file: "outfits/outfit79_sally_patchwork.webp", isNew: true },
   { id: "misfits_plaid", label: "Misfits Plaid", desc: "Misfits skull tee, grey plaid mini, striped knee socks, black boots", file: "outfits/outfit80_misfits_plaid.webp", isNew: true },
   { id: "puppy_paw", label: "Puppy Paw", desc: "Puppy paw-print crop, black pleated mini, varsity jacket, platform sneakers", file: "outfits/outfit81_puppy_paw.webp", isNew: true },
-  { id: "red_corset_plaid", label: "Red Corset Plaid", desc: "Red off-shoulder corset top, red plaid mini, fishnets, leg warmers", file: "outfits/outfit82_red_corset_plaid.webp", isNew: true }
+  { id: "red_corset_plaid", label: "Red Corset Plaid", desc: "Red off-shoulder corset top, red plaid mini, fishnets, leg warmers", file: "outfits/outfit82_red_corset_plaid.webp", isNew: true },
+  // v2.4.56 batch 2 — first half of Tony's "20 more", 6 new specs
+  // (outfit83-88). Still 0 of the 35: no flat-lay or lingerie panel
+  // matched a reserved spec. See BUILD_NOTE_2.4.56.md.
+  { id: "burgundy_fur_mini", label: "Burgundy Fur Mini", desc: "Burgundy faux-fur jacket, navy pleated mini, burgundy boots", file: "outfits/outfit83_burgundy_fur_mini.webp", isNew: true },
+  { id: "shearling_turtleneck", label: "Shearling Turtleneck", desc: "Black shearling jacket, white turtleneck crop, black pleated skirt", file: "outfits/outfit84_shearling_turtleneck.webp", isNew: true },
+  { id: "burgundy_lace_halter", label: "Burgundy Lace Halter", desc: "Burgundy lace halter mini dress, sword-heel shoes", file: "outfits/outfit85_burgundy_lace_halter.webp", isNew: true },
+  { id: "two_fold_dress", label: "Two Fold Dress", desc: "Black halter top, tiered black ruffle skirt", file: "outfits/outfit86_two_fold_dress.webp", isNew: true },
+  { id: "black_halter_ruffle", label: "Black Halter Ruffle", desc: "Black halter top, sheer black ruffle mini dress", file: "outfits/outfit87_black_halter_ruffle.webp", isNew: true },
+  { id: "brown_knit_sweater_dress", label: "Brown Knit Sweater Dress", desc: "Oversized brown off-shoulder knit sweater dress, thigh-high boots", file: "outfits/outfit88_brown_knit_sweater_dress.webp", isNew: true }
 ];
 const OUTFIT_STYLE = {
   goth_velvet_dress: "goth", grunge_flannel: "grunge", pastel_goth: "alt", dark_hoodie: "emo", burgundy_dress: "goth",
@@ -1298,7 +1307,9 @@ const OUTFIT_STYLE = {
   skirt_ruched_maxi: "goth", skirt_layered_tulle: "goth", skirt_wrap: "goth", skirt_asym_pants: "goth",
   leather_jacket_shorts: "goth", jack_skellington: "witchy", brocade_corset_red: "goth",
   purple_skull_plaid: "grunge", sally_patchwork: "witchy", misfits_plaid: "grunge",
-  puppy_paw: "alt", red_corset_plaid: "goth"
+  puppy_paw: "alt", red_corset_plaid: "goth",
+  burgundy_fur_mini: "goth", shearling_turtleneck: "cozy", burgundy_lace_halter: "goth",
+  two_fold_dress: "goth", black_halter_ruffle: "goth", brown_knit_sweater_dress: "cozy"
 };
 const STYLE_NAMES = { goth: "Goth", grunge: "Grunge", alt: "Alt", emo: "Emo", cozy: "Cozy", lounge: "Lounge", witchy: "Witchy", vampire: "Vampire", beach: "Beach", hunter: "Ghost Hunter" };
 OUTFITS.forEach((o) => { o.style = OUTFIT_STYLE[o.id] || "alt"; o.desc = STYLE_NAMES[o.style] + " — " + o.desc + (o.isNew ? " (new)" : ""); });
