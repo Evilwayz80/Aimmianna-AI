@@ -242,8 +242,9 @@ the versions that passed.
   to the branch and hash-verified (`git hash-object` == GitHub sha).
   Batch-2 files (10: app.js, outfits3d.js, version.json, this note,
   6 new pictures) were put to the same branch the same way. Then
-  main fast-forwarded to the branch head via `git-ref-update`. Live
-  `version.json` confirmed TODO.
+  main fast-forwarded to the branch head (`c920d04cb70297b926b75d1b
+  c1147e27011dd2cc`) via `git-ref-update`. Live `version.json`
+  confirmed 2.4.56/297 at ~02:15 EST Dec 8 (Pages lag ~4 min).
 
 ## What did NOT change
 - Her own AI code/brain/rules/approval gate, guest codes, live
