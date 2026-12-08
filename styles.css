@@ -498,7 +498,13 @@ body.sheet-open #dock { transform: translateX(-50%) translateY(140%); opacity: 0
 /* Talk to her from anywhere in the app, no chat box needed. Top right,
    above the sheet (z-20) and the dock, below the start overlay (z-40)
    so it stays hidden until he's inside. */
-.free-voice-btn { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; z-index: 35; width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--gold); background: rgba(14,10,18,.9); color: #fff; font-size: 24px; display: grid; place-items: center; box-shadow: 0 6px 20px rgba(0,0,0,.55); cursor: pointer; }
+/* 2.4.57: the permanent gold ring is gone — the mic and attach buttons
+   had an always-on `border: 2px solid var(--gold)` that never went away
+   (Tony: "Those circles always there"). The border stays in place as
+   transparent so the button keeps its exact size and tap target; the
+   pink ring appears ONLY while the mic is actually listening, via the
+   existing .listening rule below. */
+.free-voice-btn { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; z-index: 35; width: 52px; height: 52px; border-radius: 50%; border: 2px solid transparent; background: rgba(14,10,18,.9); color: #fff; font-size: 24px; display: grid; place-items: center; box-shadow: 0 6px 20px rgba(0,0,0,.55); cursor: pointer; }
 .free-voice-btn.listening { background: #b3122e; border-color: #ff5b7a; animation: freeVoicePulse 1.2s ease-in-out infinite; }
 /* 2.4.55: attach sits immediately left of the mic, same size and style. */
 .free-voice-btn.attach-top-btn { right: 72px; font-size: 22px; }
