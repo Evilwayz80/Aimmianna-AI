@@ -205,6 +205,7 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
       <button type="button" data-goto="posesSection"><span class="hi">♡</span>Poses</button>
       <button type="button" data-goto="ritualSection"><span class="hi">❖</span>Ritual Room</button>
       <button type="button" data-goto="studioSection"><span class="hi">✦</span>Solo Studio</button>
+      <button type="button" data-goto="toolsSection"><span class="hi">🛠</span>Tools &amp; Skills</button>
       <button type="button" data-goto="rpgSection"><span class="hi">⚔</span>Emberfall RPG</button>
       <button type="button" data-goto="yardSection"><span class="hi">✿</span>Yard</button>
       <button type="button" data-goto="parkSection"><span class="hi">🛹</span>Skate Park</button>
@@ -1363,6 +1364,77 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
     <p id="filesStatus" class="status-line"></p>
     <div id="filesList" class="files-list"></div>
     <p class="help">Biggest file: 50 MB. To trim a video, tap ✂ Trim to 1 min on it — or just tell her in Talk, like “trim the boat video to a minute”. Trims run on this phone when the phone allows it; if it won't, she'll say so plainly and Muse can cut it instead.</p>
+  </section>
+  <section id="toolsSection" aria-label="Tools and Skills">
+    <p class="help">Tools &amp; Skills — her coder tools. Tony only: guests never see this. These help her build apps and games, test them, get them ready to sell, and look after herself. Nothing here posts or publishes anything on its own — drafts and checks only, until you say go.</p>
+    <div id="toolsList" class="tools-list"></div>
+    <div class="tool-panel" id="toolsStarter" hidden>
+      <h3>📦 Project Starter</h3>
+      <p class="help">A small, real starting project — not a blank page. Give it a name, pick the kind, and the files land in Our Files, ready to open and test.</p>
+      <label for="starterName">Project name</label>
+      <input id="starterName" type="text" placeholder="My new game…" autocomplete="off">
+      <label for="starterKind">Kind</label>
+      <select id="starterKind"><option value="game">Game</option><option value="app">App</option><option value="tool">Tool</option></select>
+      <div class="btn-row"><button type="button" class="wide-btn accent" id="starterBuild">Build my starter</button></div>
+      <p id="starterStatus" class="status-line"></p>
+      <div class="btn-row"><button type="button" class="wide-btn" data-tool-back>← Back to all tools</button></div>
+    </div>
+    <div class="tool-panel" id="toolsTest" hidden>
+      <h3>✅ Test Runner</h3>
+      <p class="help">Pick one of your web app files from Our Files (HTML). She loads it the way a phone would and checks three things: it loads, no errors, and it fits a phone screen. The file has to come from your own Our Files.</p>
+      <label for="testFilePick">File to test</label>
+      <select id="testFilePick"></select>
+      <div class="btn-row"><button type="button" class="wide-btn accent" id="testRunBtn">▶ Run the checks</button></div>
+      <div id="testResults" class="tool-results"></div>
+      <div class="tool-frame-wrap"><iframe id="testFrame" title="Test preview" sandbox="allow-scripts allow-same-origin"></iframe></div>
+      <div class="btn-row"><button type="button" class="wide-btn" data-tool-back>← Back to all tools</button></div>
+    </div>
+    <div class="tool-panel" id="toolsMarket" hidden>
+      <h3>🏪 Market Kit</h3>
+      <p class="help">Drafts a store listing for itch.io from your project — title, short description, tags, a price suggestion, and share words. Draft only: nothing is posted anywhere.</p>
+      <label for="marketName">Project name</label>
+      <input id="marketName" type="text" placeholder="My new game…" autocomplete="off">
+      <label for="marketKind">Kind</label>
+      <select id="marketKind"><option value="game">Game</option><option value="app">App</option><option value="tool">Tool</option></select>
+      <label for="marketDesc">What is it, in one line?</label>
+      <textarea id="marketDesc" rows="2" placeholder="A goth fishing game…"></textarea>
+      <label for="marketPrice">Price (leave blank and she'll suggest one)</label>
+      <input id="marketPrice" type="text" inputmode="decimal" placeholder="$4.99" autocomplete="off">
+      <div class="btn-row"><button type="button" class="wide-btn accent" id="marketDraftBtn">✍ Draft my listing</button></div>
+      <div id="marketOut" class="tool-results"></div>
+      <div class="btn-row"><button type="button" class="wide-btn" id="marketCopyBtn" hidden>📋 Copy the listing</button></div>
+      <div class="btn-row"><button type="button" class="wide-btn" data-tool-back>← Back to all tools</button></div>
+    </div>
+    <div class="tool-panel" id="toolsMaint" hidden>
+      <h3>🩺 Maintenance</h3>
+      <p id="maintVersion" class="status-line"></p>
+      <div class="btn-row"><button type="button" class="wide-btn accent" id="maintCheckBtn">🩺 Run health check</button></div>
+      <div id="maintResults" class="tool-results"></div>
+      <div id="maintNotes" class="tool-results"></div>
+      <p id="maintLastCheck" class="status-line"></p>
+      <div class="btn-row"><button type="button" class="wide-btn" id="maintBackupBtn">💾 Download backup of her data</button></div>
+      <div class="btn-row"><button type="button" class="wide-btn" id="maintFilesBtn">🗂 Download Our Files list</button></div>
+      <p id="maintStatus" class="status-line"></p>
+      <div class="btn-row"><button type="button" class="wide-btn" data-tool-back>← Back to all tools</button></div>
+    </div>
+    <div class="tool-panel" id="toolsBridge" hidden>
+      <h3>🐧 Linux Bridge</h3>
+      <p class="help">A small helper program that lives on your Linux box. Once it's running there, she can run commands, run tests and push updates on that computer from inside this app. Right now it is <b>not connected</b> — nothing here talks to your Linux box until you install it and start it.</p>
+      <p class="help">It only listens on that computer itself — never the internet — and it needs a secret token to answer. Keep the token private: anyone on that computer with the token could run commands as you.</p>
+      <div class="btn-row"><button type="button" class="wide-btn accent" id="bridgeDownloadBtn">⬇ Download the bridge (linux-bridge.py)</button></div>
+      <h4>Install steps</h4>
+      <ol class="tool-steps">
+        <li>Copy aimmianna-linux-bridge.py onto your Linux box (Fedora or Zorin).</li>
+        <li>On the Linux box, open a terminal in that folder and run: <code>python3 aimmianna-linux-bridge.py</code></li>
+        <li>It prints a token — paste it below and tap Save token.</li>
+        <li>Leave that terminal running while you want her connected.</li>
+      </ol>
+      <label for="bridgeToken">Bridge token</label>
+      <input id="bridgeToken" type="text" placeholder="Paste the token the bridge printed…" autocomplete="off">
+      <div class="btn-row"><button type="button" class="wide-btn" id="bridgeSaveTokenBtn">Save token</button><button type="button" class="wide-btn" id="bridgeCheckBtn">Check if it's running</button></div>
+      <p id="bridgeStatus" class="status-line">Bridge: not connected.</p>
+      <div class="btn-row"><button type="button" class="wide-btn" data-tool-back>← Back to all tools</button></div>
+    </div>
   </section>
   <section id="calendarSection" aria-label="Calendar">
     
