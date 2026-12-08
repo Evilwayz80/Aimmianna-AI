@@ -1,21 +1,29 @@
 # Aimmianna 3D — BUILD NOTE 2.4.56 (webBuild 297)
 
 ## What shipped
-- **8 NEW pickable outfits (outfit75–82), Aimmianna only, from Tony's
-  second picture batch (23 images sent Dec 7 ~23:45 EST, no words with
-  them).** Every picture below was cropped from Tony's files with PIL
-  to 768×1190 `.webp` and VIEWED before wiring. No image-tool
-  generation was used. Each new spec lives in `OUTFIT_3D`
+- **14 NEW pickable outfits (outfit75–88), Aimmianna only, from Tony's
+  two picture batches.** Batch 1: 23 images sent Dec 7 ~23:45 EST
+  (8 wired). Batch 2 ("20 more", first half): 10 images (6 wired).
+  Second half: 5 more images, 3 duplicates of batch-2 files and 2
+  skips — no new wiring. Every picture below was cropped from Tony's
+  files with PIL to 768×1190 `.webp` and VIEWED before wiring. No
+  image-tool generation was used. Each new spec lives in `OUTFIT_3D`
   (outfits3d.js) and in the pickable `OUTFITS` catalogue (app.js,
   `isNew: true`), with an `OUTFIT_STYLE` entry. Slots outfit25–59
   were NOT reused for any new spec.
 - **The honest result on the 35: 0 of 35 now pickable.** None of the
-  usable images shows a bedroom slip, bikini, lingerie set, swim
-  one-piece, or the specific minis/shorts/tops/dresses in the
-  2.4.49 batch (outfit25–47) or the 2.4.53 batch (outfit48–59). The
-  35 stay code-ready and unpickable; outfit25–59 stay RESERVED and
-  empty. The harness asserts all 35 are still absent from the
-  `OUTFITS` catalogue (35 checks, all passing).
+  usable images in either batch shows a bedroom slip, bikini,
+  lingerie set, swim one-piece, or the specific minis/shorts/tops/
+  dresses in the 2.4.49 batch (outfit25–47) or the 2.4.53 batch
+  (outfit48–59). The 35 stay code-ready and unpickable; outfit25–59
+  stay RESERVED and empty. The harness asserts all 35 are still
+  absent from the `OUTFITS` catalogue (35 checks, all passing).
+  Closest calls, all verified no-match: the star-chain halter +
+  thong flat-lay (no chain-halter top kind, thong is not a spec
+  bottom), the plain black bra + panties panel and the black lace
+  bra + panty panels (a bra is not a corset / lace / satin top, so
+  no lingerie spec matches), and the black lace bra in the burgundy
+  lace flat-lay (bra alone, no bottom, no corset).
 - **Branch deploy:** this release was built on branch
   `release-2.4.56` (from main at 2.4.55/296) and merged to main by
   fast-forward — no file was put to main directly. See "Deploy" below.
@@ -78,6 +86,72 @@ the versions that passed.
   fishnets, grey tank + ruffle mini, Rei street-gyaru off-shoulder
   top + denim mini, pumpkin platform boots.
 
+## File → slot mapping, batch 2 (all 768×1190 .webp in assets/outfits/)
+| File | Slot | Spec | Picture crop (fractions of source) |
+|---|---|---|---|
+| 14E1BB03 (burgundy faux-fur jacket + navy pleated mini, mannequin) | outfit83_burgundy_fur_mini | burgundy_fur_mini: burgundy velvet top + navy mini + burgundy boots | left mannequin panel x 0.00–0.56, y 0.00–1.00, contain-fit |
+| 81E8C792 (black shearling jacket + white turtleneck crop + black pleated skirt, flat-lay) | outfit84_shearling_turtleneck | shearling_turtleneck: white knit crop + black mini, white trim | main outfit only x 0.00–0.67, y 0.02–0.72, contain-fit |
+| BC442B36 (burgundy lace halter mini dress, flat-lay) | outfit85_burgundy_lace_halter | burgundy_lace_halter: burgundy lace top + burgundy lace mini | dress panel only x 0.02–0.44, y 0.03–0.99, contain-fit |
+| D273ED8D ("Two Fold Dress", black halter ruffle dress, product sheet) | outfit86_two_fold_dress | two_fold_dress: black velvet top + black mini | main dress panel x 0.17–0.71, y 0.00–0.63, contain-fit |
+| C2601CDB (black halter sheer ruffle mini dress, mannequin) | outfit87_black_halter_ruffle | black_halter_ruffle: black velvet top + sheer black mini | whole image, contain-fit |
+| 096D54E4 (brown off-shoulder knit sweater dress + thigh-high boots, AI art) | outfit88_brown_knit_sweater_dress | brown_knit_sweater_dress: brown knit top + brown mini + brown boots | whole image x 0.00–1.00, y 0.00–0.945, contain-fit — cuts the app badge at bottom-left |
+
+## Skipped files, batch 2 — exact reasons (never used as a picture)
+- **Real-person photos — never her pictures (outfits may inspire
+  specs only):** 73BB0247 (floral corset + cream cardigan + beige
+  mini), 0C5DCB55 (burgundy off-shoulder ruffle dress + boots),
+  353669C5 (red floral dress, "Vasilici" watermark).
+- **60F55011 (star-chain halter + thong + black denim lace-up micro
+  shorts, flat-lay, no person) — skipped, no faithful spec.** Checked
+  against the reserved specs myself: shorts_denim_cutoff wants blue
+  denim + a black knit top (shorts here are black, top is a chain
+  halter); shorts_leather wants a black leather top (top here is
+  chains + stars); top_crop_goth / top_offshoulder / top_mesh_goth
+  are velvet / violet velvet / fishnet tops (halter here is chain);
+  lingerie specs want a corset / lace / satin top + swimsuit bottom
+  (top here is a chain halter, bottom shown is a thong). No top kind
+  renders a chain halter, and a solid top would break the wardrobe
+  rule. Reference-only for the black denim micro shorts.
+- **Lingerie panels — no spec match (bra is not a corset top):**
+  81E8C792 "Innerwear" panel (plain black bra + panties — matches no
+  lingerie spec: all six want a corset / lace / satin / fishnet top +
+  swimsuit bottom); D273ED8D "Bra" + "Panty" panels (black lace bra +
+  black lace panty — same mismatch); BC442B36 black lace bra (bra
+  alone, no bottom in the picture). None wired.
+- **Accessories-only panels:** not pictures (bags, jewellery,
+  sunglasses, shoes shown separately in 14E1BB03 / 81E8C792 /
+  BC442B36 / D273ED8D).
+
+## "20 more" close-out (second half, 5 files)
+- 15 files received in total for the "20 more" (10 + 5), 12 unique.
+- **Duplicates (md5-verified, skipped — already wired):**
+  B011C55D == D273ED8D (Two Fold Dress, outfit86),
+  4BB62546 == C2601CDB (black halter sheer dress, outfit87),
+  56D25231 == 096D54E4 (brown knit sweater dress, outfit88).
+- **1E13FEB1 — real photo of a woman** (Gucci monogram crop + mini
+  skirt + chains + thigh-highs). Reference only, never her picture.
+  Inspo: Gucci monogram crop + chain mini skirt.
+- **B6782DDB ("EUFRIA") — skipped, age unstated and reads young.**
+  Anime-style multi-panel sheet: pink striped sweater, pink/black
+  thigh-highs, platform boots, pink gamer room. No age anywhere on
+  the sheet; the character's doll-like anime face (large eyes, small
+  features, twin-tails, heart face decals) could read as under 18.
+  Per the hard rule, no panel from it was used.
+
+## Crop iterations, batch 2 (why the final windows differ)
+- 84: first window (y1 0.73) leaked the top edge of the "Innerwear"
+  panel at the bottom. Final y1 0.72 — clean.
+- 86: first window (x 0.125–0.72) leaked the left icon-column text
+  ("Two Fold Dress" title + "Stylish Design" / "Modern Look" /
+  "Bold Style" / "Premium Quality" fragments) and a sliver of the
+  "Back View" panel at the right edge. Second window (x 0.15–0.715)
+  still leaked letter fragments — the text runs to x ~0.165. Final
+  x 0.17–0.71, three passes total: no text remains; the skirt's
+  bottom-left ruffle tip is slightly trimmed at the frame edge.
+- 88: first window (y1 0.955) left a sliver of the grey app badge
+  at the bottom-left corner. Final y1 0.945 — badge gone; the front
+  boot tip is slightly cut at the bottom edge.
+
 ## Known approximations (picture vs 3D figure)
 - Tee/crop prints never render on the 3D figure (knit top is a flat
   colour + weave). The picture carries the print. Same standing
@@ -106,50 +180,70 @@ the versions that passed.
   boots.
 - `red_corset_plaid`: asymmetry does not render (skirts are
   symmetric); leg warmers do not render.
+- `burgundy_fur_mini`: no fur kind — velvet in burgundy carries the
+  plush cropped jacket; the fur texture itself does not render.
+- `shearling_turtleneck`: the shearling jacket cannot render as a
+  separate piece — the top is the white knit crop and the picture
+  carries the jacket. The white ruffle hem reads as skirt trim.
+- `burgundy_lace_halter`: lace renders on the top and on the skirt
+  (pattern lace). The long lace train/sash does not render.
+- `two_fold_dress`: the ring detail, criss-cross straps, and chain
+  belt do not render.
+- `black_halter_ruffle`: the bare midriff / open sides do not render
+  (the top paints the whole torso); sheer carries the ruffle read.
+- `brown_knit_sweater_dress`: same pattern as cozy_knit /
+  oxblood_knit — knit top + mini skirt in the same brown carry the
+  sweater dress. Thigh-high boots are a single-colour repaint.
 
 ## Verification (harness-2.4.56.py, flat mode)
-- **136 passed, 0 failed.** 82 Aimmianna outfits repainted (74 from
-  2.4.54 + 8 new), Summer 41, Autumn 31, Tony 13 — no throws. 2.4.45
+- **160 passed, 0 failed.** 88 Aimmianna outfits repainted (74 from
+  2.4.54 + 14 new), Summer 41, Autumn 31, Tony 13 — no throws. 2.4.45
   regressions hold (corset strands dark, eyelets metallic, streetwear
   rose red, thigh-highs dark with skin legs below, goth_beach hips
-  covered with skin legs). New checks: all 8 specs present;
+  covered with skin legs). New checks: all 14 specs present;
   skin-bottom specs keep skin legs; both shorts specs cover the hips
   with skin legs below; both stripes specs have striped (not skin)
-  legs; all 8 catalogue entries exist in app.js and point at real
+  legs; all 14 catalogue entries exist in app.js and point at real
   768×1190 picture files; all 35 reserved specs confirmed absent from
   the catalogue.
-- First run: 135 passed, 1 failed — `sally_patchwork: hips
-  covered`. Root cause was the check, not the spec: the old check
-  required hip mean < 80, which only fits dark shorts. Sally's
-  shorts are cream (#d8cbb0); the diagnostic showed the hip region
-  painted cream (mean [230, 219, 191], 13,406 texels near cream)
-  and the render shows the cream hip band. The check was fixed to
-  "hip colour differs from skin on at least one channel by > 30"
-  and the harness was re-run.
-- Renders of all 8 new specs in `work/renders-2.4.56/flat/` — the
+- Batch-1 run: 136 passed, 0 failed (after the Sally hip-check fix
+  below). First batch-1 run: 135 passed, 1 failed —
+  `sally_patchwork: hips covered`. Root cause was the check, not the
+  spec: the old check required hip mean < 80, which only fits dark
+  shorts. Sally's shorts are cream (#d8cbb0); the diagnostic showed
+  the hip region painted cream (mean [230, 219, 191], 13,406 texels
+  near cream) and the render shows the cream hip band. The check was
+  fixed to "hip colour differs from skin on at least one channel by
+  > 30" and the harness was re-run.
+- Renders of all 14 new specs in `work/renders-2.4.56/flat/` — the
   harness renderer draws the painted texture only (no skirt/collar/
   choker geometry, no hair/wings), same as prior builds. Skirt
-  lengths/plaid and the leather jacket are runtime 3D geometry —
-  they need Tony's on-device check.
+  lengths/plaid/sheerness and the leather jacket are runtime 3D
+  geometry — they need Tony's on-device check.
 - `node --check` clean on app.js, outfits3d.js, sw.js.
 
-## Files changed (13, deployed to branch release-2.4.56, merged to main)
-- `outfits3d.js` — 8 new specs in `OUTFIT_3D` (outfit75–82).
-- `app.js` — VERSION 2.4.56 / APP_BUILD 297; 8 new `OUTFITS`
-  catalogue entries; 8 new `OUTFIT_STYLE` entries.
+## Files changed (19, on branch release-2.4.56)
+- `outfits3d.js` — 14 new specs in `OUTFIT_3D` (outfit75–88).
+- `app.js` — VERSION 2.4.56 / APP_BUILD 297; 14 new `OUTFITS`
+  catalogue entries; 14 new `OUTFIT_STYLE` entries.
 - `sw.js` — cache `aimmianna-3d-v2.4.56`.
 - `version.json` — 2.4.56 / 297.
 - `BUILD_NOTE_2.4.56.md` — this file (new).
 - `assets/outfits/outfit75_leather_jacket_shorts.webp` …
-  `assets/outfits/outfit82_red_corset_plaid.webp` — 8 new pictures.
+  `assets/outfits/outfit88_brown_knit_sweater_dress.webp` — 14 new
+  pictures.
 
 ## Deploy
 - Branch `release-2.4.56` created from main (2.4.55/296, HEAD
-  `daad491f26027d3b1cb8c5f0ecfe5423d6896a16`) via the Contents API
-  (`put-file --branch release-2.4.56` creates the branch from main
-  on first use). Every file hash-verified (`git hash-object` ==
-  GitHub sha) on the branch, then main fast-forwarded to the branch
-  head via `git-ref-update`. Live `version.json` confirmed TODO.
+  `daad491f26027d3b1cb8c5f0ecfe5423d6896a16`) via the Git Data API
+  (`POST /git/refs` — the `put-file` helper does NOT create a
+  branch, it 404s; the branch was created with the same
+  custom.github credential surrogate). Batch-1 files (13) were put
+  to the branch and hash-verified (`git hash-object` == GitHub sha).
+  Batch-2 files (10: app.js, outfits3d.js, version.json, this note,
+  6 new pictures) were put to the same branch the same way. Then
+  main fast-forwarded to the branch head via `git-ref-update`. Live
+  `version.json` confirmed TODO.
 
 ## What did NOT change
 - Her own AI code/brain/rules/approval gate, guest codes, live
@@ -159,11 +253,13 @@ the versions that passed.
 
 ## On-phone check for Tony
 Close the app FULLY (swipe it away) and reopen it — the new version
-loads fresh. Then open her wardrobe: 8 new outfits appear, all
+loads fresh. Then open her wardrobe: 14 new outfits appear, all
 marked (new) — Leather Jacket Shorts, Jack Skellington, Brocade
 Corset Red, Purple Skull Plaid, Sally Patchwork, Misfits Plaid,
-Puppy Paw, and Red Corset Plaid. Pick one and she should look like
-its picture. Nothing else in her wardrobe changes: the 35
+Puppy Paw, Red Corset Plaid, Burgundy Fur Mini, Shearling
+Turtleneck, Burgundy Lace Halter, Two Fold Dress, Black Halter
+Ruffle, and Brown Knit Sweater Dress. Pick one and she should look
+like its picture. Nothing else in her wardrobe changes: the 35
 bedroom/lingerie/swim/bikini outfits from before are still not
-there — none of this batch's pictures matched them either, so they
-stay hidden until pictures that do match them turn up.
+there — none of either batch's pictures matched them, so they stay
+hidden until pictures that do match them turn up.
