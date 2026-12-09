@@ -35,6 +35,17 @@ const THINGS_CAP = 100; // 2.4.51 (find-my-stuff): stored things cap
 let lastGoodRestored = false; // 2.4.51 (memory): set when loadState fell back to the last-good copy
 const ASSETS = "assets/";
 const BASE_FIGURE = ASSETS + "figure/aimmianna_human_fullbody.png";
+// 2.4.65: her base look — the black lace lingerie set (bra + panties).
+// Worn when nothing is picked, and the floor "take everything off"
+// lands on. The set is a complete spec in OUTFIT_3D (outfits3d.js),
+// so the 3D figure renders it with no wardrobe picture needed. It is
+// NOT in the OUTFITS catalogue — the harness enforces the 35 reserved
+// specs stay uncatalogued until a matching picture exists — so it can
+// never be picked from a list, only set here as the base. Her 2D
+// portrait still shows her usual picture for it (lookLayers falls
+// back to BASE_FIGURE when an outfit has no catalogue picture).
+const BASE_OUTFIT = "lingerie_black_lace";
+const BASE_OUTFIT_LABEL = "Black Lace Lingerie";
 const GREETING_SRC = ASSETS + "audio/greeting.mp3";
 const TEST_LINE = "Heyy, it's me, Aimmianna. Can you hear me, bestie?";
 const PARAMS = new URLSearchParams(location.search);
@@ -43,7 +54,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.64";
+const VERSION = "Aimmianna 3D v2.4.65";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -151,7 +162,7 @@ const DEFAULT_STATE = {
   typecastKey: "", typecastVoice: "", typecastModel: "",
   fishKey: "", fishVoice: "", elevenKey: "", elevenVoice: "",
   avatarMode: "model", avatarOutfit: "closet", avatarWeapon: "none",
-  wardrobe: { outfit: "", hair: "", lipstick: "", eyeshadow: "", blush: "", foundation: "" },
+  wardrobe: { outfit: BASE_OUTFIT, hair: "", lipstick: "", eyeshadow: "", blush: "", foundation: "" },
   // Summer's wardrobe picks (2.4.14): goth emo princess, shared side only.
   summerWardrobe: { outfit: "midnight_velvet", shoes: "mary_janes", makeup: "smoky_doll", hair: "loose_waves", dye: "crimson_ends", nails: "nails_blood", tan: "tan_none", extras: "none" },
   // Autumn's wardrobe picks (2.4.31): modern mom / chic alt, shared side only.
@@ -216,7 +227,7 @@ const DEFAULT_STATE = {
   // card game). Auto-style never overwrites it; his next pick replaces it.
   // manualOutfitSeeded marks the one-time migration that treats whatever
   // she's wearing when 2.4.34 first loads as his pick.
-  manualOutfit: "", manualOutfitSeeded: false,
+  manualOutfit: BASE_OUTFIT, manualOutfitSeeded: false, lingerieBaseSeeded: false,
   // 2.4.39: the hair / makeup Tony picked himself, by kind. Same rule
   // as manualOutfit, but per piece: auto-style may change her outfit
   // and still must leave a picked hairstyle, dye or makeup alone (see
@@ -271,6 +282,23 @@ if (!state.manualOutfitSeeded) {
   state.manualOutfit = (state.wardrobe && state.wardrobe.outfit) || "";
   state.manualOutfitSeeded = true;
   saveNow(); // 2.4.38: same as a pick — never leave the seed to the debounce
+}
+// 2.4.65: her base look is now the black lace lingerie set. On the
+// first load of this version, whatever she is wearing becomes the
+// lingerie set and it is recorded as Tony's pick, so her daily
+// auto-style leaves her in it until he picks something else. (This is
+// the change Tony asked for — not auto-style overriding him.) If the
+// "3D outfit" dropdown was ever set to Original or Black top, it goes
+// back to "Match her closet" so the new base look actually shows on
+// the 3D figure; the dropdown is still his to change back. Fresh
+// installs get the base look from DEFAULT_STATE directly.
+if (!state.lingerieBaseSeeded) {
+  if (state.wardrobe) state.wardrobe.outfit = BASE_OUTFIT;
+  state.manualOutfit = BASE_OUTFIT;
+  state.wardrobePicks = (state.wardrobePicks || []).filter((p) => p.kind !== "outfit");
+  if (state.avatarOutfit && state.avatarOutfit !== "closet") state.avatarOutfit = "closet";
+  state.lingerieBaseSeeded = true;
+  saveNow();
 }
 // 2.4.33: fill any music Client ID / YouTube key that is still empty from
 // the baked-in defaults — a phone that already has its own values pasted
@@ -1523,7 +1551,9 @@ const OUTFIT_CHOICES = ["closet", "original", "black-top"];
 function resolved3DOutfit() {
   const pick = OUTFIT_CHOICES.indexOf(state.avatarOutfit) !== -1 ? state.avatarOutfit : "closet";
   if (pick !== "closet") return pick;
-  return (state.wardrobe && state.wardrobe.outfit) || "original";
+  // 2.4.65: no pick means her base look — the lingerie set — not her
+  // baked clothes.
+  return (state.wardrobe && state.wardrobe.outfit) || BASE_OUTFIT;
 }
 function sync3DOutfit() {
   const id = resolved3DOutfit();
@@ -1576,7 +1606,7 @@ function lookSummary() {
   const o = byId(OUTFITS, w.outfit), h = byId(HAIRS, w.hair);
   const l = byId(LIPSTICKS, w.lipstick), e = byId(EYESHADOWS, w.eyeshadow);
   const b = byId(BLUSHES, w.blush), f = byId(FOUNDATIONS, w.foundation);
-  let s = (o ? o.label : "usual outfit") + " • hair: " + (h ? h.label : "black and red");
+  let s = (o ? o.label : w.outfit === BASE_OUTFIT ? BASE_OUTFIT_LABEL : "usual outfit") + " • hair: " + (h ? h.label : "black and red");
   if (w.lipstick === "glam_lips") s += " • Full Glam lipstick"; else if (l) s += " • " + l.label + " lipstick";
   if (w.eyeshadow === "glam_eyes") s += " • Full Glam eyeshadow"; else if (e) s += " • " + e.label + " eyeshadow";
   if (w.blush === "glam_blush") s += " • Full Glam blush"; else if (b) s += " • " + b.label + " blush";
@@ -1604,6 +1634,7 @@ function refreshWardrobeStatus() {
       const outfitLabel = (id) => {
         if (id === "original") return "Original pink top";
         if (id === "black-top") return "Black top";
+        if (id === BASE_OUTFIT) return BASE_OUTFIT_LABEL;
         const o = byId(OUTFITS, id);
         return o ? o.label : (id || "usual outfit");
       };
@@ -2164,11 +2195,16 @@ function clearWardrobeKind(kind) {
   if (kind === "makeup") {
     MAKEUP_KINDS.forEach((k) => { state.wardrobe[k] = ""; delete state.manualLook[k]; });
     state.wardrobePicks = state.wardrobePicks.filter((p) => MAKEUP_KINDS.indexOf(p.kind) === -1);
+  } else if (kind === "outfit") {
+    // 2.4.65: taking the outfit off lands on her base look — the
+    // lingerie set — and records it as his pick, so auto-style leaves
+    // her in it instead of dressing her again in the morning.
+    state.wardrobe.outfit = BASE_OUTFIT;
+    state.manualOutfit = BASE_OUTFIT;
+    state.wardrobePicks = state.wardrobePicks.filter((p) => p.kind !== kind);
   } else {
     state.wardrobe[kind] = "";
     delete state.manualLook[kind];
-    // 2.4.34: taking the outfit off releases his pick too.
-    if (kind === "outfit") state.manualOutfit = "";
     state.wardrobePicks = state.wardrobePicks.filter((p) => p.kind !== kind);
   }
   saveNow(); applyFigure(); markPickedButtons(); // 2.4.38: taking it off writes now too
@@ -2183,10 +2219,11 @@ function applyFullGlam() {
   saveNow(); applyFigure(); markPickedButtons();
 }
 function resetWardrobe() {
-  state.wardrobe = { outfit: "", hair: "", lipstick: "", eyeshadow: "", blush: "", foundation: "" };
+  // 2.4.65: a full reset lands on her base look — the lingerie set —
+  // and records it as his pick, so auto-style leaves her in it.
+  state.wardrobe = { outfit: BASE_OUTFIT, hair: "", lipstick: "", eyeshadow: "", blush: "", foundation: "" };
   state.wardrobePicks = [];
-  // 2.4.34: a full reset releases his pick too.
-  state.manualOutfit = "";
+  state.manualOutfit = BASE_OUTFIT;
   state.manualLook = {};
   saveNow(); applyFigure(); markPickedButtons(); // 2.4.38: a reset writes now too
 }
@@ -2242,8 +2279,8 @@ document.querySelectorAll("[data-wardrobe-clear]").forEach((b) => b.addEventList
   clearWardrobeKind(b.getAttribute("data-wardrobe-clear")); els.wardrobeMsg.textContent = "Taken off."; toast("Taken off.");
 }));
 $("fullGlamBtn").addEventListener("click", () => { markManualStyle(); applyFullGlam(); els.wardrobeMsg.textContent = "Full glam. Okay — wow, bestie."; toast("Full glam. Okay — wow, bestie."); });
-$("takeAllOffBtn").addEventListener("click", () => { markManualStyle(); resetWardrobe(); els.wardrobeMsg.textContent = "Everything off — just her, exactly as she is."; toast("Everything off — just her, exactly as she is."); });
-$("resetWardrobeBtn").addEventListener("click", () => { markManualStyle(); resetWardrobe(); els.wardrobeMsg.textContent = "All reset — back to her usual look."; toast("Wardrobe reset."); });
+$("takeAllOffBtn").addEventListener("click", () => { markManualStyle(); resetWardrobe(); els.wardrobeMsg.textContent = "Everything off — just her in her black lace lingerie."; toast("Everything off — just her in her black lace lingerie."); });
+$("resetWardrobeBtn").addEventListener("click", () => { markManualStyle(); resetWardrobe(); els.wardrobeMsg.textContent = "All reset — back to her usual look, black lace lingerie."; toast("Wardrobe reset."); });
 
 /* ---------------- v2.3 Closet: tabs, try-on, rarity, Collection Book ----------------
    A visual closet on top of the same wardrobe data. Tapping an item puts it on
@@ -2351,9 +2388,10 @@ function keepTryOn() {
 function cancelTryOn() {
   if (!tryOn) return;
   const before = tryOn.before; tryOn = null;
-  state.wardrobe = Object.assign({ outfit: "", hair: "", lipstick: "", eyeshadow: "", blush: "", foundation: "" }, before);
+  state.wardrobe = Object.assign({ outfit: BASE_OUTFIT, hair: "", lipstick: "", eyeshadow: "", blush: "", foundation: "" }, before);
   // 2.4.34: putting it back restores the pick she had on before, too.
-  state.manualOutfit = (before && before.outfit) || "";
+  // 2.4.65: a missing outfit in the saved look means her base look.
+  state.manualOutfit = (before && before.outfit) || BASE_OUTFIT;
   state.wardrobePicks = Object.keys(state.wardrobe).filter((k) => state.wardrobe[k]).map((k) => ({ kind: k, id: state.wardrobe[k], file: "" }));
   saveNow(); applyFigure(); markPickedButtons(); renderCloset(); // 2.4.38: restore writes now too
   els.wardrobeMsg.textContent = "Put back. Same look as before.";
@@ -2391,13 +2429,14 @@ function renderSavedLooks(box) {
     const th = document.createElement("span"); th.className = "closet-thumb th-outfit";
     if (o) { const im = document.createElement("img"); im.alt = ""; im.loading = "lazy"; im.src = ASSETS + o.file; im.addEventListener("error", () => { im.remove(); th.classList.add("thumb-missing"); }); th.appendChild(im); }
     const name = document.createElement("span"); name.className = "closet-name"; name.textContent = l.name;
-    const sub = document.createElement("span"); sub.className = "closet-rarity"; sub.textContent = o ? o.label : "Usual outfit";
+    const sub = document.createElement("span"); sub.className = "closet-rarity"; sub.textContent = o ? o.label : l.w.outfit === BASE_OUTFIT ? BASE_OUTFIT_LABEL : "Usual outfit";
     const wear = document.createElement("button"); wear.type = "button"; wear.textContent = "Wear";
     wear.addEventListener("click", () => {
       tryOn = null; markManualStyle();
-      state.wardrobe = Object.assign({ outfit: "", hair: "", lipstick: "", eyeshadow: "", blush: "", foundation: "" }, l.w);
+      state.wardrobe = Object.assign({ outfit: BASE_OUTFIT, hair: "", lipstick: "", eyeshadow: "", blush: "", foundation: "" }, l.w);
       // 2.4.34: wearing a saved look is a pick Tony made — it sticks too.
-      state.manualOutfit = (l.w && l.w.outfit) || "";
+      // 2.4.65: a missing outfit in the saved look means her base look.
+      state.manualOutfit = (l.w && l.w.outfit) || BASE_OUTFIT;
       state.wardrobePicks = Object.keys(state.wardrobe).filter((k) => state.wardrobe[k]).map((k) => ({ kind: k, id: state.wardrobe[k], file: "" }));
       saveNow(); applyFigure(); markPickedButtons(); renderCloset(); toast(l.name + " on."); // 2.4.38: a saved look writes now too
     });
@@ -2692,9 +2731,10 @@ function refreshOutfitStatus() {
   // line below says which auto look she's on.
   if (state.manualOutfit && state.wardrobe.outfit === state.manualOutfit) {
     const o = byId(OUTFITS, state.manualOutfit);
+    const manualLabel = o ? o.label : state.manualOutfit === BASE_OUTFIT ? BASE_OUTFIT_LABEL : "";
     const held = LOOK_KINDS.filter((k) => state.manualLook[k] && state.wardrobe[k] === state.manualLook[k]);
     const heldLine = held.length ? " Your picked " + held.join(" + ") + " stays on too." : "";
-    els.outfitStatus.textContent = "Wearing the look you picked" + (o ? " (" + o.label + ")" : "") + " — she'll keep it until you change it." + heldLine + " Tap “Style her today” for a fresh auto look.";
+    els.outfitStatus.textContent = "Wearing the look you picked" + (manualLabel ? " (" + manualLabel + ")" : "") + " — she'll keep it until you change it." + heldLine + " Tap “Style her today” for a fresh auto look.";
     return;
   }
   els.outfitStatus.textContent = !state.autoStyle ? "Her own styling: off — she wears what you pick."
