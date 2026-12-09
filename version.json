@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.64",
-  "webBuild": 305,
+  "webVersion": "2.4.65",
+  "webBuild": 306,
   "release": "beta",
-  "webNotes": "2.4.64 — Tool sweep (Tony only): Toolbox — every tool and skill she has in one searchable list; Connections — plain-words status for Gemini, GitHub, itch.io, Gmail, Perplexity, search, weather and maps, never showing a secret; Picture Maker — make a picture from words with her Gemini key, saved into Our Files under studio-pictures; Sound Maker — little synth sound effects (coin, jump, pop, chime, drum, sparkle, laser, power-up), previewed and saved as WAV into Our Files under studio-sounds. itch.io publishing is not built yet — the Connections page only saves the key for later. See BUILD_NOTE_2.4.64.md.",
+  "webNotes": "2.4.65 — Her base look is now the black lace lingerie set (bra + panties). On first open she changes into it and it sticks as Tony's pick, so her daily auto-style leaves her in it until he picks something else. Taking her outfit off or taking everything off lands on the lingerie set too, instead of her baked clothes. She bathes in whatever she is wearing, so the bath now happens in her base look. The set is a complete spec already in the app, so the 3D figure renders it with no picture needed; it is not in the wardrobe list (the 35 reserved specs stay uncatalogued until matching pictures exist). Her 2D portrait still shows her usual picture for it. See BUILD_NOTE_2.4.65.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
