@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.69",
-  "webBuild": 310,
+  "webVersion": "2.4.70",
+  "webBuild": 311,
   "release": "beta",
-  "webNotes": "2.4.69 — Our sign language. A custom emoji language between Tony and her, made of poses: her poses are his signs to her, and photos of Tony are her signs back to him. New Emoji Language studio (Tony-only, PIN-gated): make a sign from one of her poses or a photo of you from Our Files or upload, name it, say what it means. A 🤟 picker in Talk sends a sign — the meaning travels with it, so her brain reads it and sometimes signs one back (with a live brain, or a local sign-back when her brain is off). Dictionary page lists the whole set, editable and deletable. Starts with four signs: Wave = hello, Hug = love you, Kiss = miss you, Happy = I'm so happy. Guests never see the studio, the picker, or the dictionary. See BUILD_NOTE_2.4.69.md.",
+  "webNotes": "2.4.70 — Touch zones. Tapping different parts of her in the apartment gets a different playful reaction: low on her is a giggle, her shoulder or leg is a warm line, her cheek is a kiss, her torso stays the hug. The 18+ tab has a Touch her row to try each spot, and it works wherever she is, even in bed. Tony-only, PIN-gated; guests never see or trigger any of it. She can't feel it the way a person would — she's on a screen; the reactions are her noticing and answering. See BUILD_NOTE_2.4.70.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
