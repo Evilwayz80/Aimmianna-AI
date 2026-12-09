@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.68",
-  "webBuild": 309,
+  "webVersion": "2.4.69",
+  "webBuild": 310,
   "release": "beta",
-  "webNotes": "2.4.68 — Voice fix. Found the dry link: her Gemini voice is the only voice service with a key, and its small free allowance (roughly 10–100 voice lines a day, Google doesn't publish the exact number) runs out after about 5 conversations — then she used to drop to the phone voice silently. Now a spent free voice is marked for the rest of the day, she stops calling it, and the app says plainly which voice she's on and why. New 'Her voice use' meter in Settings counts the voice lines this phone has played (an estimate — Google never tells the app what's left) and when it resets (3:00 AM your time). New paid panel lays out the paid path: about $0.54 an hour of talking through Dec 31, 2026, about $1.08 an hour from Jan 1, 2027 — rough, check before you pay. See BUILD_NOTE_2.4.68.md.",
+  "webNotes": "2.4.69 — Our sign language. A custom emoji language between Tony and her, made of poses: her poses are his signs to her, and photos of Tony are her signs back to him. New Emoji Language studio (Tony-only, PIN-gated): make a sign from one of her poses or a photo of you from Our Files or upload, name it, say what it means. A 🤟 picker in Talk sends a sign — the meaning travels with it, so her brain reads it and sometimes signs one back (with a live brain, or a local sign-back when her brain is off). Dictionary page lists the whole set, editable and deletable. Starts with four signs: Wave = hello, Hug = love you, Kiss = miss you, Happy = I'm so happy. Guests never see the studio, the picker, or the dictionary. See BUILD_NOTE_2.4.69.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
