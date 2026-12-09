@@ -82,8 +82,356 @@ const TPL = {
   mood: { html: "<h1>Mood Tracker</h1>\n<div id=\"moods\"></div>\n<ul id=\"log\"></ul>", css: "body{background:#0b0710;color:#f0e6f6;font-family:monospace;padding:20px}\nh1{color:#ff2a6d}\nbutton{background:#9d4edd;color:#fff;border:0;padding:10px 14px;margin:4px;border-radius:6px;font:inherit;cursor:pointer}\nli{margin:4px 0;color:#d8bfd8}", js: "const moods = [\"Cozy 🖤\",\"Chaotic ⚡\",\"Dreamy 🌙\",\"Witchy 🔮\",\"Hyped 🎸\"];\nconst log = document.getElementById(\"log\");\nmoods.forEach(m => {\n  const b = document.createElement(\"button\");\n  b.textContent = m;\n  b.onclick = () => {\n    const li = document.createElement(\"li\");\n    li.textContent = new Date().toLocaleTimeString() + \" — \" + m;\n    log.prepend(li);\n  };\n  document.getElementById(\"moods\").appendChild(b);\n});" },
   playlist: { html: "<h1>Playlist Maker</h1>\n<input id=\"song\" placeholder=\"Artist - Song\">\n<button id=\"add\">Add</button>\n<ol id=\"list\"></ol>", css: "body{background:#0b0710;color:#f0e6f6;font-family:monospace;padding:20px}\nh1{color:#9d4edd}\ninput{background:#171022;color:#fff;border:1px solid #9d4edd;padding:8px;border-radius:6px;font:inherit}\nbutton{background:#ff2a6d;color:#fff;border:0;padding:9px 14px;border-radius:6px;font:inherit;cursor:pointer}\nli{margin:6px 0}", js: "const list = document.getElementById(\"list\");\ndocument.getElementById(\"add\").onclick = () => {\n  const v = document.getElementById(\"song\").value.trim();\n  if (!v) return;\n  const li = document.createElement(\"li\");\n  li.textContent = v;\n  list.appendChild(li);\n  document.getElementById(\"song\").value = \"\";\n};" },
   clicker: { html: "<h1>Bat Clicker</h1>\n<div id=\"bat\">🦇</div>\n<p>Bats summoned: <b id=\"n\">0</b></p>", css: "body{background:#0b0710;color:#f0e6f6;font-family:monospace;padding:20px;text-align:center}\nh1{color:#ff2a6d}\n#bat{font-size:80px;cursor:pointer;user-select:none;transition:transform .1s}\n#bat:active{transform:scale(.85)}", js: "let n = 0;\ndocument.getElementById(\"bat\").onclick = () => {\n  n++;\n  document.getElementById(\"n\").textContent = n;\n};" },
-  journal: { html: "<h1>Night Journal</h1>\n<textarea id=\"t\" rows=\"6\" placeholder=\"What happened tonight?\"></textarea>\n<button id=\"save\">Save entry</button>\n<div id=\"entries\"></div>", css: "body{background:#0b0710;color:#f0e6f6;font-family:monospace;padding:20px}\nh1{color:#f3c68f}\ntextarea{width:100%;background:#171022;color:#fff;border:1px solid #9d4edd;border-radius:6px;padding:8px;font:inherit}\nbutton{margin-top:8px;background:#9d4edd;color:#fff;border:0;padding:9px 14px;border-radius:6px;font:inherit}\n.e{background:#171022;margin-top:10px;padding:10px;border-radius:6px;border-left:3px solid #ff2a6d;white-space:pre-line}", js: "document.getElementById(\"save\").onclick = () => {\n  const t = document.getElementById(\"t\");\n  if (!t.value.trim()) return;\n  const d = document.createElement(\"div\");\n  d.className = \"e\";\n  d.textContent = new Date().toLocaleString() + \"\\n\" + t.value;\n  document.getElementById(\"entries\").prepend(d);\n  t.value = \"\";\n};" }
+  journal: { html: "<h1>Night Journal</h1>\n<textarea id=\"t\" rows=\"6\" placeholder=\"What happened tonight?\"></textarea>\n<button id=\"save\">Save entry</button>\n<div id=\"entries\"></div>", css: "body{background:#0b0710;color:#f0e6f6;font-family:monospace;padding:20px}\nh1{color:#f3c68f}\ntextarea{width:100%;background:#171022;color:#fff;border:1px solid #9d4edd;border-radius:6px;padding:8px;font:inherit}\nbutton{margin-top:8px;background:#9d4edd;color:#fff;border:0;padding:9px 14px;border-radius:6px;font:inherit}\n.e{background:#171022;margin-top:10px;padding:10px;border-radius:6px;border-left:3px solid #ff2a6d;white-space:pre-line}", js: "document.getElementById(\"save\").onclick = () => {\n  const t = document.getElementById(\"t\");\n  if (!t.value.trim()) return;\n  const d = document.createElement(\"div\");\n  d.className = \"e\";\n  d.textContent = new Date().toLocaleString() + \"\\n\" + t.value;\n  document.getElementById(\"entries\").prepend(d);\n  t.value = \"\";\n};" },
+  /* 2.4.61: template library — real working starters. Each one is a
+     genuine little project (HTML + CSS + JS), not a blank page. */
+  match: { html: `<h1>Match the pairs</h1>
+<p>Tap two cards. Find all 4 pairs.</p>
+<div id="board"></div>
+<p id="status">Pairs found: 0 of 4</p>
+<button id="again">Shuffle again</button>`, css: `body{background:#0b0710;color:#f0e6f6;font-family:monospace;padding:20px;text-align:center}
+h1{color:#ff2a6d}
+#board{display:grid;grid-template-columns:repeat(4,64px);gap:8px;justify-content:center;margin:16px 0}
+.card{width:64px;height:64px;font-size:28px;background:#171022;color:#f0e6f6;border:1px solid #9d4edd;border-radius:8px;cursor:pointer}
+.card.flipped{background:#2a1f38;border-color:#ff2a6d}
+button{background:#9d4edd;color:#fff;border:0;padding:10px 16px;border-radius:6px;font:inherit;cursor:pointer}`, js: `const emojis = ["🦇","🌙","⭐","🖤"];
+let deck = [], first = null, lock = false, found = 0;
+const board = document.getElementById("board");
+const status = document.getElementById("status");
+function build() {
+  deck = emojis.concat(emojis).sort(() => Math.random() - 0.5);
+  board.innerHTML = ""; first = null; lock = false; found = 0;
+  status.textContent = "Pairs found: 0 of 4";
+  deck.forEach((e) => {
+    const c = document.createElement("button");
+    c.className = "card"; c.textContent = "?"; c.dataset.e = e;
+    c.onclick = () => flip(c);
+    board.appendChild(c);
+  });
+}
+function flip(c) {
+  if (lock || c.classList.contains("flipped")) return;
+  c.classList.add("flipped"); c.textContent = c.dataset.e;
+  if (!first) { first = c; return; }
+  if (first.dataset.e === c.dataset.e) {
+    found++; status.textContent = "Pairs found: " + found + " of 4";
+    first = null;
+    if (found === 4) status.textContent = "You found them all! 🎉";
+  } else {
+    lock = true;
+    const a = first; first = null;
+    setTimeout(() => { a.classList.remove("flipped"); a.textContent = "?"; c.classList.remove("flipped"); c.textContent = "?"; lock = false; }, 700);
+  }
+}
+document.getElementById("again").onclick = build;
+build();` },
+  platformer: { html: `<h1>Coin Runner</h1>
+<p>Reach the flag. Grab the coins on the way.</p>
+<canvas id="game" width="360" height="240"></canvas>
+<p id="score">Coins: 0 of 3</p>
+<div id="pad">
+  <button id="leftBtn">◀</button>
+  <button id="jumpBtn">⤒ Jump</button>
+  <button id="rightBtn">▶</button>
+</div>
+<button id="again">Play again</button>`, css: `body{background:#0b0710;color:#f0e6f6;font-family:monospace;padding:20px;text-align:center}
+h1{color:#ff2a6d}
+#game{max-width:100%;background:#0b0710;border:2px solid #9d4edd}
+#pad{display:flex;gap:8px;justify-content:center;margin:12px 0}
+#pad button{font-size:20px;padding:12px 18px}
+button{background:#9d4edd;color:#fff;border:0;padding:10px 16px;border-radius:6px;font:inherit;cursor:pointer}`, js: `const cv = document.getElementById("game");
+const cx = cv.getContext("2d");
+const scoreEl = document.getElementById("score");
+let player, coins, won, keys;
+function reset() {
+  player = { x: 20, y: 180, w: 20, h: 20, vx: 0, vy: 0, onGround: false };
+  coins = [{ x: 90, y: 170, got: false }, { x: 190, y: 130, got: false }, { x: 290, y: 170, got: false }];
+  won = false; keys = {};
+  scoreEl.textContent = "Coins: 0 of 3";
+}
+const plats = [{ x: 0, y: 210, w: 360, h: 30 }, { x: 70, y: 180, w: 80, h: 12 }, { x: 180, y: 150, w: 80, h: 12 }, { x: 270, y: 180, w: 80, h: 12 }];
+function hold(id, key) {
+  const b = document.getElementById(id);
+  const on = (e) => { e.preventDefault(); keys[key] = true; };
+  const off = (e) => { e.preventDefault(); keys[key] = false; };
+  b.addEventListener("touchstart", on); b.addEventListener("touchend", off);
+  b.addEventListener("mousedown", on); b.addEventListener("mouseup", off); b.addEventListener("mouseleave", off);
+}
+hold("leftBtn", "left"); hold("rightBtn", "right");
+document.getElementById("jumpBtn").addEventListener("click", () => { if (player.onGround) player.vy = -11; });
+document.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") keys.left = true; if (e.key === "ArrowRight") keys.right = true; if (e.key === "ArrowUp" || e.key === " ") { if (player.onGround) player.vy = -11; } });
+document.addEventListener("keyup", (e) => { if (e.key === "ArrowLeft") keys.left = false; if (e.key === "ArrowRight") keys.right = false; });
+function step() {
+  if (keys.left) player.vx = -3; else if (keys.right) player.vx = 3; else player.vx = 0;
+  player.vy += 0.6; player.x += player.vx; player.y += player.vy;
+  if (player.x < 0) player.x = 0; if (player.x > 340) player.x = 340;
+  player.onGround = false;
+  plats.forEach((pl) => {
+    if (player.vy >= 0 && player.x + player.w > pl.x && player.x < pl.x + pl.w && player.y + player.h >= pl.y && player.y + player.h <= pl.y + 14) {
+      player.y = pl.y - player.h; player.vy = 0; player.onGround = true;
+    }
+  });
+  coins.forEach((c) => {
+    if (!c.got && Math.abs(player.x + 10 - c.x) < 18 && Math.abs(player.y + 10 - c.y) < 18) {
+      c.got = true;
+      const n = coins.filter((x) => x.got).length;
+      scoreEl.textContent = "Coins: " + n + " of 3";
+    }
+  });
+  if (player.x > 320 && !won) { won = true; scoreEl.textContent = "You reached the flag! 🏁"; }
+  draw();
+  requestAnimationFrame(step);
+}
+function draw() {
+  cx.fillStyle = "#0b0710"; cx.fillRect(0, 0, 360, 240);
+  cx.fillStyle = "#9d4edd";
+  plats.forEach((pl) => cx.fillRect(pl.x, pl.y, pl.w, pl.h));
+  cx.fillStyle = "#f3c68f";
+  coins.forEach((c) => { if (!c.got) { cx.beginPath(); cx.arc(c.x, c.y, 7, 0, Math.PI * 2); cx.fill(); } });
+  cx.fillStyle = "#3ddc97"; cx.fillRect(335, 170, 6, 40);
+  cx.fillStyle = "#ff2a6d"; cx.fillRect(player.x, player.y, player.w, player.h);
+}
+document.getElementById("again").addEventListener("click", reset);
+reset();
+step();` },
+  planner: { html: `<h1>My planner</h1>
+<input id="projName" placeholder="New project name">
+<button id="addProj">Add project</button>
+<div id="projects"></div>`, css: `body{background:#0b0710;color:#f0e6f6;font-family:monospace;padding:20px}
+h1{color:#ff2a6d}
+.proj{background:#171022;border:1px solid #9d4edd;border-radius:8px;padding:12px;margin:12px 0}
+input{background:#0b0710;color:#fff;border:1px solid #9d4edd;padding:8px;border-radius:6px;font:inherit}
+button{background:#9d4edd;color:#fff;border:0;padding:9px 14px;border-radius:6px;font:inherit;cursor:pointer;margin-left:6px}
+li{margin:6px 0}`, js: `const projects = [];
+const list = document.getElementById("projects");
+function render() {
+  list.innerHTML = "";
+  projects.forEach((pr) => {
+    const box = document.createElement("div"); box.className = "proj";
+    const h = document.createElement("h2"); h.textContent = pr.name; box.appendChild(h);
+    const inp = document.createElement("input"); inp.placeholder = "New task";
+    const add = document.createElement("button"); add.textContent = "Add task";
+    add.onclick = () => { if (inp.value.trim()) { pr.tasks.push({ text: inp.value.trim(), done: false }); inp.value = ""; render(); } };
+    box.appendChild(inp); box.appendChild(add);
+    const ul = document.createElement("ul");
+    pr.tasks.forEach((t) => {
+      const li = document.createElement("li");
+      const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = t.done;
+      cb.onchange = () => { t.done = cb.checked; render(); };
+      const sp = document.createElement("span"); sp.textContent = t.text; if (t.done) sp.style.textDecoration = "line-through";
+      const del = document.createElement("button"); del.textContent = "✕"; del.onclick = () => { pr.tasks = pr.tasks.filter((x) => x !== t); render(); };
+      li.append(cb, sp, del); ul.appendChild(li);
+    });
+    box.appendChild(ul); list.appendChild(box);
+  });
+}
+document.getElementById("addProj").onclick = () => {
+  const inp = document.getElementById("projName");
+  if (!inp.value.trim()) return;
+  projects.push({ name: inp.value.trim(), tasks: [] }); inp.value = ""; render();
 };
+render();` },
+  habit: { html: `<h1>Habit tracker</h1>
+<p>Tap a day dot when you did the habit. Streaks count up.</p>
+<input id="habitName" placeholder="New habit, e.g. Drink water">
+<button id="addHabit">Add habit</button>
+<div id="habits"></div>`, css: `body{background:#0b0710;color:#f0e6f6;font-family:monospace;padding:20px}
+h1{color:#ff2a6d}
+.habit{background:#171022;border:1px solid #9d4edd;border-radius:8px;padding:12px;margin:12px 0}
+.days{display:flex;gap:6px;margin-top:8px}
+.days button{background:#0b0710;color:#a593b4;border:1px solid #3a2a4d;padding:8px 10px;border-radius:6px;font:inherit;cursor:pointer}
+.days button.on{background:#3ddc97;color:#0b0710;border-color:#3ddc97}
+input{background:#0b0710;color:#fff;border:1px solid #9d4edd;padding:8px;border-radius:6px;font:inherit}
+button{background:#9d4edd;color:#fff;border:0;padding:9px 14px;border-radius:6px;font:inherit;cursor:pointer}`, js: `const habits = [];
+const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const wrap = document.getElementById("habits");
+function streak(h) { let n = 0; for (let i = h.done.length - 1; i >= 0; i--) { if (h.done[i]) n++; else break; } return n; }
+function render() {
+  wrap.innerHTML = "";
+  habits.forEach((h) => {
+    const box = document.createElement("div"); box.className = "habit";
+    const top = document.createElement("div");
+    top.textContent = h.name + " — streak: " + streak(h);
+    box.appendChild(top);
+    const row = document.createElement("div"); row.className = "days";
+    days.forEach((d, i) => {
+      const b = document.createElement("button");
+      b.textContent = d; b.className = h.done[i] ? "on" : "";
+      b.onclick = () => { h.done[i] = !h.done[i]; render(); };
+      row.appendChild(b);
+    });
+    box.appendChild(row); wrap.appendChild(box);
+  });
+}
+document.getElementById("addHabit").onclick = () => {
+  const inp = document.getElementById("habitName");
+  if (!inp.value.trim()) return;
+  habits.push({ name: inp.value.trim(), done: [false, false, false, false, false, false, false] });
+  inp.value = ""; render();
+};
+render();` },
+  shop: { html: `<h1>Night Market</h1>
+<p>Tap Add to put things in your basket.</p>
+<div id="goods"></div>
+<h2>Basket</h2>
+<ul id="basket"></ul>
+<p id="total">Total: $0</p>
+<button id="checkout">Checkout</button>
+<p id="msg"></p>`, css: `body{background:#0b0710;color:#f0e6f6;font-family:monospace;padding:20px}
+h1{color:#ff2a6d}
+.good{background:#171022;border:1px solid #9d4edd;border-radius:8px;padding:12px;margin:8px 0;display:flex;justify-content:space-between;align-items:center}
+button{background:#9d4edd;color:#fff;border:0;padding:9px 14px;border-radius:6px;font:inherit;cursor:pointer}`, js: `const goods = [
+  { name: "Bat plush 🦇", price: 12 },
+  { name: "Moon candle 🌙", price: 8 },
+  { name: "Star pin ⭐", price: 5 },
+  { name: "Goth hoodie 🖤", price: 25 }
+];
+const basket = [];
+const goodsEl = document.getElementById("goods");
+const basketEl = document.getElementById("basket");
+const totalEl = document.getElementById("total");
+function render() {
+  goodsEl.innerHTML = "";
+  goods.forEach((g) => {
+    const d = document.createElement("div"); d.className = "good";
+    d.textContent = g.name + " — $" + g.price + " ";
+    const b = document.createElement("button"); b.textContent = "Add";
+    b.onclick = () => { basket.push(g); render(); };
+    d.appendChild(b); goodsEl.appendChild(d);
+  });
+  basketEl.innerHTML = "";
+  let total = 0;
+  basket.forEach((g) => { total += g.price; const li = document.createElement("li"); li.textContent = g.name + " — $" + g.price; basketEl.appendChild(li); });
+  totalEl.textContent = "Total: $" + total;
+}
+document.getElementById("checkout").onclick = () => {
+  const m = document.getElementById("msg");
+  m.textContent = basket.length ? "Demo checkout — no real money taken. Your basket had " + basket.length + " thing(s)." : "Your basket is empty — add something first.";
+};
+render();` }
+};
+
+/* ---------- 2.4.61: template library, asset shelf, project care ----------
+   The template list and the asset shelf live as DATA so a new template or
+   asset is one entry later, and so the node test can check them without a
+   browser. The helpers below are pure (no DOM): they take a plain project
+   object {html, css, js, assets, bugs, versions, notes, stage, request,
+   release, auto} and return plain values. studioNextStep / studioExportFiles
+   use module helpers defined further down (statusOf, sameCode, buildDoc,
+   slug) — they only run at call time, after the module has loaded. */
+export const STUDIO_TEMPLATES = [
+  { id: "clicker", icon: "🖱️", name: "Clicker game", kind: "game", desc: "Tap the bat, watch the number go up.", tpl: "clicker" },
+  { id: "match", icon: "🃏", name: "Match game", kind: "game", desc: "Flip cards and find all the pairs.", tpl: "match" },
+  { id: "platformer", icon: "🏃", name: "Platformer game", kind: "game", desc: "Run, jump, grab coins, reach the flag.", tpl: "platformer" },
+  { id: "planner", icon: "📅", name: "Planner app", kind: "app", desc: "Projects with tasks you can check off.", tpl: "planner" },
+  { id: "habit", icon: "✅", name: "Habit tracker", kind: "app", desc: "Tap the day dots, watch your streak grow.", tpl: "habit" },
+  { id: "shop", icon: "🛍️", name: "Shop page", kind: "app", desc: "Things to buy, a basket, and a total.", tpl: "shop" }
+];
+export function studioTemplate(id) {
+  const t = TPL[id];
+  return t ? { html: t.html || "", css: t.css || "", js: t.js || "" } : null;
+}
+
+/* Asset shelf: built-in backgrounds, sounds and icons. No downloads, no
+   network — backgrounds are CSS, sounds are small Web Audio snippets,
+   icons are emoji. Applying one records its id on p.assets. */
+export const STUDIO_ASSETS = [
+  { id: "bg-forest", kind: "background", name: "Midnight forest", css: "background: linear-gradient(160deg,#0a1f14,#14261f 45%,#2a0f3d);" },
+  { id: "bg-bloodmoon", kind: "background", name: "Blood moon", css: "background: linear-gradient(160deg,#1a0505,#3d0a0a 50%,#0b0710);" },
+  { id: "bg-stars", kind: "background", name: "Star field", css: "background:#0a0814;background-image:radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 60%,#fff,transparent),radial-gradient(2px 2px at 40% 80%,#e8b4ff,transparent),radial-gradient(1px 1px at 85% 20%,#fff,transparent);" },
+  { id: "bg-candle", kind: "background", name: "Candle glow", css: "background: linear-gradient(160deg,#1a1206,#2f1f0e 50%,#0b0710);" },
+  { id: "snd-chime", kind: "sound", name: "Chime", html: `<button id="sndChimeBtn">🔔 Play chime</button>`, js: `document.getElementById("sndChimeBtn").onclick = () => {
+  const a = new AudioContext();
+  [523, 659, 784].forEach((f, i) => {
+    const o = a.createOscillator(), g = a.createGain();
+    o.frequency.value = f; o.connect(g); g.connect(a.destination);
+    g.gain.setValueAtTime(0.2, a.currentTime + i * 0.15);
+    g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + i * 0.15 + 0.6);
+    o.start(a.currentTime + i * 0.15); o.stop(a.currentTime + i * 0.15 + 0.6);
+  });
+};` },
+  { id: "snd-pop", kind: "sound", name: "Pop", html: `<button id="sndPopBtn">🔊 Pop</button>`, js: `document.getElementById("sndPopBtn").onclick = () => {
+  const a = new AudioContext();
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = "sine"; o.frequency.value = 600; o.connect(g); g.connect(a.destination);
+  g.gain.setValueAtTime(0.25, a.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.12);
+  o.start(); o.stop(a.currentTime + 0.12);
+};` },
+  { id: "snd-sparkle", kind: "sound", name: "Sparkle", html: `<button id="sndSparkleBtn">✨ Sparkle</button>`, js: `document.getElementById("sndSparkleBtn").onclick = () => {
+  const a = new AudioContext();
+  [880, 1174, 1568].forEach((f, i) => {
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = "triangle"; o.frequency.value = f; o.connect(g); g.connect(a.destination);
+    g.gain.setValueAtTime(0.15, a.currentTime + i * 0.09);
+    g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + i * 0.09 + 0.4);
+    o.start(a.currentTime + i * 0.09); o.stop(a.currentTime + i * 0.09 + 0.4);
+  });
+};` },
+  { id: "snd-thump", kind: "sound", name: "Drum thump", html: `<button id="sndThumpBtn">🥁 Thump</button>`, js: `document.getElementById("sndThumpBtn").onclick = () => {
+  const a = new AudioContext();
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = "sine"; o.connect(g); g.connect(a.destination);
+  o.frequency.setValueAtTime(140, a.currentTime);
+  o.frequency.exponentialRampToValueAtTime(45, a.currentTime + 0.3);
+  g.gain.setValueAtTime(0.3, a.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.3);
+  o.start(); o.stop(a.currentTime + 0.3);
+};` },
+  { id: "ic-bat", kind: "icon", name: "Bat", icon: "🦇" },
+  { id: "ic-moon", kind: "icon", name: "Moon", icon: "🌙" },
+  { id: "ic-star", kind: "icon", name: "Star", icon: "⭐" },
+  { id: "ic-heart", kind: "icon", name: "Heart", icon: "🖤" },
+  { id: "ic-game", kind: "icon", name: "Controller", icon: "🎮" },
+  { id: "ic-candle", kind: "icon", name: "Candle", icon: "🕯️" }
+];
+/* Drop one asset into a project. Returns false when the id is unknown or
+   the asset is already in the project (so it is never added twice). */
+export function studioApplyAsset(p, assetId) {
+  if (!p || !assetId) return false;
+  const a = STUDIO_ASSETS.find((x) => x.id === assetId);
+  if (!a) return false;
+  p.assets = Array.isArray(p.assets) ? p.assets : [];
+  if (p.assets.includes(assetId)) return false;
+  if (a.kind === "background") {
+    const block = "/* asset background */\nbody { " + a.css + " }\n/* end asset background */";
+    p.css = (p.css || "").replace(/\/\* asset background \*\/[\s\S]*?\/\* end asset background \*\/\n?/, "");
+    p.css = (p.css.trim() ? p.css.replace(/\s*$/, "") + "\n\n" : "") + block;
+  } else if (a.kind === "sound") {
+    p.html = (p.html || "").replace(/\s*$/, "") + "\n" + a.html;
+    p.js = (p.js || "").replace(/\s*$/, "") + "\n\n" + a.js;
+  } else if (a.kind === "icon") {
+    p.html = (p.html || "").replace(/\s*$/, "") + "\n<span style=\"font-size:48px\">" + a.icon + "</span>";
+  }
+  p.assets.push(assetId);
+  return true;
+}
+/* Plain-words "what's next" for a project, from its own state. */
+export function studioNextStep(p) {
+  if (!p) return "Open a project first.";
+  if (p.request) return "Waiting for Tony — he needs to approve v" + p.request.version + " " + (p.request.to === "beta" ? "beta" : "release") + ". Nothing to do until then.";
+  const open = (p.bugs || []).filter((b) => b.open);
+  const blocker = open.find((b) => b.sev === "blocker");
+  if (blocker) return "Fix the blocker bug first: “" + String(blocker.text || "").slice(0, 80) + "”.";
+  if (!p.auto || !p.auto.pass) return "Run her tests — they haven't passed since the last change.";
+  const st = statusOf(p);
+  if (st === "building" || st === "testing") return "Her tests passed — send it for beta so Tony can try it.";
+  if (st === "beta") return "Beta is out — try it in Her Apps, then send it for release.";
+  if (st === "released") {
+    if (p.release && !sameCode(p, p.release)) return "You have changes since the live version — send a patch for release.";
+    return "It's live and up to date — draft a store listing, or start the next update.";
+  }
+  return "Keep building — save a version when you're happy with it.";
+}
+/* Publish step: the project as files for a zip — the whole app in one
+   HTML file plus a short readme. Drafts only; nothing is uploaded. */
+export function studioExportFiles(p) {
+  const name = (p && p.name) || "My app";
+  const index = buildDoc({ name, html: (p && p.html) || "", css: (p && p.css) || "", js: (p && p.js) || "" });
+  const readme = name + " — exported from Aimmianna's Solo Studio, v" + ((p && p.version) || "0.1.0") + ".\n\nWHAT'S HERE\nindex.html — the whole app in one file. Open it in a browser to play it.\n\nHOW TO PUBLISH\nOpen Tools & Skills, then Market Kit, in Aimmianna to draft a store listing — or upload index.html to itch.io (an HTML project) or any free website host.\n";
+  return [{ name: "index.html", data: index }, { name: "README.txt", data: readme }];
+}
+export { checkCode as studioCheckCode, makeZip as studioMakeZip };
 const STEPS = [
   "Pick what the app is for, in one sentence",
   "Lay out the page (HTML tab)",
@@ -197,7 +545,7 @@ function bump(v, kind) {
 }
 const sameCode = (p, s) => !!s && s.html === p.html && s.css === p.css && s.js === p.js;
 function migrate(p) {
-  p.bugs = p.bugs || []; p.changelog = p.changelog || []; p.store = p.store || {};
+  p.bugs = p.bugs || []; p.changelog = p.changelog || []; p.store = p.store || {}; p.assets = p.assets || [];
   if (p.stage) return;
   p.version = "0.1.0"; p.request = null; p.beta = null; p.release = null; p.stage = "building";
   if (p.status === "approved") { p.version = "1.0.0"; p.stage = "released"; p.release = { version: "1.0.0", html: p.html, css: p.css, js: p.js, at: p.approvedAt || Date.now(), notes: "First release" }; }
@@ -293,6 +641,7 @@ const CSS = `
 .st-main:hover{background:#ff2a6d;box-shadow:0 0 10px #ff2a6d}
 .st-ghost{background:transparent;color:#f0e6f6;border:1px solid #5a4a6b;padding:8px 12px;font:inherit;font-size:.8rem;border-radius:6px;cursor:pointer;min-height:40px}
 .st-ghost:hover{border-color:#ff2a6d}
+.st-big{min-height:48px;padding:10px 14px}
 .st-wrap button:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
 .st-status{margin-top:12px;background:#110c18;padding:10px 12px;border-radius:6px;font-size:.85rem;color:#d8bfd8;border-left:3px solid #ff2a6d}
 .st-card{width:120px;height:180px;position:relative;margin-bottom:10px;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
@@ -622,7 +971,7 @@ export function makeStudio(root, ctx) {
   function newProject(name, tpl, code) {
     const d = S(); const t = code || TPL[tpl] || TPL.blank;
     const p = { id: "app-" + uidS(), name: name || "Untitled app", html: t.html || "", css: t.css || "", js: t.js || "", steps: STEPS.map(() => false),
-      stage: "building", version: "0.1.0", bugs: [], changelog: [], store: {}, request: null, beta: null, release: null,
+      stage: "building", version: "0.1.0", bugs: [], changelog: [], store: {}, assets: [], request: null, beta: null, release: null,
       versions: [], notes: "", created: Date.now(), inApartment: false, previewW: "100%" };
     d.projects.push(p); d.active = p.id; save(); tab = "workshop"; render(); say("New project started: " + p.name + ". Let's build.");
     return p;
@@ -635,6 +984,25 @@ export function makeStudio(root, ctx) {
     if (p.stage === "testing") p.stage = "building";
   }
   function saveVersion(p, why) { p.versions.unshift({ at: Date.now(), why: why || "", html: p.html, css: p.css, js: p.js }); p.versions = p.versions.slice(0, 15); }
+
+  /* 2.4.61: publish step — export the project as a zip. The zip downloads
+     to the phone AND a copy goes into Our Files (under studio-exports) when
+     the app can save files. Drafts only — nothing is uploaded anywhere. */
+  async function exportProject(p) {
+    const files = studioExportFiles(p);
+    const zip = makeZip(files);
+    const name = slug(p.name) + "-v" + p.version + ".zip";
+    let inFiles = false;
+    if (ctx.filesIdbPut) {
+      try {
+        await ctx.filesIdbPut({ id: ctx.uid ? ctx.uid() : uidS(), name: "studio-exports/" + name, type: "application/zip", size: zip.size, at: Date.now(), cloud: false, thumb: null, blob: zip });
+        inFiles = true;
+        if (ctx.renderFiles) { try { ctx.renderFiles(); } catch (e) {} }
+      } catch (e) { inFiles = false; }
+    }
+    saveBlob(zip, name);
+    say("Exported " + p.name + " as " + name + (inFiles ? " — a copy is in Our Files too, under studio-exports." : " — download started, check your Downloads."));
+  }
 
   function refreshPreview() {
     const p = active(); if (!p || !frameRef) return;
@@ -704,7 +1072,7 @@ export function makeStudio(root, ctx) {
     const ph = el("option", null, d.projects.length ? "Open a project…" : "No projects yet"); ph.value = ""; psel.append(ph);
     d.projects.forEach((p) => { const o = el("option", null, p.name + " · v" + p.version + " · " + STAGE_LABEL[statusOf(p)]); o.value = p.id; if (p.id === d.active) o.selected = true; psel.append(o); });
     psel.onchange = () => { if (psel.value) { d.active = psel.value; save(); render(); } };
-    const tsel = el("select", "st-sel"); [["blank", "Blank page"], ["mood", "Mood tracker"], ["playlist", "Playlist maker"], ["clicker", "Bat clicker game"], ["journal", "Night journal"]].forEach(([v, l]) => { const o = el("option", null, l); o.value = v; tsel.append(o); });
+    const tsel = el("select", "st-sel"); [["blank", "Blank page"], ["mood", "Mood tracker"], ["playlist", "Playlist maker"], ["clicker", "Bat clicker game"], ["journal", "Night journal"], ["match", "Match game"], ["platformer", "Platformer game"], ["planner", "Planner app"], ["habit", "Habit tracker"], ["shop", "Shop page"]].forEach(([v, l]) => { const o = el("option", null, l); o.value = v; tsel.append(o); });
     const nin = el("input", "st-in"); nin.maxLength = 40; nin.placeholder = "New project name";
     top.append(psel, tsel, nin, btn("Start", "st-main", () => newProject(nin.value.trim(), tsel.value)));
 
@@ -746,7 +1114,14 @@ export function makeStudio(root, ctx) {
     const ar = el("div", "st-row left"); ar.append(goNew, goChange);
     ai.append(ask, ar, aiMsg);
 
-    panel.append(idea);
+    // 2.4.61: template library — real working starters, one tap to start.
+    const tplRow = el("div", "st-box");
+    tplRow.append(el("b", null, "Start from a template: "), el("p", "st-note", "Real working starters — one tap and the project opens in the workshop, ready to make yours."));
+    const tr = el("div", "st-row left");
+    STUDIO_TEMPLATES.forEach((t) => { tr.append(btn(t.icon + " " + t.name, "st-ghost st-big", () => newProject(t.name, t.tpl))); });
+    tplRow.append(tr);
+
+    panel.append(idea, tplRow);
     if (draftBox) panel.append(draftBox);
     panel.append(ai, top);
     const area = el("div"); panel.append(area);
@@ -768,6 +1143,24 @@ export function makeStudio(root, ctx) {
       cb.onchange = () => { p.steps[i] = cb.checked; save(); upd(); };
       lab.append(cb, el("span", null, (i + 1) + ". " + s)); li.append(lab); steps.append(li);
     });
+
+    // 2.4.61: project care — versions, bugs, notes, assets and what's next, at a glance.
+    const care = el("div", "st-box"); care.style.marginTop = "12px";
+    function renderCare() {
+      care.replaceChildren();
+      care.append(el("b", null, "Project care"));
+      const open = p.bugs.filter((b) => b.open);
+      const latest = p.versions[0];
+      const lines = [
+        ["What's next", studioNextStep(p)],
+        ["Versions", p.versions.length ? p.versions.length + " saved" + (latest ? " · latest " + new Date(latest.at).toLocaleDateString() + (latest.why ? " — " + latest.why : "") : "") : "None saved yet — tap “Save version” below so you can always go back."],
+        ["Bugs", open.length ? open.length + " open — first: " + open[0].text : "No open bugs. Nice."],
+        ["Notes", (p.notes || "").trim() ? (p.notes || "").trim().slice(0, 120) : "No notes yet — jot ideas in the notes box below."],
+        ["Assets", (p.assets && p.assets.length) ? p.assets.map((id) => { const a = STUDIO_ASSETS.find((x) => x.id === id); return a ? a.name : id; }).join(", ") : "None added yet — try the asset shelf below."]
+      ];
+      lines.forEach(([k, v]) => { const row = el("div", "st-note"); row.style.margin = "4px 0"; row.append(el("b", null, k + ": "), document.createTextNode(v)); care.append(row); });
+    }
+    renderCare();
 
     const ctabs = el("div", "st-ctabs");
     const ta = el("textarea", "st-code"); ta.spellcheck = false; ta.setAttribute("aria-label", "Code editor");
@@ -871,11 +1264,31 @@ export function makeStudio(root, ctx) {
     const notes = el("textarea", "st-ta"); notes.style.width = "100%"; notes.style.minHeight = "70px"; notes.placeholder = "Ideas, things to fix, what Tony said…"; notes.value = p.notes || "";
     notes.oninput = () => { p.notes = notes.value; save(); };
     t5.append(notes);
-    tb.append(t0, t1, t2, t3, t4, t5);
+    const t6 = el("div", "st-tool"); t6.append(el("div", "st-label", "Asset shelf — backgrounds, sounds and icons to drop in"));
+    [["background", "Backgrounds"], ["sound", "Sounds"], ["icon", "Icons"]].forEach(([kind, label]) => {
+      const g = el("div"); g.append(el("div", "st-label", label));
+      const r = el("div", "st-row left");
+      STUDIO_ASSETS.filter((a) => a.kind === kind).forEach((a) => {
+        r.append(btn((a.icon ? a.icon + " " : "") + a.name, "st-ghost st-big", () => {
+          if (studioApplyAsset(p, a.id)) { syncEditor(); renderCare(); say("Added “" + a.name + "” to " + p.name + ". Check the preview."); }
+          else say("“" + a.name + "” is already in this project.");
+        }));
+      });
+      g.append(r); t6.append(g);
+    });
+    tb.append(t0, t1, t2, t3, t4, t5, t6);
 
     // project tools
     const tools = el("div", "st-row");
     tools.append(btn("Save version", "st-ghost", () => { saveVersion(p); p.steps[5] = true; save(); renderVersions(); upd(); say("Version saved. I can always go back to it."); }));
+    // 2.4.61: publish step — export the project as a zip, and draft its store listing.
+    tools.append(btn("Export project (.zip)", "st-ghost st-big", () => exportProject(p)));
+    tools.append(btn("Draft store listing", "st-ghost st-big", () => {
+      if (!ctx.openMarketKit) { say("Market Kit isn't reachable from here right now."); return; }
+      const desc = (p.notes || "").trim().slice(0, 140) || ("A new app called " + p.name + ", made with Aimmianna.");
+      const kind = /game|clicker|match|platformer|play|bat/i.test(p.name + " " + (p.html || "") + (p.js || "")) ? "game" : "app";
+      ctx.openMarketKit({ name: p.name, kind, desc });
+    }));
     const rn = el("input", "st-in"); rn.placeholder = "New name"; rn.maxLength = 40; rn.style.maxWidth = "150px";
     tools.append(rn, btn("Rename", "st-ghost", () => { const n = rn.value.trim(); if (!n) { say("Type the new name first."); return; } p.name = n; save(); render(); }));
     let armed = false;
@@ -896,12 +1309,13 @@ export function makeStudio(root, ctx) {
         b.title = "Restore this version"; b.setAttribute("aria-label", "Restore version"); li.append(b); ul.append(li);
       });
       vers.append(ul);
+      renderCare();
     }
 
     const appr = el("div", "st-box");
-    const renderApproval = () => renderPipeline(appr, p, { setBadge, upd });
+    const renderApproval = () => renderPipeline(appr, p, { setBadge, upd, refreshCare: renderCare });
 
-    area.append(head, prog, steps, ctabs, ta, prev, tb, tools, vers, appr);
+    area.append(head, prog, care, steps, ctabs, ta, prev, tb, tools, vers, appr);
     renderVersions(); renderApproval(); renderConsole(); refreshPreview();
   }
 
@@ -1117,9 +1531,9 @@ export function makeStudio(root, ctx) {
       const r = el("div", "st-row left"); r.style.marginTop = "0";
       const bi = el("input", "st-in"); bi.placeholder = "Describe a bug"; bi.maxLength = 200; bi.style.flex = "1";
       const sev = el("select", "st-sel"); [["small", "Small"], ["big", "Big"], ["blocker", "Blocker"], ["idea", "Idea / update"]].forEach(([v, l]) => { const o = el("option", null, l); o.value = v; sev.append(o); });
-      r.append(bi, sev, btn("Log bug", "st-ghost", () => { if (!bi.value.trim()) return; addBug(p, bi.value.trim(), sev.value, canApprove() ? "Tony" : "a tester"); save(); renderBugs(); }));
+      r.append(bi, sev, btn("Log bug", "st-ghost", () => { if (!bi.value.trim()) return; addBug(p, bi.value.trim(), sev.value, canApprove() ? "Tony" : "a tester"); save(); renderBugs(); if (h.refreshCare) h.refreshCare(); }));
       const errs = consoleLines.filter((l) => l.t === "error");
-      if (errs.length) r.append(btn("Log console errors", "st-ghost", () => { errs.forEach((l) => addBug(p, "Console error: " + l.m, "big", "console")); save(); renderBugs(); }));
+      if (errs.length) r.append(btn("Log console errors", "st-ghost", () => { errs.forEach((l) => addBug(p, "Console error: " + l.m, "big", "console")); save(); renderBugs(); if (h.refreshCare) h.refreshCare(); }));
       bugs.append(r);
       const ul = el("ul", "st-list"); ul.style.marginTop = "8px";
       if (!p.bugs.length) ul.append(el("li", "st-empty", "No bugs logged. Nice."));
@@ -1133,7 +1547,7 @@ export function makeStudio(root, ctx) {
             if (!f.ok) { say(f.error); return; }
             b.open = false; b.fixedIn = "next"; b.note = "Fixed by her. Check it."; toDraft(p); save(); render(); say(f.summary + " Run her tests again before sending.");
           });
-          li.append(fb, btn("✓", "st-x", () => { b.open = false; b.fixedIn = "next"; save(); renderBugs(); }));
+          li.append(fb, btn("✓", "st-x", () => { b.open = false; b.fixedIn = "next"; save(); renderBugs(); if (h.refreshCare) h.refreshCare(); }));
         }
         ul.append(li);
       });
