@@ -397,6 +397,18 @@ export function makeTools(root, deps) {
     }
   }
 
+  // 2.4.61: prefill the Market Kit from Solo Studio ("Draft store listing").
+  // Sets the fields, opens the Market Kit panel, and drafts the listing.
+  function prefillMarket(prefill) {
+    const src = prefill || {};
+    const nameEl = $("marketName"), kindEl = $("marketKind"), descEl = $("marketDesc");
+    if (nameEl && src.name != null) nameEl.value = String(src.name);
+    if (kindEl && src.kind) kindEl.value = ["game", "app", "tool"].includes(src.kind) ? src.kind : "game";
+    if (descEl && src.desc != null) descEl.value = String(src.desc);
+    openSkill("market");
+    draftMarket();
+  }
+
   function render() {
     const list = $("toolsList");
     if (list) list.innerHTML = toolsRenderListHTML();
@@ -422,5 +434,5 @@ export function makeTools(root, deps) {
     if (back) showList();
   });
 
-  return { render, openSkill, refreshTestFiles, renderMaint, runHealth };
+  return { render, openSkill, prefillMarket, refreshTestFiles, renderMaint, runHealth };
 }
