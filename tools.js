@@ -25,6 +25,9 @@ export const TOOLS_SKILLS = [
   { id: "connections", icon: "🔌", name: "Connections", blurb: "Which outside services she can reach right now — Gemini, GitHub, itch.io, Gmail, Perplexity — in plain words, no secrets shown.", action: "connections" },
   { id: "picture", icon: "🎨", name: "Picture Maker", blurb: "Make a picture from words — game art, store images, covers. Uses her Gemini key; saves into Our Files.", action: "picture" },
   { id: "sound", icon: "🔊", name: "Sound Maker", blurb: "Make little sound effects — coin, jump, pop, chime — and save them for your games and videos.", action: "sound" },
+  { id: "videomaker", icon: "🎞️", name: "Video Maker", blurb: "Make a short video clip from an idea and your photos — animated scenes that move, with words on screen. Saves into Our Files.", action: "videomaker" },
+  { id: "musicmaker", icon: "🎵", name: "Music Maker", blurb: "Make a little tune — pick a style and a speed, hear the loop, save it for your videos and games.", action: "musicmaker" },
+  { id: "animstudio", icon: "🎭", name: "Animation Studio", blurb: "Little animation projects — scenes with characters that move, bounce and fade, played as a short film. Saves into Our Files.", action: "animstudio" },
 ];
 
 // Add a skill later without rewriting the page. Returns false if the
@@ -329,7 +332,133 @@ export function toolsMigrateVideos(stateObj) {
   if (!s.videos || typeof s.videos !== "object") s.videos = { music: [], stories: [] };
   if (!Array.isArray(s.videos.music)) s.videos.music = [];
   if (!Array.isArray(s.videos.stories)) s.videos.stories = [];
+  if (!Array.isArray(s.videos.animations)) s.videos.animations = []; // 2.4.66: Animation Studio projects
+  if (!Array.isArray(s.videos.clips)) s.videos.clips = []; // 2.4.66: Video Maker clip projects
   return s.videos;
+}
+
+// ---- 2.4.66: Video Maker, Music Maker, Animation Studio ----
+// Pure helpers — no DOM, no audio, no canvas — testable in node.
+// Honest scope, same as 2.4.63: clips, loops and little films are made
+// right here on the phone from your photos, words and the animation she
+// draws. An AI video model or a full-song music service would need a
+// key and paid credits — the panels hold a key field for one, but the
+// app calls no such service yet, and the UI says so plainly. No song
+// made here is ever claimed to be a real artist's work.
+export const VIDEO_CLIP_STYLES = [
+  { id: "drift", name: "Drifting photos", blurb: "Photos drifting slowly across the screen." },
+  { id: "orbs", name: "Glowing orbs", blurb: "Photos with drifting glowing orbs over them." },
+  { id: "words", name: "Words on screen", blurb: "Your words, big on screen, over the photos." },
+];
+export const VIDEO_CLIP_MOTIONS = ["drift", "zoom", "pan"];
+// Clip plan: each photo gets an equal slot of the clip, with a motion
+// assigned round-robin. Duration clamped 5–30s; empty without photos.
+export function toolsClipPlan(imageCount, durationSec) {
+  const n = Math.max(0, Math.floor(Number(imageCount) || 0));
+  const total = Math.max(0, Math.min(Number(durationSec) || 0, 30));
+  if (!n || total < 5) return [];
+  const slot = total / n;
+  return Array.from({ length: n }, (_, i) => ({ index: i, start: i * slot, end: Math.min((i + 1) * slot, total), motion: VIDEO_CLIP_MOTIONS[i % VIDEO_CLIP_MOTIONS.length] }));
+}
+export function toolsVideoKeyStatus(hasKey) {
+  return hasKey
+    ? "AI video key saved on this phone. The app doesn't call an AI video service yet — clips made here use your photos and the animation she draws."
+    : "No AI video service set up — clips made here work without it, from your photos and the animation she draws. An AI video service would need a key and paid credits.";
+}
+export function toolsMusicKeyStatus(hasKey) {
+  return hasKey
+    ? "Music service key saved on this phone. The app doesn't call a music service yet — loops made here are built on the phone. A full-song service would need a key and usually paid credits."
+    : "No music service set up — loops made here need no key, they are built on the phone. Full songs from a music service would need a key and usually paid credits.";
+}
+// Music Maker: five styles, each a fixed drum/bass/lead recipe so the
+// same pick always makes the same loop. Patterns are pure data — the
+// synth lives in the wiring below. midi note = semitones from middle C.
+export const MUSIC_STYLES = [
+  { id: "chill", name: "Chill", blurb: "Slow and soft — a gentle groove.", bpm: 80, root: 45, kick: [0, 8], snare: [4, 12], hatEvery: 2, bassSteps: [0, 2, 4, 6, 8, 10, 12, 14], leadEvery: 5, seed: 3 },
+  { id: "trap", name: "Trap", blurb: "Heavy and bouncy — big drums.", bpm: 140, root: 41, kick: [0, 6, 10], snare: [8], hatEvery: 1, bassSteps: [0, 3, 6, 10, 12], leadEvery: 4, seed: 7 },
+  { id: "pop", name: "Pop", blurb: "Bright and catchy.", bpm: 110, root: 48, kick: [0, 4, 8, 12], snare: [4, 12], hatEvery: 2, bassSteps: [0, 4, 8, 12], leadEvery: 3, seed: 5 },
+  { id: "goth", name: "Dark goth", blurb: "Slow, low and moody.", bpm: 90, root: 44, kick: [0, 8], snare: [4, 12], hatEvery: 4, bassSteps: [0, 6, 8, 14], leadEvery: 6, seed: 11 },
+  { id: "dance", name: "Dance", blurb: "Four on the floor — keeps moving.", bpm: 125, root: 43, kick: [0, 4, 8, 12], snare: [4, 12], hatEvery: 1, bassSteps: [0, 2, 4, 6, 8, 10, 12, 14], leadEvery: 4, seed: 9 },
+];
+export function toolsMidiFreq(midi) {
+  return 440 * Math.pow(2, ((Number(midi) || 69) - 69) / 12);
+}
+// A loop is bars of 16 steps. Kick/snare/hats from the style recipe;
+// bass walks the root with a [0,0,-4,-2] bar progression; the lead
+// picks minor-pentatonic notes deterministically (no randomness, so a
+// test can replay the same loop). Events: { at, dur, type, f0, f1, vol,
+// kind, hp? } — type "noise" is snare/hat (band-passed), the rest are
+// oscillator tones. Returns { style, bpm, bars, duration, events }.
+export function toolsMusicPattern(styleId, bpm, bars) {
+  const style = MUSIC_STYLES.find((s) => s.id === styleId) || MUSIC_STYLES[0];
+  const beat = Math.max(60, Math.min(180, Number(bpm) || style.bpm));
+  const nBars = Math.max(1, Math.min(8, Math.floor(Number(bars) || 4)));
+  const step = 60 / beat / 4;
+  const total = nBars * 16 * step;
+  const penta = [0, 3, 5, 7, 10];
+  const bassProg = [0, 0, -4, -2];
+  const events = [];
+  for (let b = 0; b < nBars; b++) {
+    for (let s = 0; s < 16; s++) {
+      const at = (b * 16 + s) * step;
+      if (style.kick.includes(s)) events.push({ at, dur: 0.25, type: "tone", f0: 150, f1: 50, vol: 0.8, kind: "kick" });
+      if (style.snare.includes(s)) events.push({ at, dur: 0.18, type: "noise", f0: 0, f1: null, vol: 0.5, kind: "snare", hp: 1800 });
+      if (s % style.hatEvery === 0) events.push({ at, dur: 0.05, type: "noise", f0: 0, f1: null, vol: s % 4 === 2 ? 0.3 : 0.2, kind: "hat", hp: 7000 });
+      if (style.bassSteps.includes(s)) {
+        const root = style.root + bassProg[b % bassProg.length];
+        events.push({ at, dur: 0.22, type: "tone", f0: toolsMidiFreq(root), f1: null, vol: 0.45, kind: "bass" });
+      }
+      if ((s + b * 3 + style.seed) % style.leadEvery === 0) {
+        const deg = penta[(s * 7 + b * 5 + style.seed) % penta.length];
+        events.push({ at, dur: 0.3, type: "tone", f0: toolsMidiFreq(style.root + 12 + deg), f1: null, vol: 0.3, kind: "lead" });
+      }
+    }
+  }
+  events.sort((a, b) => a.at - b.at);
+  return { style: style.id, bpm: beat, bars: nBars, duration: total, events };
+}
+export function toolsMusicFileName(styleId, bpm, when) {
+  const d = when instanceof Date ? when : new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes());
+  return "studio-sounds/" + toolsSlug(styleId || "loop") + "-loop-" + (Number(bpm) || 100) + "bpm-" + stamp + ".wav";
+}
+// Animation Studio: a project is scenes, each with a visual (photo /
+// background / mood), a motion, seconds, and a caption. Timeline caps
+// at 8 scenes, 2–12s each, so a project stays a short film.
+export const ANIM_MOTIONS = [
+  { id: "move", name: "Move across", blurb: "Slides gently from one side to the other." },
+  { id: "bounce", name: "Bounce", blurb: "Hops up and down." },
+  { id: "fade", name: "Fade in and out", blurb: "Fades in, then fades out at the end." },
+  { id: "grow", name: "Grow bigger", blurb: "Slowly zooms in." },
+];
+export function toolsNewAnimProject() {
+  return { id: "an-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: "", scenes: [], musicFileId: null, musicName: "", at: Date.now() };
+}
+export function toolsAnimTimeline(scenes) {
+  const list = (Array.isArray(scenes) ? scenes : []).slice(0, 8);
+  let t = 0;
+  const slots = list.map((s, i) => {
+    const secs = Math.max(2, Math.min(12, Number(s && s.secs) || 6));
+    const start = t; t += secs;
+    return { index: i, start, end: t, secs };
+  });
+  return { slots, total: t };
+}
+// Motion at time t (seconds) into a scene of dur seconds. All values
+// are fractions of the frame (dx/dy) or multipliers (scale) — the
+// canvas code multiplies them by the real pixels.
+export function toolsAnimMotionAt(motion, t, dur) {
+  const d = Math.max(0.1, Number(dur) || 1);
+  const time = Math.max(0, Number(t) || 0);
+  const p = Math.max(0, Math.min(1, time / d));
+  const fadeIO = Math.max(0, Math.min(1, Math.min(time / 0.8, (d - time) / 0.8)));
+  switch (motion) {
+    case "bounce": return { dx: 0, dy: -Math.abs(Math.sin(p * Math.PI * 2)) * 0.06, scale: 1, alpha: 1 };
+    case "fade": return { dx: 0, dy: 0, scale: 1, alpha: fadeIO };
+    case "grow": return { dx: 0, dy: 0, scale: 1 + 0.3 * p, alpha: fadeIO };
+    case "move": default: return { dx: (p - 0.5) * 0.16, dy: 0, scale: 1.05, alpha: fadeIO };
+  }
 }
 
 // ---- Git (2.4.62): push a Studio project to GitHub, pure + testable ----
@@ -571,6 +700,8 @@ export function makeTools(root, deps) {
   const BRIDGE_TOKEN_KEY = "aimmianna_bridge_token";
   const GIT_TOKEN_KEY = "aimmianna_git_token";
   const ITCHIO_KEY = "aimmianna_itchio_key"; // 2.4.64: itch.io API key, on-device only — publish comes later
+  const VIDEO_MODEL_KEY = "aimmianna_videomodel_key"; // 2.4.66: AI video service key, on-device only — no AI video call exists yet
+  const MUSIC_KEY = "aimmianna_music_key"; // 2.4.66: full music service key, on-device only — no music service call exists yet
   const LAST_CHECK_KEY = "aimmianna_tools_lastcheck";
   let lastListing = null;
   let lastPicture = null; // 2.4.64: { mime, data, words } — the last generated picture, until saved
@@ -595,6 +726,18 @@ export function makeTools(root, deps) {
   let stPlaying = false, stRaf = 0, stRecorder = null, stChunks = [];
   let stMode = null, stStartAt = 0, stTotal = 0, stLastScene = -1;
 
+  // ---- 2.4.66: Video Maker, Music Maker, Animation Studio ----
+  let vm2Project = null;              // the clip being made
+  let vm2Playing = false, vm2Raf = 0, vm2Recorder = null, vm2Chunks = [];
+  let vm2Duration = 10, vm2StartAt = 0;
+  let vm2LoadedImgs = [];            // loaded photos for the current clip, in order
+  let mmCtx = null, mmGain = null, mmPlaying = false; // Music Maker live preview
+  let anProject = null;              // the animation project being made
+  let anPlaying = false, anRaf = 0, anRecorder = null, anChunks = [];
+  let anLoadedImgs = new Map();      // fileId -> loaded photo, for animation scenes
+  let anPhotos = [];                 // image rows in Our Files, for scene pickers
+  let anTotal = 0, anStartAt = 0, anMode = null;
+
   function showList() {
     const list = $("toolsList"); if (list) list.hidden = false;
     root.querySelectorAll(".tool-panel").forEach((p) => { p.hidden = true; });
@@ -614,6 +757,9 @@ export function makeTools(root, deps) {
     if (skill.action === "income") renderIncome();
     if (skill.action === "musicvideo") mvOpen();
     if (skill.action === "story") stOpen();
+    if (skill.action === "videomaker") vm2Open();
+    if (skill.action === "musicmaker") mmOpen();
+    if (skill.action === "animstudio") anOpen();
     if (skill.action === "toolbox") renderToolbox("");
     if (skill.action === "connections") renderConnections();
     if (skill.action === "picture") renderPicture();
@@ -1814,6 +1960,612 @@ export function makeTools(root, deps) {
     } catch (e) { if (statusEl) statusEl.textContent = "Couldn't save it — " + (e.message || e) + "."; }
   }
 
+  // ---- Video Maker (2.4.66) ----
+  // Short animated clips from an idea and your photos, made right here
+  // on the phone — no AI video service involved. The clip is silent;
+  // pair it with a Music Maker loop or a song in Music Video.
+  function vm2Status(text) { const el = $("vm2Status"); if (el) el.textContent = text; }
+  function vm2Progress(text) { const el = $("vm2Progress"); if (el) el.textContent = text; }
+  function vm2NoRecord() { vm2Status("This browser can't record video here — nothing was saved. Your phone's own screen recording still works: play the preview and record it from Control Center."); }
+  function vm2ReadForm() {
+    if (!vm2Project) vm2Project = { id: "vm2-" + Date.now().toString(36), title: "", idea: "", style: "drift", imageIds: [], bg: "", mood: "midnight", overlay: "", duration: 10, at: Date.now() };
+    vm2Project.title = (($("vm2Title") && $("vm2Title").value) || "").trim();
+    vm2Project.idea = (($("vm2Idea") && $("vm2Idea").value) || "").trim();
+    vm2Project.style = ($("vm2StylePick") && $("vm2StylePick").value) || "drift";
+    vm2Project.bg = ($("vm2BgPick") && $("vm2BgPick").value) || "";
+    vm2Project.mood = ($("vm2MoodPick") && $("vm2MoodPick").value) || "midnight";
+    vm2Project.overlay = (($("vm2Overlay") && $("vm2Overlay").value) || "").trim();
+    vm2Project.duration = Math.max(5, Math.min(30, Number(($("vm2Duration") && $("vm2Duration").value) || 10)));
+    vm2Duration = vm2Project.duration;
+    return vm2Project;
+  }
+  function vm2FillForm() {
+    const p = vm2Project; if (!p) return;
+    const set = (id, v) => { const el = $(id); if (el) el.value = v == null ? "" : v; };
+    set("vm2Title", p.title); set("vm2Idea", p.idea); set("vm2StylePick", p.style);
+    set("vm2BgPick", p.bg); set("vm2MoodPick", p.mood); set("vm2Overlay", p.overlay);
+    set("vm2Duration", String(p.duration || 10));
+    renderVm2Projects(); refreshVm2ImageList(); renderVm2Key();
+  }
+  function renderVm2Projects() {
+    const sel = $("vm2ProjectPick"); if (!sel) return;
+    const list = videosState().clips;
+    const cur = vm2Project && vm2Project.id;
+    sel.innerHTML = "<option value=\"\">— new clip —</option>" +
+      list.map((p) => "<option value=\"" + p.id + "\"" + (cur === p.id ? " selected" : "") + ">" + escapeHtml(p.title || "Untitled clip") + "</option>").join("");
+  }
+  function vm2NewClip() {
+    return { id: "vm2-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: "", idea: "", style: "drift", imageIds: [], bg: "", mood: "midnight", overlay: "", duration: 10, at: Date.now() };
+  }
+  function vm2Open() {
+    if (!vm2Project) vm2Project = vm2NewClip();
+    stopVm2Playback();
+    vm2FillForm();
+  }
+  function vm2SaveProject() {
+    vm2ReadForm();
+    const list = videosState().clips;
+    const i = list.findIndex((p) => p.id === vm2Project.id);
+    const copy = JSON.parse(JSON.stringify(vm2Project));
+    if (i >= 0) list[i] = copy; else list.push(copy);
+    saveVideos();
+    renderVm2Projects();
+    vm2Status("Saved — reopen it any time from the list above.");
+    d.toast("Clip saved.");
+  }
+  function vm2LoadProject(id) {
+    const found = videosState().clips.find((p) => p.id === id);
+    vm2Project = found ? JSON.parse(JSON.stringify(found)) : vm2NewClip();
+    stopVm2Playback();
+    vm2FillForm();
+  }
+  function vm2NewProject() {
+    vm2Project = vm2NewClip();
+    stopVm2Playback();
+    vm2FillForm();
+    vm2Status("New clip — write an idea, pick some photos, then preview it.");
+  }
+  function vm2DeleteProject() {
+    if (!vm2Project || !vm2Project.id) return;
+    const list = videosState().clips;
+    const i = list.findIndex((p) => p.id === vm2Project.id);
+    if (i >= 0) { list.splice(i, 1); saveVideos(); }
+    vm2Project = vm2NewClip();
+    stopVm2Playback();
+    vm2FillForm();
+    vm2Status("Deleted.");
+  }
+  async function refreshVm2ImageList() {
+    const box = $("vm2ImageList"); if (!box) return;
+    let rows = [];
+    try { rows = await d.filesIdbAll(); } catch (e) { rows = []; }
+    const imgs = rows.filter((f) => /^image\//i.test(f.type || "") || /\.(jpe?g|png|webp|gif)$/i.test(f.name || ""));
+    imgs.sort((a, b) => (b.at || 0) - (a.at || 0));
+    const picked = new Set((vm2Project && vm2Project.imageIds) || []);
+    box.innerHTML = imgs.length
+      ? imgs.map((f) => "<label class=\"mv-pick\"><input type=\"checkbox\" data-vm-img=\"" + f.id + "\"" + (picked.has(f.id) ? " checked" : "") + "> " + escapeHtml(f.name) + "</label>").join("")
+      : "<p class=\"status-line\">No photos in Our Files yet — add some first, or use a background or mood colour below.</p>";
+  }
+  function vm2DrawFrame(canvas, t) {
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+    const p = vm2Project || {};
+    drawMood(ctx, W, H, p.mood || "midnight", p.bg || "");
+    const plan = toolsClipPlan(vm2LoadedImgs.length, vm2Duration);
+    let idx = 0;
+    for (let i = plan.length - 1; i >= 0; i--) { if (t >= plan[i].start) { idx = i; break; } }
+    const slot = plan[idx];
+    const img = vm2LoadedImgs[idx];
+    if (img && slot) {
+      const lt = Math.max(0, t - slot.start), ld = Math.max(0.1, slot.end - slot.start);
+      const iw = img.naturalWidth, ih = img.naturalHeight;
+      if (slot.motion === "zoom") {
+        const scale = 1 + 0.25 * Math.min(1, lt / ld);
+        const base = Math.max(W / iw, H / ih) * scale;
+        const dw = iw * base, dh = ih * base;
+        ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      } else if (slot.motion === "pan") {
+        const base = Math.max(W / iw, H / ih) * 1.15;
+        const dw = iw * base, dh = ih * base;
+        const x = (W - dw) / 2 + ((lt / ld) - 0.5) * 0.12 * W;
+        ctx.drawImage(img, x, (H - dh) / 2, dw, dh);
+      } else {
+        drawKenBurns(ctx, img, W, H, lt, ld, idx);
+      }
+    }
+    if (p.style === "orbs") {
+      const m = toolsMoodColors(p.mood || "midnight");
+      drawOrbs(ctx, W, H, t, 0.5, m.accent);
+    }
+    if (p.style === "words" && (p.overlay || "").trim()) {
+      drawLyricLine(ctx, W, H, p.overlay.trim(), 1, 1, 0);
+    }
+    if ((p.idea || "").trim()) {
+      ctx.save();
+      ctx.fillStyle = "rgba(0,0,0,0.55)";
+      ctx.fillRect(0, H - 64, W, 64);
+      ctx.fillStyle = "#fff"; ctx.font = "24px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      const lines = wrapTextLines(ctx, p.idea.trim(), W * 0.86);
+      ctx.fillText(lines[0] || "", W / 2, H - 32);
+      ctx.restore();
+    }
+  }
+  function stopVm2Playback() {
+    vm2Playing = false;
+    if (vm2Raf) cancelAnimationFrame(vm2Raf);
+    vm2Raf = 0;
+    try { if (vm2Recorder && vm2Recorder.state === "recording") vm2Recorder.stop(); } catch (e) {}
+  }
+  function vm2Loop() {
+    if (!vm2Playing) return;
+    const canvas = $("vm2Canvas");
+    const t = (Date.now() - vm2StartAt) / 1000;
+    if (canvas) vm2DrawFrame(canvas, t);
+    vm2Progress("Playing — " + Math.floor(t) + "s of " + Math.floor(vm2Duration) + "s. Keep the app open until it finishes.");
+    if (t >= vm2Duration) {
+      vm2Playing = false;
+      if (vm2Raf) cancelAnimationFrame(vm2Raf);
+      vm2Raf = 0;
+      try { if (vm2Recorder && vm2Recorder.state === "recording") vm2Recorder.stop(); } catch (e) {}
+      if (!vm2Recorder) vm2Status("Done — tap Export to save it as a video file.");
+      return;
+    }
+    vm2Raf = requestAnimationFrame(vm2Loop);
+  }
+  async function vm2LoadImages() {
+    const ids = (vm2Project && Array.isArray(vm2Project.imageIds)) ? vm2Project.imageIds : [];
+    const loaded = [];
+    for (const id of ids) { const img = await loadImageEl(id); if (img) loaded.push(img); }
+    vm2LoadedImgs = loaded;
+    return loaded;
+  }
+  function vm2HasVisuals() {
+    vm2ReadForm();
+    return (vm2Project.imageIds && vm2Project.imageIds.length > 0) || (vm2Project.idea || "").trim() || (vm2Project.overlay || "").trim();
+  }
+  async function vm2Preview() {
+    if (!vm2HasVisuals()) { vm2Status("Pick at least one photo, or write an idea — otherwise the clip is just a colour."); return; }
+    stopVm2Playback();
+    await vm2LoadImages();
+    vm2StartAt = Date.now();
+    vm2Playing = true; vm2Recorder = null;
+    vm2Loop();
+    vm2Status("Playing — tap Stop when you've seen enough.");
+  }
+  async function vm2Export() {
+    if (!vm2HasVisuals()) { vm2Status("Pick at least one photo, or write an idea — otherwise the clip is just a colour."); return; }
+    if (!("MediaRecorder" in window)) { vm2NoRecord(); return; }
+    const canvas = $("vm2Canvas");
+    if (!canvas || !canvas.captureStream) { vm2NoRecord(); return; }
+    const pick = toolsPickMimeType((m) => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } });
+    if (!pick) { vm2NoRecord(); return; }
+    try {
+      stopVm2Playback();
+      await vm2LoadImages();
+      const stream = new MediaStream();
+      try { canvas.captureStream(30).getVideoTracks().forEach((tr) => stream.addTrack(tr)); } catch (e) {}
+      if (!stream.getVideoTracks().length) { vm2NoRecord(); return; }
+      vm2Chunks = [];
+      vm2Recorder = new MediaRecorder(stream, { mimeType: pick.mime });
+      vm2Recorder.ondataavailable = (e) => { if (e.data && e.data.size) vm2Chunks.push(e.data); };
+      vm2Recorder.onstop = () => vm2FinishExport(pick);
+      vm2Recorder.start(500);
+      vm2StartAt = Date.now();
+      vm2Playing = true;
+      vm2Loop();
+      vm2Status("Recording… keep the app open until it finishes. Saving as a " + pick.ext + " video.");
+    } catch (e) {
+      stopVm2Playback();
+      vm2Status("Couldn't start the recording — " + (e.message || e) + ". Your phone's screen recording still works: play the preview and record it.");
+    }
+  }
+  async function vm2FinishExport(pick) {
+    stopVm2Playback();
+    const blob = new Blob(vm2Chunks, { type: pick.mime.split(";")[0] });
+    if (!blob.size) { vm2Status("The recording came out empty — nothing was saved. Try the preview first, or use your phone's screen recording."); return; }
+    const name = toolsVideoFileName(vm2Project.title || "my-video-clip", pick.ext);
+    try {
+      await d.filesIdbPut({ id: d.uid(), name, type: blob.type || ("video/" + pick.ext), size: blob.size, at: Date.now(), cloud: false, thumb: null, blob });
+      try { d.renderFiles(); } catch (e) {}
+      vm2Status("Saved — " + name + " is in Our Files under studio-videos (" + pick.ext + " video).");
+      vm2Progress("");
+      d.toast("Clip saved in Our Files.");
+    } catch (e) {
+      vm2Status("The clip recorded but couldn't save — storage may be full. Free some space and try again.");
+    }
+  }
+  function renderVm2Key() {
+    let has = false;
+    try { has = !!(window.localStorage && localStorage.getItem(VIDEO_MODEL_KEY)); } catch (e) {}
+    const el = $("vm2KeyStatus"); if (el) el.textContent = toolsVideoKeyStatus(has);
+  }
+  function saveVm2Key() {
+    const el = $("vm2Key");
+    const v = el ? (el.value || "").trim() : "";
+    try { if (v) localStorage.setItem(VIDEO_MODEL_KEY, v); else localStorage.removeItem(VIDEO_MODEL_KEY); } catch (e) {}
+    if (el) el.value = "";
+    renderVm2Key();
+    d.toast(v ? "AI video key saved on this phone." : "AI video key cleared.");
+  }
+  function clearVm2Key() {
+    try { localStorage.removeItem(VIDEO_MODEL_KEY); } catch (e) {}
+    const el = $("vm2Key"); if (el) el.value = "";
+    renderVm2Key();
+  }
+
+  // ---- Music Maker (2.4.66) ----
+  // Little tunes built right here on the phone: pick a style and a
+  // speed, hear the loop, save it as a WAV for your videos and games.
+  // No key needed, no real artist's work involved — the notes are
+  // generated from the style recipe. A full-song service would need a
+  // key and usually paid credits; the field below holds one for later.
+  function mmStatus(text) { const el = $("mmStatus"); if (el) el.textContent = text; }
+  function mmReadForm() {
+    const style = ($("mmStylePick") && $("mmStylePick").value) || "chill";
+    const def = MUSIC_STYLES.find((s) => s.id === style) || MUSIC_STYLES[0];
+    const bpm = Math.max(60, Math.min(180, Number(($("mmBpm") && $("mmBpm").value) || def.bpm)));
+    const bars = Math.max(1, Math.min(8, Number(($("mmBars") && $("mmBars").value) || 4)));
+    return { style: def.id, bpm, bars };
+  }
+  function mmPattern() { const f = mmReadForm(); return toolsMusicPattern(f.style, f.bpm, f.bars); }
+  function scheduleMusicEvents(ctx, dest, events, when) {
+    const t0 = (typeof when === "number" ? when : ctx.currentTime) || 0;
+    const noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const nd = noiseBuf.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    for (const ev of events) {
+      const start = t0 + (ev.at || 0);
+      const dur = ev.dur || 0.2;
+      if (ev.type === "noise") {
+        const src = ctx.createBufferSource(); src.buffer = noiseBuf;
+        const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = ev.hp || 1800; bp.Q.value = 0.8;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.exponentialRampToValueAtTime(ev.vol || 0.4, start + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        src.connect(bp); bp.connect(g); g.connect(dest);
+        src.start(start); src.stop(start + dur + 0.05);
+      } else {
+        const osc = ctx.createOscillator();
+        osc.type = ev.kind === "bass" ? "sawtooth" : ev.kind === "kick" ? "sine" : "triangle";
+        osc.frequency.setValueAtTime(Math.max(20, ev.f0 || 440), start);
+        if (ev.f1) osc.frequency.exponentialRampToValueAtTime(Math.max(20, ev.f1), start + dur);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.exponentialRampToValueAtTime(ev.vol || 0.5, start + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        osc.connect(g); g.connect(dest);
+        osc.start(start); osc.stop(start + dur + 0.05);
+      }
+    }
+  }
+  function mmStopSilent() {
+    if (mmGain && mmCtx) { try { mmGain.gain.setTargetAtTime(0, mmCtx.currentTime, 0.02); } catch (e) {} }
+    mmPlaying = false;
+  }
+  function mmOpen() {
+    renderMmKey();
+    const bpmEl = $("mmBpm"), valEl = $("mmBpmVal");
+    if (bpmEl && valEl) valEl.textContent = bpmEl.value + " BPM";
+  }
+  async function mmPreview() {
+    const pat = mmPattern();
+    try {
+      if (!mmCtx) mmCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (mmCtx.state === "suspended") await mmCtx.resume();
+      mmStopSilent();
+      mmGain = mmCtx.createGain(); mmGain.gain.value = 1; mmGain.connect(mmCtx.destination);
+      scheduleMusicEvents(mmCtx, mmGain, pat.events, mmCtx.currentTime + 0.05);
+      mmPlaying = true;
+      const name = (MUSIC_STYLES.find((s) => s.id === pat.style) || {}).name || pat.style;
+      mmStatus("Playing — " + pat.bars + " bars of " + name + " at " + pat.bpm + " BPM (" + pat.duration.toFixed(1) + "s). Tap Stop when you've heard enough.");
+    } catch (e) { mmStatus("Couldn't play it — tap again, the browser may be blocking sound."); }
+  }
+  function mmStop() { mmStopSilent(); mmStatus("Stopped."); }
+  async function mmSaveLoop() {
+    const pat = mmPattern();
+    if (!("OfflineAudioContext" in window)) { mmStatus("This browser can't render sound files — use Preview to hear it instead."); return; }
+    try {
+      const sr = 44100;
+      const off = new OfflineAudioContext(1, Math.ceil(pat.duration * sr) + Math.floor(sr / 10), sr);
+      scheduleMusicEvents(off, off.destination, pat.events, 0);
+      const buf = await off.startRendering();
+      const samples = buf.getChannelData(0);
+      const wav = toolsEncodeWav(samples, sr);
+      const blob = new Blob([wav], { type: "audio/wav" });
+      const name = toolsMusicFileName(pat.style, pat.bpm);
+      await d.filesIdbPut({ id: d.uid(), name, type: "audio/wav", size: blob.size, at: Date.now(), cloud: false, thumb: null, blob });
+      try { d.renderFiles(); } catch (e) {}
+      mmStatus("Saved — " + name + " is in Our Files under studio-sounds. Use it in Music Video or Short Story as the song.");
+      d.toast("Loop saved in Our Files.");
+    } catch (e) { mmStatus("Couldn't save it — " + (e.message || e) + "."); }
+  }
+  function renderMmKey() {
+    let has = false;
+    try { has = !!(window.localStorage && localStorage.getItem(MUSIC_KEY)); } catch (e) {}
+    const el = $("mmKeyStatus"); if (el) el.textContent = toolsMusicKeyStatus(has);
+  }
+  function saveMmKey() {
+    const el = $("mmKey");
+    const v = el ? (el.value || "").trim() : "";
+    try { if (v) localStorage.setItem(MUSIC_KEY, v); else localStorage.removeItem(MUSIC_KEY); } catch (e) {}
+    if (el) el.value = "";
+    renderMmKey();
+    d.toast(v ? "Music service key saved on this phone." : "Music service key cleared.");
+  }
+  function clearMmKey() {
+    try { localStorage.removeItem(MUSIC_KEY); } catch (e) {}
+    const el = $("mmKey"); if (el) el.value = "";
+    renderMmKey();
+  }
+
+  // ---- Animation Studio (2.4.66) ----
+  // Small animation projects: scenes with a look and a motion, played
+  // as a little film and exported like a music video. The music bed is
+  // optional; the saved film keeps the music and the captions.
+  function anStatus(text) { const el = $("anStatus"); if (el) el.textContent = text; }
+  function anProgress(text) { const el = $("anProgress"); if (el) el.textContent = text; }
+  function anReadForm() {
+    if (!anProject) anProject = toolsNewAnimProject();
+    anProject.title = (($("anTitle") && $("anTitle").value) || "").trim();
+    return anProject;
+  }
+  function anFillForm() {
+    const p = anProject; if (!p) return;
+    const set = (id, v) => { const el = $(id); if (el) el.value = v == null ? "" : v; };
+    set("anTitle", p.title);
+    renderAnProjects(); refreshAnMusicPick(); anRenderScenes(); refreshAnPhotos();
+  }
+  function renderAnProjects() {
+    const sel = $("anProjectPick"); if (!sel) return;
+    const list = videosState().animations;
+    const cur = anProject && anProject.id;
+    sel.innerHTML = "<option value=\"\">— new animation —</option>" +
+      list.map((p) => "<option value=\"" + p.id + "\"" + (cur === p.id ? " selected" : "") + ">" + escapeHtml(p.title || "Untitled animation") + "</option>").join("");
+  }
+  function anOpen() {
+    if (!anProject) anProject = toolsNewAnimProject();
+    stopAnPlayback();
+    anFillForm();
+  }
+  function anSaveProject() {
+    anReadForm();
+    const list = videosState().animations;
+    const i = list.findIndex((p) => p.id === anProject.id);
+    const copy = JSON.parse(JSON.stringify(anProject));
+    if (i >= 0) list[i] = copy; else list.push(copy);
+    saveVideos();
+    renderAnProjects();
+    anStatus("Saved — reopen it any time from the list above. The music stays in Our Files; only the choice is saved.");
+    d.toast("Animation saved.");
+  }
+  function anLoadProject(id) {
+    const found = videosState().animations.find((p) => p.id === id);
+    anProject = found ? JSON.parse(JSON.stringify(found)) : toolsNewAnimProject();
+    stopAnPlayback();
+    anFillForm();
+  }
+  function anNewProject() {
+    anProject = toolsNewAnimProject();
+    stopAnPlayback();
+    anFillForm();
+    anStatus("New animation — add scenes, one at a time, then preview it.");
+  }
+  function anDeleteProject() {
+    if (!anProject || !anProject.id) return;
+    const list = videosState().animations;
+    const i = list.findIndex((p) => p.id === anProject.id);
+    if (i >= 0) { list.splice(i, 1); saveVideos(); }
+    anProject = toolsNewAnimProject();
+    stopAnPlayback();
+    anFillForm();
+    anStatus("Deleted.");
+  }
+  function anAddScene() {
+    anReadForm();
+    if (anProject.scenes.length >= 8) { anStatus("Eight scenes is the most for one short film — finish this one first."); return; }
+    anProject.scenes.push({ visual: "mood:midnight", motion: "move", secs: 6, caption: "" });
+    anRenderScenes();
+    anStatus("Scene " + anProject.scenes.length + " added — pick a look and a motion for it.");
+  }
+  function anVisualOptions(scene) {
+    const cur = (scene && scene.visual) || "mood:midnight";
+    const opt = (v, label) => "<option value=\"" + v + "\"" + (cur === v ? " selected" : "") + ">" + escapeHtml(label) + "</option>";
+    let html = "";
+    for (const key of Object.keys(VIDEO_MOODS)) html += opt("mood:" + key, "Mood: " + VIDEO_MOODS[key].name);
+    for (const key of Object.keys(VIDEO_BG_MOODS)) {
+      const name = { "bg-forest": "Midnight forest", "bg-bloodmoon": "Blood moon", "bg-stars": "Star field", "bg-candle": "Candle glow" }[key] || key;
+      html += opt("bg:" + key, "Background: " + name);
+    }
+    for (const f of anPhotos) html += opt("img:" + f.id, "Photo: " + f.name);
+    return html;
+  }
+  function anRenderScenes() {
+    const box = $("anScenes"); if (!box) return;
+    const p = anProject;
+    if (!p || !p.scenes.length) { box.innerHTML = "<p class=\"status-line\">No scenes yet — tap “Add a scene” and build the film one scene at a time.</p>"; return; }
+    box.innerHTML = p.scenes.map((s, i) =>
+      "<div class=\"scene-row\">" +
+      "<b>Scene " + (i + 1) + "</b>" +
+      "<label>Look</label><select data-an-vis=\"" + i + "\">" + anVisualOptions(s) + "</select>" +
+      "<label>Motion</label><select data-an-motion=\"" + i + "\">" + ANIM_MOTIONS.map((m) => "<option value=\"" + m.id + "\"" + (s.motion === m.id ? " selected" : "") + ">" + escapeHtml(m.name) + "</option>").join("") + "</select>" +
+      "<div class=\"btn-row\"><label class=\"scene-mini\">Seconds <input type=\"number\" min=\"2\" max=\"12\" data-an-secs=\"" + i + "\" value=\"" + (Number(s.secs) || 6) + "\"></label>" +
+      "<button type=\"button\" class=\"wide-btn\" data-an-remove=\"" + i + "\">Remove</button></div>" +
+      "<label>Caption (shown on screen)</label>" +
+      "<input type=\"text\" data-an-cap=\"" + i + "\" value=\"" + escapeHtml(s.caption || "") + "\" placeholder=\"What happens in this scene…\">" +
+      "</div>").join("");
+  }
+  async function refreshAnPhotos() {
+    let rows = [];
+    try { rows = await d.filesIdbAll(); } catch (e) { rows = []; }
+    anPhotos = rows.filter((f) => /^image\//i.test(f.type || "") || /\.(jpe?g|png|webp|gif)$/i.test(f.name || ""));
+    anPhotos.sort((a, b) => (b.at || 0) - (a.at || 0));
+  }
+  async function refreshAnMusicPick() {
+    const sel = $("anMusicPick"); if (!sel) return;
+    let rows = [];
+    try { rows = await d.filesIdbAll(); } catch (e) { rows = []; }
+    const audio = rows.filter((f) => /^audio\//i.test(f.type || "") || /\.(mp3|m4a|wav|aac|ogg|flac)$/i.test(f.name || ""));
+    audio.sort((a, b) => (b.at || 0) - (a.at || 0));
+    const cur = anProject && anProject.musicFileId;
+    sel.innerHTML = "<option value=\"\">— no music bed —</option>" +
+      audio.map((f) => "<option value=\"" + f.id + "\"" + (cur === f.id ? " selected" : "") + ">" + escapeHtml(f.name) + "</option>").join("");
+    const nameEl = $("anMusicName");
+    if (nameEl) nameEl.textContent = (anProject && anProject.musicName) ? "Music bed: " + anProject.musicName : "No music bed — the film will play quiet, with just the captions.";
+  }
+  async function anUploadMusic(file) {
+    if (!file) return;
+    try {
+      const rec = { id: d.uid(), name: file.name, type: file.type || "audio/mpeg", size: file.size, at: Date.now(), cloud: false, thumb: null, blob: file };
+      await d.filesIdbPut(rec);
+      try { d.renderFiles(); } catch (e) {}
+      if (!anProject) anProject = toolsNewAnimProject();
+      anProject.musicFileId = rec.id; anProject.musicName = file.name;
+      await refreshAnMusicPick();
+      anStatus("Music saved in Our Files — " + file.name + ".");
+    } catch (e) { anStatus("Couldn't save that music — storage may be full."); }
+  }
+  async function anLoadSceneImages() {
+    anLoadedImgs = new Map();
+    const ids = new Set();
+    for (const s of (anProject && anProject.scenes) || []) {
+      if (s.visual && s.visual.indexOf("img:") === 0) ids.add(s.visual.slice(4));
+    }
+    for (const id of ids) { const img = await loadImageEl(id); if (img) anLoadedImgs.set(id, img); }
+  }
+  function anDrawFrame(canvas, t) {
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+    const p = anProject || {};
+    const tl = toolsAnimTimeline(p.scenes || []);
+    let slot = tl.slots[0] || null, scene = (p.scenes || [])[0] || null;
+    for (let i = tl.slots.length - 1; i >= 0; i--) { if (t >= tl.slots[i].start) { slot = tl.slots[i]; scene = p.scenes[i]; break; } }
+    if (!scene || !slot) { drawMood(ctx, W, H, "midnight", ""); return; }
+    const lt = Math.max(0, t - slot.start);
+    const m = toolsAnimMotionAt(scene.motion || "move", lt, slot.secs);
+    const vis = scene.visual || "mood:midnight";
+    if (vis.indexOf("img:") === 0) {
+      const img = anLoadedImgs.get(vis.slice(4));
+      if (img) {
+        ctx.save();
+        ctx.globalAlpha = m.alpha;
+        const iw = img.naturalWidth, ih = img.naturalHeight;
+        const base = Math.max(W / iw, H / ih) * m.scale;
+        const dw = iw * base, dh = ih * base;
+        ctx.drawImage(img, (W - dw) / 2 + m.dx * W, (H - dh) / 2 + m.dy * H, dw, dh);
+        ctx.restore();
+      } else drawMood(ctx, W, H, "midnight", "");
+    } else if (vis.indexOf("bg:") === 0) {
+      drawMood(ctx, W, H, "midnight", vis.slice(3));
+    } else {
+      drawMood(ctx, W, H, (vis.split(":")[1] || "midnight"), "");
+    }
+    if ((scene.caption || "").trim()) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, m.alpha));
+      ctx.fillStyle = "rgba(0,0,0,0.55)";
+      ctx.fillRect(0, H - 110, W, 110);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 34px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      const lines = wrapTextLines(ctx, scene.caption.trim(), W * 0.86);
+      lines.slice(0, 2).forEach((ln, i) => ctx.fillText(ln, W / 2, H - 78 + i * 42));
+      ctx.restore();
+    }
+  }
+  function stopAnPlayback() {
+    anPlaying = false;
+    if (anRaf) cancelAnimationFrame(anRaf);
+    anRaf = 0;
+    try { if (anRecorder && anRecorder.state === "recording") anRecorder.stop(); } catch (e) {}
+    try { if (mvAudio) mvAudio.pause(); } catch (e) {}
+  }
+  function anLoop() {
+    if (!anPlaying) return;
+    const canvas = $("anCanvas");
+    const t = (Date.now() - anStartAt) / 1000;
+    if (canvas) anDrawFrame(canvas, t);
+    anProgress("Playing — " + Math.floor(t) + "s of " + Math.floor(anTotal) + "s. Keep the app open until it finishes.");
+    if (t >= anTotal) {
+      anPlaying = false;
+      if (anRaf) cancelAnimationFrame(anRaf);
+      anRaf = 0;
+      try { if (anRecorder && anRecorder.state === "recording") anRecorder.stop(); } catch (e) {}
+      try { if (mvAudio) mvAudio.pause(); } catch (e) {}
+      if (!anRecorder) anStatus("Done — tap Export to save it as a video file.");
+      return;
+    }
+    anRaf = requestAnimationFrame(anLoop);
+  }
+  async function anStartBed() {
+    if (!anProject || !anProject.musicFileId) return false;
+    try {
+      await mvLoadAudio(anProject.musicFileId);
+      ensureMvGraph();
+      if (mvCtx && mvCtx.state === "suspended") { try { await mvCtx.resume(); } catch (e) {} }
+      const a = ensureMvAudio();
+      a.loop = true; a.volume = 0.5; a.currentTime = 0;
+      await a.play();
+      return true;
+    } catch (e) { return false; }
+  }
+  async function anPreview() {
+    anReadForm();
+    if (!anProject.scenes.length) { anStatus("Add a scene first — one scene at least, then preview it."); return; }
+    stopAnPlayback(); stopMvPlayback(); stopStPlayback();
+    await anLoadSceneImages();
+    anTotal = toolsAnimTimeline(anProject.scenes).total;
+    await anStartBed();
+    anStartAt = Date.now();
+    anPlaying = true; anMode = "preview"; anRecorder = null;
+    anLoop();
+    anStatus("Playing — tap Stop when you've seen enough.");
+  }
+  async function anExport() {
+    anReadForm();
+    if (!anProject.scenes.length) { anStatus("Add a scene first — one scene at least, then export it."); return; }
+    if (!("MediaRecorder" in window)) { anStatus("This browser can't record video here — nothing was saved. Your phone's own screen recording still works: play the preview and record it from Control Center."); return; }
+    const canvas = $("anCanvas");
+    if (!canvas || !canvas.captureStream) { anStatus("This browser can't record video here — nothing was saved. Your phone's own screen recording still works: play the preview and record it from Control Center."); return; }
+    const pick = toolsPickMimeType((m) => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } });
+    if (!pick) { anStatus("This browser can't record video here — nothing was saved. Your phone's own screen recording still works: play the preview and record it from Control Center."); return; }
+    try {
+      stopAnPlayback(); stopMvPlayback(); stopStPlayback();
+      await anLoadSceneImages();
+      anTotal = toolsAnimTimeline(anProject.scenes).total;
+      const bed = await anStartBed();
+      const stream = new MediaStream();
+      try { canvas.captureStream(30).getVideoTracks().forEach((tr) => stream.addTrack(tr)); } catch (e) {}
+      try { if (bed && mvDest) mvDest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr)); } catch (e) {}
+      if (!stream.getVideoTracks().length) { anStatus("This browser can't record video here — nothing was saved."); return; }
+      anChunks = [];
+      anRecorder = new MediaRecorder(stream, { mimeType: pick.mime });
+      anRecorder.ondataavailable = (e) => { if (e.data && e.data.size) anChunks.push(e.data); };
+      anRecorder.onstop = () => anFinishExport(pick);
+      anRecorder.start(500);
+      anStartAt = Date.now();
+      anPlaying = true; anMode = "export";
+      anLoop();
+      anStatus("Recording… keep the app open until it finishes. Saving as a " + pick.ext + " video.");
+    } catch (e) {
+      stopAnPlayback();
+      anStatus("Couldn't start the recording — " + (e.message || e) + ". Your phone's screen recording still works: play the preview and record it.");
+    }
+  }
+  async function anFinishExport(pick) {
+    stopAnPlayback();
+    const blob = new Blob(anChunks, { type: pick.mime.split(";")[0] });
+    if (!blob.size) { anStatus("The recording came out empty — nothing was saved. Try the preview first, or use your phone's screen recording."); return; }
+    const name = toolsVideoFileName(anProject.title || "my-animation", pick.ext);
+    try {
+      await d.filesIdbPut({ id: d.uid(), name, type: blob.type || ("video/" + pick.ext), size: blob.size, at: Date.now(), cloud: false, thumb: null, blob });
+      try { d.renderFiles(); } catch (e) {}
+      anStatus("Saved — " + name + " is in Our Files under studio-videos (" + pick.ext + " video).");
+      anProgress("");
+      d.toast("Animation saved in Our Files.");
+    } catch (e) {
+      anStatus("The film recorded but couldn't save — storage may be full. Free some space and try again.");
+    }
+  }
+
   // 2.4.61: prefill the Market Kit from Solo Studio ("Draft store listing").
   // Sets the fields, opens the Market Kit panel, and drafts the listing.
   function prefillMarket(prefill) {
@@ -1865,14 +2617,54 @@ export function makeTools(root, deps) {
   wire("itchioSaveBtn", saveItchioKey);
   wire("itchioClearBtn", clearItchioKey);
   wire("connRefreshBtn", renderConnections);
+  wire("vm2NewBtn", vm2NewProject);
+  wire("vm2SaveBtn", vm2SaveProject);
+  wire("vm2DeleteBtn", vm2DeleteProject);
+  wire("vm2PreviewBtn", vm2Preview);
+  wire("vm2StopBtn", () => { stopVm2Playback(); vm2Status("Stopped."); vm2Progress(""); });
+  wire("vm2ExportBtn", vm2Export);
+  wire("vm2SaveKeyBtn", saveVm2Key);
+  wire("vm2ClearKeyBtn", clearVm2Key);
+  wire("mmPreviewBtn", mmPreview);
+  wire("mmStopBtn", mmStop);
+  wire("mmSaveBtn", mmSaveLoop);
+  wire("mmSaveKeyBtn", saveMmKey);
+  wire("mmClearKeyBtn", clearMmKey);
+  wire("anNewBtn", anNewProject);
+  wire("anSaveBtn", anSaveProject);
+  wire("anDeleteBtn", anDeleteProject);
+  wire("anAddSceneBtn", anAddScene);
+  wire("anPreviewBtn", anPreview);
+  wire("anStopBtn", () => { stopAnPlayback(); anStatus("Stopped."); anProgress(""); });
+  wire("anExportBtn", anExport);
   if (root) root.addEventListener("input", (e) => {
     const t = e.target;
     if (t && t.id === "toolboxSearch") renderToolbox(t.value);
+    if (t && t.id === "mmBpm") { const v = $("mmBpmVal"); if (v) v.textContent = t.value + " BPM"; }
   });
   if (root) root.addEventListener("change", (e) => {
     const t = e.target;
     if (!t) return;
     if (t.id === "mvProjectPick") { if (t.value) mvLoadProject(t.value); return; }
+    if (t.id === "vm2ProjectPick") { if (t.value) vm2LoadProject(t.value); return; }
+    if (t.id === "anProjectPick") { if (t.value) anLoadProject(t.value); return; }
+    if (t.id === "anMusicPick") {
+      if (!anProject) anProject = toolsNewAnimProject();
+      anProject.musicFileId = t.value || null;
+      anProject.musicName = t.value ? (t.options[t.selectedIndex] ? t.options[t.selectedIndex].textContent : "") : "";
+      refreshAnMusicPick();
+      return;
+    }
+    if (t.id === "anMusicUpload") { if (t.files && t.files[0]) anUploadMusic(t.files[0]); return; }
+    const vmBox = t.closest ? t.closest("[data-vm-img]") : null;
+    if (vmBox || (t.getAttribute && t.getAttribute("data-vm-img"))) {
+      const id = t.getAttribute("data-vm-img");
+      if (!vm2Project) vm2Project = vm2NewClip();
+      vm2Project.imageIds = Array.isArray(vm2Project.imageIds) ? vm2Project.imageIds : [];
+      if (t.checked) { if (!vm2Project.imageIds.includes(id)) vm2Project.imageIds.push(id); }
+      else vm2Project.imageIds = vm2Project.imageIds.filter((x) => x !== id);
+      return;
+    }
     if (t.id === "mvSongPick") {
       if (!mvProject) mvProject = toolsNewMVProject();
       mvProject.songFileId = t.value || null;
@@ -1909,9 +2701,23 @@ export function makeTools(root, deps) {
       if (secs != null && stProject && stProject.scenes[Number(secs)]) { const v = Math.max(2, Math.min(30, Number(t.value) || 6)); stProject.scenes[Number(secs)].secs = v; return; }
       const voice = t.getAttribute("data-st-voice");
       if (voice != null && stProject && stProject.scenes[Number(voice)]) { stProject.scenes[Number(voice)].voice = !!t.checked; return; }
+      const anVis = t.getAttribute("data-an-vis");
+      if (anVis != null && anProject && anProject.scenes[Number(anVis)]) { anProject.scenes[Number(anVis)].visual = t.value; return; }
+      const anMotion = t.getAttribute("data-an-motion");
+      if (anMotion != null && anProject && anProject.scenes[Number(anMotion)]) { anProject.scenes[Number(anMotion)].motion = t.value; return; }
+      const anSecs = t.getAttribute("data-an-secs");
+      if (anSecs != null && anProject && anProject.scenes[Number(anSecs)]) { const v = Math.max(2, Math.min(12, Number(t.value) || 6)); anProject.scenes[Number(anSecs)].secs = v; return; }
+      const anCap = t.getAttribute("data-an-cap");
+      if (anCap != null && anProject && anProject.scenes[Number(anCap)]) { anProject.scenes[Number(anCap)].caption = t.value; return; }
     }
   });
   if (root) root.addEventListener("click", (e) => {
+    const anRem = e.target && e.target.closest ? e.target.closest("[data-an-remove]") : null;
+    if (anRem) {
+      const i = Number(anRem.getAttribute("data-an-remove"));
+      if (anProject && anProject.scenes[i]) { anProject.scenes.splice(i, 1); anRenderScenes(); anStatus("Scene removed."); }
+      return;
+    }
     const sndP = e.target && e.target.closest ? e.target.closest("[data-sound-preview]") : null;
     if (sndP) { previewSound(sndP.getAttribute("data-sound-preview")); return; }
     const sndS = e.target && e.target.closest ? e.target.closest("[data-sound-save]") : null;
