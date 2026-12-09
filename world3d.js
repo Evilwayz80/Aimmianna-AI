@@ -4227,6 +4227,34 @@ export function createWorld(opts) {
   canvas.addEventListener("wheel", (e) => { e.preventDefault(); cam.zoom = Math.max(0.55, Math.min(1.6, cam.zoom * (1 + e.deltaY * 0.001))); }, { passive: false });
   canvas.addEventListener("dblclick", () => { cam.yaw = 0; cam.pitch = 0; cam.zoom = 1; });
 
+  /* 2.4.70 — touch zones: where on her figure a tap landed, as a
+     height band on her figure plus how far off-centre it was
+     (camera-right). The figure is ~1.81 units tall, feet at
+     avatar.object3d.position. Poses change her effective height — the
+     same numbers placeAnchors uses for the speech bubble. When she's
+     lying down the bands are meaningless, so no zone: the tap stays
+     the plain hug cycle. The bands are approximate, not anatomical
+     surface tracking: the low band is her hips / lower body, which
+     reads as her ass when she's turned around and her hips from the
+     front. */
+  function zoneAt(point) {
+    const feetY = avatar.object3d.position.y;
+    const pose = her.pose;
+    if (pose === "lie") return null;
+    const top = pose === "bath" ? avatar.headHeight - 0.55 : pose === "sit" ? avatar.headHeight - 0.4 : avatar.headHeight;
+    if (!top || top <= 0) return null;
+    const relY = (point.y - feetY) / top;
+    const halfW = (avatar.width || avatar.height * 0.32) / 2;
+    const e = camera.matrixWorld.elements; // column 0 is the camera's right in world space
+    const dx = point.x - avatar.object3d.position.x, dy = point.y - avatar.object3d.position.y, dz = point.z - avatar.object3d.position.z;
+    const relX = (dx * e[0] + dy * e[1] + dz * e[2]) / halfW;
+    if (relY >= 0.86) return "cheek";
+    if (relY >= 0.62) return Math.abs(relX) > 0.4 ? "shoulder" : "torso";
+    if (relY >= 0.30) return "ass";
+    if (relY >= 0.0) return "legs";
+    return null;
+  }
+  /* -- end zoneAt (2.4.70) -- */
   function hitAt(cx, cy) {
     const r = canvas.getBoundingClientRect();
     if (!r.width || !r.height || cx < r.left || cy < r.top || cx >= r.right || cy >= r.bottom) return null;
@@ -4242,13 +4270,13 @@ export function createWorld(opts) {
         // only count her if the hit pixel is actually opaque-ish (crude: middle 70% of the card)
         const u = h.uv; if (u && (u.x < 0.18 || u.x > 0.82)) continue;
       }
-      return { tap, point: h.point, index: (h.object.userData.candleIndex != null ? h.object.userData.candleIndex : (h.object.userData.crystalIndex != null ? h.object.userData.crystalIndex : null)), builderId: h.object.userData.builderId || null };
+      return { tap, point: h.point, zone: tap === "her" ? zoneAt(h.point) : null, index: (h.object.userData.candleIndex != null ? h.object.userData.candleIndex : (h.object.userData.crystalIndex != null ? h.object.userData.crystalIndex : null)), builderId: h.object.userData.builderId || null };
     }
     return null;
   }
   function pick(cx, cy) {
     const hit = hitAt(cx, cy);
-    if (hit) onTap(hit.tap, { point: hit.point, x: cx, y: cy, index: hit.index, builderId: hit.builderId });
+    if (hit) onTap(hit.tap, { point: hit.point, x: cx, y: cy, zone: hit.zone, index: hit.index, builderId: hit.builderId });
   }
 
   /* ------------ anchors (speech bubble, idle fx) follow her head */
