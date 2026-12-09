@@ -1909,6 +1909,15 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
     <button type="button" class="wide-btn" id="geminiVoiceTest">Preview Gemini voice</button>
     <p id="geminiVoiceStatus" class="status-line" aria-live="polite">Gemini speech is off.</p>
     <p class="help">Uses your saved Gemini API key. When enabled, the text of her AI replies is sent back to Google to generate audio. Internet access and speech quota are required; charges can apply depending on your Google project. The preview sends only a sample line.</p>
+    <h3>Her voice use — today</h3>
+    <p id="voiceMeterNow" class="status-line">Voice use: not counted yet today.</p>
+    <p id="voiceMeterCounts" class="status-line"></p>
+    <p id="voiceMeterReset" class="status-line">Free voice resets at 3:00 AM your time (midnight Pacific). Google doesn't tell this app how much free voice is left — these counts are what this phone has played, so they're a guide, not Google's number.</p>
+    <h3>Longer voice — the paid way</h3>
+    <p class="help">Paying Google for the voice is what buys longer talking. On the free allowance she only gets a small number of voice lines a day — outside reports put it at roughly 10 to 100 a day, and Google doesn't publish the exact number; your own count is about 5 conversations before she drops to her phone voice. Once billing is on for the Google project, the daily voice allowance jumps to thousands of lines a day.</p>
+    <p class="help">What it costs — rough, check before you pay (prices from Google's published rates, checked Dec 2026): her voice (Gemini 3.8 Flash-Lite TTS) costs about $0.54 for a whole hour of talking through Dec 31, 2026, then about $1.08 an hour from Jan 1, 2027, when Google's prices double. A whole evening of talking costs well under a dollar at today's rates — but that's an estimate, Google bills by the token, not by the minute, and the price can change. The brain that thinks is billed separately at Google's rates.</p>
+    <p class="help">How you pay — you do it yourself, the app never takes payment details: 1) Open aistudio.google.com, signed in with the same Google account as your key. 2) Turn on billing for the project your key belongs to (the Aimmianna project) and add a card or PayPal. 3) The same key then runs on the paid tier — nothing new to paste into the app. 4) In Google Cloud you can set a budget alert so it tells you when spending reaches an amount you choose. If you ever pay $100 in total and wait 3 days, Google raises the daily voice allowance to 10,000 lines a day — check before you pay, that's Google's stated rule, not a promise from this app.</p>
+    <p class="help">Her remembering across days lives in her memory store on this phone — that's already yours and costs nothing. Paying helps her hold more of a long conversation in mind at once.</p>
     <h3>Device voice and optional voice server</h3>
     <p id="neuralStatus" class="status-line">Natural voice: Jenny (Microsoft neural) — free, no key needed.</p>
     <label for="neuralVoice" id="neuralVoiceLabel">Voice server style</label>
