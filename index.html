@@ -223,6 +223,7 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
       <button type="button" data-goto="studioSection"><span class="hi">✦</span>Solo Studio</button>
       <button type="button" data-goto="toolsSection"><span class="hi">🛠</span>Tools &amp; Skills</button>
       <button type="button" id="matureHubBtn" data-goto="matureSection"><span class="hi">🔞</span>18+ — Just Us</button>
+      <button type="button" id="emojiHubBtn" data-goto="emojiSection"><span class="hi">🤟</span>Our Sign Language</button>
       <button type="button" data-goto="rpgSection"><span class="hi">⚔</span>Emberfall RPG</button>
       <button type="button" data-goto="yardSection"><span class="hi">✿</span>Yard</button>
       <button type="button" data-goto="parkSection"><span class="hi">🛹</span>Skate Park</button>
@@ -705,12 +706,19 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
       <div class="btn-row"><button type="button" id="savedExportBtn">Export all as .txt</button><button type="button" id="savedCopyBtn">Copy all</button></div>
       <div id="savedList"></div>
     </div>
+    <div id="emojiPickerPanel" class="chat-menu" hidden>
+      <div class="saved-head"><b>🤟 Our signs</b><button type="button" id="emojiPickerClose">Close</button></div>
+      <p class="help">Tap a sign to send it — she reads what it means, and sometimes signs one back.</p>
+      <div id="emojiPickerGrid" class="emoji-picker-grid"></div>
+      <div class="btn-row"><button type="button" class="wide-btn" id="emojiPickerMake">✏️ Make more signs</button></div>
+    </div>
     <div id="chatScroll" class="chat-scroll">
       <div id="chatBox" class="chat-box" aria-live="polite"></div>
     </div>
     <div id="quickChips" class="quick-chips" aria-label="Quick replies"></div>
     <div class="chat-row">
       <button type="button" id="attachBtn" aria-label="Send a picture">📷</button>
+      <button type="button" id="emojiBtn" aria-label="Our sign language — send a sign">🤟</button>
       <button type="button" id="fileBtn" aria-label="Send a video or file">📎</button>
       <button type="button" id="lookBtn" aria-label="Look at the last photo and describe it">👁 Look</button>
       <button type="button" id="voiceNoteBtn" aria-label="Record a voice note">🎙 Voice note</button>
@@ -1700,6 +1708,29 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
     <p class="help">Same bath as the Care panel — she gets in the tub in whatever she's wearing. Tap again to drain it.</p>
     <div class="btn-row"><button type="button" class="wide-btn accent" id="matureBathBtn">🛁 Bath time</button></div>
     <p id="matureStatus" class="status-line"></p>
+  </section>
+  <section id="emojiSection" aria-label="Our sign language">
+    <p class="help">Our sign language — just us. Custom emoji made of poses: hers are your signs to her, and photos of you are her signs back to you. Guests never see this page, the picker, or the dictionary. When you send a sign in Talk, she reads what it means — and sometimes signs one back.</p>
+    <h3>✋ Make one from her poses:</h3>
+    <p class="help">Pick a pose — that's the picture. Then give it a name and what it means.</p>
+    <div id="emojiPoseGrid" class="emoji-pose-grid"></div>
+    <h3>📷 Make one from a photo of you:</h3>
+    <p class="help">Pick a photo of you from Our Files on this phone, or upload one. It's cropped square. Only your photos — never anyone else's.</p>
+    <div class="btn-row"><button type="button" class="wide-btn" id="emojiFilesBtn">🗂 Pick from Our Files</button><button type="button" class="wide-btn" id="emojiUploadBtn">📷 Upload a photo</button></div>
+    <input type="file" id="emojiPhotoPicker" accept="image/*" hidden>
+    <div id="emojiFilesList"></div>
+    <div id="emojiPhotoPreview" class="emoji-photo-preview"></div>
+    <h3>✏️ Name it &amp; mean it:</h3>
+    <label for="emojiName">Name</label>
+    <input id="emojiName" type="text" maxlength="24" autocomplete="off" placeholder="Wave">
+    <label for="emojiMeaning">What it means</label>
+    <input id="emojiMeaning" type="text" maxlength="80" autocomplete="off" placeholder="hello">
+    <p id="emojiArtStatus" class="status-line">Pick a pose or a photo first.</p>
+    <div class="btn-row"><button type="button" class="wide-btn accent" id="emojiSaveBtn">Save this sign</button><button type="button" class="wide-btn" id="emojiClearBtn">Clear</button></div>
+    <h3>📖 Dictionary — our whole language:</h3>
+    <p class="help">Every sign, what it means, and who it's from. Edit or delete any of them.</p>
+    <div id="emojiDictList"></div>
+    <p id="emojiStatus" class="status-line"></p>
   </section>
   <section id="calendarSection" aria-label="Calendar">
     
