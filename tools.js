@@ -19,6 +19,8 @@ export const TOOLS_SKILLS = [
   { id: "bridge", icon: "🐧", name: "Linux Bridge", blurb: "A small helper for your Linux box so she can run commands, run tests and push updates there. Not connected yet — download it here.", action: "bridge" },
   { id: "git", icon: "🐙", name: "Git", blurb: "Push a Studio project to GitHub from inside the app — so she can ship updates herself. Needs your own token, pasted once.", action: "git" },
   { id: "income", icon: "💰", name: "Income log", blurb: "Sales per project and a running total, so the money is right there. Add sales from the project screen in Solo Studio.", action: "income" },
+  { id: "musicvideo", icon: "🎬", name: "Music Video", blurb: "Make a little music video from a song and your photos — lyrics on screen, a visualizer, a slideshow, or a beat-synced animated one. Saves into Our Files.", action: "musicvideo" },
+  { id: "story", icon: "📖", name: "Short Story", blurb: "Turn a short story into a little animated film — scenes, captions, a voice that reads it, and a music bed. Saves into Our Files.", action: "story" },
 ];
 
 // Add a skill later without rewriting the page. Returns false if the
@@ -164,6 +166,168 @@ export function toolsEvaluateTestResult(input) {
   ];
 }
 
+// ---- Video Studio (2.4.63): music videos + animated short stories ----
+// Pure helpers — no DOM, no audio, no canvas — so they can be tested in
+// node. The canvas/audio work lives in the wiring below. Honest scope:
+// visuals come from photos/art already on the phone. There is no AI
+// video generation inside the app — that needs a server model — and the
+// UI says so plainly. Audio bytes stay in Our Files; projects only
+// store file ids, never the bytes, so a backup never carries the audio.
+export const VIDEO_STYLES = [
+  { id: "lyric", name: "Lyric video", blurb: "Your words on screen, one line at a time, over your photos." },
+  { id: "visualizer", name: "Visualizer", blurb: "Bars that pulse with the music, over your photos." },
+  { id: "slideshow", name: "Slideshow", blurb: "Your photos drifting slowly, fading one into the next." },
+  { id: "animated", name: "Animated", blurb: "Beat-synced animated scenes — drifting glow, pulsing shapes, words that move with the music." },
+];
+export const VIDEO_MOODS = {
+  ember: { name: "Ember red", top: "#2a0608", mid: "#57101a", bottom: "#0b0710", accent: "#ff5c7a", text: "#ffffff" },
+  midnight: { name: "Midnight purple", top: "#0d0620", mid: "#241040", bottom: "#08060f", accent: "#c98bff", text: "#ffffff" },
+  forest: { name: "Forest green", top: "#07180f", mid: "#123324", bottom: "#060a07", accent: "#7ce8a5", text: "#ffffff" },
+  gold: { name: "Candle gold", top: "#1a1206", mid: "#3a2a10", bottom: "#0b0710", accent: "#ffd479", text: "#ffffff" },
+};
+// Asset-shelf backgrounds (studio.js STUDIO_ASSETS) drawn on a canvas:
+// the CSS gradients are re-expressed as canvas colour stops here.
+export const VIDEO_BG_MOODS = {
+  "bg-forest": { top: "#0a1f14", mid: "#14261f", bottom: "#2a0f3d", accent: "#7ce8a5" },
+  "bg-bloodmoon": { top: "#1a0505", mid: "#3d0a0a", bottom: "#0b0710", accent: "#ff5c7a" },
+  "bg-stars": { top: "#0a0814", mid: "#14102a", bottom: "#0a0814", accent: "#c98bff" },
+  "bg-candle": { top: "#1a1206", mid: "#2f1f0e", bottom: "#0b0710", accent: "#ffd479" },
+};
+export function toolsMoodColors(mood) {
+  return VIDEO_MOODS[mood] || VIDEO_MOODS.midnight;
+}
+// Lyric timing: split a song evenly across the lines. Per-line seconds
+// (lineSecs[i] > 0) are honoured when they fit inside the song and at
+// least one line is left free; otherwise the song is split evenly.
+export function toolsLyricTimings(lines, durationSec, lineSecs) {
+  const ls = (Array.isArray(lines) ? lines : []).map((l) => String(l == null ? "" : l).trim()).filter((l) => l.length > 0);
+  const total = Math.max(0, Number(durationSec) || 0);
+  if (!ls.length) return [];
+  if (total <= 0) return ls.map((line, i) => ({ line, start: 0, end: 0, index: i }));
+  const secs = Array.isArray(lineSecs) ? lineSecs : [];
+  const explicit = ls.map((_, i) => { const v = Number(secs[i]); return v > 0 ? v : 0; });
+  const explicitSum = explicit.reduce((a, b) => a + b, 0);
+  const freeCount = explicit.filter((v) => v === 0).length;
+  let durs;
+  if (explicitSum > 0 && explicitSum < total && freeCount > 0) {
+    const rest = (total - explicitSum) / freeCount;
+    durs = explicit.map((v) => (v > 0 ? v : rest));
+  } else {
+    durs = ls.map(() => total / ls.length);
+  }
+  let t = 0;
+  return ls.map((line, i) => { const start = t; t += durs[i]; return { line, start, end: Math.min(t, total), index: i }; });
+}
+export function toolsLyricLineAt(timings, t) {
+  const list = Array.isArray(timings) ? timings : [];
+  if (!list.length) return -1;
+  const time = Math.max(0, Number(t) || 0);
+  for (let i = list.length - 1; i >= 0; i--) { if (time >= list[i].start) return i; }
+  return 0;
+}
+// "4,3,5" -> [4, 3, 5]; blanks and bad numbers become 0 (even split).
+export function toolsParseLineSecs(text) {
+  return String(text || "").split(",").map((x) => { const v = Number(String(x).trim()); return v > 0 ? v : 0; });
+}
+// Slideshow: each photo gets an equal slot; crossfade overlaps the end
+// of one slot with the start of the next.
+export function toolsSlideshowPlan(imageCount, durationSec, crossfadeSec) {
+  const n = Math.max(0, Math.floor(Number(imageCount) || 0));
+  const total = Math.max(0, Number(durationSec) || 0);
+  const fade = Math.max(0, Math.min(Number(crossfadeSec) || 0.8, 2));
+  if (!n || total <= 0) return [];
+  const slot = total / n;
+  return Array.from({ length: n }, (_, i) => ({ index: i, start: i * slot, end: Math.min((i + 1) * slot, total), fade }));
+}
+// Visualizer: sample a frequency array down to N bars, each 0..1.
+export function toolsVisualizerFrame(levels, count) {
+  const n = Math.max(1, Math.floor(Number(count) || 32));
+  const src = (levels && typeof levels.length === "number") ? levels : [];
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const idx = Math.floor((i / n) * (src.length || 1));
+    const v = src.length ? (Number(src[idx]) || 0) / 255 : 0;
+    out.push(Math.max(0, Math.min(1, v)));
+  }
+  return out;
+}
+// Beat energy from AnalyserNode time-domain bytes (128 = silence).
+export function toolsEnergyFromTimeData(data) {
+  const src = (data && typeof data.length === "number") ? data : [];
+  if (!src.length) return 0;
+  let sum = 0;
+  for (let i = 0; i < src.length; i++) { const v = (Number(src[i]) || 0) - 128; sum += v * v; }
+  return Math.max(0, Math.min(1, Math.sqrt(sum / src.length) / 64));
+}
+// Pick the first recording format this browser says it can do.
+// isSupported is MediaRecorder.isTypeSupported live, a mock in tests.
+export function toolsPickMimeType(isSupported) {
+  const cands = [
+    { mime: 'video/mp4;codecs="avc1.42E01E,mp4a.40.2"', ext: "mp4" },
+    { mime: "video/mp4", ext: "mp4" },
+    { mime: "video/webm;codecs=vp9,opus", ext: "webm" },
+    { mime: "video/webm;codecs=vp8,opus", ext: "webm" },
+    { mime: "video/webm", ext: "webm" },
+  ];
+  for (const c of cands) { try { if (isSupported(c.mime)) return c; } catch (e) {} }
+  return null;
+}
+export function toolsVideoFileName(title, ext, when) {
+  const slug = toolsSlug(title || "my-video");
+  const d = when instanceof Date ? when : new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes());
+  return "studio-videos/" + slug + "-" + stamp + "." + (ext || "mp4");
+}
+// Split a story into scenes: blank lines first; a long paragraph is
+// split into sentence pairs; a single paragraph becomes its sentences.
+// Capped at 12 scenes so a long story stays a short film.
+function splitSentences(p) {
+  const m = String(p).match(/[^.!?]+[.!?]+["'”)]?\s*/g);
+  if (!m) return [String(p)];
+  return m.map((s) => s.trim()).filter(Boolean);
+}
+export function toolsSplitStory(text) {
+  const raw = String(text || "").replace(/\r\n?/g, "\n").trim();
+  if (!raw) return [];
+  const paras = raw.split(/\n\s*\n/).map((p) => p.replace(/\s+/g, " ").trim()).filter(Boolean);
+  let chunks = [];
+  for (const p of paras) {
+    const sentences = splitSentences(p);
+    if (sentences.length > 2) {
+      for (let i = 0; i < sentences.length; i += 2) chunks.push(sentences.slice(i, i + 2).join(" "));
+    } else chunks.push(p);
+  }
+  if (chunks.length === 1) {
+    const sentences = splitSentences(chunks[0]);
+    if (sentences.length > 1) chunks = sentences;
+  }
+  return chunks.slice(0, 12).map((text, i) => ({
+    text,
+    caption: text.length > 60 ? text.slice(0, 57).trim() + "…" : text,
+    visual: "mood:midnight",
+    voice: true,
+    secs: 6,
+    index: i,
+  }));
+}
+// Video projects: stored in state.videos (music + stories). They only
+// ever store file ids — the song and photos stay in Our Files, so a
+// backup never carries the audio bytes. The UI says so plainly.
+export function toolsNewMVProject() {
+  return { id: "mv-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: "", style: "lyric", songFileId: null, songName: "", imageIds: [], bg: "", mood: "midnight", lyrics: "", lineSecsText: "", at: Date.now() };
+}
+export function toolsNewStoryProject() {
+  return { id: "st-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), title: "", text: "", scenes: [], musicFileId: null, musicName: "", at: Date.now() };
+}
+export function toolsMigrateVideos(stateObj) {
+  const s = stateObj || {};
+  if (!s.videos || typeof s.videos !== "object") s.videos = { music: [], stories: [] };
+  if (!Array.isArray(s.videos.music)) s.videos.music = [];
+  if (!Array.isArray(s.videos.stories)) s.videos.stories = [];
+  return s.videos;
+}
+
 // ---- Git (2.4.62): push a Studio project to GitHub, pure + testable ----
 // The token is never in these helpers — the caller passes it in, and it
 // lives only in localStorage on Tony's phone. Nothing here writes it to
@@ -257,6 +421,25 @@ export function makeTools(root, deps) {
   const LAST_CHECK_KEY = "aimmianna_tools_lastcheck";
   let lastListing = null;
 
+  // ---- Video Studio (2.4.63): music videos + animated short stories ----
+  // One <audio> element is reused for the song and the story music bed
+  // (a MediaElementSource stays attached to the element across songs).
+  // The canvas is 720x1280 (phone portrait). Recording is the same
+  // canvas + audio stream through MediaRecorder; when the browser can't
+  // record, nothing is saved and she says so plainly.
+  let mvProject = null;
+  let stProject = null;
+  let mvAudio = null;
+  let mvCtx = null, mvAnalyser = null, mvDest = null;
+  let mvLoadedImgs = [];      // loaded photos for the current MV, in order
+  let stLoadedImgs = new Map(); // fileId -> loaded photo, for story scenes
+  let stPhotos = [];          // image rows in Our Files, for scene pickers
+  let mvPlaying = false, mvRaf = 0, mvRecorder = null, mvChunks = [];
+  let mvMode = null;          // "preview" | "export"
+  let mvDuration = 0;
+  let stPlaying = false, stRaf = 0, stRecorder = null, stChunks = [];
+  let stMode = null, stStartAt = 0, stTotal = 0, stLastScene = -1;
+
   function showList() {
     const list = $("toolsList"); if (list) list.hidden = false;
     root.querySelectorAll(".tool-panel").forEach((p) => { p.hidden = true; });
@@ -274,6 +457,8 @@ export function makeTools(root, deps) {
     if (skill.action === "bridge") renderBridge();
     if (skill.action === "git") { loadGitToken(); refreshGitProjects(); }
     if (skill.action === "income") renderIncome();
+    if (skill.action === "musicvideo") mvOpen();
+    if (skill.action === "story") stOpen();
     root.scrollTop = 0;
   }
 
@@ -558,6 +743,758 @@ export function makeTools(root, deps) {
     if (statusEl) statusEl.textContent = totals.overallCents > 0 ? "" : "No sales logged yet — open a project in Solo Studio and add one in the income log there.";
   }
 
+  // ---- Video Studio (2.4.63): music videos + animated short stories ----
+  function videosState() {
+    try {
+      const s = d.state ? d.state() : null;
+      if (!s) return { music: [], stories: [] };
+      return toolsMigrateVideos(s);
+    } catch (e) { return { music: [], stories: [] }; }
+  }
+  function saveVideos() { try { if (d.save) d.save(); } catch (e) {} }
+  function videoStatus(which, text) {
+    const el = $(which === "story" ? "stStatus" : "mvStatus");
+    if (el) el.textContent = text;
+  }
+  function videoProgress(which, text) {
+    const el = $(which === "story" ? "stProgress" : "mvProgress");
+    if (el) el.textContent = text;
+  }
+  function videoNoRecord(which) {
+    videoStatus(which, "This browser can't record video here — nothing was saved. Your phone's own screen recording still works: play the preview and record it from Control Center.");
+  }
+
+  // -- shared audio + canvas --
+  function ensureMvAudio() {
+    if (!mvAudio) { mvAudio = new Audio(); mvAudio.preload = "auto"; mvAudio.playsInline = true; }
+    return mvAudio;
+  }
+  function ensureMvGraph() {
+    if (mvCtx) return true;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC || !mvAudio) return false;
+    try {
+      mvCtx = new AC();
+      mvAnalyser = mvCtx.createAnalyser(); mvAnalyser.fftSize = 256;
+      const src = mvCtx.createMediaElementSource(mvAudio);
+      mvDest = mvCtx.createMediaStreamDestination();
+      src.connect(mvAnalyser); mvAnalyser.connect(mvCtx.destination); mvAnalyser.connect(mvDest);
+      return true;
+    } catch (e) { return false; }
+  }
+  async function mvLoadAudio(fileId) {
+    const blob = await d.filesBlobFor(fileId);
+    if (!blob) throw new Error("no blob");
+    const url = URL.createObjectURL(blob);
+    const a = ensureMvAudio();
+    a.src = url;
+    await new Promise((res, rej) => { a.onloadedmetadata = () => res(); a.onerror = () => rej(new Error("audio")); });
+    return a.duration || 0;
+  }
+  async function loadImageEl(fileId) {
+    const blob = await d.filesBlobFor(fileId);
+    if (!blob) return null;
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    await new Promise((res) => { img.onload = () => res(true); img.onerror = () => res(false); img.src = url; });
+    if (!img.naturalWidth) return null;
+    return img;
+  }
+  function drawMood(ctx, W, H, moodKey, bgKey) {
+    const m = (bgKey && VIDEO_BG_MOODS[bgKey]) || toolsMoodColors(moodKey);
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, m.top); g.addColorStop(0.55, m.mid); g.addColorStop(1, m.bottom);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  function drawKenBurns(ctx, img, W, H, t, slot, seed) {
+    const p = slot > 0 ? Math.min(1, Math.max(0, t / slot)) : 0;
+    const zoom = 1.0 + 0.12 * p;
+    const dx = (seed % 2 === 0 ? 1 : -1) * 0.02 * W * p;
+    const dy = (seed % 3 === 0 ? 1 : -1) * 0.015 * H * p;
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    const scale = Math.max(W / iw, H / ih) * zoom;
+    const dw = iw * scale, dh = ih * scale;
+    ctx.drawImage(img, (W - dw) / 2 + dx, (H - dh) / 2 + dy, dw, dh);
+  }
+  function wrapTextLines(ctx, text, maxW) {
+    const words = String(text).split(/\s+/).filter(Boolean);
+    const lines = []; let cur = "";
+    for (const w of words) {
+      const test = cur ? cur + " " + w : w;
+      if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; }
+      else cur = test;
+    }
+    if (cur) lines.push(cur);
+    return lines.length ? lines : [String(text)];
+  }
+  function drawLyricLine(ctx, W, H, text, alpha, scale, dy) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "rgba(0,0,0,0.75)"; ctx.lineWidth = 8; ctx.lineJoin = "round";
+    const fs = Math.round(46 * (scale || 1));
+    ctx.font = "bold " + fs + "px sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const lines = wrapTextLines(ctx, text, W * 0.86);
+    const lh = Math.round(58 * (scale || 1));
+    const y0 = H * 0.55 + (dy || 0) - ((lines.length - 1) * lh) / 2;
+    lines.forEach((ln, i) => {
+      ctx.strokeText(ln, W / 2, y0 + i * lh);
+      ctx.fillText(ln, W / 2, y0 + i * lh);
+    });
+    ctx.restore();
+  }
+  function drawOrbs(ctx, W, H, t, energy, accent) {
+    const orbs = [
+      { x: 0.3, y: 0.35, r: 90, sp: 0.21, ph: 0 },
+      { x: 0.7, y: 0.55, r: 70, sp: 0.16, ph: 2 },
+      { x: 0.5, y: 0.75, r: 110, sp: 0.11, ph: 4 },
+      { x: 0.25, y: 0.65, r: 55, sp: 0.27, ph: 1 },
+      { x: 0.75, y: 0.25, r: 60, sp: 0.19, ph: 3 },
+    ];
+    for (const o of orbs) {
+      const cx = W * o.x + Math.sin(t * o.sp * 2 + o.ph) * 40;
+      const cy = H * o.y + Math.cos(t * o.sp * 1.6 + o.ph) * 30;
+      const r = o.r * (1 + energy * 0.35);
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+      g.addColorStop(0, accent + "55"); g.addColorStop(1, accent + "00");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.save();
+    ctx.strokeStyle = accent; ctx.globalAlpha = 0.35 + energy * 0.4; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(W / 2, H * 0.42, 90 + energy * 60, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  function mvEnergy() {
+    if (mvAnalyser) {
+      const td = new Uint8Array(mvAnalyser.fftSize);
+      mvAnalyser.getByteTimeDomainData(td);
+      return toolsEnergyFromTimeData(td);
+    }
+    return 0.35 + 0.3 * Math.sin(Date.now() / 500);
+  }
+  function drawMvTitle(ctx, W, H, t, big) {
+    const title = (mvProject && mvProject.title) || "";
+    if (!title || t > 3) return;
+    const a = t < 0.4 ? t / 0.4 : (t > 2.4 ? Math.max(0, (3 - t) / 0.6) : 1);
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = "#ffffff"; ctx.font = "bold 40px sans-serif"; ctx.textAlign = "center";
+    ctx.shadowColor = "rgba(0,0,0,0.8)"; ctx.shadowBlur = 12;
+    ctx.fillText(title, W / 2, big ? H * 0.5 : H * 0.12);
+    ctx.restore();
+  }
+  // One frame of the music video at song-time t (seconds).
+  function mvDrawFrame(canvas, t) {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const W = canvas.width, H = canvas.height;
+    const p = mvProject; if (!p) return;
+    const dur = Math.max(1, mvDuration || 1);
+    const imgs = mvLoadedImgs;
+    const mood = toolsMoodColors(p.mood);
+    // --- background: photos with slow Ken Burns + crossfades, else mood ---
+    if (imgs.length) {
+      const slot = dur / imgs.length;
+      const idx = Math.max(0, Math.min(imgs.length - 1, Math.floor(t / slot)));
+      const localT = Math.max(0, t - idx * slot);
+      drawKenBurns(ctx, imgs[idx], W, H, localT, slot, idx);
+      if (idx + 1 < imgs.length && localT > slot - 0.8) {
+        ctx.globalAlpha = Math.max(0, Math.min(1, (localT - (slot - 0.8)) / 0.8));
+        drawKenBurns(ctx, imgs[idx + 1], W, H, 0, slot, idx + 1);
+        ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(0, 0, W, H);
+    } else {
+      drawMood(ctx, W, H, p.mood, p.bg);
+    }
+    const energy = mvEnergy();
+    const accent = mood.accent;
+    if (p.style === "visualizer") {
+      let levels = [];
+      if (mvAnalyser) {
+        const fd = new Uint8Array(mvAnalyser.frequencyBinCount);
+        mvAnalyser.getByteFrequencyData(fd);
+        levels = toolsVisualizerFrame(fd, 48);
+      } else {
+        levels = Array.from({ length: 48 }, (_, i) => 0.15 + 0.25 * Math.abs(Math.sin(t * 2 + i * 0.4)));
+      }
+      const barW = W / levels.length;
+      const baseY = H * 0.92;
+      const maxH = H * 0.55;
+      levels.forEach((v, i) => {
+        const h = Math.max(4, v * maxH);
+        ctx.fillStyle = accent;
+        ctx.globalAlpha = 0.55 + 0.45 * v;
+        ctx.fillRect(i * barW + 2, baseY - h, barW - 4, h);
+      });
+      ctx.globalAlpha = 1;
+      const r = 60 + energy * 50;
+      const g = ctx.createRadialGradient(W / 2, H * 0.4, 0, W / 2, H * 0.4, r * 2);
+      g.addColorStop(0, accent + "cc"); g.addColorStop(1, accent + "00");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(W / 2, H * 0.4, r * 2, 0, Math.PI * 2); ctx.fill();
+      drawMvTitle(ctx, W, H, t);
+    } else if (p.style === "lyric" || p.style === "animated") {
+      const lines = String(p.lyrics || "").split("\n").map((l) => l.trim()).filter(Boolean);
+      const timings = toolsLyricTimings(lines, dur, toolsParseLineSecs(p.lineSecsText));
+      const li = toolsLyricLineAt(timings, t);
+      if (p.style === "animated") {
+        drawOrbs(ctx, W, H, t, energy, accent);
+        if (li >= 0 && timings[li]) {
+          const seg = timings[li];
+          const edge = Math.min(t - seg.start, seg.end - t);
+          const a = Math.max(0, Math.min(1, edge / 0.4));
+          drawLyricLine(ctx, W, H, seg.line, a, 1 + energy * 0.1, -energy * 14);
+        }
+      } else if (li >= 0 && timings[li]) {
+        const seg = timings[li];
+        const edge = Math.min(t - seg.start, seg.end - t);
+        const a = Math.max(0, Math.min(1, edge / 0.4));
+        drawLyricLine(ctx, W, H, seg.line, a, 1, 0);
+      }
+      drawMvTitle(ctx, W, H, t);
+    } else {
+      // slideshow: title card for the first few seconds, photos do the rest
+      if (t < 2.5) drawMvTitle(ctx, W, H, t, true);
+    }
+  }
+
+  // -- music video: projects, pickers, preview, export --
+  function mvReadForm() {
+    if (!mvProject) mvProject = toolsNewMVProject();
+    mvProject.title = (($("mvTitle") && $("mvTitle").value) || "").trim();
+    mvProject.style = ($("mvStylePick") && $("mvStylePick").value) || "lyric";
+    mvProject.bg = ($("mvBgPick") && $("mvBgPick").value) || "";
+    mvProject.mood = ($("mvMoodPick") && $("mvMoodPick").value) || "midnight";
+    mvProject.lyrics = ($("mvLyrics") && $("mvLyrics").value) || "";
+    mvProject.lineSecsText = ($("mvLineSecs") && $("mvLineSecs").value) || "";
+    return mvProject;
+  }
+  function mvFillForm() {
+    const p = mvProject; if (!p) return;
+    const set = (id, v) => { const el = $(id); if (el) el.value = v == null ? "" : v; };
+    set("mvTitle", p.title); set("mvStylePick", p.style); set("mvBgPick", p.bg);
+    set("mvMoodPick", p.mood); set("mvLyrics", p.lyrics); set("mvLineSecs", p.lineSecsText);
+    renderMvProjects(); refreshMvSongPick(); refreshMvImageList();
+  }
+  function renderMvProjects() {
+    const sel = $("mvProjectPick"); if (!sel) return;
+    const list = videosState().music;
+    const cur = mvProject && mvProject.id;
+    sel.innerHTML = "<option value=\"\">— new music video —</option>" +
+      list.map((p) => "<option value=\"" + p.id + "\"" + (cur === p.id ? " selected" : "") + ">" + escapeHtml(p.title || "Untitled video") + "</option>").join("");
+  }
+  function mvOpen() {
+    if (!mvProject) mvProject = toolsNewMVProject();
+    stopMvPlayback();
+    mvFillForm();
+  }
+  function mvSaveProject() {
+    mvReadForm();
+    const list = videosState().music;
+    const i = list.findIndex((p) => p.id === mvProject.id);
+    const copy = JSON.parse(JSON.stringify(mvProject));
+    if (i >= 0) list[i] = copy; else list.push(copy);
+    saveVideos();
+    renderMvProjects();
+    videoStatus("mv", "Saved — reopen it any time from the list above. The song stays in Our Files; only the choice is saved.");
+    d.toast("Music video saved.");
+  }
+  function mvLoadProject(id) {
+    const found = videosState().music.find((p) => p.id === id);
+    mvProject = found ? JSON.parse(JSON.stringify(found)) : toolsNewMVProject();
+    stopMvPlayback();
+    mvFillForm();
+  }
+  function mvNewProject() {
+    mvProject = toolsNewMVProject();
+    stopMvPlayback();
+    mvFillForm();
+    videoStatus("mv", "New music video — pick a song and some photos, then preview it.");
+  }
+  function mvDeleteProject() {
+    if (!mvProject || !mvProject.id) return;
+    const list = videosState().music;
+    const i = list.findIndex((p) => p.id === mvProject.id);
+    if (i >= 0) { list.splice(i, 1); saveVideos(); }
+    mvProject = toolsNewMVProject();
+    stopMvPlayback();
+    mvFillForm();
+    videoStatus("mv", "Deleted.");
+  }
+  async function refreshMvSongPick() {
+    const sel = $("mvSongPick"); if (!sel) return;
+    let rows = [];
+    try { rows = await d.filesIdbAll(); } catch (e) { rows = []; }
+    const audio = rows.filter((f) => /^audio\//i.test(f.type || "") || /\.(mp3|m4a|wav|aac|ogg|flac)$/i.test(f.name || ""));
+    audio.sort((a, b) => (b.at || 0) - (a.at || 0));
+    const cur = mvProject && mvProject.songFileId;
+    sel.innerHTML = "<option value=\"\">— pick a song —</option>" +
+      audio.map((f) => "<option value=\"" + f.id + "\"" + (cur === f.id ? " selected" : "") + ">" + escapeHtml(f.name) + "</option>").join("");
+    if (!audio.length) sel.innerHTML = "<option value=\"\">No audio in Our Files yet — upload one below</option>";
+    const nameEl = $("mvSongName");
+    if (nameEl) nameEl.textContent = (mvProject && mvProject.songName) ? "Song: " + mvProject.songName : "No song picked yet.";
+  }
+  async function refreshMvImageList() {
+    const box = $("mvImageList"); if (!box) return;
+    let rows = [];
+    try { rows = await d.filesIdbAll(); } catch (e) { rows = []; }
+    const imgs = rows.filter((f) => /^image\//i.test(f.type || "") || /\.(jpe?g|png|webp|gif)$/i.test(f.name || ""));
+    imgs.sort((a, b) => (b.at || 0) - (a.at || 0));
+    const picked = new Set((mvProject && mvProject.imageIds) || []);
+    box.innerHTML = imgs.length
+      ? imgs.map((f) => "<label class=\"mv-pick\"><input type=\"checkbox\" data-mv-img=\"" + f.id + "\"" + (picked.has(f.id) ? " checked" : "") + "> " + escapeHtml(f.name) + "</label>").join("")
+      : "<p class=\"status-line\">No photos in Our Files yet — add some first, or use a background or mood colour below.</p>";
+  }
+  async function mvUploadSong(file) {
+    if (!file) return;
+    try {
+      const rec = { id: d.uid(), name: file.name, type: file.type || "audio/mpeg", size: file.size, at: Date.now(), cloud: false, thumb: null, blob: file };
+      await d.filesIdbPut(rec);
+      try { d.renderFiles(); } catch (e) {}
+      if (!mvProject) mvProject = toolsNewMVProject();
+      mvProject.songFileId = rec.id; mvProject.songName = file.name;
+      await refreshMvSongPick();
+      videoStatus("mv", "Song saved in Our Files — " + file.name + ".");
+    } catch (e) { videoStatus("mv", "Couldn't save that song — storage may be full."); }
+  }
+  async function loadMvImages() {
+    const ids = (mvProject && Array.isArray(mvProject.imageIds)) ? mvProject.imageIds : [];
+    const loaded = [];
+    for (const id of ids) { const img = await loadImageEl(id); if (img) loaded.push(img); }
+    mvLoadedImgs = loaded;
+    return loaded;
+  }
+  function stopMvPlayback() {
+    mvPlaying = false;
+    if (mvRaf) cancelAnimationFrame(mvRaf);
+    mvRaf = 0;
+    try { if (mvAudio) mvAudio.pause(); } catch (e) {}
+    try { if (mvRecorder && mvRecorder.state === "recording") mvRecorder.stop(); } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  function mvLoop() {
+    if (!mvPlaying) return;
+    const canvas = $("mvCanvas");
+    const t = mvAudio ? mvAudio.currentTime : 0;
+    if (canvas) mvDrawFrame(canvas, t);
+    if (mvDuration) videoProgress("mv", (mvMode === "export" ? "Recording — " : "Playing — ") + Math.floor(t) + "s of " + Math.floor(mvDuration) + "s. Keep the app open until it finishes.");
+    if (mvAudio && mvAudio.ended) {
+      if (mvMode === "export") {
+        mvPlaying = false;
+        if (mvRaf) cancelAnimationFrame(mvRaf);
+        mvRaf = 0;
+        try { if (mvRecorder && mvRecorder.state === "recording") mvRecorder.stop(); } catch (e) {}
+      } else {
+        stopMvPlayback();
+        videoStatus("mv", "Done — tap Export to save it as a video file.");
+      }
+      return;
+    }
+    mvRaf = requestAnimationFrame(mvLoop);
+  }
+  async function mvPreview() {
+    if (!mvProject) mvProject = toolsNewMVProject();
+    mvReadForm();
+    if (!mvProject.songFileId) { videoStatus("mv", "Pick a song first — upload one or pick one from Our Files."); return; }
+    try {
+      stopMvPlayback();
+      const dur = await mvLoadAudio(mvProject.songFileId);
+      mvDuration = dur;
+      await loadMvImages();
+      ensureMvGraph();
+      if (mvCtx && mvCtx.state === "suspended") { try { await mvCtx.resume(); } catch (e) {} }
+      mvMode = "preview"; mvPlaying = true;
+      const a = ensureMvAudio();
+      a.loop = false; a.volume = 1; a.currentTime = 0;
+      await a.play();
+      mvLoop();
+      videoStatus("mv", "Playing — tap Stop when you've seen enough.");
+    } catch (e) {
+      stopMvPlayback();
+      videoStatus("mv", "Couldn't play that song — the file may be broken or gone from Our Files. Pick another song.");
+    }
+  }
+  async function mvExport() {
+    if (!mvProject) mvProject = toolsNewMVProject();
+    mvReadForm();
+    if (!mvProject.songFileId) { videoStatus("mv", "Pick a song first — upload one or pick one from Our Files."); return; }
+    if (!("MediaRecorder" in window)) { videoNoRecord("mv"); return; }
+    const canvas = $("mvCanvas");
+    if (!canvas || !canvas.captureStream) { videoNoRecord("mv"); return; }
+    const pick = toolsPickMimeType((m) => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } });
+    if (!pick) { videoNoRecord("mv"); return; }
+    try {
+      stopMvPlayback();
+      const dur = await mvLoadAudio(mvProject.songFileId);
+      mvDuration = dur;
+      await loadMvImages();
+      ensureMvGraph();
+      if (mvCtx && mvCtx.state === "suspended") { try { await mvCtx.resume(); } catch (e) {} }
+      const stream = new MediaStream();
+      try { canvas.captureStream(30).getVideoTracks().forEach((tr) => stream.addTrack(tr)); } catch (e) {}
+      try { if (mvDest) mvDest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr)); } catch (e) {}
+      if (!stream.getVideoTracks().length) { videoNoRecord("mv"); return; }
+      mvChunks = [];
+      mvRecorder = new MediaRecorder(stream, { mimeType: pick.mime });
+      mvRecorder.ondataavailable = (e) => { if (e.data && e.data.size) mvChunks.push(e.data); };
+      mvRecorder.onstop = () => mvFinishExport(pick);
+      mvRecorder.start(500);
+      mvMode = "export"; mvPlaying = true;
+      const a = ensureMvAudio();
+      a.loop = false; a.volume = 1; a.currentTime = 0;
+      await a.play();
+      mvLoop();
+      videoStatus("mv", "Recording… keep the app open until it finishes. Saving as a " + pick.ext + " video.");
+    } catch (e) {
+      stopMvPlayback();
+      videoStatus("mv", "Couldn't start the recording — " + (e.message || e) + ". Your phone's screen recording still works: play the preview and record it.");
+    }
+  }
+  async function mvFinishExport(pick) {
+    stopMvPlayback();
+    const blob = new Blob(mvChunks, { type: pick.mime.split(";")[0] });
+    if (!blob.size) { videoStatus("mv", "The recording came out empty — nothing was saved. Try the preview first, or use your phone's screen recording."); return; }
+    const name = toolsVideoFileName(mvProject.title || "my-music-video", pick.ext);
+    try {
+      await d.filesIdbPut({ id: d.uid(), name, type: blob.type || ("video/" + pick.ext), size: blob.size, at: Date.now(), cloud: false, thumb: null, blob });
+      try { d.renderFiles(); } catch (e) {}
+      videoStatus("mv", "Saved — " + name + " is in Our Files under studio-videos (" + pick.ext + " video).");
+      videoProgress("mv", "");
+      d.toast("Music video saved in Our Files.");
+    } catch (e) {
+      videoStatus("mv", "The video recorded but couldn't save — storage may be full. Free some space and try again.");
+    }
+  }
+
+  // -- short story: scenes, narration, music bed, preview, export --
+  // The voice reads each scene out loud while you preview, using this
+  // phone's own voice. It does NOT go into the saved video — a phone
+  // can't record its own speech voice into a file — so the saved video
+  // has the music and the captions. The panel says so plainly.
+  function stReadForm() {
+    if (!stProject) stProject = toolsNewStoryProject();
+    stProject.title = (($("stTitle") && $("stTitle").value) || "").trim();
+    stProject.text = ($("stText") && $("stText").value) || "";
+    return stProject;
+  }
+  function stFillForm() {
+    const p = stProject; if (!p) return;
+    const set = (id, v) => { const el = $(id); if (el) el.value = v == null ? "" : v; };
+    set("stTitle", p.title); set("stText", p.text);
+    renderStProjects(); refreshStMusicPick(); stRenderScenes();
+  }
+  function renderStProjects() {
+    const sel = $("stProjectPick"); if (!sel) return;
+    const list = videosState().stories;
+    const cur = stProject && stProject.id;
+    sel.innerHTML = "<option value=\"\">— new short story —</option>" +
+      list.map((p) => "<option value=\"" + p.id + "\"" + (cur === p.id ? " selected" : "") + ">" + escapeHtml(p.title || "Untitled story") + "</option>").join("");
+  }
+  function stOpen() {
+    if (!stProject) stProject = toolsNewStoryProject();
+    stopStPlayback();
+    stFillForm();
+    refreshStPhotos();
+  }
+  function stSaveProject() {
+    stReadForm();
+    const list = videosState().stories;
+    const i = list.findIndex((p) => p.id === stProject.id);
+    const copy = JSON.parse(JSON.stringify(stProject));
+    if (i >= 0) list[i] = copy; else list.push(copy);
+    saveVideos();
+    renderStProjects();
+    videoStatus("story", "Saved — reopen it any time from the list above. The music stays in Our Files; only the choice is saved.");
+    d.toast("Short story saved.");
+  }
+  function stLoadProject(id) {
+    const found = videosState().stories.find((p) => p.id === id);
+    stProject = found ? JSON.parse(JSON.stringify(found)) : toolsNewStoryProject();
+    stopStPlayback();
+    stFillForm();
+  }
+  function stNewProject() {
+    stProject = toolsNewStoryProject();
+    stopStPlayback();
+    stFillForm();
+    videoStatus("story", "New short story — write or paste it above, then split it into scenes.");
+  }
+  function stDeleteProject() {
+    if (!stProject || !stProject.id) return;
+    const list = videosState().stories;
+    const i = list.findIndex((p) => p.id === stProject.id);
+    if (i >= 0) { list.splice(i, 1); saveVideos(); }
+    stProject = toolsNewStoryProject();
+    stopStPlayback();
+    stFillForm();
+    videoStatus("story", "Deleted.");
+  }
+  function stSplitScenes() {
+    stReadForm();
+    const scenes = toolsSplitStory(stProject.text);
+    if (!scenes.length) { videoStatus("story", "Write the story first — a few lines at least — then split it into scenes."); return; }
+    stProject.scenes = scenes;
+    stRenderScenes();
+    videoStatus("story", scenes.length + " scene" + (scenes.length === 1 ? "" : "s") + " — pick a look for each one below, then preview it.");
+  }
+  async function refreshStPhotos() {
+    let rows = [];
+    try { rows = await d.filesIdbAll(); } catch (e) { rows = []; }
+    stPhotos = rows.filter((f) => /^image\//i.test(f.type || "") || /\.(jpe?g|png|webp|gif)$/i.test(f.name || ""));
+    stPhotos.sort((a, b) => (b.at || 0) - (a.at || 0));
+  }
+  function stVisualOptions(scene) {
+    const cur = (scene && scene.visual) || "mood:midnight";
+    const opt = (v, label) => "<option value=\"" + v + "\"" + (cur === v ? " selected" : "") + ">" + escapeHtml(label) + "</option>";
+    let html = "";
+    for (const key of Object.keys(VIDEO_MOODS)) html += opt("mood:" + key, "Mood: " + VIDEO_MOODS[key].name);
+    for (const key of Object.keys(VIDEO_BG_MOODS)) {
+      const name = { "bg-forest": "Midnight forest", "bg-bloodmoon": "Blood moon", "bg-stars": "Star field", "bg-candle": "Candle glow" }[key] || key;
+      html += opt("bg:" + key, "Background: " + name);
+    }
+    for (const f of stPhotos) html += opt("img:" + f.id, "Photo: " + f.name);
+    return html;
+  }
+  function stRenderScenes() {
+    const box = $("stScenes"); if (!box) return;
+    const p = stProject;
+    if (!p || !p.scenes.length) { box.innerHTML = "<p class=\"status-line\">No scenes yet — write or paste a story above and tap “Split into scenes”.</p>"; return; }
+    box.innerHTML = p.scenes.map((s, i) =>
+      "<div class=\"scene-row\">" +
+      "<b>Scene " + (i + 1) + "</b>" +
+      "<p class=\"scene-text\">" + escapeHtml(s.text) + "</p>" +
+      "<label>Caption (shown on screen)</label>" +
+      "<input type=\"text\" data-st-cap=\"" + i + "\" value=\"" + escapeHtml(s.caption || "") + "\">" +
+      "<label>Look</label>" +
+      "<select data-st-vis=\"" + i + "\">" + stVisualOptions(s) + "</select>" +
+      "<div class=\"btn-row\"><label class=\"scene-mini\">Seconds <input type=\"number\" min=\"2\" max=\"30\" data-st-secs=\"" + i + "\" value=\"" + (Number(s.secs) || 6) + "\"></label>" +
+      "<label class=\"scene-mini\"><input type=\"checkbox\" data-st-voice=\"" + i + "\"" + (s.voice === false ? "" : " checked") + "> Read it out loud</label></div>" +
+      "</div>").join("");
+  }
+  async function refreshStMusicPick() {
+    const sel = $("stMusicPick"); if (!sel) return;
+    let rows = [];
+    try { rows = await d.filesIdbAll(); } catch (e) { rows = []; }
+    const audio = rows.filter((f) => /^audio\//i.test(f.type || "") || /\.(mp3|m4a|wav|aac|ogg|flac)$/i.test(f.name || ""));
+    audio.sort((a, b) => (b.at || 0) - (a.at || 0));
+    const cur = stProject && stProject.musicFileId;
+    sel.innerHTML = "<option value=\"\">— no music bed —</option>" +
+      audio.map((f) => "<option value=\"" + f.id + "\"" + (cur === f.id ? " selected" : "") + ">" + escapeHtml(f.name) + "</option>").join("");
+    const nameEl = $("stMusicName");
+    if (nameEl) nameEl.textContent = (stProject && stProject.musicName) ? "Music bed: " + stProject.musicName + " (loops quietly under the story)." : "No music bed — the story will play quiet, with just the voice and captions.";
+  }
+  async function stUploadMusic(file) {
+    if (!file) return;
+    try {
+      const rec = { id: d.uid(), name: file.name, type: file.type || "audio/mpeg", size: file.size, at: Date.now(), cloud: false, thumb: null, blob: file };
+      await d.filesIdbPut(rec);
+      try { d.renderFiles(); } catch (e) {}
+      if (!stProject) stProject = toolsNewStoryProject();
+      stProject.musicFileId = rec.id; stProject.musicName = file.name;
+      await refreshStMusicPick();
+      videoStatus("story", "Music saved in Our Files — " + file.name + ".");
+    } catch (e) { videoStatus("story", "Couldn't save that music — storage may be full."); }
+  }
+  async function stLoadSceneImages() {
+    const ids = new Set();
+    for (const s of (stProject && stProject.scenes) || []) {
+      if (s && typeof s.visual === "string" && s.visual.startsWith("img:")) ids.add(s.visual.slice(4));
+    }
+    for (const id of ids) {
+      if (!stLoadedImgs.has(id)) {
+        const img = await loadImageEl(id);
+        if (img) stLoadedImgs.set(id, img);
+      }
+    }
+  }
+  function drawStoryVisual(ctx, W, H, scene, localT, slot, seed) {
+    const v = (scene && scene.visual) || "mood:midnight";
+    if (v.startsWith("img:")) {
+      const img = stLoadedImgs.get(v.slice(4));
+      if (img) { drawKenBurns(ctx, img, W, H, localT, slot, seed); ctx.fillStyle = "rgba(0,0,0,0.30)"; ctx.fillRect(0, 0, W, H); return; }
+    }
+    if (v.startsWith("bg:")) { drawMood(ctx, W, H, "midnight", v.slice(3)); return; }
+    drawMood(ctx, W, H, (v.split(":")[1] || "midnight"), "");
+  }
+  function stSceneStarts() {
+    const starts = []; let acc = 0;
+    for (const s of (stProject && stProject.scenes) || []) { starts.push(acc); acc += Number(s.secs) || 6; }
+    return { starts, total: acc };
+  }
+  function stSceneAt(t) {
+    const { starts } = stSceneStarts();
+    let idx = 0;
+    for (let i = 0; i < starts.length; i++) { if (t >= starts[i]) idx = i; }
+    return idx;
+  }
+  function stDrawFrame(canvas, elapsed) {
+    const ctx = canvas.getContext("2d"); if (!ctx) return;
+    const W = canvas.width, H = canvas.height;
+    const p = stProject; if (!p || !p.scenes.length) return;
+    const total = stTotal || 1;
+    const t = Math.min(elapsed, total);
+    const { starts } = stSceneStarts();
+    const idx = stSceneAt(t);
+    const scene = p.scenes[idx];
+    const localT = t - starts[idx];
+    const sceneDur = Number(scene.secs) || 6;
+    drawStoryVisual(ctx, W, H, scene, localT, sceneDur, idx);
+    // crossfade from the previous scene in the first 0.8s
+    if (idx > 0 && localT < 0.8) {
+      const prev = p.scenes[idx - 1];
+      ctx.globalAlpha = 1 - localT / 0.8;
+      drawStoryVisual(ctx, W, H, prev, Number(prev.secs) || 6, Number(prev.secs) || 6, idx - 1);
+      ctx.globalAlpha = 1;
+    }
+    // caption bar at the bottom
+    const cap = scene.caption || "";
+    if (cap) {
+      ctx.font = "34px sans-serif";
+      const lines = wrapTextLines(ctx, cap, W * 0.86);
+      const lh = 44;
+      const barH = lines.length * lh + 32;
+      ctx.fillStyle = "rgba(0,0,0,0.55)";
+      ctx.fillRect(0, H - barH - 48, W, barH);
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      lines.forEach((ln, i) => ctx.fillText(ln, W / 2, H - barH - 48 + 16 + lh / 2 + i * lh));
+    }
+    // title on the first scene
+    const title = p.title || "";
+    if (idx === 0 && title && t < 2.5) {
+      const a = t < 0.4 ? t / 0.4 : (t > 1.9 ? Math.max(0, (2.5 - t) / 0.6) : 1);
+      ctx.save(); ctx.globalAlpha = a;
+      ctx.fillStyle = "#ffffff"; ctx.font = "bold 40px sans-serif"; ctx.textAlign = "center";
+      ctx.shadowColor = "rgba(0,0,0,0.8)"; ctx.shadowBlur = 12;
+      ctx.fillText(title, W / 2, H * 0.42);
+      ctx.restore();
+    }
+  }
+  function stSpeakScene(idx) {
+    const p = stProject; if (!p || !p.scenes[idx]) return;
+    const s = p.scenes[idx];
+    if (s.voice === false) return;
+    if (!("speechSynthesis" in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(s.text);
+      u.rate = 1;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function stopStPlayback() {
+    stPlaying = false;
+    if (stRaf) cancelAnimationFrame(stRaf);
+    stRaf = 0;
+    try { if (mvAudio) mvAudio.pause(); } catch (e) {}
+    try { if (stRecorder && stRecorder.state === "recording") stRecorder.stop(); } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  function stLoop() {
+    if (!stPlaying) return;
+    const elapsed = (performance.now() - stStartAt) / 1000;
+    const canvas = $("stCanvas");
+    if (canvas) stDrawFrame(canvas, elapsed);
+    const idx = stSceneAt(elapsed);
+    if (idx !== stLastScene) { stLastScene = idx; if (stMode === "preview") stSpeakScene(idx); }
+    videoProgress("story", (stMode === "export" ? "Recording — " : "Playing — ") + Math.floor(elapsed) + "s of " + Math.floor(stTotal) + "s. Keep the app open until it finishes.");
+    if (elapsed >= stTotal) {
+      if (stMode === "export") {
+        stPlaying = false;
+        if (stRaf) cancelAnimationFrame(stRaf);
+        stRaf = 0;
+        try { if (stRecorder && stRecorder.state === "recording") stRecorder.stop(); } catch (e) {}
+      } else {
+        stopStPlayback();
+        videoStatus("story", "Done — tap Export to save it as a video file.");
+      }
+      return;
+    }
+    stRaf = requestAnimationFrame(stLoop);
+  }
+  async function stPreview() {
+    if (!stProject) stProject = toolsNewStoryProject();
+    stReadForm();
+    if (!stProject.scenes.length) { videoStatus("story", "Write the story and tap “Split into scenes” first."); return; }
+    try {
+      stopStPlayback();
+      await stLoadSceneImages();
+      let bedOk = false;
+      if (stProject.musicFileId) {
+        try {
+          await mvLoadAudio(stProject.musicFileId);
+          ensureMvGraph();
+          if (mvCtx && mvCtx.state === "suspended") { try { await mvCtx.resume(); } catch (e) {} }
+          bedOk = true;
+        } catch (e) { bedOk = false; }
+      }
+      if (bedOk) { const a = ensureMvAudio(); a.loop = true; a.volume = 0.35; a.currentTime = 0; a.play().catch(() => {}); }
+      if (!("speechSynthesis" in window)) videoStatus("story", "This phone has no voice to read it — captions will show instead. Playing now.");
+      else videoStatus("story", "Playing your story — tap Stop when you've seen enough.");
+      const { total } = stSceneStarts();
+      stTotal = total; stMode = "preview"; stPlaying = true; stLastScene = -1; stStartAt = performance.now();
+      stLoop();
+    } catch (e) {
+      stopStPlayback();
+      videoStatus("story", "Couldn't play it — " + (e.message || e) + ".");
+    }
+  }
+  async function stExport() {
+    if (!stProject) stProject = toolsNewStoryProject();
+    stReadForm();
+    if (!stProject.scenes.length) { videoStatus("story", "Write the story and tap “Split into scenes” first."); return; }
+    if (!("MediaRecorder" in window)) { videoNoRecord("story"); return; }
+    const canvas = $("stCanvas");
+    if (!canvas || !canvas.captureStream) { videoNoRecord("story"); return; }
+    const pick = toolsPickMimeType((m) => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } });
+    if (!pick) { videoNoRecord("story"); return; }
+    try {
+      stopStPlayback();
+      await stLoadSceneImages();
+      let bedOk = false;
+      if (stProject.musicFileId) {
+        try {
+          await mvLoadAudio(stProject.musicFileId);
+          ensureMvGraph();
+          if (mvCtx && mvCtx.state === "suspended") { try { await mvCtx.resume(); } catch (e) {} }
+          bedOk = true;
+        } catch (e) { bedOk = false; }
+      }
+      const stream = new MediaStream();
+      try { canvas.captureStream(30).getVideoTracks().forEach((tr) => stream.addTrack(tr)); } catch (e) {}
+      try { if (bedOk && mvDest) mvDest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr)); } catch (e) {}
+      if (!stream.getVideoTracks().length) { videoNoRecord("story"); return; }
+      stChunks = [];
+      stRecorder = new MediaRecorder(stream, { mimeType: pick.mime });
+      stRecorder.ondataavailable = (e) => { if (e.data && e.data.size) stChunks.push(e.data); };
+      stRecorder.onstop = () => stFinishExport(pick);
+      stRecorder.start(500);
+      const { total } = stSceneStarts();
+      stTotal = total; stMode = "export"; stPlaying = true; stLastScene = -1; stStartAt = performance.now();
+      if (bedOk) { const a = ensureMvAudio(); a.loop = true; a.volume = 0.35; a.currentTime = 0; a.play().catch(() => {}); }
+      stLoop();
+      videoStatus("story", "Recording your story… keep the app open until it finishes. Saving as a " + pick.ext + " video. The voice reads in the preview only — the saved video has the music and captions.");
+    } catch (e) {
+      stopStPlayback();
+      videoStatus("story", "Couldn't start the recording — " + (e.message || e) + ". Your phone's screen recording still works: play the preview and record it.");
+    }
+  }
+  async function stFinishExport(pick) {
+    stopStPlayback();
+    const blob = new Blob(stChunks, { type: pick.mime.split(";")[0] });
+    if (!blob.size) { videoStatus("story", "The recording came out empty — nothing was saved. Try the preview first, or use your phone's screen recording."); return; }
+    const name = toolsVideoFileName(stProject.title || "my-short-story", pick.ext);
+    try {
+      await d.filesIdbPut({ id: d.uid(), name, type: blob.type || ("video/" + pick.ext), size: blob.size, at: Date.now(), cloud: false, thumb: null, blob });
+      try { d.renderFiles(); } catch (e) {}
+      videoStatus("story", "Saved — " + name + " is in Our Files under studio-videos (" + pick.ext + " video).");
+      videoProgress("story", "");
+      d.toast("Short story saved in Our Files.");
+    } catch (e) {
+      videoStatus("story", "The video recorded but couldn't save — storage may be full. Free some space and try again.");
+    }
+  }
+
   // 2.4.61: prefill the Market Kit from Solo Studio ("Draft store listing").
   // Sets the fields, opens the Market Kit panel, and drafts the listing.
   function prefillMarket(prefill) {
@@ -591,6 +1528,61 @@ export function makeTools(root, deps) {
   wire("gitPushBtn", gitPush);
   wire("gitSaveTokenBtn", saveGitToken);
   wire("gitClearTokenBtn", clearGitToken);
+  wire("mvNewBtn", mvNewProject);
+  wire("mvSaveBtn", mvSaveProject);
+  wire("mvDeleteBtn", mvDeleteProject);
+  wire("mvPreviewBtn", mvPreview);
+  wire("mvStopBtn", () => { stopMvPlayback(); videoStatus("mv", "Stopped."); videoProgress("mv", ""); });
+  wire("mvExportBtn", mvExport);
+  wire("stNewBtn", stNewProject);
+  wire("stSaveBtn", stSaveProject);
+  wire("stDeleteBtn", stDeleteProject);
+  wire("stSplitBtn", stSplitScenes);
+  wire("stPreviewBtn", stPreview);
+  wire("stStopBtn", () => { stopStPlayback(); videoStatus("story", "Stopped."); videoProgress("story", ""); });
+  wire("stExportBtn", stExport);
+  if (root) root.addEventListener("change", (e) => {
+    const t = e.target;
+    if (!t) return;
+    if (t.id === "mvProjectPick") { if (t.value) mvLoadProject(t.value); return; }
+    if (t.id === "mvSongPick") {
+      if (!mvProject) mvProject = toolsNewMVProject();
+      mvProject.songFileId = t.value || null;
+      mvProject.songName = t.value ? (t.options[t.selectedIndex] ? t.options[t.selectedIndex].textContent : "") : "";
+      const nameEl = $("mvSongName");
+      if (nameEl) nameEl.textContent = mvProject.songName ? "Song: " + mvProject.songName : "No song picked yet.";
+      return;
+    }
+    if (t.id === "mvSongUpload") { if (t.files && t.files[0]) mvUploadSong(t.files[0]); return; }
+    if (t.id === "stProjectPick") { if (t.value) stLoadProject(t.value); return; }
+    if (t.id === "stMusicPick") {
+      if (!stProject) stProject = toolsNewStoryProject();
+      stProject.musicFileId = t.value || null;
+      stProject.musicName = t.value ? (t.options[t.selectedIndex] ? t.options[t.selectedIndex].textContent : "") : "";
+      refreshStMusicPick();
+      return;
+    }
+    if (t.id === "stMusicUpload") { if (t.files && t.files[0]) stUploadMusic(t.files[0]); return; }
+    const imgBox = t.closest ? t.closest("[data-mv-img]") : null;
+    if (imgBox || (t.getAttribute && t.getAttribute("data-mv-img"))) {
+      const id = t.getAttribute("data-mv-img");
+      if (!mvProject) mvProject = toolsNewMVProject();
+      mvProject.imageIds = Array.isArray(mvProject.imageIds) ? mvProject.imageIds : [];
+      if (t.checked) { if (!mvProject.imageIds.includes(id)) mvProject.imageIds.push(id); }
+      else mvProject.imageIds = mvProject.imageIds.filter((x) => x !== id);
+      return;
+    }
+    if (t.getAttribute) {
+      const cap = t.getAttribute("data-st-cap");
+      if (cap != null && stProject && stProject.scenes[Number(cap)]) { stProject.scenes[Number(cap)].caption = t.value; return; }
+      const vis = t.getAttribute("data-st-vis");
+      if (vis != null && stProject && stProject.scenes[Number(vis)]) { stProject.scenes[Number(vis)].visual = t.value; return; }
+      const secs = t.getAttribute("data-st-secs");
+      if (secs != null && stProject && stProject.scenes[Number(secs)]) { const v = Math.max(2, Math.min(30, Number(t.value) || 6)); stProject.scenes[Number(secs)].secs = v; return; }
+      const voice = t.getAttribute("data-st-voice");
+      if (voice != null && stProject && stProject.scenes[Number(voice)]) { stProject.scenes[Number(voice)].voice = !!t.checked; return; }
+    }
+  });
   if (root) root.addEventListener("click", (e) => {
     const inc = e.target && e.target.closest ? e.target.closest("[data-income-open]") : null;
     if (inc) { if (d.openStudioProject) d.openStudioProject(inc.getAttribute("data-income-open")); return; }
