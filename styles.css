@@ -508,6 +508,10 @@ body.sheet-open #dock { transform: translateX(-50%) translateY(140%); opacity: 0
 .free-voice-btn.listening { background: #b3122e; border-color: #ff5b7a; animation: freeVoicePulse 1.2s ease-in-out infinite; }
 /* 2.4.55: attach sits immediately left of the mic, same size and style. */
 .free-voice-btn.attach-top-btn { right: 72px; font-size: 22px; }
+/* 2.4.67: the little 💋 button that appears after a hug — bottom centre,
+   above the dock, Tony only (JS hides it for guests and over any panel). */
+.kiss-tap-btn { position: fixed; left: 50%; bottom: calc(var(--safe-b) + 84px); transform: translateX(-50%); z-index: 35; min-height: 52px; padding: 0 22px; border-radius: 999px; border: 2px solid rgba(255,255,255,.35); background: #ff2e63; color: #fff; font-size: 18px; font-weight: 700; box-shadow: 0 6px 20px rgba(0,0,0,.55); cursor: pointer; }
+.kiss-tap-btn[hidden] { display: none; }
 /* 2.4.55: Our Files list. */
 .files-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .file-row { display: flex; gap: 10px; align-items: center; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; }
