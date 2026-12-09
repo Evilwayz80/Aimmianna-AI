@@ -54,7 +54,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.66";
+const VERSION = "Aimmianna 3D v2.4.67";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -588,12 +588,14 @@ const PANEL_TITLES = {
   routinesSection: "Routines", posesSection: "Poses", rulesSection: "Rules & Appreciation", planSection: "Today — Your Plan",
   summerSection: "Summer's Wardrobe", tonySection: "Tony's Wardrobe", parkSection: "Skate Park", builderSection: "Builder World",
   askMuseSection: "Ask Muse", mapSection: "Maps", mailboxSection: "Mailbox", booksSection: "Books", shortcutsSection: "Shortcuts", thingsSection: "My Stuff", arSection: "AR with her", qrSection: "Point, Speak, Scan", filesSection: "Our Files", // 2.4.55 (shared files)
-  toolsSection: "Tools & Skills" // 2.4.60 (coder tools — Tony only)
+  toolsSection: "Tools & Skills", // 2.4.60 (coder tools — Tony only)
+  matureSection: "18+ — Just Us" // 2.4.67 (grown-up stuff — Tony only)
 };
-const TALL = { chatSection: 1, wardrobeSection: 1, careSection: 1, gamesSection: 1, settingsSection: 1, skillsSection: 1, tvSection: 1, stereoSection: 1, lifeSection: 1, cardsSection: 1, routinesSection: 1, posesSection: 1, rulesSection: 1, parkSection: 1, builderSection: 1, askMuseSection: 1, planSection: 1, mapSection: 1, mailboxSection: 1, booksSection: 1, shortcutsSection: 1, thingsSection: 1, arSection: 1, qrSection: 1, filesSection: 1, toolsSection: 1 };
+const TALL = { chatSection: 1, wardrobeSection: 1, careSection: 1, gamesSection: 1, settingsSection: 1, skillsSection: 1, tvSection: 1, stereoSection: 1, lifeSection: 1, cardsSection: 1, routinesSection: 1, posesSection: 1, rulesSection: 1, parkSection: 1, builderSection: 1, askMuseSection: 1, planSection: 1, mapSection: 1, mailboxSection: 1, booksSection: 1, shortcutsSection: 1, thingsSection: 1, arSection: 1, qrSection: 1, filesSection: 1, toolsSection: 1, matureSection: 1 };
 let openPanelId = "";
 function openPanel(id) {
   if (IS_ANDROID_WALLPAPER) return;
+  hideKissBtn(); // 2.4.67: the little 💋 button belongs to the bare apartment only — never over a panel
   if (lifeSim?.active && id !== "lifeSection") return;
   // 2.4.32: leaving the Spirit Game stops its mic right away — the
   // game's own safety net is only a fallback, not the stop itself.
@@ -605,7 +607,7 @@ function openPanel(id) {
   // The Rules & Appreciation page lives inside Settings, so it is his too.
   // 2.4.55: Our Files is Tony-only, same as the private areas above.
   // 2.4.60: Tools & Skills is Tony-only too — coder tools, PIN-gated.
-  if (isGuest() && (id === "chatSection" || id === "settingsSection" || id === "rulesSection" || id === "mailboxSection" || id === "filesSection" || id === "toolsSection")) {
+  if (isGuest() && (id === "chatSection" || id === "settingsSection" || id === "rulesSection" || id === "mailboxSection" || id === "filesSection" || id === "toolsSection" || id === "matureSection")) {
     toast("That's Tony's private side — guests stay in the shared side.");
     return;
   }
@@ -613,7 +615,7 @@ function openPanel(id) {
   // view and Saved live inside it) and Settings / master controls.
   // Everything else in the app stays open without one. If locked, the
   // PIN screen shows and the panel opens once the right PIN is entered.
-  if ((id === "chatSection" || id === "settingsSection" || id === "rulesSection" || id === "mailboxSection" || id === "toolsSection") && pinNeeds(id)) {
+  if ((id === "chatSection" || id === "settingsSection" || id === "rulesSection" || id === "mailboxSection" || id === "toolsSection" || id === "matureSection") && pinNeeds(id)) {
     requestPinAccess(id, () => openPanel(id));
     return;
   }
@@ -680,6 +682,7 @@ function onPanelOpened(id) {
   if (id === "cardsSection") { try { const cg = document.getElementById("ccgRoot"); if (cg && !cg.hidden) ccg.render(); else { cardGame.sync(); cardGame.render(); } } catch (e) { console.warn("Card game unavailable", e); } }
   if (id === "studioSection") { try { studio.render(); } catch (e) { console.warn("Studio unavailable", e); } }
   if (id === "toolsSection") { try { tools.render(); } catch (e) { console.warn("Tools unavailable", e); } } // 2.4.60: Tools & Skills
+  if (id === "matureSection") refreshMatureTab(); // 2.4.67: 18+ tab shows what she's wearing now
   if (id === "rpgSection") { try { rpg.render(); } catch (e) { console.warn("RPG unavailable", e); } }
   if (id === "spiritSection") { try { spirit.render(); } catch (e) { console.warn("Spirit game unavailable", e); } }
   if (id === "calendarSection") renderCalendar();
@@ -10777,6 +10780,100 @@ function bedroomActivity(kind) {
 if (isGuest()) { const br = $("bedroomActivitiesRow"); if (br) br.hidden = true; }
 $("bedCuddleBtn")?.addEventListener("click", () => bedroomActivity("cuddle"));
 $("bedSleepBtn")?.addEventListener("click", () => bedroomActivity("sleep"));
+
+/* ================= 2.4.67 — hug/kiss tap + the 18+ tab =================
+   Tony only, PIN-gated, guests NEVER see any of it. A tap on her in the
+   apartment leans her in for a hug (hug pose + a warm line in chat); a
+   second tap within the window — or the little 💋 button that appears —
+   is a kiss. The 18+ tab gathers the grown-up stuff that already exists:
+   the bedroom routines, the five private chat paths, the base lingerie
+   look and Take It Off, and the bath. Every row below calls the existing
+   function — nothing here is rebuilt. Suggestive, never explicit. */
+let hugWindowUntil = 0;
+let kissHideTimer = null;
+function showKissBtn() { const b = $("kissTapBtn"); if (b && !isGuest()) b.hidden = false; }
+function hideKissBtn() {
+  const b = $("kissTapBtn"); if (b) b.hidden = true;
+  if (kissHideTimer) { clearTimeout(kissHideTimer); kissHideTimer = null; }
+  hugWindowUntil = 0;
+}
+function matureHug() {
+  if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return null; }
+  if (!world) { toast("The 3D room is still loading."); return null; }
+  const line = doPose("hug", { silent: true });
+  if (line) deliverHerReply(line, "hug");
+  hugWindowUntil = Date.now() + 20000;
+  showKissBtn();
+  if (kissHideTimer) clearTimeout(kissHideTimer);
+  kissHideTimer = setTimeout(() => { hugWindowUntil = 0; hideKissBtn(); }, 20000);
+  setStatus("Tap her again for a kiss 💋", 20000);
+  return line;
+}
+function matureKiss() {
+  if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return null; }
+  if (!world) { toast("The 3D room is still loading."); return null; }
+  hideKissBtn();
+  const line = doPose("kiss", { silent: true });
+  if (line) deliverHerReply(line, "kiss");
+  return line;
+}
+/* Pure piece of the tap cycle, so the test can prove it without a DOM:
+   inside the window a tap is a kiss, otherwise it starts a new hug. */
+function hugTapNext(nowMs, windowUntil) { return nowMs < windowUntil ? "kiss" : "hug"; }
+function hugKissTap() {
+  if (isGuest()) return; // guests keep the old tap — openPanel refuses them with the plain toast
+  if (hugTapNext(Date.now(), hugWindowUntil) === "kiss") { matureKiss(); return; }
+  matureHug();
+}
+/* The five private chat paths are her own local lines — deliver them
+   straight, so a live brain never answers these in her place. */
+function matureSay(phrase) {
+  if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return; }
+  if (pinNeeds("chatSection")) { requestPinAccess("chatSection", () => matureSay(phrase)); return; }
+  openPanel("chatSection");
+  state.chat.push({ who: "you", text: phrase });
+  addBubble("you", phrase, { idx: state.chat.length - 1 });
+  saveState(); noteActivity(); gainXP("companion", 1);
+  deliverLocalReply(phrase);
+}
+function setMatureStatus(t) { const el = $("matureStatus"); if (el) el.textContent = t; }
+function refreshMatureTab() {
+  const el = $("matureLookStatus"); if (!el) return;
+  el.textContent = "Right now she's in: " + lookSummary() + ". Her base look underneath it all is black lace lingerie.";
+}
+function matureUndress(all) {
+  if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return; }
+  if (all) { markManualStyle(); resetWardrobe(); setMatureStatus("Everything off — just her in her black lace lingerie."); toast("Everything off — just her in her black lace lingerie."); }
+  else { clearWardrobeKind("outfit"); setMatureStatus("Taken off — she's down to her black lace lingerie."); toast("Taken off."); }
+  refreshMatureTab();
+}
+function matureBath() {
+  if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return; }
+  const b = $("bathBtn"); if (!b) { toast("The bath button isn't here — open Care and tap Bath time."); return; }
+  b.click(); // the exact Care-panel bath handler — same toggle, same 3D tub
+  const on = world ? world.bathOn() : false;
+  setMatureStatus(on ? "Bath's running — she's in the tub." : "Bath drained.");
+  toast(on ? "Bath's running — she's in the tub." : "Bath drained.");
+}
+function matureOpenWardrobe() {
+  if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return; }
+  openPanel("wardrobeSection");
+  setTimeout(() => { const h = $("takeItOffHead"); if (h) h.scrollIntoView({ block: "start" }); }, 80);
+}
+$("kissTapBtn")?.addEventListener("click", () => matureKiss());
+$("matureHugBtn")?.addEventListener("click", () => { closePanel(); matureHug(); });
+$("matureKissBtn")?.addEventListener("click", () => { closePanel(); matureKiss(); });
+$("matureCuddleBtn")?.addEventListener("click", () => bedroomActivity("cuddle"));
+$("matureSleepBtn")?.addEventListener("click", () => bedroomActivity("sleep"));
+$("matureTalkBtn")?.addEventListener("click", () => { if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return; } openPanel("chatSection"); });
+document.querySelectorAll("[data-mature-say]").forEach((b) => b.addEventListener("click", () => matureSay(b.getAttribute("data-mature-say"))));
+$("matureTakeOffBtn")?.addEventListener("click", () => matureUndress(false));
+$("matureTakeAllOffBtn")?.addEventListener("click", () => matureUndress(true));
+$("matureWardrobeBtn")?.addEventListener("click", matureOpenWardrobe);
+$("matureBathBtn")?.addEventListener("click", matureBath);
+// 2.4.67: guests never see the 18+ entry or the kiss button — same
+// load-time hide pattern as the bedroom row and Our Files entry.
+if (isGuest()) { const mb = $("matureHubBtn"); if (mb) mb.hidden = true; const kb = $("kissTapBtn"); if (kb) kb.hidden = true; }
 $("alarmOn").addEventListener("click", () => { state.alarmTime = els.alarmTime.value || "07:00"; state.alarmDaily = els.alarmDaily.checked; state.alarmOn = true; saveState(); refreshHomeStatus(); gainXP("organizer", 1); toast("Alarm on at " + fmtHM(state.alarmTime) + (state.alarmDaily ? " daily." : " once.")); });
 $("alarmOff").addEventListener("click", () => { state.alarmOn = false; saveState(); refreshHomeStatus(); toast("Alarm off."); });
 
@@ -12555,7 +12652,7 @@ function onWorldTap(name, info) {
   noteActivity();
   if (openPanelId && window.innerWidth < 900) closePanel();
   switch (name) {
-    case "her": openPanel("chatSection"); world.setTalking(true); setTimeout(() => { if (!speaking) world.setTalking(false); }, 900); return;
+    case "her": if (!isGuest()) { hugKissTap(); return; } openPanel("chatSection"); world.setTalking(true); setTimeout(() => { if (!speaking) world.setTalking(false); }, 900); return;
     case "guest": world.guestEmote("greet_02"); speakLine(pickOne(["That's Autumn! Say hi — she's here with us now.", "Autumn's here! Go say hi to her."]), { quietIfRecent: true }); return;
     case "guestSummer": world.summerEmote("greet_04"); speakLine(pickOne(["That's Summer! Say hi — she's here with us now.", "Summer's here! Go say hi to her, she's a princess today."]), { quietIfRecent: true }); return;
     case "guestTony": world.tonyEmote("greet_01"); speakLine(pickOne(["That's Tony! Say hi — he's here with us now.", "Tony's here! Go say hi to him."]), { quietIfRecent: true }); return;
