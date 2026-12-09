@@ -66,7 +66,7 @@ body.ar-fullscreen .ar-cards { top: calc(8px + env(safe-area-inset-top, 0px)); }
 /* 2.4.59 — thumb bar: the main AR controls live at the bottom of the
    camera view, thumb-reachable, big enough to hit without looking.
    The bar shows in the small sheet view too — same buttons, same place. */
-.ar-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; justify-content: space-evenly; align-items: flex-end; gap: 4px; padding: 10px 8px calc(10px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, rgba(0,0,0,.6)); pointer-events: none; }
+.ar-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; justify-content: space-evenly; align-items: flex-end; gap: 4px; padding: 10px 8px calc(10px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, rgba(0,0,0,.6)); pointer-events: none; }
 .ar-bar-btn { pointer-events: auto; flex: 1 1 0; min-width: 48px; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 16px; border: 1px solid rgba(255,255,255,.35); background: rgba(10,5,12,.72); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; padding: 6px 2px; }
 .ar-bar-btn:active { background: rgba(255,46,99,.5); }
 .ar-bar-label { font-size: 11px; line-height: 1.2; font-weight: 600; }
@@ -76,7 +76,22 @@ body.ar-fullscreen .ar-cards { top: calc(8px + env(safe-area-inset-top, 0px)); }
 /* 2.4.59 — tap the empty camera view to hide the buttons and cards for
    a clean shot; tap again to bring them back. The Hide button does the
    same thing. Taps on her, a button, or a card never hide anything. */
-.ar-view.ar-ui-hidden .ar-bar, .ar-view.ar-ui-hidden .ar-cards { display: none; }
+.ar-view.ar-ui-hidden .ar-bar, .ar-view.ar-ui-hidden .ar-cards, .ar-view.ar-ui-hidden .ar-props-toggle, .ar-view.ar-ui-hidden .ar-props-row { display: none; }
+/* 2.4.66 — AR props & effects: filters, props for her, frames, scenes.
+   The toggle and the row live inside the view so they work while the
+   camera is full-screen; the layers sit over her picture but under the
+   bar, and they go into photos and videos too (arDrawFrame draws them). */
+.ar-props-toggle { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: 8px; z-index: 6; min-width: 48px; min-height: 48px; border-radius: 24px; border: 1px solid rgba(255,255,255,.35); background: rgba(10,5,12,.72); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; padding: 6px 12px; }
+.ar-props-row { position: absolute; left: 8px; right: 8px; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); z-index: 6; display: flex; gap: 8px; overflow-x: auto; padding: 8px; border-radius: 12px; background: rgba(10,5,12,.88); border: 1px solid rgba(255,255,255,.25); }
+.ar-props-row label { color: #fff; font-size: 12px; font-weight: 600; display: flex; flex-direction: column; gap: 4px; min-width: 110px; flex: 1 0 auto; }
+.ar-props-row select { min-height: 48px; font-size: 15px; border-radius: 10px; }
+.ar-prop-layer, .ar-scene-layer, .ar-frame-layer { position: absolute; pointer-events: none; z-index: 3; }
+.ar-scene-layer { inset: 0; }
+.ar-frame-layer { inset: 0; }
+.ar-frame-layer.gold { border: 10px solid #c9a227; box-shadow: inset 0 0 0 3px rgba(255,255,255,.35); }
+.ar-frame-layer.hearts { border: 6px solid #ff5c7a; }
+.ar-frame-layer.vignette { box-shadow: inset 0 0 120px rgba(0,0,0,.75); }
+.ar-frame-corner { position: absolute; font-size: 28px; line-height: 1; }
 /* 2.4.59 — every AR button is thumb-sized: 48px minimum, no more
    fiddly little taps. */
 #arSection .wide-btn { min-height: 48px; }
@@ -289,12 +304,22 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
     <div id="spiritRoot"></div>
   </section>
   <section id="arSection" aria-label="AR with her">
-    <p class="help">This is her standing in your camera — a picture over the live feed, not true AR. She doesn't stick to a real spot when you move the phone; she stays where you put her on the screen. When the camera opens it fills the whole screen — the big pink button takes the photo, the bar at the bottom is everything else. Tap the empty view to hide the buttons for a clean shot, tap again to bring them back. She walks you through what's due — the routine step, the next reminder, the thing you lost — and poses for photos. The real "put her in the room" moment is the Quick Look link below: that one truly places her, but she goes quiet in there.</p>
+    <p class="help">This is her standing in your camera — a picture over the live feed, not true AR. She doesn't stick to a real spot when you move the phone; she stays where you put her on the screen. When the camera opens it fills the whole screen — the big pink button takes the photo, the bar at the bottom is everything else. Tap the empty view to hide the buttons for a clean shot, tap again to bring them back. She walks you through what's due — the routine step, the next reminder, the thing you lost — and poses for photos. Twist two fingers on her to turn her right round — full circle, even upside down — or tap Rotate on the bar (90° a tap, four taps is a full spin) and Reset to put her upright again. Turning her doesn't move her or change her size: drag still moves her, pinch still zooms, and she stays turned through photos, video and pose changes. Tap ✨ Props in the camera view for filters, a hat or glasses for her, a frame, and little scenes around her. The real "put her in the room" moment is the Quick Look link below: that one truly places her, but she goes quiet in there.</p>
     <div id="arView" class="ar-view">
       <video id="arVideo" autoplay muted playsinline></video>
       <canvas id="arCanvas"></canvas>
       <img id="arFigure" src="assets/figure/aimmianna_human_fullbody.png" alt="Aimmianna standing in the camera view" draggable="false">
+      <div id="arPropLayer" class="ar-prop-layer" aria-hidden="true"></div>
+      <div id="arSceneLayer" class="ar-scene-layer" aria-hidden="true"></div>
+      <div id="arFrameLayer" class="ar-frame-layer" aria-hidden="true"></div>
       <div id="arCards" class="ar-cards"></div>
+      <button type="button" id="arPropsToggle" class="ar-props-toggle" aria-label="Props — filters, hats, frames and scenes">✨ Props</button>
+      <div id="arPropsRow" class="ar-props-row" hidden>
+        <label>Filter <select id="arFilterPick"><option value="none">No filter</option><option value="warm">Warm</option><option value="cool">Cool</option><option value="bw">Black &amp; white</option><option value="vintage">Vintage</option><option value="glow">Glow</option></select></label>
+        <label>Prop for her <select id="arPropPick"><option value="none">No prop</option><option value="hat">Top hat</option><option value="crown">Crown</option><option value="glasses">Cool glasses</option><option value="halo">Halo</option></select></label>
+        <label>Frame <select id="arFramePick"><option value="none">No frame</option><option value="gold">Gold frame</option><option value="hearts">Hearts</option><option value="vignette">Soft edges</option></select></label>
+        <label>Scene <select id="arScenePick"><option value="none">Just her</option><option value="birthday">Birthday</option><option value="forest">Enchanted forest</option><option value="party">Party</option></select></label>
+      </div>
       <!-- 2.4.59: thumb bar — the main controls, one tap each, at the
            bottom of the camera view. Exit is the first button, big and
            obvious; the shutter is the big pink one in the middle. -->
@@ -304,6 +329,8 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
         <button type="button" id="arShutterBtn" class="ar-bar-btn ar-shutter" aria-label="Take a photo"><span aria-hidden="true">📷</span><span class="ar-bar-label">Photo</span></button>
         <button type="button" id="arBarVideoBtn" class="ar-bar-btn" aria-label="Record video"><span aria-hidden="true">🎥</span><span class="ar-bar-label" id="arBarVideoLabel">Video</span></button>
         <button type="button" id="arPoseCycleBtn" class="ar-bar-btn" aria-label="Next pose"><span aria-hidden="true">💃</span><span class="ar-bar-label" id="arPoseCycleLabel">Wave</span></button>
+        <button type="button" id="arRotateBtn" class="ar-bar-btn" aria-label="Turn her 90 degrees"><span aria-hidden="true">🔄</span><span class="ar-bar-label">Rotate</span></button>
+        <button type="button" id="arResetRotBtn" class="ar-bar-btn" aria-label="Put her upright again"><span aria-hidden="true">↺</span><span class="ar-bar-label">Reset</span></button>
         <button type="button" id="arHideUiBtn" class="ar-bar-btn" aria-label="Hide the buttons for a clean photo"><span aria-hidden="true">🙈</span><span class="ar-bar-label">Hide</span></button>
       </div>
     </div>
@@ -1366,7 +1393,7 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
     <p class="help">Biggest file: 50 MB. To trim a video, tap ✂ Trim to 1 min on it — or just tell her in Talk, like “trim the boat video to a minute”. Trims run on this phone when the phone allows it; if it won't, she'll say so plainly and Muse can cut it instead.</p>
   </section>
   <section id="toolsSection" aria-label="Tools and Skills">
-    <p class="help">Tools &amp; Skills — her coder tools. Tony only: guests never see this. These help her build apps and games, test them, get them ready to sell, push them to GitHub, track what they earn, and look after herself. She can also make music videos and animated short stories from your songs and photos, pictures from words, and little sound effects — and the Toolbox lists everything she has. Nothing here posts or publishes anything on its own — drafts and checks only, until you say go.</p>
+    <p class="help">Tools &amp; Skills — her coder tools. Tony only: guests never see this. These help her build apps and games, test them, get them ready to sell, push them to GitHub, track what they earn, and look after herself. She can also make music videos and animated short stories from your songs and photos, pictures from words, little sound effects — and now short video clips, little tunes, and animation projects too — and the Toolbox lists everything she has. Nothing here posts or publishes anything on its own — drafts and checks only, until you say go.</p>
     <div id="toolsList" class="tools-list"></div>
     <div class="tool-panel" id="toolsStarter" hidden>
       <h3>📦 Project Starter</h3>
@@ -1565,6 +1592,87 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
       <p class="help">Little sound effects for your games and videos, made right here on the phone — no key needed. Preview one, then save it into Our Files under studio-sounds.</p>
       <div id="soundList" class="tools-list"></div>
       <p id="soundStatus" class="status-line"></p>
+      <div class="btn-row"><button type="button" class="wide-btn" data-tool-back>← Back to all tools</button></div>
+    </div>
+    <div class="tool-panel" id="toolsVideomaker" hidden>
+      <h3>🎞️ Video Maker</h3>
+      <p class="help">Make a short video clip from an idea and your photos — animated scenes that move, with your words on screen. The clip is made right here on your phone and saves into Our Files under studio-videos. It is silent — pair it with a Music Maker loop or a song in Music Video. There is no AI video generation in the app: that would need a big server model, a key and paid credits. The key field below holds one for later, if you ever get one.</p>
+      <label for="vm2ProjectPick">My clips</label>
+      <select id="vm2ProjectPick"></select>
+      <div class="btn-row"><button type="button" class="wide-btn" id="vm2NewBtn">＋ New clip</button><button type="button" class="wide-btn" id="vm2SaveBtn">💾 Save this clip</button><button type="button" class="wide-btn" id="vm2DeleteBtn">Delete</button></div>
+      <label for="vm2Title">Title</label>
+      <input id="vm2Title" type="text" placeholder="My video clip…" autocomplete="off">
+      <label for="vm2Idea">The idea (what happens in the clip?)</label>
+      <textarea id="vm2Idea" rows="2" placeholder="A goth girl dancing under purple lights…"></textarea>
+      <label>Photos (from Our Files — pick as many as you like)</label>
+      <div id="vm2ImageList" class="mv-pick-list"></div>
+      <label for="vm2BgPick">Background (if no photos, or behind them)</label>
+      <select id="vm2BgPick"><option value="">None — use the mood colour</option><option value="bg-forest">Midnight forest</option><option value="bg-bloodmoon">Blood moon</option><option value="bg-stars">Star field</option><option value="bg-candle">Candle glow</option></select>
+      <label for="vm2MoodPick">Mood colour</label>
+      <select id="vm2MoodPick"><option value="midnight">Midnight purple</option><option value="ember">Ember red</option><option value="forest">Forest green</option><option value="gold">Candle gold</option></select>
+      <label for="vm2StylePick">Style</label>
+      <select id="vm2StylePick"><option value="drift">Drifting photos</option><option value="orbs">Glowing orbs</option><option value="words">Words on screen</option></select>
+      <label for="vm2Overlay">Words on screen (only for the Words style)</label>
+      <input id="vm2Overlay" type="text" placeholder="Your words, big on screen…" autocomplete="off">
+      <label for="vm2Duration">How long (seconds)</label>
+      <select id="vm2Duration"><option value="5">5 seconds</option><option value="10" selected>10 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option></select>
+      <div class="mv-canvas-wrap"><canvas id="vm2Canvas" class="mv-canvas" width="720" height="1280"></canvas></div>
+      <div class="btn-row"><button type="button" class="wide-btn accent" id="vm2PreviewBtn">▶ Preview</button><button type="button" class="wide-btn" id="vm2StopBtn">■ Stop</button></div>
+      <div class="btn-row"><button type="button" class="wide-btn accent" id="vm2ExportBtn">⬇ Export clip</button></div>
+      <p id="vm2Progress" class="status-line"></p>
+      <p id="vm2Status" class="status-line"></p>
+      <h4>AI video service key (for later)</h4>
+      <p class="help">The app doesn't call an AI video service yet — clips made here use your photos and the animation she draws. If you ever get a key for one, save it here and it will be ready. The key stays on this phone only and is never shown back.</p>
+      <label for="vm2Key">AI video service key</label>
+      <input id="vm2Key" type="password" placeholder="Paste a key…" autocomplete="off">
+      <div class="btn-row"><button type="button" class="wide-btn" id="vm2SaveKeyBtn">Save key</button><button type="button" class="wide-btn" id="vm2ClearKeyBtn">Clear key</button></div>
+      <p id="vm2KeyStatus" class="status-line"></p>
+      <p class="help">The finished clip saves in Our Files under studio-videos. If this browser can't record video, she'll say so plainly and your phone's own screen recording works instead: play the preview and record it.</p>
+      <div class="btn-row"><button type="button" class="wide-btn" data-tool-back>← Back to all tools</button></div>
+    </div>
+    <div class="tool-panel" id="toolsMusicmaker" hidden>
+      <h3>🎵 Music Maker</h3>
+      <p class="help">Make a little tune right here on the phone — pick a style and a speed, hear the loop, save it as a sound file for your videos and games. No key needed, and no real artist's work is involved — the notes come from the style recipe. A full-song music service would need a key and usually paid credits; the field below holds one for later.</p>
+      <label for="mmStylePick">Style</label>
+      <select id="mmStylePick"><option value="chill">Chill — slow and soft</option><option value="trap">Trap — heavy and bouncy</option><option value="pop">Pop — bright and catchy</option><option value="goth">Dark goth — slow, low and moody</option><option value="dance">Dance — four on the floor</option></select>
+      <label for="mmBpm">Speed</label>
+      <input id="mmBpm" type="range" min="60" max="180" step="1" value="100">
+      <p id="mmBpmVal" class="status-line">100 BPM</p>
+      <label for="mmBars">How many bars (one bar is 4 beats)</label>
+      <select id="mmBars"><option value="2">2 bars</option><option value="4" selected>4 bars</option><option value="8">8 bars</option></select>
+      <div class="btn-row"><button type="button" class="wide-btn accent" id="mmPreviewBtn">▶ Hear the loop</button><button type="button" class="wide-btn" id="mmStopBtn">■ Stop</button></div>
+      <div class="btn-row"><button type="button" class="wide-btn accent" id="mmSaveBtn">💾 Save loop</button></div>
+      <p id="mmStatus" class="status-line"></p>
+      <h4>Music service key (for later)</h4>
+      <p class="help">Loops made here need no key — they are built on the phone. If you ever get a key for a full-song music service, save it here and it will be ready. The key stays on this phone only and is never shown back.</p>
+      <label for="mmKey">Music service key</label>
+      <input id="mmKey" type="password" placeholder="Paste a key…" autocomplete="off">
+      <div class="btn-row"><button type="button" class="wide-btn" id="mmSaveKeyBtn">Save key</button><button type="button" class="wide-btn" id="mmClearKeyBtn">Clear key</button></div>
+      <p id="mmKeyStatus" class="status-line"></p>
+      <p class="help">Loops save in Our Files under studio-sounds. Pick one as the song in Music Video or Short Story, or drop it into a game.</p>
+      <div class="btn-row"><button type="button" class="wide-btn" data-tool-back>← Back to all tools</button></div>
+    </div>
+    <div class="tool-panel" id="toolsAnimstudio" hidden>
+      <h3>🎭 Animation Studio</h3>
+      <p class="help">Little animation projects — build a short film one scene at a time. Each scene gets a look, a motion, and a caption. Preview it, then export it as a video into Our Files under studio-videos.</p>
+      <label for="anProjectPick">My animations</label>
+      <select id="anProjectPick"></select>
+      <div class="btn-row"><button type="button" class="wide-btn" id="anNewBtn">＋ New animation</button><button type="button" class="wide-btn" id="anSaveBtn">💾 Save this animation</button><button type="button" class="wide-btn" id="anDeleteBtn">Delete</button></div>
+      <label for="anTitle">Title</label>
+      <input id="anTitle" type="text" placeholder="My little film…" autocomplete="off">
+      <div class="btn-row"><button type="button" class="wide-btn accent" id="anAddSceneBtn">＋ Add a scene</button></div>
+      <div id="anScenes"></div>
+      <label for="anMusicPick">Music bed (from Our Files — optional, loops quietly)</label>
+      <select id="anMusicPick"></select>
+      <label for="anMusicUpload">Or upload music from this phone</label>
+      <input id="anMusicUpload" type="file" accept="audio/*">
+      <p id="anMusicName" class="status-line">No music bed — the film will play quiet, with just the captions.</p>
+      <div class="mv-canvas-wrap"><canvas id="anCanvas" class="mv-canvas" width="720" height="1280"></canvas></div>
+      <div class="btn-row"><button type="button" class="wide-btn accent" id="anPreviewBtn">▶ Preview</button><button type="button" class="wide-btn" id="anStopBtn">■ Stop</button></div>
+      <div class="btn-row"><button type="button" class="wide-btn accent" id="anExportBtn">⬇ Export film</button></div>
+      <p id="anProgress" class="status-line"></p>
+      <p id="anStatus" class="status-line"></p>
+      <p class="help">The finished film saves in Our Files under studio-videos. The music stays in Our Files — the project only remembers which file, so a backup never carries the song bytes. If this browser can't record video, she'll say so plainly and your phone's own screen recording works instead: play the preview and record it.</p>
       <div class="btn-row"><button type="button" class="wide-btn" data-tool-back>← Back to all tools</button></div>
     </div>
   </section>
