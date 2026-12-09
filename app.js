@@ -43,7 +43,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.62";
+const VERSION = "Aimmianna 3D v2.4.63";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -3165,6 +3165,9 @@ const tools = makeTools(document.getElementById("toolsSection"), {
   filesIdbPut: (rec) => filesIdbPut(rec),
   filesBlobFor: (id) => filesBlobFor(id),
   renderFiles: () => renderFiles(),
+  // 2.4.63: Video Studio projects live in state.videos (music + stories).
+  state: () => state,
+  save: () => saveState(),
   // 2.4.62: Git picker + Income log read Studio projects through these.
   studioProjects: () => { try { return studio.listProjects(); } catch (e) { return []; } },
   studioProjectFiles: (id) => { try { return studio.getProjectFiles(id); } catch (e) { return null; } },
