@@ -1112,6 +1112,17 @@ body.wallpaper .sp-dock, body.wallpaper .tv-ov.pip { bottom: calc(var(--safe-b) 
 .tool-panel select, .tool-panel input, .tool-panel textarea { width: 100%; box-sizing: border-box; }
 .tool-results { display: grid; gap: 8px; margin-top: 10px; }
 .tool-check { border: 1px solid var(--border); border-radius: 10px; background: var(--panel); padding: 10px 12px; }
+.mv-canvas-wrap { text-align: center; margin: 10px 0; }
+.mv-canvas { width: 100%; max-width: 280px; display: block; margin: 0 auto; border-radius: 12px; background: #000; border: 1px solid var(--border); }
+.mv-pick-list { max-height: 180px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); padding: 8px 10px; }
+.mv-pick { display: block; padding: 8px 0; font-size: 14px; }
+.mv-pick input { width: auto; min-height: 24px; margin-right: 8px; vertical-align: middle; }
+.scene-row { border: 1px solid var(--border); border-radius: 12px; background: var(--panel); padding: 10px 12px; margin: 10px 0; }
+.scene-row b { font-size: 15px; }
+.scene-text { font-size: 13px; color: var(--muted); line-height: 1.4; margin: 6px 0; }
+.scene-mini { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 400; margin: 4px 8px 4px 0; }
+.scene-mini input[type="number"] { width: 72px; min-height: 48px; }
+.scene-mini input[type="checkbox"] { width: auto; min-height: 24px; }
 .tool-check b { display: block; font-size: 14px; }
 .tool-check span { font-size: 13px; color: var(--muted); line-height: 1.4; display: block; }
 .tool-check.pass b { color: #8be89b; }
