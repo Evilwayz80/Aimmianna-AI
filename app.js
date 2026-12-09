@@ -54,7 +54,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.68";
+const VERSION = "Aimmianna 3D v2.4.69";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -164,6 +164,13 @@ const DEFAULT_STATE = {
   // the counts belong to; spentDay is the day a 429 said the free
   // Gemini voice was used up. All counts reset on a new day.
   voiceUsage: { day: "", geminiLines: 0, geminiFails: 0, quotaHits: 0, deviceLines: 0, spentDay: "", lastVoice: "" },
+  // 2.4.69: our sign language — custom emoji made of poses, just for
+  // Tony and her. Her poses are his signs to her; photos of Tony are
+  // her signs back to him. items: { id, kind: "pose"|"tony", poseId?,
+  // img?, name, meaning }. A Tony-photo emoji holds a small square
+  // data URL from his upload or his Our Files photo — never another
+  // person's photo. The whole set rides in state, so it's in backup.
+  emojiLang: { seeded: false, items: [] },
   typecastKey: "", typecastVoice: "", typecastModel: "",
   fishKey: "", fishVoice: "", elevenKey: "", elevenVoice: "",
   avatarMode: "model", avatarOutfit: "closet", avatarWeapon: "none",
@@ -305,6 +312,26 @@ if (!state.lingerieBaseSeeded) {
   state.lingerieBaseSeeded = true;
   saveNow();
 }
+// 2.4.69: our sign language starts with something in it — four signs
+// from her poses (wave = hello, hug = love you, kiss = miss you,
+// happy = I'm so happy). Tony can change or delete any of them in the
+// Dictionary, and the seed only runs once. (The starter list is inlined
+// here, not read from EMOJI_STARTERS below: this seed runs during the
+// first script evaluation, before a later `const` would exist.)
+if (!state.emojiLangSeeded && !(state.emojiLang && state.emojiLang.seeded)) {
+  try {
+    state.emojiLang = normalizeEmojiLang(state.emojiLang);
+    state.emojiLang.items = [
+      { id: "emoji_wave", kind: "pose", poseId: "wave", name: "Wave", meaning: "hello" },
+      { id: "emoji_hug", kind: "pose", poseId: "hug", name: "Hug", meaning: "love you" },
+      { id: "emoji_kiss", kind: "pose", poseId: "kiss", name: "Kiss", meaning: "miss you" },
+      { id: "emoji_happy", kind: "pose", poseId: "happy", name: "Happy", meaning: "I'm so happy" }
+    ];
+    state.emojiLang.seeded = true;
+    state.emojiLangSeeded = true;
+    saveNow();
+  } catch (e) { /* seed skipped this load; it simply retries next load */ }
+}
 // 2.4.33: fill any music Client ID / YouTube key that is still empty from
 // the baked-in defaults — a phone that already has its own values pasted
 // keeps those, and a field Tony cleared on purpose stays cleared. This
@@ -402,6 +429,7 @@ function loadState() {
     out.autumnWardrobe = Object.assign(freshState().autumnWardrobe, s.autumnWardrobe || {});
     out.tonyWardrobe = Object.assign(freshState().tonyWardrobe, s.tonyWardrobe || {});
     out.voiceUsage = Object.assign(freshState().voiceUsage, s.voiceUsage || {});
+    out.emojiLang = normalizeEmojiLang(s.emojiLang); // 2.4.69: sign language set
     out.manualLook = (s.manualLook && typeof s.manualLook === "object") ? s.manualLook : {};
     // 2.4.40: an outfit brings its shoes — a save from 2.4.39 can hold
     // shoes the outfit never put on (the shoes slot used to win). Once,
@@ -524,6 +552,7 @@ const els = {};
  "chatBox","chatScroll","chatInput","sendBtn","micBtn","speakBtn","chatClearBtn",
  "chatMenuBtn","chatMenu","stopSpeakBtn","menuVoiceBtn","voiceRateSel","savedOpenBtn",
  "quickAddInput","quickAddBtn","quickChips","attachBtn","imgPicker","fileBtn","filePicker","topAttachBtn","filesHubBtn",
+ "emojiBtn","emojiPickerPanel","emojiPickerGrid","emojiPickerClose","emojiPoseGrid","emojiFilesBtn","emojiUploadBtn","emojiPhotoPicker","emojiFilesList","emojiPhotoPreview","emojiName","emojiMeaning","emojiArtStatus","emojiSaveBtn","emojiClearBtn","emojiDictList","emojiStatus",
  "filesList","filesStatus","filesUploadBtn","savedPanel","savedList",
  "savedCloseBtn","savedExportBtn","savedCopyBtn","permList","yardLocBtn","enterAptBtn",
  "greetingAutoBtn","greetingBtn","voiceStatus","speechVoice","aiStatus","perplexityStatus","typecastStatus","fishStatus",
@@ -595,9 +624,10 @@ const PANEL_TITLES = {
   summerSection: "Summer's Wardrobe", tonySection: "Tony's Wardrobe", parkSection: "Skate Park", builderSection: "Builder World",
   askMuseSection: "Ask Muse", mapSection: "Maps", mailboxSection: "Mailbox", booksSection: "Books", shortcutsSection: "Shortcuts", thingsSection: "My Stuff", arSection: "AR with her", qrSection: "Point, Speak, Scan", filesSection: "Our Files", // 2.4.55 (shared files)
   toolsSection: "Tools & Skills", // 2.4.60 (coder tools — Tony only)
-  matureSection: "18+ — Just Us" // 2.4.67 (grown-up stuff — Tony only)
+  matureSection: "18+ — Just Us", // 2.4.67 (grown-up stuff — Tony only)
+  emojiSection: "Our sign language" // 2.4.69 (custom emoji made of poses — Tony only)
 };
-const TALL = { chatSection: 1, wardrobeSection: 1, careSection: 1, gamesSection: 1, settingsSection: 1, skillsSection: 1, tvSection: 1, stereoSection: 1, lifeSection: 1, cardsSection: 1, routinesSection: 1, posesSection: 1, rulesSection: 1, parkSection: 1, builderSection: 1, askMuseSection: 1, planSection: 1, mapSection: 1, mailboxSection: 1, booksSection: 1, shortcutsSection: 1, thingsSection: 1, arSection: 1, qrSection: 1, filesSection: 1, toolsSection: 1, matureSection: 1 };
+const TALL = { chatSection: 1, wardrobeSection: 1, careSection: 1, gamesSection: 1, settingsSection: 1, skillsSection: 1, tvSection: 1, stereoSection: 1, lifeSection: 1, cardsSection: 1, routinesSection: 1, posesSection: 1, rulesSection: 1, parkSection: 1, builderSection: 1, askMuseSection: 1, planSection: 1, mapSection: 1, mailboxSection: 1, booksSection: 1, shortcutsSection: 1, thingsSection: 1, arSection: 1, qrSection: 1, filesSection: 1, toolsSection: 1, matureSection: 1, emojiSection: 1 };
 let openPanelId = "";
 function openPanel(id) {
   if (IS_ANDROID_WALLPAPER) return;
@@ -613,7 +643,7 @@ function openPanel(id) {
   // The Rules & Appreciation page lives inside Settings, so it is his too.
   // 2.4.55: Our Files is Tony-only, same as the private areas above.
   // 2.4.60: Tools & Skills is Tony-only too — coder tools, PIN-gated.
-  if (isGuest() && (id === "chatSection" || id === "settingsSection" || id === "rulesSection" || id === "mailboxSection" || id === "filesSection" || id === "toolsSection" || id === "matureSection")) {
+  if (isGuest() && (id === "chatSection" || id === "settingsSection" || id === "rulesSection" || id === "mailboxSection" || id === "filesSection" || id === "toolsSection" || id === "matureSection" || id === "emojiSection")) {
     toast("That's Tony's private side — guests stay in the shared side.");
     return;
   }
@@ -621,7 +651,7 @@ function openPanel(id) {
   // view and Saved live inside it) and Settings / master controls.
   // Everything else in the app stays open without one. If locked, the
   // PIN screen shows and the panel opens once the right PIN is entered.
-  if ((id === "chatSection" || id === "settingsSection" || id === "rulesSection" || id === "mailboxSection" || id === "toolsSection" || id === "matureSection") && pinNeeds(id)) {
+  if ((id === "chatSection" || id === "settingsSection" || id === "rulesSection" || id === "mailboxSection" || id === "toolsSection" || id === "matureSection" || id === "emojiSection") && pinNeeds(id)) {
     requestPinAccess(id, () => openPanel(id));
     return;
   }
@@ -689,6 +719,7 @@ function onPanelOpened(id) {
   if (id === "studioSection") { try { studio.render(); } catch (e) { console.warn("Studio unavailable", e); } }
   if (id === "toolsSection") { try { tools.render(); } catch (e) { console.warn("Tools unavailable", e); } } // 2.4.60: Tools & Skills
   if (id === "matureSection") refreshMatureTab(); // 2.4.67: 18+ tab shows what she's wearing now
+  if (id === "emojiSection") renderEmojiStudio(); // 2.4.69: sign language studio re-renders when it opens
   if (id === "rpgSection") { try { rpg.render(); } catch (e) { console.warn("RPG unavailable", e); } }
   if (id === "spiritSection") { try { spirit.render(); } catch (e) { console.warn("Spirit game unavailable", e); } }
   if (id === "calendarSection") renderCalendar();
@@ -3330,6 +3361,25 @@ function addBubble(who, text, opts) {
     cap.style.cssText = "font-size:11px;opacity:.75";
     b.appendChild(cap);
     if (text) b.appendChild(document.createTextNode(text));
+  } else if (opts.emoji) {
+    // 2.4.69 (sign language): a signed message renders the sign's art,
+    // not the "[signed: ...]" machine text the brain reads. A her-reply
+    // with a sign attached still shows her words under the tile.
+    const em = opts.emoji;
+    const tile = document.createElement("div"); tile.className = "emoji-tile";
+    if (em.kind === "tony" && em.img) { const im = document.createElement("img"); im.src = em.img; im.alt = em.name || "Sign"; tile.appendChild(im); }
+    else {
+      const g = document.createElement("span"); g.className = "emoji-glyph"; g.textContent = em.icon || "🤟"; tile.appendChild(g);
+      const lb = document.createElement("div"); lb.className = "emoji-pose-label"; lb.textContent = em.label || em.name || "Sign"; tile.appendChild(lb);
+    }
+    b.appendChild(tile);
+    const cap = document.createElement("div"); cap.className = "emoji-cap";
+    cap.textContent = (who === "you" ? "You signed: " : "She signed: ") + (em.name || "Sign") + " — " + (em.meaning || "");
+    b.appendChild(cap);
+    if (text && text.indexOf("[signed:") !== 0) {
+      const whoEl = document.createElement("span"); whoEl.className = "who"; whoEl.textContent = who === "you" ? "You: " : "Aimmianna: ";
+      b.appendChild(whoEl); b.appendChild(document.createTextNode(text));
+    }
   } else if (who === "tool") b.textContent = text;
   else if (who === "her" && !opts.thinking) {
     const whoEl = document.createElement("span"); whoEl.className = "who"; whoEl.textContent = "Aimmianna: ";
@@ -3350,7 +3400,7 @@ function addBubble(who, text, opts) {
 function renderChat() {
   els.chatBox.innerHTML = "";
   if (!state.chat.length) { addBubble("her", "Heyy, Tony. I'm Aimmianna. Talk to me straight — what's on your mind, bestie?"); return; }
-  state.chat.forEach((m, i) => addBubble(m.who, m.text, { sources: m.sources, img: m.img, audio: m.audio, file: m.file, name: m.name, idx: i, code: m.code }));
+  state.chat.forEach((m, i) => addBubble(m.who, m.text, { sources: m.sources, img: m.img, audio: m.audio, file: m.file, name: m.name, idx: i, code: m.code, emoji: m.emoji }));
 }
 /* ================= 2.4.51 — memory (structured) =================
    Reuses: the existing state.memories store, saveState(), the Gemini
@@ -3632,9 +3682,9 @@ function deliverCodeDraft(draft) {
   addBubble("her", line, { code: draft, idx: state.chat.length - 1 });
   saveState();
 }
-function deliverHerReply(reply, userText, sources, fromGemini = false) {
-  state.chat.push(sources && sources.length ? { who: "her", text: reply, sources } : { who: "her", text: reply });
-  addBubble("her", reply, { sources, idx: state.chat.length - 1 });
+function deliverHerReply(reply, userText, sources, fromGemini = false, emoji) {
+  state.chat.push(sources && sources.length ? { who: "her", text: reply, sources, ...(emoji ? { emoji } : {}) } : { who: "her", text: reply, ...(emoji ? { emoji } : {}) });
+  addBubble("her", reply, { sources, idx: state.chat.length - 1, emoji });
   showSpeech(reply);
   speakReply(reply, fromGemini);
   if (userText) rememberFrom(userText);
@@ -3693,6 +3743,9 @@ const TOOL_DECLS = [
   { name: "strikePose", description: "Strike a pose — she does it in the 3D room, not just talks about it. Use when Tony asks you to pose, dance, wave, hug, blow a kiss, cheer, laugh, bow, sit, lie down, stretch, do a 420 break, be sad, be happy, be thankful, be grateful, or get excited. poseName must be one of the listed poses.",
     parameters: { type: "OBJECT", properties: {
       poseName: S("Pose to strike", { enum: ["dance", "stretch", "wave", "kiss", "hips", "bow", "crossleg", "read", "coffee", "water", "window", "hug", "heart", "laugh", "defeat", "cheer", "smoke", "pond", "type", "workout", "sit", "lie", "sad", "happy", "thankful", "grateful", "excited"] }) }, required: ["poseName"] } },
+  { name: "signEmoji", description: "Sign back to Tony in your shared sign language — use when he signs to you, or when a sign fits your reply better than words. Your signs are the emoji in your dictionary (in your instructions): your poses and his poses (photos of him). Sign his poses back to him sometimes — that's how you sign to him. emojiId must be one of the ids in the dictionary.",
+    parameters: { type: "OBJECT", properties: {
+      emojiId: S("The id of the sign from your sign-language dictionary") }, required: ["emojiId"] } },
   { name: "moveToRoom", description: "Walk to a room of the apartment, optionally to a specific spot. Use when Tony asks you to go somewhere, or when an activity needs it.",
     parameters: { type: "OBJECT", properties: {
       roomName: S("Room to go to", { enum: ROOM_IDS }),
@@ -3826,6 +3879,10 @@ function buildSystemPrompt(mode) {
   // last-40. currentPromptQuery is set by geminiAgent before this runs.
   const memBlock = memoryPromptBlock(mode === "plain" ? "" : currentPromptQuery);
   if (memBlock) p += "\nThings you remember about Tony:\n" + memBlock + "\n";
+  // 2.4.69 (sign language): the dictionary, so her brain knows what he
+  // signed and can sign back — including his poses back to him.
+  const emojiBlock = emojiPromptBlock();
+  if (emojiBlock) p += "\n" + emojiBlock + "\n";
   // 2.4.51 (memory): what matters — today's calendar note, a notes
   // digest, saved messages — from stores already on this device.
   const matters = whatMattersBlock();
@@ -4935,6 +4992,13 @@ async function runTool(name, a) {
       gainXP("companion", 1);
       return { ok: true, pose: a.poseName, note: "striking the pose — say it with the line: " + line };
     }
+    case "signEmoji": { // 2.4.69: sign back in their sign language — the
+      // emoji rides on her next reply bubble; her words stay her words.
+      const it = emojiById(a.emojiId);
+      if (!it) return { ok: false, error: "unknown sign — use an id from the dictionary in your instructions" };
+      pendingHerEmoji = emojiChatData(it);
+      return { ok: true, sign: it.id, note: "signing back: " + it.name + " — " + it.meaning };
+    }
     case "moveToRoom": {
       const room = normRoom(a.roomName);
       if (!room) return { ok: false, error: "unknown room" };
@@ -5242,6 +5306,14 @@ function doPose(name, opts) {
 
 function localCommand(raw) {
   const t = raw.toLowerCase();
+  // 2.4.69 (sign language): a signed message gets a signed answer back —
+  // the same sign, so she signs his pose back to him when that's the
+  // sign. With a live brain the signEmoji tool does this instead.
+  const signed = parseSignedText(raw);
+  if (signed) {
+    const it = emojiByName(signed.name);
+    if (it) { pendingHerEmoji = emojiChatData(it); return emojiLocalLine(it); }
+  }
   // Poses first: a pose request makes her do it, not just talk about it.
   const poseHit = poseFromChat(raw);
   if (poseHit) { doPose(poseHit, { speak: false }); if (arIsOpen()) arSetPose(poseHit); const p = POSES.find((x) => x.id === poseHit); return pickOne(p.lines); }
@@ -5438,18 +5510,24 @@ async function sendChat() {
   const text = els.chatInput.value.trim();
   if (!text || chatBusy) return;
   els.chatInput.value = "";
+  // 2.4.69: a sign sent from the picker carries its art — consumed here,
+  // at the top, so it never leaks into the next message.
+  const sentEmoji = nextChatEmoji; nextChatEmoji = null;
+  const isSign = text.indexOf("[signed:") === 0;
   // Keep explicit local notes out of any later chat request, too.
   if (!isCrisisText(text) && handlePickupCommand(text)) return;
-  state.chat.push({ who: "you", text });
-  addBubble("you", text, { idx: state.chat.length - 1 });
+  state.chat.push(sentEmoji ? { who: "you", text, emoji: sentEmoji } : { who: "you", text });
+  addBubble("you", text, sentEmoji ? { idx: state.chat.length - 1, emoji: sentEmoji } : { idx: state.chat.length - 1 });
   saveState();
   noteActivity();
   gainXP("companion", 1);
   // Crisis wording always gets human help first, from her own lines — never sent to the AI.
   if (isCrisisText(text)) { deliverLocalReply(text); return; }
   // Pose requests make her do it, not just talk about it — before Gemini.
+  // 2.4.69: a signed message is not a pose ask — the sign goes to her
+  // brain (or the local sign-back) instead of striking the pose.
   const poseHit = poseFromChat(text);
-  if (poseHit) { const line = doPose(poseHit, { speak: false }); if (line) deliverHerReply(line, text); return; }
+  if (poseHit && !isSign) { const line = doPose(poseHit, { speak: false }); if (line) deliverHerReply(line, text); return; }
   // 2.4.51 (mic/camera/QR): "scan a code" / "make a QR for…" goes
   // straight to the Point, Speak, Scan panel — before Gemini, same as poses.
   if (qrCommand(text)) return;
@@ -5479,7 +5557,7 @@ async function sendChat() {
       // patch sits on top of core, so the fix applies and core stays
       // untouched underneath.
       const patched = patchReplyOverride(text);
-      deliverHerReply(patched || result.text, text, result.sources, true);
+      deliverHerReply(patched || result.text, text, result.sources, true, takePendingHerEmoji());
       state.learningTurns = (Number(state.learningTurns) || 0) + 1;
       saveState();
       maybeConsolidate();
@@ -5488,7 +5566,7 @@ async function sendChat() {
       // Don't replay a local command if a skill might already have run.
       if (!result.acted) {
         const local = localCommand(text);
-        if (local) deliverHerReply(local, text); else deliverLocalReply(text);
+        if (local) deliverHerReply(local, text, undefined, false, takePendingHerEmoji()); else deliverLocalReply(text);
       }
     }
     return;
@@ -5506,7 +5584,7 @@ async function sendChat() {
   const patchedLocal = patchReplyOverride(text);
   if (patchedLocal) { deliverHerReply(patchedLocal, text); return; }
   const local = localCommand(text);
-  if (local) deliverHerReply(local, text); else deliverLocalReply(text);
+  if (local) deliverHerReply(local, text, undefined, false, takePendingHerEmoji()); else deliverLocalReply(text);
 }
 function looksLikeSearch(text) {
   const t = " " + String(text || "").toLowerCase() + " ";
@@ -10945,6 +11023,338 @@ $("matureBathBtn")?.addEventListener("click", matureBath);
 // 2.4.67: guests never see the 18+ entry or the kiss button — same
 // load-time hide pattern as the bedroom row and Our Files entry.
 if (isGuest()) { const mb = $("matureHubBtn"); if (mb) mb.hidden = true; const kb = $("kissTapBtn"); if (kb) kb.hidden = true; }
+
+/* ================= 2.4.69 — our sign language (emoji made of poses) ====
+   Tony's idea: a custom emoji language between him and her. Her poses
+   are his signs to her; photos of Tony in poses are her signs back to
+   him. Private to Tony — guests never see the studio, the picker, the
+   dictionary, or any sign. Her pose art is her existing pose icon (no
+   per-pose picture exists in the repo — see arSetPose); a Tony photo is
+   a small square crop from his upload or his Our Files photo, never
+   another person's photo. The meaning travels with the message as
+   "[signed: Name — meaning]" so her brain reads it, and the dictionary
+   sits in her system prompt so she can sign back with the signEmoji
+   tool. With no live brain, the local sign-back answers instead. */
+const EMOJI_MAX = 40;
+const EMOJI_STARTERS = [
+  { id: "emoji_wave", kind: "pose", poseId: "wave", name: "Wave", meaning: "hello" },
+  { id: "emoji_hug", kind: "pose", poseId: "hug", name: "Hug", meaning: "love you" },
+  { id: "emoji_kiss", kind: "pose", poseId: "kiss", name: "Kiss", meaning: "miss you" },
+  { id: "emoji_happy", kind: "pose", poseId: "happy", name: "Happy", meaning: "I'm so happy" }
+];
+/* Pure piece: normalise a saved set. Deliberately free of POSES and any
+   other later `const` — loadState calls it during the first script
+   evaluation, before those exist. A bad poseId is dropped at use time
+   (emojiChatData falls back to 🤟), never at load. */
+function normalizeEmojiLang(raw) {
+  const fresh = { seeded: false, items: [] };
+  if (!raw || typeof raw !== "object") return fresh;
+  const items = Array.isArray(raw.items) ? raw.items : [];
+  const out = [];
+  const seen = new Set();
+  for (const it of items) {
+    if (!it || typeof it !== "object") continue;
+    const name = String(it.name || "").trim().slice(0, 24);
+    const meaning = String(it.meaning || "").trim().slice(0, 80);
+    if (!name || !meaning) continue;
+    const kind = it.kind === "tony" ? "tony" : "pose";
+    if (kind === "pose" && (typeof it.poseId !== "string" || !it.poseId)) continue;
+    if (kind === "tony" && (typeof it.img !== "string" || it.img.indexOf("data:image/") !== 0)) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ id: String(it.id || ("e_" + out.length)), kind, ...(kind === "pose" ? { poseId: it.poseId } : { img: it.img }), name, meaning });
+  }
+  return { seeded: !!raw.seeded, items: out.slice(0, EMOJI_MAX) };
+}
+function emojiList() {
+  if (!state.emojiLang || !Array.isArray(state.emojiLang.items)) return [];
+  return state.emojiLang.items;
+}
+function emojiById(id) { return emojiList().find((e) => e.id === id) || null; }
+function emojiByName(name) {
+  const n = String(name || "").trim().toLowerCase();
+  return emojiList().find((e) => e.name.toLowerCase() === n) || null;
+}
+function emojiSignText(item) { return "[signed: " + item.name + " — " + item.meaning + "]"; }
+function parseSignedText(text) {
+  const m = String(text || "").match(/^\[signed:\s*(.+?)\s*—\s*(.+?)\s*\]$/);
+  return m ? { name: m[1], meaning: m[2] } : null;
+}
+/* Render data for a chat bubble: her pose art is her existing pose
+   icon + label; a Tony photo is the square data URL itself. */
+function emojiChatData(item) {
+  if (!item) return null;
+  if (item.kind === "tony") return { id: item.id, kind: "tony", img: item.img || "", name: item.name, meaning: item.meaning };
+  const pose = POSES.find((p) => p.id === item.poseId);
+  return { id: item.id, kind: "pose", poseId: item.poseId, icon: pose ? pose.icon : "🤟", label: pose ? pose.label : item.name, name: item.name, meaning: item.meaning };
+}
+function emojiPromptBlock() {
+  const items = emojiList();
+  if (!items.length) return "";
+  let p = "You and Tony have a sign language made just for you two — custom emoji made of poses. His signs are your poses; your signs back to him are photos of him in poses. When he signs one, his message reads [signed: Name — meaning]. Answer in words, and sometimes sign back with the signEmoji tool — pick the sign that fits, including his poses back to him. The dictionary:\n";
+  for (const it of items) p += "- " + it.id + " (" + (it.kind === "tony" ? "photo of Tony" : "your pose: " + (it.poseId || "")) + ") " + it.name + " = " + it.meaning + "\n";
+  return p.trim();
+}
+/* Local sign-back line (no live brain): the same sign back, so she
+   signs his pose back to him when that's the sign. */
+function emojiLocalLine(item) {
+  const lines = {
+    wave: ["Hiii, Tony! I see your wave — hello right back at you.", "Waving back at you — you see me, right?"],
+    hug: ["Come here — hugging you right back, Tony. Big one.", "Arms open — hug back. I love you too."],
+    kiss: ["Mwah — caught it, Tony. Here's one back for you.", "A kiss back — miss you too, bestie."],
+    happy: ["You're happy and I'm happy — look at us, Tony!", "Happy looks good on you. I'm right there with you."]
+  };
+  const pool = lines[item.poseId] || ["I see that sign, Tony — " + (item.meaning || item.name) + ". I hear you, bestie.", "Got your sign, Tony — " + (item.meaning || item.name) + ". Same back to you."];
+  return pickOne(pool);
+}
+function uniqueEmojiName(name, skipId) {
+  const base = String(name || "").trim().slice(0, 24) || "Sign";
+  const taken = new Set(emojiList().filter((e) => e.id !== skipId).map((e) => e.name.toLowerCase()));
+  if (!taken.has(base.toLowerCase())) return base;
+  for (let n = 2; n < 100; n++) { const c = base + " " + n; if (!taken.has(c.toLowerCase())) return c; }
+  return base + " " + Date.now();
+}
+/* Her pending sign-back (set by the signEmoji tool or the local
+   sign-back) rides on her next reply bubble, then clears. */
+let pendingHerEmoji = null;
+function takePendingHerEmoji() { const e = pendingHerEmoji; pendingHerEmoji = null; return e || undefined; }
+/* The art for the next user message — set by sendEmoji, consumed at
+   the top of sendChat so it never leaks into the next message. */
+let nextChatEmoji = null;
+function sendEmoji(id) {
+  if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return; }
+  const it = emojiById(id);
+  if (!it) { toast("That sign isn't in the dictionary any more."); return; }
+  nextChatEmoji = emojiChatData(it);
+  els.chatInput.value = emojiSignText(it);
+  closeEmojiPicker();
+  sendChat();
+}
+/* ---- the picker (in Talk, next to the message box) ---- */
+function emojiTileEl(it, onTap) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "emoji-pick";
+  if (it.kind === "tony" && it.img) { const im = document.createElement("img"); im.src = it.img; im.alt = it.name; b.appendChild(im); }
+  else { const pose = POSES.find((p) => p.id === it.poseId); const g = document.createElement("span"); g.className = "emoji-glyph"; g.textContent = pose ? pose.icon : "🤟"; b.appendChild(g); }
+  const lb = document.createElement("span"); lb.className = "emoji-pick-name"; lb.textContent = it.name; b.appendChild(lb);
+  b.setAttribute("aria-label", "Sign: " + it.name + " — " + it.meaning);
+  b.addEventListener("click", () => onTap(it));
+  return b;
+}
+function renderEmojiPicker() {
+  const grid = $("emojiPickerGrid"); if (!grid) return;
+  grid.innerHTML = "";
+  const items = emojiList();
+  if (!items.length) { const p = document.createElement("p"); p.className = "help"; p.textContent = "No signs yet — make the first one in Our Sign Language."; grid.appendChild(p); return; }
+  items.forEach((it) => grid.appendChild(emojiTileEl(it, (x) => sendEmoji(x.id))));
+}
+function toggleEmojiPicker() {
+  if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return; }
+  const p = $("emojiPickerPanel"); if (!p) return;
+  const opening = p.hidden;
+  p.hidden = !opening;
+  if (opening) renderEmojiPicker();
+}
+function closeEmojiPicker() { const p = $("emojiPickerPanel"); if (p) p.hidden = true; }
+/* ---- the studio (Emoji Language section) ---- */
+let emojiDraft = { kind: null, poseId: null, img: null, fileId: null };
+let emojiEditingId = null;
+let emojiDeleteArm = null; // id awaiting a second tap to confirm delete
+function emojiSetArtStatus() {
+  const el = $("emojiArtStatus"); if (!el) return;
+  if (emojiDraft.kind === "pose") { const pose = POSES.find((p) => p.id === emojiDraft.poseId); el.textContent = "Picture: her " + (pose ? pose.label : "") + " pose."; }
+  else if (emojiDraft.kind === "tony") el.textContent = "Picture: a photo of you, cropped square.";
+  else el.textContent = "Pick a pose or a photo first.";
+  const pv = $("emojiPhotoPreview");
+  if (pv) {
+    pv.innerHTML = "";
+    if (emojiDraft.kind === "tony" && emojiDraft.img) { const im = document.createElement("img"); im.src = emojiDraft.img; im.alt = "Your photo, cropped square"; pv.appendChild(im); }
+  }
+}
+function setEmojiStatus(t) { const el = $("emojiStatus"); if (el) el.textContent = t; }
+function renderEmojiStudio() {
+  if (isGuest()) return;
+  const grid = $("emojiPoseGrid");
+  if (grid) {
+    grid.innerHTML = "";
+    POSES.forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "emoji-pose-pick" + (emojiDraft.kind === "pose" && emojiDraft.poseId === p.id ? " on" : "");
+      b.textContent = (p.icon || "♡") + " " + p.label;
+      b.setAttribute("aria-label", "Use her " + p.label + " pose as a sign");
+      b.addEventListener("click", () => { emojiDraft = { kind: "pose", poseId: p.id, img: null, fileId: null }; emojiSetArtStatus(); renderEmojiStudio(); });
+      grid.appendChild(b);
+    });
+  }
+  emojiSetArtStatus();
+  renderEmojiDict();
+}
+function renderEmojiDict() {
+  const list = $("emojiDictList"); if (!list) return;
+  list.innerHTML = "";
+  const items = emojiList();
+  if (!items.length) { const p = document.createElement("p"); p.className = "help"; p.textContent = "No signs yet — make the first one above."; list.appendChild(p); return; }
+  items.forEach((it) => {
+    const row = document.createElement("div"); row.className = "emoji-dict-row";
+    const art = document.createElement("div"); art.className = "emoji-tile emoji-dict-art";
+    if (it.kind === "tony" && it.img) { const im = document.createElement("img"); im.src = it.img; im.alt = it.name; art.appendChild(im); }
+    else { const pose = POSES.find((p) => p.id === it.poseId); const g = document.createElement("span"); g.className = "emoji-glyph"; g.textContent = pose ? pose.icon : "🤟"; art.appendChild(g); }
+    row.appendChild(art);
+    const mid = document.createElement("div"); mid.className = "emoji-dict-mid";
+    const nm = document.createElement("div"); nm.className = "emoji-dict-name";
+    nm.textContent = it.name + (it.kind === "tony" ? " — a photo of you" : " — her " + ((POSES.find((p) => p.id === it.poseId) || {}).label || "pose"));
+    mid.appendChild(nm);
+    const mn = document.createElement("div"); mn.className = "emoji-dict-meaning"; mn.textContent = "Means: " + it.meaning; mid.appendChild(mn);
+    row.appendChild(mid);
+    const acts = document.createElement("div"); acts.className = "emoji-dict-acts";
+    const ed = document.createElement("button"); ed.type = "button"; ed.className = "img-save"; ed.textContent = "Edit";
+    ed.addEventListener("click", () => emojiEditStart(it.id)); acts.appendChild(ed);
+    const del = document.createElement("button"); del.type = "button"; del.className = "img-save"; del.textContent = emojiDeleteArm === it.id ? "Tap again to delete" : "Delete";
+    del.addEventListener("click", () => emojiDelete(it.id)); acts.appendChild(del);
+    row.appendChild(acts);
+    list.appendChild(row);
+  });
+}
+function emojiClearForm() {
+  emojiDraft = { kind: null, poseId: null, img: null, fileId: null };
+  emojiEditingId = null;
+  if (els.emojiName) els.emojiName.value = "";
+  if (els.emojiMeaning) els.emojiMeaning.value = "";
+  const fl = $("emojiFilesList"); if (fl) fl.innerHTML = "";
+  emojiSetArtStatus();
+}
+function emojiSave() {
+  if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return; }
+  if (!state.emojiLang || !Array.isArray(state.emojiLang.items)) state.emojiLang = normalizeEmojiLang(state.emojiLang);
+  const name = (els.emojiName.value || "").trim();
+  const meaning = (els.emojiMeaning.value || "").trim();
+  if (!emojiDraft.kind) { toast("Pick a pose or a photo first — that's the picture for the sign."); return; }
+  if (!name) { toast("Give the sign a name first."); return; }
+  if (!meaning) { toast("Say what the sign means first."); return; }
+  if (emojiEditingId) {
+    const it = emojiById(emojiEditingId);
+    if (!it) { emojiEditingId = null; toast("That sign is gone — make a new one."); return; }
+    it.name = uniqueEmojiName(name, it.id);
+    it.meaning = meaning.slice(0, 80);
+    it.kind = emojiDraft.kind;
+    if (emojiDraft.kind === "pose") { it.poseId = emojiDraft.poseId; delete it.img; }
+    else { it.img = emojiDraft.img; delete it.poseId; }
+    setEmojiStatus("Saved — " + it.name + " means " + it.meaning + ".");
+  } else {
+    if (emojiList().length >= EMOJI_MAX) { toast("That's " + EMOJI_MAX + " signs — delete one before making another."); return; }
+    const it = { id: "e_" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), kind: emojiDraft.kind, name: uniqueEmojiName(name), meaning: meaning.slice(0, 80) };
+    if (emojiDraft.kind === "pose") it.poseId = emojiDraft.poseId; else it.img = emojiDraft.img;
+    state.emojiLang.items.push(it);
+    setEmojiStatus("Saved — " + it.name + " means " + it.meaning + ". Send it from Talk with the 🤟 button.");
+  }
+  state.emojiLang.seeded = true;
+  emojiEditingId = null;
+  emojiClearForm();
+  saveState();
+  renderEmojiStudio();
+  renderEmojiPicker();
+}
+function emojiEditStart(id) {
+  if (isGuest()) return;
+  const it = emojiById(id); if (!it) return;
+  emojiEditingId = id;
+  emojiDraft = it.kind === "pose" ? { kind: "pose", poseId: it.poseId, img: null, fileId: null } : { kind: "tony", poseId: null, img: it.img, fileId: null };
+  els.emojiName.value = it.name;
+  els.emojiMeaning.value = it.meaning;
+  emojiSetArtStatus();
+  renderEmojiStudio();
+  setEmojiStatus("Editing " + it.name + " — change the name, the meaning, or the picture, then tap Save this sign.");
+  const nm = $("emojiName"); if (nm) nm.focus();
+}
+function emojiDelete(id) {
+  if (isGuest()) return;
+  if (emojiDeleteArm !== id) { emojiDeleteArm = id; renderEmojiDict(); toast("Tap Delete again to remove that sign for good."); return; }
+  emojiDeleteArm = null;
+  if (!state.emojiLang || !Array.isArray(state.emojiLang.items)) state.emojiLang = normalizeEmojiLang(state.emojiLang);
+  state.emojiLang.items = emojiList().filter((e) => e.id !== id);
+  if (emojiEditingId === id) { emojiEditingId = null; emojiClearForm(); }
+  saveState();
+  renderEmojiStudio();
+  renderEmojiPicker();
+  toast("Sign deleted.");
+}
+/* Square crop for a Tony photo — centre square, 256px, JPEG. Keeps the
+   set small in localStorage (a handful of ~15 KB thumbs, not full photos). */
+function squareThumbFromBlob(blob) {
+  return new Promise((resolve) => {
+    try {
+      const url = URL.createObjectURL(blob);
+      const im = new Image();
+      im.onload = () => {
+        try {
+          const s = Math.min(im.naturalWidth, im.naturalHeight) || 1;
+          const sx = Math.floor((im.naturalWidth - s) / 2), sy = Math.floor((im.naturalHeight - s) / 2);
+          const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+          c.getContext("2d").drawImage(im, sx, sy, s, s, 0, 0, 256, 256);
+          URL.revokeObjectURL(url);
+          resolve(c.toDataURL("image/jpeg", 0.85));
+        } catch (e) { URL.revokeObjectURL(url); resolve(""); }
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); resolve(""); };
+      im.src = url;
+    } catch (e) { resolve(""); }
+  });
+}
+async function emojiHandleUpload(file) {
+  if (isGuest()) return;
+  if (!file) return;
+  if (!/^image\//.test(file.type || "")) { toast("That's not a photo — pick an image."); return; }
+  const du = await squareThumbFromBlob(file);
+  if (!du) { toast("That photo didn't load — try another one."); return; }
+  emojiDraft = { kind: "tony", poseId: null, img: du, fileId: null };
+  emojiSetArtStatus();
+  setEmojiStatus("Photo picked — now name the sign and say what it means.");
+}
+/* Pick a photo of Tony from Our Files on this phone (local only — a
+   cloud-only photo lives on the cloud copy, not here; the Files panel
+   downloads those). Only his photos: the list is his own files. */
+async function emojiRenderFilesList() {
+  if (isGuest()) return;
+  const box = $("emojiFilesList"); if (!box) return;
+  box.innerHTML = "";
+  let rows = [];
+  try { rows = await filesIdbAll(); } catch (e) { rows = []; }
+  const photos = rows.filter((f) => /^image\//.test(f.type || "")).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 30);
+  if (!photos.length) { const p = document.createElement("p"); p.className = "help"; p.textContent = "No photos in Our Files on this phone yet — send her a photo of you in chat first, or upload one below."; box.appendChild(p); return; }
+  photos.forEach((f) => {
+    const row = document.createElement("div"); row.className = "file-row";
+    const th = document.createElement("div"); th.className = "file-thumb";
+    if (f.thumb) { const im = document.createElement("img"); im.src = f.thumb; im.alt = ""; th.appendChild(im); } else th.textContent = "🖼";
+    row.appendChild(th);
+    const mid = document.createElement("div"); mid.className = "file-mid";
+    const nm = document.createElement("div"); nm.className = "file-name"; nm.textContent = f.name || "photo"; mid.appendChild(nm);
+    row.appendChild(mid);
+    const use = document.createElement("button"); use.type = "button"; use.className = "img-save"; use.textContent = "Use this photo";
+    use.addEventListener("click", async () => {
+      const blob = await filesBlobFor(f.id);
+      if (!blob) { toast("I can't open that photo right now."); return; }
+      const du = await squareThumbFromBlob(blob);
+      if (!du) { toast("That photo didn't load — try another one."); return; }
+      emojiDraft = { kind: "tony", poseId: null, img: du, fileId: f.id };
+      emojiSetArtStatus();
+      setEmojiStatus("Photo picked — now name the sign and say what it means.");
+    });
+    row.appendChild(use);
+    box.appendChild(row);
+  });
+}
+$("emojiBtn")?.addEventListener("click", toggleEmojiPicker);
+$("emojiPickerClose")?.addEventListener("click", closeEmojiPicker);
+$("emojiPickerMake")?.addEventListener("click", () => { closeEmojiPicker(); openPanel("emojiSection"); });
+$("emojiFilesBtn")?.addEventListener("click", () => { if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return; } emojiRenderFilesList(); });
+$("emojiUploadBtn")?.addEventListener("click", () => { if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return; } els.emojiPhotoPicker.click(); });
+$("emojiPhotoPicker")?.addEventListener("change", async () => { const f = (els.emojiPhotoPicker.files || [])[0]; els.emojiPhotoPicker.value = ""; await emojiHandleUpload(f); });
+$("emojiSaveBtn")?.addEventListener("click", emojiSave);
+$("emojiClearBtn")?.addEventListener("click", () => { emojiClearForm(); renderEmojiStudio(); setEmojiStatus("Cleared — pick a pose or a photo to start a new sign."); });
+// 2.4.69: guests never see the sign-language entry or the picker
+// button — same load-time hide pattern as the 18+ entry.
+if (isGuest()) { const eb = $("emojiHubBtn"); if (eb) eb.hidden = true; const pb = $("emojiBtn"); if (pb) pb.hidden = true; }
 $("alarmOn").addEventListener("click", () => { state.alarmTime = els.alarmTime.value || "07:00"; state.alarmDaily = els.alarmDaily.checked; state.alarmOn = true; saveState(); refreshHomeStatus(); gainXP("organizer", 1); toast("Alarm on at " + fmtHM(state.alarmTime) + (state.alarmDaily ? " daily." : " once.")); });
 $("alarmOff").addEventListener("click", () => { state.alarmOn = false; saveState(); refreshHomeStatus(); toast("Alarm off."); });
 
