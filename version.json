@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.62",
-  "webBuild": 303,
+  "webVersion": "2.4.63",
+  "webBuild": 304,
   "release": "beta",
-  "webNotes": "2.4.62 — Tools batch 2 (Tony only): Git — push a Studio project to GitHub from inside the app with your own token (pasted once, stays on this phone only, never in backups, never sent anywhere except api.github.com), with plain-words success/failure per file; Income log — sales per project with a running total, on the project screen in Solo Studio and in Tools & Skills; Feedback inbox — player notes per project (bug / idea / praise), mark done; Screenshots — a clean shot of the project preview saved as a PNG in Our Files under studio-shots. One-tap itch.io publish is NOT in this build — it comes later, after the itch.io email is verified. See BUILD_NOTE_2.4.62.md.",
+  "webNotes": "2.4.63 — Video Studio (Tony only): Music Video — make a little music video from a song and your photos, in four styles (lyric video, visualizer, slideshow, beat-synced Animated), with a live preview and export to Our Files under studio-videos; Short Story — turn a short story into a little animated film, scenes with captions, a voice that reads it in the preview, and an optional music bed, exported the same way. No AI video generation in-app — visuals come from your own photos. If the browser can't record video, she says so plainly and your phone's screen recording works instead. See BUILD_NOTE_2.4.63.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
