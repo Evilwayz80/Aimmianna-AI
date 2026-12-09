@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.61",
-  "webBuild": 302,
+  "webVersion": "2.4.62",
+  "webBuild": 303,
   "release": "beta",
-  "webNotes": "2.4.61 — Solo Studio packed out (Tony only): a template library with 6 real working starters (clicker game, match game, platformer game, planner app, habit tracker, shop page) — one tap starts a project from any of them; an asset shelf with 4 backgrounds, 4 sounds and 6 icons to drop into a project; a publish step — Export project downloads the project as a zip and saves a copy into Our Files, and Draft store listing jumps to the Market Kit with the project name and description already filled in (drafts only, never posts); and Project care on every project screen — versions, bugs, notes, assets used, and a plain-words what's-next suggestion. Beta and release still need Tony with his PIN. See BUILD_NOTE_2.4.61.md.",
+  "webNotes": "2.4.62 — Tools batch 2 (Tony only): Git — push a Studio project to GitHub from inside the app with your own token (pasted once, stays on this phone only, never in backups, never sent anywhere except api.github.com), with plain-words success/failure per file; Income log — sales per project with a running total, on the project screen in Solo Studio and in Tools & Skills; Feedback inbox — player notes per project (bug / idea / praise), mark done; Screenshots — a clean shot of the project preview saved as a PNG in Our Files under studio-shots. One-tap itch.io publish is NOT in this build — it comes later, after the itch.io email is verified. See BUILD_NOTE_2.4.62.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
