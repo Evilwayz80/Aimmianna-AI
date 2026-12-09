@@ -54,7 +54,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.67";
+const VERSION = "Aimmianna 3D v2.4.68";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -159,6 +159,11 @@ const DEFAULT_STATE = {
   geminiKey: "",
   perplexityKey: "", perplexityUnreachable: false,
   geminiVoiceOn: false, geminiVoice: "Sulafat",
+  // 2.4.68: voice use, counted by this phone only — Google never tells
+  // the app how much free voice is left. day is the local YYYY-MM-DD
+  // the counts belong to; spentDay is the day a 429 said the free
+  // Gemini voice was used up. All counts reset on a new day.
+  voiceUsage: { day: "", geminiLines: 0, geminiFails: 0, quotaHits: 0, deviceLines: 0, spentDay: "", lastVoice: "" },
   typecastKey: "", typecastVoice: "", typecastModel: "",
   fishKey: "", fishVoice: "", elevenKey: "", elevenVoice: "",
   avatarMode: "model", avatarOutfit: "closet", avatarWeapon: "none",
@@ -396,6 +401,7 @@ function loadState() {
     out.summerWardrobe = Object.assign(freshState().summerWardrobe, s.summerWardrobe || {});
     out.autumnWardrobe = Object.assign(freshState().autumnWardrobe, s.autumnWardrobe || {});
     out.tonyWardrobe = Object.assign(freshState().tonyWardrobe, s.tonyWardrobe || {});
+    out.voiceUsage = Object.assign(freshState().voiceUsage, s.voiceUsage || {});
     out.manualLook = (s.manualLook && typeof s.manualLook === "object") ? s.manualLook : {};
     // 2.4.40: an outfit brings its shoes — a save from 2.4.39 can hold
     // shoes the outfit never put on (the shoes slot used to win). Once,
@@ -5924,6 +5930,48 @@ function chosenGeminiVoice() {
   return GEMINI_SPEECH_VOICES.includes(state.geminiVoice) ? state.geminiVoice : GEMINI_SPEECH_VOICES[0];
 }
 function geminiVoiceEnabled() { return state.geminiVoiceOn && !!state.geminiKey; }
+/* ================= 2.4.68 — voice fix: find the dry link, smooth the fallback, meter + paid panel =================
+   Finding (evidence in this file + Tony's report):
+   - The Gemini voice is the link that runs dry first. It is the only
+     voice service with a key saved and switched on (Typecast / Fish /
+     ElevenLabs keys are empty in state — Tony never supplied them), and
+     on the web the free neural voice is skipped because there is no
+     voice server on GitHub Pages, so the cascade is really Gemini ->
+     device voice. That is exactly what Tony sees: about 5 conversations,
+     then she drops to the phone's default voice while the brain still
+     answers in text. Outside reports put the free TTS allowance at
+     roughly 10–100 voice lines a day; Google doesn't publish the exact
+     number — it only shows in AI Studio for his own project — and the
+     app can't see remaining quota at all (Google sends no
+     remaining-quota headers; the app only learns the allowance is spent
+     when a call comes back 429).
+   - Second defect, in this file: a 429 was treated like any transient
+     error — retry on the next line, 10–30s lockout after repeats — so a
+     spent daily allowance was retried line after line and she fell to
+     the device voice silently after the first failure. Now a 429 marks
+     the voice spent for the rest of the day, she stops calling it, and
+     the app says so plainly. */
+function voiceUsageToday() {
+  if (!state.voiceUsage || typeof state.voiceUsage !== "object") state.voiceUsage = JSON.parse(JSON.stringify(DEFAULT_STATE.voiceUsage));
+  const u = state.voiceUsage, today = todayKey();
+  if (u.day !== today) { u.day = today; u.geminiLines = 0; u.geminiFails = 0; u.quotaHits = 0; u.deviceLines = 0; u.spentDay = ""; u.lastVoice = ""; saveState(); }
+  return u;
+}
+function geminiVoiceSpentToday() { const u = state.voiceUsage; return !!(u && u.spentDay === todayKey()); }
+function isGeminiQuotaError(e) { return !!(e && e.status === 429); }
+function noteGeminiVoiceQuotaHit() { const u = voiceUsageToday(); u.quotaHits++; u.spentDay = todayKey(); saveState(); return u; }
+function refreshVoiceMeter() {
+  const nowEl = els.voiceMeterNow, countsEl = els.voiceMeterCounts, resetEl = els.voiceMeterReset;
+  if (!nowEl && !countsEl) return;
+  const u = voiceUsageToday();
+  const spent = geminiVoiceSpentToday();
+  const current = u.lastVoice || (geminiVoiceEnabled() ? "Gemini voice: " + chosenGeminiVoice() : "Device voice (phone voice)");
+  if (nowEl) nowEl.textContent = spent
+    ? "Right now she's talking in her phone voice — the free Gemini voice is used up for today."
+    : "Right now she's talking in: " + current + ".";
+  if (countsEl) countsEl.textContent = "Gemini voice lines today: " + u.geminiLines + " · Phone-voice lines today: " + u.deviceLines + " · Times the free voice said 'too much' today: " + u.quotaHits + " · Times her Gemini voice didn't work today: " + u.geminiFails + ".";
+  if (resetEl) resetEl.textContent = "Free voice resets at 3:00 AM your time (midnight Pacific). Google doesn't tell this app how much free voice is left — these counts are what this phone has played, so they're a guide, not Google's number.";
+}
 async function geminiSpeak(text) {
   const gen = speakGen, key = state.geminiKey, voice = chosenGeminiVoice();
   if (!key) throw new Error("Save your Gemini key first.");
@@ -5960,7 +6008,7 @@ async function geminiSpeak(text) {
       })
     });
     if (controller.signal.aborted || gen !== speakGen || key !== state.geminiKey) throw new Error("Voice canceled.");
-    if (!res.ok) throw new Error(geminiSpeechHttpNote(res.status));
+    if (!res.ok) { const err = new Error(geminiSpeechHttpNote(res.status)); err.status = res.status; throw err; } // 2.4.68: keep the status so the caller can tell a spent quota (429) from any other failure
     const data = await res.json();
     const audioB64 = extractInteractionsAudio(data);
     if (!audioB64) throw new Error("Gemini returned no playable voice audio.");
@@ -6077,22 +6125,37 @@ async function speakReply(reply, fromGemini = false) {
   // tap lines, routine lines, reminders, all of it — so she sounds like
   // one person everywhere instead of Gemini in chat and the phone's
   // default voice everywhere else.
-  if (!IS_WALLPAPER && geminiVoiceEnabled() && Date.now() >= geminiSpeechRetryAt) {
+  if (!IS_WALLPAPER && geminiVoiceEnabled() && Date.now() >= geminiSpeechRetryAt && !geminiVoiceSpentToday()) { // 2.4.68: a spent free voice is skipped for the rest of the day
     const voice = chosenGeminiVoice();
     providers.push(["Gemini voice: " + voice, async () => {
       try { return await geminiSpeak(reply); }
       catch (e) {
         if (gen === speakGen) {
-          // 2.4.43: never fail silently. One bad line no longer locks
-          // her Gemini voice out for a minute — it retries on the next
-          // line, and only repeated failures lock it out briefly.
-          // The status lines say plainly which voice is playing and why.
-          const lockMs = geminiSpeechNoteFail();
-          const msg = "Gemini voice didn't work — using device voice. " + (e.message || "") +
-            (lockMs ? " Trying her Gemini voice again in " + Math.round(lockMs / 1000) + "s." : " Trying her Gemini voice again on the next line.");
-          els.geminiVoiceStatus.textContent = msg;
-          els.voiceStatus.textContent = "Voice: device voice (Gemini voice didn't work)";
-          if (geminiSpeechFails === 1) toast("Gemini voice didn't work — using device voice for this line.");
+          // 2.4.68: a 429 means the free voice allowance is spent for
+          // the day — it will not come back until it resets, so stop
+          // calling it and say so plainly instead of retrying every
+          // line and dropping to the device voice in silence.
+          if (isGeminiQuotaError(e)) {
+            const u = noteGeminiVoiceQuotaHit();
+            const msg = "Free Gemini voice used up for today — she's talking in her phone voice until it resets at 3:00 AM your time (midnight Pacific).";
+            els.geminiVoiceStatus.textContent = msg;
+            els.voiceStatus.textContent = "Voice: device voice (free Gemini voice used up today)";
+            if (els.speechVoice) { els.speechVoice.textContent = "Voice: device voice (free Gemini voice used up today)"; els.speechVoice.hidden = false; }
+            if (u.quotaHits === 1) toast("Free voice used up for today — she's talking in her phone voice until it resets at 3:00 AM.");
+            refreshVoiceMeter();
+          } else {
+            // 2.4.43: never fail silently. One bad line no longer locks
+            // her Gemini voice out for a minute — it retries on the next
+            // line, and only repeated failures lock it out briefly.
+            // The status lines say plainly which voice is playing and why.
+            const lockMs = geminiSpeechNoteFail();
+            const uu = voiceUsageToday(); uu.geminiFails++; saveState();
+            const msg = "Gemini voice didn't work — using device voice. " + (e.message || "") +
+              (lockMs ? " Trying her Gemini voice again in " + Math.round(lockMs / 1000) + "s." : " Trying her Gemini voice again on the next line.");
+            els.geminiVoiceStatus.textContent = msg;
+            els.voiceStatus.textContent = "Voice: device voice (Gemini voice didn't work)";
+            if (geminiSpeechFails === 1) toast("Gemini voice didn't work — using device voice for this line.");
+          }
         }
         throw e;
       }
@@ -6115,7 +6178,15 @@ async function speakReply(reply, fromGemini = false) {
       const ok = await speak();
       if (gen !== speakGen) break;
       if (ok === false) continue;
-      const voiceLabel = name.startsWith("Gemini voice:") ? name : "Voice: " + (name === "Natural voice" ? voiceName(state.neuralVoice) + " (voice server)" : name);
+      // 2.4.68: count what she actually used, by voice — the meter only
+      // ever shows these measured counts, never a Google quota number.
+      const u = voiceUsageToday();
+      if (name.startsWith("Gemini voice:")) { u.geminiLines++; u.lastVoice = name; }
+      else if (name === "Device voice") { u.deviceLines++; u.lastVoice = "Device voice (phone voice)"; }
+      else u.lastVoice = name;
+      saveState(); refreshVoiceMeter();
+      let voiceLabel = name.startsWith("Gemini voice:") ? name : "Voice: " + (name === "Natural voice" ? voiceName(state.neuralVoice) + " (voice server)" : name);
+      if (name === "Device voice" && geminiVoiceSpentToday()) voiceLabel = "Voice: Device voice (free Gemini voice used up today — resets 3:00 AM)";
       els.voiceStatus.textContent = voiceLabel;
       if (els.speechVoice) { els.speechVoice.textContent = voiceLabel; els.speechVoice.hidden = false; }
       if (name.startsWith("Gemini voice:")) els.geminiVoiceStatus.textContent = name + " played.";
@@ -11571,7 +11642,9 @@ function refreshAiStatus() {
 }
 function refreshGeminiVoiceStatus() {
   els.geminiVoiceStatus.textContent = !state.geminiKey ? "Her Gemini voice needs your key on this phone. Paste it in the box above — the same key as your Android works here."
+    : geminiVoiceSpentToday() ? "Free Gemini voice used up for today — she's talking in her phone voice until it resets at 3:00 AM your time. See 'Her voice use' below for the count."
     : geminiVoiceEnabled() ? "Gemini speech on — her voice everywhere she speaks: " + chosenGeminiVoice() + "." : "Gemini speech is off. You can still preview it.";
+  refreshVoiceMeter();
 }
 function refreshTypecastStatus() {
   els.typecastStatus.textContent = (state.typecastKey && state.typecastVoice)
@@ -11682,6 +11755,7 @@ $("elevenSave").addEventListener("click", () => saveVoice("eleven", "elevenKeyIn
 $("elevenRemove").addEventListener("click", () => removeVoice("eleven", refreshElevenStatus));
 $("elevenTest").addEventListener("click", () => testVoice("eleven"));
 els.geminiVoiceStatus = $("geminiVoiceStatus");
+els.voiceMeterNow = $("voiceMeterNow"); els.voiceMeterCounts = $("voiceMeterCounts"); els.voiceMeterReset = $("voiceMeterReset");
 $("geminiVoiceOn").checked = !!state.geminiVoiceOn && !!state.geminiKey;
 $("geminiVoice").value = chosenGeminiVoice();
 $("geminiVoiceOn").addEventListener("change", (e) => {
@@ -11703,6 +11777,7 @@ $("geminiVoice").addEventListener("change", (e) => {
 });
 $("geminiVoiceTest").addEventListener("click", async (e) => {
   if (!state.geminiKey) { toast("Save your Gemini key first."); return; }
+  if (geminiVoiceSpentToday()) { els.geminiVoiceStatus.textContent = "Free Gemini voice used up for today — try the preview again after it resets at 3:00 AM your time."; return; } // 2.4.68: don't burn a call on a spent allowance
   const button = e.currentTarget;
   unlockAudio();
   stopAllVoice();
