@@ -431,6 +431,48 @@ export function studioExportFiles(p) {
   const readme = name + " — exported from Aimmianna's Solo Studio, v" + ((p && p.version) || "0.1.0") + ".\n\nWHAT'S HERE\nindex.html — the whole app in one file. Open it in a browser to play it.\n\nHOW TO PUBLISH\nOpen Tools & Skills, then Market Kit, in Aimmianna to draft a store listing — or upload index.html to itch.io (an HTML project) or any free website host.\n";
   return [{ name: "index.html", data: index }, { name: "README.txt", data: readme }];
 }
+/* 2.4.62: income log + feedback inbox + screenshots — pure helpers.
+   Money is kept in whole cents so totals never wobble. Sales and
+   feedback live on the project (state.studio), so they save with her
+   world and are included in the full backup automatically. */
+export function studioParseMoney(str) {
+  const t = String(str == null ? "" : str).trim().replace(/[$£€,\s]/g, "");
+  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
+  const cents = Math.round(parseFloat(t) * 100);
+  return cents > 0 ? cents : null;
+}
+export function studioFormatMoney(cents) {
+  const c = Math.max(0, Math.round(Number(cents) || 0));
+  return "$" + (c / 100).toFixed(2);
+}
+export function studioSalesTotal(sales) {
+  return (Array.isArray(sales) ? sales : []).reduce((sum, s) => sum + Math.round(Number(s && s.amountCents) || 0), 0);
+}
+export function studioIncomeTotals(projects) {
+  const per = (Array.isArray(projects) ? projects : []).map((p) => ({ id: p.id, name: p.name || "Untitled app", cents: studioSalesTotal(p.sales || []), count: (p.sales || []).length }));
+  return { overallCents: per.reduce((sum, x) => sum + x.cents, 0), per };
+}
+export function studioFeedbackAdd(list, text, kind) {
+  const t = String(text == null ? "" : text).trim().slice(0, 300);
+  if (!t) return null;
+  const k = ["bug", "idea", "praise"].includes(kind) ? kind : "idea";
+  return { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: t, kind: k, done: false, at: Date.now() };
+}
+/* Screenshot: the preview page as an SVG picture (foreignObject) so it
+   can be drawn to a canvas and saved as a PNG. The page HTML must come
+   from the live preview document (XMLSerializer), already well-formed.
+   Canvas elements paint blank inside foreignObject, so the capture draws
+   each live canvas over the top afterwards. */
+export function studioShotSVG(html, width, height) {
+  const w = Math.max(1, Math.min(2000, Math.round(Number(width) || 390)));
+  const h = Math.max(1, Math.min(3000, Math.round(Number(height) || 640)));
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '">' +
+    '<foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="width:' + w + 'px;height:' + h + 'px;overflow:hidden;margin:0;padding:0;">' +
+    String(html || "") + '</div></foreignObject></svg>';
+}
+export function studioShotName(name, dateStr) {
+  return "studio-shots/" + slug(name || "app") + "-shot-" + (dateStr || "today") + ".png";
+}
 export { checkCode as studioCheckCode, makeZip as studioMakeZip };
 const STEPS = [
   "Pick what the app is for, in one sentence",
@@ -546,6 +588,7 @@ function bump(v, kind) {
 const sameCode = (p, s) => !!s && s.html === p.html && s.css === p.css && s.js === p.js;
 function migrate(p) {
   p.bugs = p.bugs || []; p.changelog = p.changelog || []; p.store = p.store || {}; p.assets = p.assets || [];
+  p.sales = p.sales || []; p.feedback = p.feedback || [];
   if (p.stage) return;
   p.version = "0.1.0"; p.request = null; p.beta = null; p.release = null; p.stage = "building";
   if (p.status === "approved") { p.version = "1.0.0"; p.stage = "released"; p.release = { version: "1.0.0", html: p.html, css: p.css, js: p.js, at: p.approvedAt || Date.now(), notes: "First release" }; }
@@ -971,7 +1014,7 @@ export function makeStudio(root, ctx) {
   function newProject(name, tpl, code) {
     const d = S(); const t = code || TPL[tpl] || TPL.blank;
     const p = { id: "app-" + uidS(), name: name || "Untitled app", html: t.html || "", css: t.css || "", js: t.js || "", steps: STEPS.map(() => false),
-      stage: "building", version: "0.1.0", bugs: [], changelog: [], store: {}, assets: [], request: null, beta: null, release: null,
+      stage: "building", version: "0.1.0", bugs: [], changelog: [], store: {}, assets: [], sales: [], feedback: [], request: null, beta: null, release: null,
       versions: [], notes: "", created: Date.now(), inApartment: false, previewW: "100%" };
     d.projects.push(p); d.active = p.id; save(); tab = "workshop"; render(); say("New project started: " + p.name + ". Let's build.");
     return p;
@@ -1002,6 +1045,76 @@ export function makeStudio(root, ctx) {
     }
     saveBlob(zip, name);
     say("Exported " + p.name + " as " + name + (inFiles ? " — a copy is in Our Files too, under studio-exports." : " — download started, check your Downloads."));
+  }
+
+  /* 2.4.62: screenshot — a clean shot of the live preview for store
+     listings, saved as a PNG in Our Files under studio-shots. The preview
+     itself is locked (sandbox without same-origin), so the shot is taken
+     from a second hidden frame with same-origin access, drawn through an
+     SVG picture (foreignObject) onto a canvas; live canvas elements are
+     drawn over the top afterwards, because foreignObject leaves them
+     blank. If any step cannot capture the page, she says so plainly
+     instead of saving a blank or broken picture. */
+  async function captureShot(p) {
+    say("Taking the screenshot…");
+    let frame = null;
+    try {
+      const doc = buildDoc(p, "");
+      frame = el("iframe");
+      frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
+      frame.title = "Screenshot";
+      frame.style.cssText = "position:fixed;left:-9999px;top:0;width:390px;height:640px;border:0";
+      document.body.appendChild(frame);
+      const loaded = await new Promise((resolve) => {
+        let done = false;
+        const to = setTimeout(() => { if (!done) { done = true; resolve(false); } }, 10000);
+        frame.onload = () => { if (!done) { done = true; clearTimeout(to); resolve(true); } };
+        frame.srcdoc = doc;
+      });
+      if (!loaded) throw new Error("the preview didn't load in time");
+      await new Promise((r) => setTimeout(r, 1800)); // let its scripts settle
+      const win = frame.contentWindow, d = frame.contentDocument;
+      if (!win || !d || !d.documentElement) throw new Error("the preview wouldn't let me read it back");
+      const W = 390;
+      const H = Math.max(200, Math.min(1200, d.documentElement.scrollHeight || 640));
+      const html = new XMLSerializer().serializeToString(d);
+      const svg = studioShotSVG(html, W, H);
+      const SCALE = 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = W * SCALE; canvas.height = H * SCALE;
+      const cx = canvas.getContext("2d");
+      if (!cx) throw new Error("this phone can't draw the shot");
+      cx.fillStyle = "#0b0710"; cx.fillRect(0, 0, canvas.width, canvas.height);
+      const img = await new Promise((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = () => reject(new Error("the shot didn't draw"));
+        im.src = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+      });
+      cx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const rootRect = d.documentElement.getBoundingClientRect();
+      const live = d.querySelectorAll("canvas");
+      live.forEach((c) => {
+        try {
+          const r = c.getBoundingClientRect();
+          if (!r.width || !r.height) return;
+          cx.drawImage(c, (r.left - rootRect.left) * SCALE, (r.top - rootRect.top) * SCALE, r.width * SCALE, r.height * SCALE);
+        } catch (e) { /* one canvas failing must not lose the shot */ }
+      });
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      if (!blob) throw new Error("the picture came out empty");
+      const name = studioShotName(p.name, new Date().toISOString().slice(0, 10));
+      if (ctx.filesIdbPut) {
+        await ctx.filesIdbPut({ id: ctx.uid ? ctx.uid() : uidS(), name, type: "image/png", size: blob.size, at: Date.now(), cloud: false, thumb: null, blob });
+        if (ctx.renderFiles) { try { ctx.renderFiles(); } catch (e) {} }
+      }
+      say("Screenshot saved in Our Files under studio-shots.");
+      if (ctx.toast) ctx.toast("Screenshot saved — find it in Our Files.");
+    } catch (e) {
+      say("Couldn't take the shot — " + (e && e.message ? e.message : "something went wrong") + ". Your phone's own screenshot still works (power + volume up on iPhone).");
+    } finally {
+      if (frame) frame.remove();
+    }
   }
 
   function refreshPreview() {
@@ -1156,7 +1269,8 @@ export function makeStudio(root, ctx) {
         ["Versions", p.versions.length ? p.versions.length + " saved" + (latest ? " · latest " + new Date(latest.at).toLocaleDateString() + (latest.why ? " — " + latest.why : "") : "") : "None saved yet — tap “Save version” below so you can always go back."],
         ["Bugs", open.length ? open.length + " open — first: " + open[0].text : "No open bugs. Nice."],
         ["Notes", (p.notes || "").trim() ? (p.notes || "").trim().slice(0, 120) : "No notes yet — jot ideas in the notes box below."],
-        ["Assets", (p.assets && p.assets.length) ? p.assets.map((id) => { const a = STUDIO_ASSETS.find((x) => x.id === id); return a ? a.name : id; }).join(", ") : "None added yet — try the asset shelf below."]
+        ["Assets", (p.assets && p.assets.length) ? p.assets.map((id) => { const a = STUDIO_ASSETS.find((x) => x.id === id); return a ? a.name : id; }).join(", ") : "None added yet — try the asset shelf below."],
+        ["Income", studioSalesTotal(p.sales || []) > 0 ? studioFormatMoney(studioSalesTotal(p.sales || [])) + " so far from " + (p.sales || []).length + " sale" + ((p.sales || []).length === 1 ? "" : "s") + "." : "No sales logged yet — add one in the income log below."]
       ];
       lines.forEach(([k, v]) => { const row = el("div", "st-note"); row.style.margin = "4px 0"; row.append(el("b", null, k + ": "), document.createTextNode(v)); care.append(row); });
     }
@@ -1289,6 +1403,8 @@ export function makeStudio(root, ctx) {
       const kind = /game|clicker|match|platformer|play|bat/i.test(p.name + " " + (p.html || "") + (p.js || "")) ? "game" : "app";
       ctx.openMarketKit({ name: p.name, kind, desc });
     }));
+    // 2.4.62: screenshot — a clean shot of the live preview for store listings.
+    tools.append(btn("📸 Take a screenshot", "st-ghost st-big", () => captureShot(p)));
     const rn = el("input", "st-in"); rn.placeholder = "New name"; rn.maxLength = 40; rn.style.maxWidth = "150px";
     tools.append(rn, btn("Rename", "st-ghost", () => { const n = rn.value.trim(); if (!n) { say("Type the new name first."); return; } p.name = n; save(); render(); }));
     let armed = false;
@@ -1297,6 +1413,67 @@ export function makeStudio(root, ctx) {
       const d = S(); d.projects = d.projects.filter((x) => x !== p); d.active = d.projects[0] ? d.projects[0].id : null; save(); render(); say("Project deleted.");
     });
     tools.append(del);
+
+    // 2.4.62: income log + feedback inbox, on the project screen.
+    const incomeBox = el("div", "st-box"); incomeBox.style.marginTop = "12px";
+    function renderIncome() {
+      incomeBox.replaceChildren();
+      incomeBox.append(el("b", null, "Income log — " + studioFormatMoney(studioSalesTotal(p.sales || [])) + " so far"));
+      const ul = el("ul", "st-list"); ul.style.marginTop = "8px";
+      const sales = (p.sales || []).slice().sort((a, b) => (b.at || 0) - (a.at || 0));
+      if (!sales.length) ul.append(el("li", "st-empty", "No sales logged yet — add the first one below."));
+      sales.forEach((s) => {
+        const li = el("li");
+        li.append(el("span", null, studioFormatMoney(s.amountCents) + " · " + (s.where || "somewhere") + " · " + new Date(s.at || Date.now()).toLocaleDateString()));
+        const x = btn("✕", "st-x", () => { p.sales = (p.sales || []).filter((y) => y !== s); save(); renderIncome(); renderCare(); });
+        x.title = "Remove this sale"; x.setAttribute("aria-label", "Remove sale"); li.append(x); ul.append(li);
+      });
+      incomeBox.append(ul);
+      const row = el("div", "st-row left");
+      const amt = el("input", "st-in"); amt.placeholder = "Amount, like 4.99"; amt.inputMode = "decimal"; amt.style.maxWidth = "130px";
+      const wh = el("input", "st-in"); wh.placeholder = "Where? itch.io, a friend…"; wh.maxLength = 60; wh.style.maxWidth = "180px";
+      row.append(amt, wh, btn("Add sale", "st-ghost", () => {
+        const cents = studioParseMoney(amt.value);
+        if (cents == null) { say("That amount doesn't look right — type it like 4.99."); return; }
+        p.sales = p.sales || [];
+        p.sales.unshift({ id: uidS(), amountCents: cents, where: (wh.value || "").trim().slice(0, 60) || "itch.io", at: Date.now() });
+        p.sales = p.sales.slice(0, 200);
+        amt.value = ""; wh.value = ""; save(); renderIncome(); renderCare(); say("Sale logged — " + studioFormatMoney(cents) + ".");
+      }));
+      incomeBox.append(row);
+      incomeBox.append(el("div", "st-note", "Sales live on this project, save with her world, and are in the full backup. The running total is on Tools & Skills → Income log too."));
+    }
+
+    const fbBox = el("div", "st-box"); fbBox.style.marginTop = "12px";
+    function renderFeedback() {
+      fbBox.replaceChildren();
+      const open = (p.feedback || []).filter((f) => !f.done);
+      fbBox.append(el("b", null, "Feedback inbox — " + open.length + " open"));
+      const ul = el("ul", "st-list"); ul.style.marginTop = "8px";
+      const items = (p.feedback || []).slice().sort((a, b) => ((a.done ? 1 : 0) - (b.done ? 1 : 0)) || ((b.at || 0) - (a.at || 0)));
+      if (!items.length) ul.append(el("li", "st-empty", "No feedback yet — notes from players go here."));
+      items.forEach((f) => {
+        const li = el("li");
+        if (f.done) li.style.opacity = "0.6";
+        li.append(el("span", null, "[" + f.kind + "] " + f.text));
+        const doneB = btn(f.done ? "Reopen" : "Done", "st-x", () => { f.done = !f.done; save(); renderFeedback(); });
+        doneB.title = f.done ? "Reopen this note" : "Mark done"; li.append(doneB);
+        const x = btn("✕", "st-x", () => { p.feedback = (p.feedback || []).filter((y) => y !== f); save(); renderFeedback(); });
+        x.title = "Delete this note"; x.setAttribute("aria-label", "Delete feedback"); li.append(x); ul.append(li);
+      });
+      fbBox.append(ul);
+      const row = el("div", "st-row left");
+      const txt = el("input", "st-in"); txt.placeholder = "What did a player say?"; txt.maxLength = 300; txt.style.flex = "1";
+      const kind = el("select", "st-sel"); ["bug", "idea", "praise"].forEach((k) => { const o = el("option", null, k); o.value = k; kind.append(o); });
+      row.append(txt, kind, btn("Add note", "st-ghost", () => {
+        const entry = studioFeedbackAdd(p.feedback || [], txt.value, kind.value);
+        if (!entry) { say("Type the note first."); return; }
+        p.feedback = p.feedback || [];
+        p.feedback.unshift(entry); p.feedback = p.feedback.slice(0, 200);
+        txt.value = ""; save(); renderFeedback(); say("Note added to the inbox.");
+      }));
+      fbBox.append(row);
+    }
 
     const vers = el("details", "st-box"); vers.style.marginTop = "12px";
     function renderVersions() {
@@ -1315,8 +1492,8 @@ export function makeStudio(root, ctx) {
     const appr = el("div", "st-box");
     const renderApproval = () => renderPipeline(appr, p, { setBadge, upd, refreshCare: renderCare });
 
-    area.append(head, prog, care, steps, ctabs, ta, prev, tb, tools, vers, appr);
-    renderVersions(); renderApproval(); renderConsole(); refreshPreview();
+    area.append(head, prog, care, steps, ctabs, ta, prev, tb, tools, incomeBox, fbBox, vers, appr);
+    renderVersions(); renderIncome(); renderFeedback(); renderApproval(); renderConsole(); refreshPreview();
   }
 
   /* ---------- pipeline: test, bugs, beta, release, patches, store ---------- */
@@ -1860,6 +2037,12 @@ export function makeStudio(root, ctx) {
     render,
     open(which) { if (which) tab = which; render(); },
     importDraft,
+    // 2.4.62: light project summaries for Tools & Skills (Git picker,
+    // Income log), the built files for a Git push, and opening one
+    // project from outside Studio.
+    listProjects() { return S().projects.map((p) => ({ id: p.id, name: p.name, version: p.version, sales: (p.sales || []).slice(), feedbackOpen: (p.feedback || []).filter((f) => !f.done).length })); },
+    getProjectFiles(id) { const p = S().projects.find((x) => x.id === id); if (!p) return null; return { id: p.id, name: p.name, version: p.version, files: studioExportFiles(p) }; },
+    openProject(id) { const d = S(); const p = d.projects.find((x) => x.id === id); if (!p) return false; d.active = id; tab = "workshop"; render(); return true; },
     apps: () => S().projects.filter((p) => p.release && p.inApartment).map((p) => ({ id: p.id, name: p.name, version: p.release.version })),
     play: (id) => { const p = S().projects.find((x) => x.id === id); if (p) play(p); }
   };
