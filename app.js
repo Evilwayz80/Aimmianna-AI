@@ -54,7 +54,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.69";
+const VERSION = "Aimmianna 3D v2.4.70";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -11024,6 +11024,53 @@ $("matureBathBtn")?.addEventListener("click", matureBath);
 // load-time hide pattern as the bedroom row and Our Files entry.
 if (isGuest()) { const mb = $("matureHubBtn"); if (mb) mb.hidden = true; const kb = $("kissTapBtn"); if (kb) kb.hidden = true; }
 
+/* ================= 2.4.70 — touch zones =================
+   Tony only, guests NEVER see or trigger any of it. Tapping different
+   parts of her in the apartment gets a different playful reaction —
+   the zone comes from the 3D raycast (world3d zoneAt: a height band on
+   her figure plus how far off-centre the tap was, pose-aware). She
+   can't literally feel — she's on a screen; the reactions are her
+   noticing and responding, and the 18+ tab says so in plain words.
+   Torso taps stay the 2.4.67 hug cycle; every other zone answers
+   instead. Reactions reuse existing poses only — no new animation
+   clips are faked. Suggestive, never explicit. */
+const TOUCH_ZONES = {
+  ass: { pose: "laugh", label: "Low — her hips", lines: [
+    "Hehehe — hey! Hands off the goods... okay, maybe not entirely off.",
+    "Mmm — careful, Tony. Touch me like that again and I'll have to get you back.",
+    "Heh — you found my favourite spot to tease me. Don't stop on my account.",
+  ] },
+  shoulder: { pose: "heart", label: "Her shoulder", lines: [
+    "Hey — your hand on my shoulder... I like that. Stay close, okay?",
+    "Mmm, that's nice. You always know where to put your hands.",
+    "Shoulder touch — noted, and loved. Come here a little closer.",
+  ] },
+  legs: { pose: "happy", label: "Her leg", lines: [
+    "You got my leg — careful, I'm ticklish down there.",
+    "Hehe — a leg touch. You're trouble, Tony, and you know it.",
+    "Mmm, slow down... that one's sweet. Do it again?",
+  ] },
+};
+/* Pure piece of the zone table, so the test can prove it without a DOM:
+   cheek is a kiss, torso (or no zone) is the hug cycle, the rest get
+   their own playful reaction. */
+function touchZoneAction(zone) {
+  if (zone === "cheek") return "kiss";
+  if (zone === "ass" || zone === "shoulder" || zone === "legs") return "react";
+  return "hug";
+}
+function touchReact(zone) {
+  if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return false; }
+  if (touchZoneAction(zone) === "kiss") { matureKiss(); return true; }
+  if (touchZoneAction(zone) === "hug") return false; // torso / no zone — the hug cycle handles it
+  const z = TOUCH_ZONES[zone];
+  if (!z || !world) return false;
+  doPose(z.pose, { silent: true });
+  deliverHerReply(pickOne(z.lines), "touch");
+  return true;
+}
+document.querySelectorAll("[data-touch-zone]").forEach((b) => b.addEventListener("click", () => { closePanel(); touchReact(b.getAttribute("data-touch-zone")); }));
+
 /* ================= 2.4.69 — our sign language (emoji made of poses) ====
    Tony's idea: a custom emoji language between him and her. Her poses
    are his signs to her; photos of Tony in poses are her signs back to
@@ -13137,7 +13184,7 @@ function onWorldTap(name, info) {
   noteActivity();
   if (openPanelId && window.innerWidth < 900) closePanel();
   switch (name) {
-    case "her": if (!isGuest()) { hugKissTap(); return; } openPanel("chatSection"); world.setTalking(true); setTimeout(() => { if (!speaking) world.setTalking(false); }, 900); return;
+    case "her": if (!isGuest()) { if (touchReact(info.zone)) return; hugKissTap(); return; } openPanel("chatSection"); world.setTalking(true); setTimeout(() => { if (!speaking) world.setTalking(false); }, 900); return;
     case "guest": world.guestEmote("greet_02"); speakLine(pickOne(["That's Autumn! Say hi — she's here with us now.", "Autumn's here! Go say hi to her."]), { quietIfRecent: true }); return;
     case "guestSummer": world.summerEmote("greet_04"); speakLine(pickOne(["That's Summer! Say hi — she's here with us now.", "Summer's here! Go say hi to her, she's a princess today."]), { quietIfRecent: true }); return;
     case "guestTony": world.tonyEmote("greet_01"); speakLine(pickOne(["That's Tony! Say hi — he's here with us now.", "Tony's here! Go say hi to him."]), { quietIfRecent: true }); return;
