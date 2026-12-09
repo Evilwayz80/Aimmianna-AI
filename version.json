@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.60",
-  "webBuild": 301,
+  "webVersion": "2.4.61",
+  "webBuild": 302,
   "release": "beta",
-  "webNotes": "2.4.60 — Tools & Skills, her coder tools (Tony only, PIN-gated): a Tools & Skills page from the More menu with six skills — App Builder (opens Solo Studio), Project Starter (saves a small real app/game template into Our Files), Test Runner (loads one of your web app files and checks it loads, has no errors, and fits a phone screen), Market Kit (drafts an itch.io store listing — title, description, tags, price, share words; drafts only, never posts), Maintenance (health check of her live site, version and changelog, backup of her data and an Our Files list to keep), and Linux Bridge (download the small helper for your Linux box so she can run commands, run tests and push updates there — not connected until you install it and start it). See BUILD_NOTE_2.4.60.md.",
+  "webNotes": "2.4.61 — Solo Studio packed out (Tony only): a template library with 6 real working starters (clicker game, match game, platformer game, planner app, habit tracker, shop page) — one tap starts a project from any of them; an asset shelf with 4 backgrounds, 4 sounds and 6 icons to drop into a project; a publish step — Export project downloads the project as a zip and saves a copy into Our Files, and Draft store listing jumps to the Market Kit with the project name and description already filled in (drafts only, never posts); and Project care on every project screen — versions, bugs, notes, assets used, and a plain-words what's-next suggestion. Beta and release still need Tony with his PIN. See BUILD_NOTE_2.4.61.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
