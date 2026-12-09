@@ -179,6 +179,7 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
 </nav>
 <button type="button" id="freeVoiceBtn" class="free-voice-btn" aria-label="Talk to her — tap to talk">🎙</button>
 <button type="button" id="topAttachBtn" class="free-voice-btn attach-top-btn" aria-label="Send her a photo, video or file">📎</button>
+<button type="button" id="kissTapBtn" class="kiss-tap-btn" hidden aria-label="Kiss her">💋 Kiss</button>
 
 <div id="sheet" class="sheet" aria-hidden="true" role="dialog" aria-labelledby="sheetTitle">
   <div class="sheet-head">
@@ -221,6 +222,7 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
       <button type="button" data-goto="ritualSection"><span class="hi">❖</span>Ritual Room</button>
       <button type="button" data-goto="studioSection"><span class="hi">✦</span>Solo Studio</button>
       <button type="button" data-goto="toolsSection"><span class="hi">🛠</span>Tools &amp; Skills</button>
+      <button type="button" id="matureHubBtn" data-goto="matureSection"><span class="hi">🔞</span>18+ — Just Us</button>
       <button type="button" data-goto="rpgSection"><span class="hi">⚔</span>Emberfall RPG</button>
       <button type="button" data-goto="yardSection"><span class="hi">✿</span>Yard</button>
       <button type="button" data-goto="parkSection"><span class="hi">🛹</span>Skate Park</button>
@@ -882,7 +884,7 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
     <button type="button" class="wide-btn accent" id="fullGlamBtn">Full Glam — lips + eyes + blush, all at once</button>
     </details>
 
-    <h3>Take it off — undress her, piece by piece:</h3>
+    <h3 id="takeItOffHead">Take it off — undress her, piece by piece:</h3>
     <p class="help">Taking things off is part of dressing her. Strip one piece, or take everything off and she'll be down to her black lace lingerie — that's her base look now.</p>
     <button type="button" class="wide-btn" data-wardrobe-clear="outfit">Take her outfit off</button>
     <button type="button" class="wide-btn" data-wardrobe-clear="hair">Take her hair colour off</button>
@@ -1675,6 +1677,29 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
       <p class="help">The finished film saves in Our Files under studio-videos. The music stays in Our Files — the project only remembers which file, so a backup never carries the song bytes. If this browser can't record video, she'll say so plainly and your phone's own screen recording works instead: play the preview and record it.</p>
       <div class="btn-row"><button type="button" class="wide-btn" data-tool-back>← Back to all tools</button></div>
     </div>
+  </section>
+  <section id="matureSection" aria-label="18 and over — just us">
+    <p class="help">18+ — just us. Everything here is private to Tony: guests never see this page, and none of it ever shows on a guest's phone. This is the one place all the grown-up stuff lives together — the rest of the app is unchanged, and every button below just opens something that already exists.</p>
+    <p id="matureLookStatus" class="status-line">Right now she's in her black lace lingerie — that's her base look.</p>
+    <h3>🫂 Hug &amp; kiss — tap her, or tap here:</h3>
+    <p class="help">Tap her in the apartment and she leans in for a hug; tap her again and it's a kiss. Same thing from here — the sheet closes so you can watch her.</p>
+    <div class="btn-row"><button type="button" class="wide-btn accent" id="matureHugBtn">🫂 Hug her</button><button type="button" class="wide-btn accent" id="matureKissBtn">💋 Kiss her</button></div>
+    <h3>💕 Bedroom — just us:</h3>
+    <p class="help">She heads to the bed and lies down with you. Same buttons as the Bedtime panel.</p>
+    <div class="btn-row"><button type="button" class="wide-btn accent" id="matureCuddleBtn">💕 Cuddle up</button><button type="button" class="wide-btn accent" id="matureSleepBtn">🌙 Sleep together</button></div>
+    <h3>💬 Private talk — say it in chat:</h3>
+    <p class="help">Each one opens Talk and says it to her, with the same private lines she's always had.</p>
+    <div class="btn-row"><button type="button" class="wide-btn" data-mature-say="stay the night">Stay the night</button><button type="button" class="wide-btn" data-mature-say="cuddle in bed">Cuddle in bed</button></div>
+    <div class="btn-row"><button type="button" class="wide-btn" data-mature-say="morning after">Morning after</button><button type="button" class="wide-btn" data-mature-say="hold me all night">Hold me all night</button></div>
+    <div class="btn-row"><button type="button" class="wide-btn" data-mature-say="goodnight in bed">Goodnight in bed</button><button type="button" class="wide-btn" id="matureTalkBtn">💬 Talk to her, just us</button></div>
+    <h3>♰ Wardrobe — her base look &amp; undressing:</h3>
+    <p class="help">Her base look is black lace lingerie — bra and panties with a choker. Taking her outfit off lands there, never on her old clothes. These buttons do exactly what the Wardrobe's Take It Off buttons do.</p>
+    <div class="btn-row"><button type="button" class="wide-btn" id="matureTakeOffBtn">Take her outfit off</button><button type="button" class="wide-btn danger" id="matureTakeAllOffBtn">Take EVERYTHING off</button></div>
+    <div class="btn-row"><button type="button" class="wide-btn" id="matureWardrobeBtn">♰ Open the Wardrobe — Take It Off</button></div>
+    <h3>🛁 Bath:</h3>
+    <p class="help">Same bath as the Care panel — she gets in the tub in whatever she's wearing. Tap again to drain it.</p>
+    <div class="btn-row"><button type="button" class="wide-btn accent" id="matureBathBtn">🛁 Bath time</button></div>
+    <p id="matureStatus" class="status-line"></p>
   </section>
   <section id="calendarSection" aria-label="Calendar">
     
