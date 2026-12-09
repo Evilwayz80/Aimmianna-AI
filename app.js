@@ -43,7 +43,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.60";
+const VERSION = "Aimmianna 3D v2.4.61";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -3142,7 +3142,13 @@ const studio = makeStudio(document.getElementById("studioRoot"), {
   },
   isWindows: () => (navigator.userAgentData && navigator.userAgentData.platform === "Windows") || /Windows NT/i.test(navigator.userAgent),
   canApprove: () => !isGuest(),
-  approve: (go) => { if (pinIsSet()) requestPinStepUp("studioSection", go); else showPinScreen("setup", "studioSection", go); }
+  approve: (go) => { if (pinIsSet()) requestPinStepUp("studioSection", go); else showPinScreen("setup", "studioSection", go); },
+  // 2.4.61: Studio publish step — save an export zip into Our Files, and
+  // jump to the Market Kit with a listing prefilled from the project.
+  filesIdbPut: (rec) => filesIdbPut(rec),
+  uid: () => uid(),
+  renderFiles: () => renderFiles(),
+  openMarketKit: (prefill) => { try { tools.prefillMarket(prefill); openPanel("toolsSection"); } catch (e) { toast("Couldn't open the Market Kit right now."); } }
 });
 window.__studio = studio;
 
