@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.63",
-  "webBuild": 304,
+  "webVersion": "2.4.64",
+  "webBuild": 305,
   "release": "beta",
-  "webNotes": "2.4.63 — Video Studio (Tony only): Music Video — make a little music video from a song and your photos, in four styles (lyric video, visualizer, slideshow, beat-synced Animated), with a live preview and export to Our Files under studio-videos; Short Story — turn a short story into a little animated film, scenes with captions, a voice that reads it in the preview, and an optional music bed, exported the same way. No AI video generation in-app — visuals come from your own photos. If the browser can't record video, she says so plainly and your phone's screen recording works instead. See BUILD_NOTE_2.4.63.md.",
+  "webNotes": "2.4.64 — Tool sweep (Tony only): Toolbox — every tool and skill she has in one searchable list; Connections — plain-words status for Gemini, GitHub, itch.io, Gmail, Perplexity, search, weather and maps, never showing a secret; Picture Maker — make a picture from words with her Gemini key, saved into Our Files under studio-pictures; Sound Maker — little synth sound effects (coin, jump, pop, chime, drum, sparkle, laser, power-up), previewed and saved as WAV into Our Files under studio-sounds. itch.io publishing is not built yet — the Connections page only saves the key for later. See BUILD_NOTE_2.4.64.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
