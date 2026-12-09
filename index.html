@@ -1366,7 +1366,7 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
     <p class="help">Biggest file: 50 MB. To trim a video, tap ✂ Trim to 1 min on it — or just tell her in Talk, like “trim the boat video to a minute”. Trims run on this phone when the phone allows it; if it won't, she'll say so plainly and Muse can cut it instead.</p>
   </section>
   <section id="toolsSection" aria-label="Tools and Skills">
-    <p class="help">Tools &amp; Skills — her coder tools. Tony only: guests never see this. These help her build apps and games, test them, get them ready to sell, and look after herself. Nothing here posts or publishes anything on its own — drafts and checks only, until you say go.</p>
+    <p class="help">Tools &amp; Skills — her coder tools. Tony only: guests never see this. These help her build apps and games, test them, get them ready to sell, push them to GitHub, track what they earn, and look after herself. Nothing here posts or publishes anything on its own — drafts and checks only, until you say go.</p>
     <div id="toolsList" class="tools-list"></div>
     <div class="tool-panel" id="toolsStarter" hidden>
       <h3>📦 Project Starter</h3>
@@ -1433,6 +1433,35 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
       <input id="bridgeToken" type="text" placeholder="Paste the token the bridge printed…" autocomplete="off">
       <div class="btn-row"><button type="button" class="wide-btn" id="bridgeSaveTokenBtn">Save token</button><button type="button" class="wide-btn" id="bridgeCheckBtn">Check if it's running</button></div>
       <p id="bridgeStatus" class="status-line">Bridge: not connected.</p>
+      <div class="btn-row"><button type="button" class="wide-btn" data-tool-back>← Back to all tools</button></div>
+    </div>
+    <div class="tool-panel" id="toolsGit" hidden>
+      <h3>🐙 Git</h3>
+      <p class="help">Push a Studio project to GitHub from inside the app, so she can ship updates herself. It uses the GitHub Contents API — one file at a time — and tells you plainly if a push worked or why it didn't.</p>
+      <p class="help">Your token stays on this phone only. It is never written into any file, never included in a backup, and never sent anywhere except api.github.com. Make a token with only the <b>repo</b> scope (GitHub → Settings → Developer settings → Personal access tokens).</p>
+      <label for="gitToken">GitHub token</label>
+      <input id="gitToken" type="password" placeholder="Paste your GitHub token…" autocomplete="off">
+      <div class="btn-row"><button type="button" class="wide-btn" id="gitSaveTokenBtn">Save token</button><button type="button" class="wide-btn" id="gitClearTokenBtn">Clear token</button></div>
+      <p id="gitTokenStatus" class="status-line"></p>
+      <label for="gitRepo">Repo (owner/repo)</label>
+      <input id="gitRepo" type="text" placeholder="Evilwayz80/my-game" autocomplete="off">
+      <label for="gitBranch">Branch</label>
+      <input id="gitBranch" type="text" value="main" autocomplete="off">
+      <label for="gitProject">Project to push</label>
+      <select id="gitProject"></select>
+      <label for="gitMessage">Commit message</label>
+      <input id="gitMessage" type="text" placeholder="Update from Aimmianna" autocomplete="off">
+      <div class="btn-row"><button type="button" class="wide-btn accent" id="gitPushBtn">⬆ Push to GitHub</button></div>
+      <div id="gitResults" class="tool-results"></div>
+      <p id="gitStatus" class="status-line"></p>
+      <div class="btn-row"><button type="button" class="wide-btn" data-tool-back>← Back to all tools</button></div>
+    </div>
+    <div class="tool-panel" id="toolsIncome" hidden>
+      <h3>💰 Income log</h3>
+      <p class="help">What your apps and games have earned, per project and altogether. Add a sale from the project screen in Solo Studio — it shows up here too.</p>
+      <div id="incomeOverall" class="tool-results"></div>
+      <div id="incomeRows" class="tool-results"></div>
+      <p id="incomeStatus" class="status-line"></p>
       <div class="btn-row"><button type="button" class="wide-btn" data-tool-back>← Back to all tools</button></div>
     </div>
   </section>
