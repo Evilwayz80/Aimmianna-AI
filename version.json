@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.65",
-  "webBuild": 306,
+  "webVersion": "2.4.66",
+  "webBuild": 307,
   "release": "beta",
-  "webNotes": "2.4.65 — Her base look is now the black lace lingerie set (bra + panties). On first open she changes into it and it sticks as Tony's pick, so her daily auto-style leaves her in it until he picks something else. Taking her outfit off or taking everything off lands on the lingerie set too, instead of her baked clothes. She bathes in whatever she is wearing, so the bath now happens in her base look. The set is a complete spec already in the app, so the 3D figure renders it with no picture needed; it is not in the wardrobe list (the 35 reserved specs stay uncatalogued until matching pictures exist). Her 2D portrait still shows her usual picture for it. See BUILD_NOTE_2.4.65.md.",
+  "webNotes": "2.4.66 — Media generation and more AR use. Video Maker: short animated clips from an idea and your photos, previewed and exported into Our Files under studio-videos (silent — pair with a Music Maker loop or a song). Music Maker: little tunes built on the phone — pick a style and a speed, hear the loop, save it as a WAV into Our Files under studio-sounds. Animation Studio: small animation projects — scenes with a look, a motion and a caption, a timeline, preview, and export into studio-videos. AR camera: a ✨ Props row with fun filters, props for her (top hat, crown, cool glasses, halo), picture frames, and scene choices (birthday, enchanted forest, party) — all of it goes into photos and videos too. The AI video and music key fields hold a key for later; they don't claim anything works without one. See BUILD_NOTE_2.4.66.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
