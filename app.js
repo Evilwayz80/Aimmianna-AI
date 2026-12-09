@@ -43,7 +43,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.63";
+const VERSION = "Aimmianna 3D v2.4.64";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -3172,6 +3172,11 @@ const tools = makeTools(document.getElementById("toolsSection"), {
   studioProjects: () => { try { return studio.listProjects(); } catch (e) { return []; } },
   studioProjectFiles: (id) => { try { return studio.getProjectFiles(id); } catch (e) { return null; } },
   openStudioProject: (id) => { try { if (studio.openProject(id)) openPanel("studioSection"); else toast("Couldn't open that project right now."); } catch (e) { toast("Couldn't open that project right now."); } },
+  // 2.4.64: Picture Maker (Gemini image) + Connections statuses.
+  // connStatus returns booleans only — never a key or token value.
+  geminiKey: () => (state.geminiKey || "").trim(),
+  geminiImage: (p, a) => geminiImage(p, a),
+  connStatus: () => ({ gemini: !!(state.geminiKey || "").trim(), perplexityKey: !!(state.perplexityKey || "").trim(), perplexityOn: permOn("perplexity"), gmail: (() => { try { return !!gmailAuth(); } catch (e) { return false; } })() }),
 });
 window.__tools = tools;
 
@@ -3829,7 +3834,7 @@ function parseRetryAfterMs(res, hasOuterCap) {
   if (hasOuterCap) ms = Math.min(ms, 8000);
   return ms;
 }
-async function geminiRequest(key, body, pinnedModel, outerSignal) {
+async function geminiRequest(key, body, pinnedModel, outerSignal, timeoutMs) {
   if (!key) return { ok: false, error: "No Gemini API key is saved." };
   // 2.4.51: a 429 now falls through to the next model (before, only a
   // 404 did — a 429 on model 1 never tried model 2). A timed-out or
@@ -3847,7 +3852,7 @@ async function geminiRequest(key, body, pinnedModel, outerSignal) {
     if (outerSignal && outerSignal.aborted) return { ok: false, error: "Gemini request canceled." };
     const abort = () => controller.abort();
     if (outerSignal) outerSignal.addEventListener("abort", abort, { once: true });
-    const timeout = setTimeout(() => controller.abort(), 12000);
+    const timeout = setTimeout(() => controller.abort(), timeoutMs || 12000);
     try {
       const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" +
         encodeURIComponent(model) + ":generateContent", {
@@ -3883,6 +3888,43 @@ async function geminiRequest(key, body, pinnedModel, outerSignal) {
 function geminiText(candidate) {
   return ((candidate && candidate.content && candidate.content.parts) || [])
     .filter((p) => p.text && !p.thought).map((p) => p.text).join(" ").trim();
+}
+/* ---------------- 2.4.64: Picture Maker — Gemini image generation ----------------
+   Words in, picture out, through her saved Gemini key. Tries the newer
+   image model first, then the preview one. A 404 or a spent quota on the
+   first model falls through to the second; a key error (400/401/403)
+   would fail the same on both, so it stops at once. Returns
+   { ok, mime, data } (base64 picture) or { ok:false, error } in plain
+   words. The picture is made-up art from words — never a photo of a
+   real person. Image calls get a 60 s timeout — drawing takes longer
+   than a chat reply. */
+const GEMINI_IMAGE_MODELS = ["gemini-2.5-flash-image", "gemini-2.0-flash-preview-image-generation"];
+async function geminiImage(prompt, aspect) {
+  const key = (state.geminiKey || "").trim();
+  if (!key) return { ok: false, error: "No Gemini API key is saved." };
+  const ratio = ["1:1", "9:16", "16:9", "4:3", "3:4"].includes(aspect) ? aspect : "1:1";
+  let lastError = "Gemini could not make the picture.";
+  for (const model of GEMINI_IMAGE_MODELS) {
+    const body = {
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio: ratio } }
+    };
+    const r = await geminiRequest(key, body, model, null, 60000);
+    if (r.ok) {
+      const parts = (((r.data.candidates || [])[0] || {}).content || {}).parts || [];
+      for (const p of parts) {
+        if (p && p.inlineData && p.inlineData.data) {
+          return { ok: true, mime: p.inlineData.mimeType || "image/png", data: p.inlineData.data };
+        }
+      }
+      lastError = "Gemini answered but sent no picture back.";
+      continue;
+    }
+    lastError = r.error || lastError;
+    const err = String(r.error || "");
+    if (err.indexOf("404") === -1 && err.indexOf("quota") === -1 && err.indexOf("rate limit") === -1) break;
+  }
+  return { ok: false, error: lastError };
 }
 function geminiSources(candidate) {
   const chunks = (candidate && candidate.groundingMetadata && candidate.groundingMetadata.groundingChunks) || [];
