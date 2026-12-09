@@ -21,6 +21,10 @@ export const TOOLS_SKILLS = [
   { id: "income", icon: "💰", name: "Income log", blurb: "Sales per project and a running total, so the money is right there. Add sales from the project screen in Solo Studio.", action: "income" },
   { id: "musicvideo", icon: "🎬", name: "Music Video", blurb: "Make a little music video from a song and your photos — lyrics on screen, a visualizer, a slideshow, or a beat-synced animated one. Saves into Our Files.", action: "musicvideo" },
   { id: "story", icon: "📖", name: "Short Story", blurb: "Turn a short story into a little animated film — scenes, captions, a voice that reads it, and a music bed. Saves into Our Files.", action: "story" },
+  { id: "toolbox", icon: "🧰", name: "Toolbox", blurb: "Every tool and skill she has, all in one list — search it and open anything from here.", action: "toolbox" },
+  { id: "connections", icon: "🔌", name: "Connections", blurb: "Which outside services she can reach right now — Gemini, GitHub, itch.io, Gmail, Perplexity — in plain words, no secrets shown.", action: "connections" },
+  { id: "picture", icon: "🎨", name: "Picture Maker", blurb: "Make a picture from words — game art, store images, covers. Uses her Gemini key; saves into Our Files.", action: "picture" },
+  { id: "sound", icon: "🔊", name: "Sound Maker", blurb: "Make little sound effects — coin, jump, pop, chime — and save them for your games and videos.", action: "sound" },
 ];
 
 // Add a skill later without rewriting the page. Returns false if the
@@ -412,14 +416,165 @@ export function toolsInjectTestHook(html) {
   return TOOLS_TEST_HOOK + src;
 }
 
+// ================= 2.4.64 — Toolbox, Connections, Picture Maker, Sound Maker =================
+
+// Toolbox: every tool and skill in one searchable list. The skills come
+// from TOOLS_SKILLS; the extras are her main capabilities (app panels).
+// An entry is { icon, name, blurb, kind: "tool" | "panel", target } — a
+// tool opens its skill panel, a panel opens that part of the app.
+export const TOOLBOX_EXTRAS = [
+  { icon: "🏠", name: "Solo Studio", blurb: "Her app workshop — build apps and games, test them, send them to beta.", kind: "panel", target: "studioSection" },
+  { icon: "💬", name: "Talk to Aimmianna", blurb: "Chat with her — she remembers, helps, and keeps your notes.", kind: "panel", target: "chatSection" },
+  { icon: "🗂", name: "Our Files", blurb: "Photos, videos and files you both share — open, download, trim.", kind: "panel", target: "filesSection" },
+  { icon: "📷", name: "AR with her", blurb: "See her in your camera view — full-screen, with the thumb bar.", kind: "panel", target: "arSection" },
+  { icon: "👗", name: "Wardrobe", blurb: "Her outfits — pick a picture and she looks like it.", kind: "panel", target: "wardrobeSection" },
+  { icon: "⏰", name: "Routines", blurb: "Her daily routines and reminders.", kind: "panel", target: "routinesSection" },
+  { icon: "📝", name: "Chalkboard Notes", blurb: "Quick notes on her chalkboard.", kind: "panel", target: "notesSection" },
+  { icon: "📅", name: "Calendar", blurb: "Days and notes, month by month.", kind: "panel", target: "calendarSection" },
+  { icon: "🗺", name: "Maps", blurb: "Find places and get directions.", kind: "panel", target: "mapSection" },
+  { icon: "✉", name: "Mailbox", blurb: "Your Gmail, inside the app.", kind: "panel", target: "mailboxSection" },
+  { icon: "📚", name: "Books", blurb: "Books to read.", kind: "panel", target: "booksSection" },
+  { icon: "🕹", name: "Retro Console", blurb: "Her little games.", kind: "panel", target: "gamesSection" },
+  { icon: "🎵", name: "Stereo", blurb: "Music — play your tracks.", kind: "panel", target: "stereoSection" },
+  { icon: "📺", name: "TV", blurb: "Her TV.", kind: "panel", target: "tvSection" },
+  { icon: "⚡", name: "Shortcuts", blurb: "Shortcuts to your iPhone apps.", kind: "panel", target: "shortcutsSection" },
+  { icon: "📦", name: "My Stuff", blurb: "Things you own — trackers and finds.", kind: "panel", target: "thingsSection" },
+  { icon: "🔳", name: "Point, Speak, Scan", blurb: "Scan a QR code, or make one.", kind: "panel", target: "qrSection" },
+  { icon: "💃", name: "Poses", blurb: "Her poses.", kind: "panel", target: "posesSection" },
+  { icon: "🃏", name: "Card Games", blurb: "Card games to play together.", kind: "panel", target: "cardsSection" },
+  { icon: "🛹", name: "Skate Park", blurb: "Her 3D skate park.", kind: "panel", target: "parkSection" },
+  { icon: "💭", name: "Ask Muse", blurb: "Ask Muse a question from inside her app.", kind: "panel", target: "askMuseSection" },
+  { icon: "📋", name: "Today — Your Plan", blurb: "Today's plan, built for you.", kind: "panel", target: "planSection" },
+  { icon: "💖", name: "Her Skills & Bond", blurb: "What she can do, and how close you two are.", kind: "panel", target: "skillsSection" },
+  { icon: "⚙", name: "Settings", blurb: "Her settings and your PIN.", kind: "panel", target: "settingsSection" },
+];
+export function toolsToolboxEntries() {
+  const skills = TOOLS_SKILLS.map((s) => ({ icon: s.icon, name: s.name, blurb: s.blurb, kind: "tool", target: s.id }));
+  const extras = TOOLBOX_EXTRAS.map((e) => ({ icon: e.icon, name: e.name, blurb: e.blurb, kind: e.kind, target: e.target }));
+  return skills.concat(extras);
+}
+export function toolsToolboxFilter(query) {
+  const q = String(query || "").trim().toLowerCase();
+  const all = toolsToolboxEntries();
+  if (!q) return all;
+  return all.filter((e) => (e.name + " " + e.blurb).toLowerCase().indexOf(q) !== -1);
+}
+export function toolsRenderToolboxHTML(entries) {
+  if (!entries || !entries.length) return "<p class=\"status-line\">Nothing matches that — try a different word.</p>";
+  return entries.map((e) =>
+    "<div class=\"tool-card\"><h3>" + e.icon + " " + escapeHtml(e.name) + "</h3><p>" + escapeHtml(e.blurb) + "</p>" +
+    "<button type=\"button\" class=\"wide-btn\" data-toolbox-open=\"" + escapeHtml(e.target) + "\" data-toolbox-kind=\"" + e.kind + "\">Open " + escapeHtml(e.name) + "</button></div>"
+  ).join("");
+}
+
+// Connections: statuses arrive as plain booleans only — no key or token
+// value ever passes through here, so nothing secret can leak into the page.
+export function toolsConnectionRows(st) {
+  const s = st || {};
+  return [
+    { name: "Gemini — her brain", ok: !!s.gemini, detail: s.gemini ? "Key saved on this phone — she can think, write code, and make pictures." : "No key saved — add it in Settings so she can think and make pictures." },
+    { name: "GitHub — pushing projects", ok: !!s.github, detail: s.github ? "Token saved on this phone — the Git tool can push projects." : "No token saved — paste one in the Git tool to push projects." },
+    { name: "itch.io — selling games later", ok: !!s.itchio, detail: s.itchio ? "Key saved — ready for later publish. Publishing is not built yet; Market Kit drafts the listing meanwhile." : "No key yet — publishing comes later. Market Kit drafts the listing meanwhile." },
+    { name: "Gmail — her mailbox", ok: !!s.gmail, detail: s.gmail ? "Connected — mail works inside the app." : "Not connected — sign in from Mailbox." },
+    { name: "Perplexity — backup search", ok: !!s.perplexityKey, detail: s.perplexityKey ? "Key saved. Backup is " + (s.perplexityOn ? "on" : "off") + " — it only runs if her usual search fails." : "No key saved — backup stays off by default." },
+    { name: "Web search", ok: !!s.gemini, detail: s.gemini ? "Ready — web questions work." : "Needs her Gemini key first." },
+    { name: "Weather", ok: true, detail: "Ready — no key needed (Open-Meteo)." },
+    { name: "Maps", ok: true, detail: "Ready — no key needed (OpenStreetMap)." },
+  ];
+}
+
+// Picture Maker: build the prompt from words + style, and pull the picture
+// bytes out of a Gemini image reply. The picture is made-up art from
+// words — never claimed to be a photo of a real person.
+export const PICTURE_STYLES = [
+  { id: "game", label: "Game art", lead: "Colourful game art, bold shapes, clean edges" },
+  { id: "cover", label: "Store cover", lead: "Eye-catching store cover art, big clear subject, dark goth style" },
+  { id: "character", label: "Character", lead: "Original character art, full figure, detailed outfit" },
+  { id: "scene", label: "Scene", lead: "Atmospheric scene art, moody light, lots of detail" },
+  { id: "icon", label: "Icon", lead: "Simple bold app icon, one clear symbol, flat colours" },
+];
+export function toolsPicturePrompt(words, styleId) {
+  const w = String(words || "").trim().slice(0, 500);
+  const st = PICTURE_STYLES.find((x) => x.id === styleId) || PICTURE_STYLES[0];
+  return st.lead + ": " + w;
+}
+export function toolsExtractImageData(json) {
+  try {
+    const cands = (json && json.candidates) || [];
+    const parts = (cands[0] && cands[0].content && cands[0].content.parts) || [];
+    for (const p of parts) {
+      if (p && p.inlineData && p.inlineData.data) {
+        return { mime: p.inlineData.mimeType || "image/png", data: p.inlineData.data };
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+export function toolsPictureFileName(words, ext, when) {
+  const slug = toolsSlug(words || "picture");
+  const d = when instanceof Date ? when : new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes());
+  return "studio-pictures/" + slug + "-" + stamp + "." + (ext || "png");
+}
+
+// Sound Maker: little synth sound effects. Each sound is a list of plain
+// events { at, dur, type, f0, f1, vol } — no DOM, no audio, so the list
+// can be tested in node. The browser turns events into real sound.
+export const SOUND_DEFS = [
+  { id: "coin", icon: "🪙", name: "Coin", blurb: "Two bright blips — picking something up.", events: [{ at: 0, dur: 0.09, type: "sine", f0: 988, vol: 0.5 }, { at: 0.09, dur: 0.25, type: "sine", f0: 1319, vol: 0.5 }] },
+  { id: "jump", icon: "⬆", name: "Jump", blurb: "A quick springy hop upwards.", events: [{ at: 0, dur: 0.25, type: "square", f0: 300, f1: 900, vol: 0.3 }] },
+  { id: "pop", icon: "💥", name: "Pop", blurb: "A short bubbly pop.", events: [{ at: 0, dur: 0.12, type: "sine", f0: 600, f1: 150, vol: 0.5 }] },
+  { id: "chime", icon: "🔔", name: "Chime", blurb: "Three soft bells, one after the other.", events: [{ at: 0, dur: 0.4, type: "sine", f0: 523, vol: 0.4 }, { at: 0.12, dur: 0.4, type: "sine", f0: 659, vol: 0.4 }, { at: 0.24, dur: 0.5, type: "sine", f0: 784, vol: 0.4 }] },
+  { id: "drum", icon: "🥁", name: "Drum thump", blurb: "A deep low thump.", events: [{ at: 0, dur: 0.3, type: "sine", f0: 150, f1: 55, vol: 0.7 }] },
+  { id: "sparkle", icon: "✨", name: "Sparkle", blurb: "Four twinkling high notes.", events: [{ at: 0, dur: 0.15, type: "sine", f0: 1568, vol: 0.35 }, { at: 0.07, dur: 0.15, type: "sine", f0: 2093, vol: 0.35 }, { at: 0.14, dur: 0.15, type: "sine", f0: 1760, vol: 0.35 }, { at: 0.21, dur: 0.3, type: "sine", f0: 2637, vol: 0.35 }] },
+  { id: "laser", icon: "🔫", name: "Laser", blurb: "A zappy zap downwards.", events: [{ at: 0, dur: 0.3, type: "sawtooth", f0: 1200, f1: 200, vol: 0.25 }] },
+  { id: "powerup", icon: "⚡", name: "Power-up", blurb: "Four notes climbing up — you got stronger.", events: [{ at: 0, dur: 0.12, type: "square", f0: 523, vol: 0.3 }, { at: 0.1, dur: 0.12, type: "square", f0: 659, vol: 0.3 }, { at: 0.2, dur: 0.12, type: "square", f0: 784, vol: 0.3 }, { at: 0.3, dur: 0.35, type: "square", f0: 1047, vol: 0.3 }] },
+];
+export function toolsSoundEvents(id) {
+  const def = SOUND_DEFS.find((x) => x.id === id);
+  return def ? def.events.map((e) => ({ at: e.at, dur: e.dur, type: e.type, f0: e.f0, f1: e.f1 || null, vol: e.vol })) : null;
+}
+export function toolsSoundDuration(id) {
+  const evs = toolsSoundEvents(id);
+  if (!evs) return 0;
+  return evs.reduce((m, e) => Math.max(m, (e.at || 0) + (e.dur || 0)), 0);
+}
+export function toolsSoundFileName(id, when) {
+  const d = when instanceof Date ? when : new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes());
+  return "studio-sounds/" + toolsSlug(id || "sound") + "-" + stamp + ".wav";
+}
+// 16-bit PCM mono WAV from raw samples. Pure — no audio APIs.
+export function toolsEncodeWav(samples, sampleRate) {
+  const sr = sampleRate || 44100;
+  const n = samples.length;
+  const buf = new ArrayBuffer(44 + n * 2);
+  const v = new DataView(buf);
+  const wstr = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  wstr(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); wstr(8, "WAVE"); wstr(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  wstr(36, "data"); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  }
+  return new Uint8Array(buf);
+}
+
 // ---- wiring: called once from app.js with the section element ----
 export function makeTools(root, deps) {
   const d = deps || {};
   const $ = (id) => (root ? root.querySelector("#" + id) : null);
   const BRIDGE_TOKEN_KEY = "aimmianna_bridge_token";
   const GIT_TOKEN_KEY = "aimmianna_git_token";
+  const ITCHIO_KEY = "aimmianna_itchio_key"; // 2.4.64: itch.io API key, on-device only — publish comes later
   const LAST_CHECK_KEY = "aimmianna_tools_lastcheck";
   let lastListing = null;
+  let lastPicture = null; // 2.4.64: { mime, data, words } — the last generated picture, until saved
+  let soundCtx = null; // 2.4.64: live AudioContext for Sound Maker previews
 
   // ---- Video Studio (2.4.63): music videos + animated short stories ----
   // One <audio> element is reused for the song and the story music bed
@@ -459,6 +614,10 @@ export function makeTools(root, deps) {
     if (skill.action === "income") renderIncome();
     if (skill.action === "musicvideo") mvOpen();
     if (skill.action === "story") stOpen();
+    if (skill.action === "toolbox") renderToolbox("");
+    if (skill.action === "connections") renderConnections();
+    if (skill.action === "picture") renderPicture();
+    if (skill.action === "sound") renderSound();
     root.scrollTop = 0;
   }
 
@@ -1495,6 +1654,166 @@ export function makeTools(root, deps) {
     }
   }
 
+  // ---- Toolbox (2.4.64) ----
+  // One searchable list of everything she has. Skills open their panel;
+  // capabilities open that part of the app (the PIN flow still applies
+  // for private areas — openPanel handles it).
+  function renderToolbox(q) {
+    const out = $("toolboxResults"); if (!out) return;
+    const entries = toolsToolboxFilter(q);
+    out.innerHTML = toolsRenderToolboxHTML(entries);
+    const count = $("toolboxCount");
+    if (count) count.textContent = entries.length + " tool" + (entries.length === 1 ? "" : "s") + " — tap Open on any of them.";
+  }
+
+  // ---- Connections (2.4.64) ----
+  // Plain-words status per service. Statuses arrive as booleans only —
+  // no key or token value is ever rendered, so nothing secret can leak.
+  function renderConnections() {
+    const out = $("connResults"); if (!out) return;
+    let st = {};
+    try { st = (d.connStatus && d.connStatus()) || {}; } catch (e) { st = {}; }
+    let itchio = false;
+    try { itchio = !!localStorage.getItem(ITCHIO_KEY); } catch (e) {}
+    st.itchio = itchio;
+    const rows = toolsConnectionRows(st);
+    const okN = rows.filter((r) => r.ok).length;
+    out.innerHTML = "<p class=\"status-line\">" + okN + " of " + rows.length + " ready.</p>" +
+      rows.map((r) => "<div class=\"tool-check " + (r.ok ? "pass" : "fail") + "\"><b>" + (r.ok ? "✓ " : "○ ") + escapeHtml(r.name) + "</b><span>" + escapeHtml(r.detail) + "</span></div>").join("");
+    const input = $("itchioKey");
+    if (input) input.value = "";
+    const stEl = $("itchioStatus");
+    if (stEl) stEl.textContent = itchio ? "itch.io key saved on this phone — ready for later publish." : "No itch.io key saved yet — publishing comes later; Market Kit drafts the listing meanwhile.";
+  }
+  function saveItchioKey() {
+    const input = $("itchioKey"), statusEl = $("itchioStatus");
+    const key = (input && input.value ? input.value : "").trim();
+    try { if (key) localStorage.setItem(ITCHIO_KEY, key); else localStorage.removeItem(ITCHIO_KEY); } catch (e) {}
+    if (statusEl) statusEl.textContent = key ? "itch.io key saved on this phone." : "itch.io key cleared.";
+    renderConnections();
+  }
+  function clearItchioKey() {
+    try { localStorage.removeItem(ITCHIO_KEY); } catch (e) {}
+    const input = $("itchioKey"); if (input) input.value = "";
+    const statusEl = $("itchioStatus"); if (statusEl) statusEl.textContent = "itch.io key cleared.";
+    renderConnections();
+  }
+
+  // ---- Picture Maker (2.4.64) ----
+  // Words in, picture out, through her Gemini key. No key, no usable
+  // image path → she says so plainly and saves nothing. The picture is
+  // made-up art from words — never claimed to be a photo of a real person.
+  function renderPicture() {
+    const key = d.geminiKey ? d.geminiKey() : "";
+    const statusEl = $("picStatus");
+    if (statusEl) statusEl.textContent = key ? "Gemini key saved — describe a picture and tap Make." : "She needs her Gemini key (Settings) to make pictures — add it there first.";
+    const makeBtn = $("picMakeBtn"); if (makeBtn) makeBtn.disabled = !key;
+    const img = $("picPreview"); if (img) { img.hidden = true; img.removeAttribute("src"); }
+    const saveBtn = $("picSaveBtn"); if (saveBtn) saveBtn.hidden = true;
+    lastPicture = null;
+  }
+  async function makePicture() {
+    const wordsEl = $("picWords"), styleEl = $("picStyle"), aspectEl = $("picAspect"), statusEl = $("picStatus");
+    const words = (wordsEl && wordsEl.value ? wordsEl.value : "").trim();
+    if (!words) { if (statusEl) statusEl.textContent = "Describe the picture first — a few words is enough."; return; }
+    const key = d.geminiKey ? d.geminiKey() : "";
+    if (!key) { if (statusEl) statusEl.textContent = "She needs her Gemini key (Settings) to make pictures."; return; }
+    if (!d.geminiImage) { if (statusEl) statusEl.textContent = "Picture making isn't wired up on this version — update the app and try again."; return; }
+    if (statusEl) statusEl.textContent = "Drawing it — this can take a few seconds…";
+    const prompt = toolsPicturePrompt(words, styleEl && styleEl.value);
+    const aspect = (aspectEl && aspectEl.value) || "1:1";
+    let res = null;
+    try { res = await d.geminiImage(prompt, aspect); }
+    catch (e) { res = { ok: false, error: "Couldn't reach Gemini — " + (e.message || e) }; }
+    if (!res || !res.ok || !res.data) {
+      if (statusEl) statusEl.textContent = "Couldn't make the picture — " + ((res && res.error) || "unknown error") + " She didn't save anything.";
+      return;
+    }
+    const img = $("picPreview");
+    if (img) { img.src = "data:" + (res.mime || "image/png") + ";base64," + res.data; img.hidden = false; }
+    lastPicture = { mime: res.mime || "image/png", data: res.data, words };
+    const saveBtn = $("picSaveBtn"); if (saveBtn) saveBtn.hidden = false;
+    if (statusEl) statusEl.textContent = "Done — tap Save this picture to keep it in Our Files.";
+  }
+  async function savePicture() {
+    const statusEl = $("picStatus");
+    if (!lastPicture) { if (statusEl) statusEl.textContent = "Make a picture first."; return; }
+    try {
+      const bin = atob(lastPicture.data);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const blob = new Blob([bytes], { type: lastPicture.mime || "image/png" });
+      const ext = (lastPicture.mime || "").indexOf("jpeg") !== -1 ? "jpg" : "png";
+      const name = toolsPictureFileName(lastPicture.words || "picture", ext);
+      await d.filesIdbPut({ id: d.uid(), name, type: blob.type, size: blob.size, at: Date.now(), cloud: false, thumb: null, blob });
+      try { d.renderFiles(); } catch (e) {}
+      if (statusEl) statusEl.textContent = "Saved — " + name + " is in Our Files under studio-pictures.";
+      d.toast("Picture saved in Our Files.");
+    } catch (e) { if (statusEl) statusEl.textContent = "Couldn't save it — storage may be full."; }
+  }
+
+  // ---- Sound Maker (2.4.64) ----
+  // Little synth sound effects, made with Web Audio. Preview plays them
+  // live; Save renders one to a WAV file in Our Files under studio-sounds.
+  function scheduleSoundEvents(ctx, dest, events, when) {
+    const t0 = (typeof when === "number" ? when : ctx.currentTime) || 0;
+    for (const ev of events) {
+      const start = t0 + (ev.at || 0);
+      const dur = ev.dur || 0.2;
+      const osc = ctx.createOscillator();
+      osc.type = ev.type || "sine";
+      osc.frequency.setValueAtTime(Math.max(20, ev.f0 || 440), start);
+      if (ev.f1) osc.frequency.exponentialRampToValueAtTime(Math.max(20, ev.f1), start + dur);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.exponentialRampToValueAtTime(ev.vol || 0.5, start + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      osc.connect(g); g.connect(dest);
+      osc.start(start);
+      osc.stop(start + dur + 0.05);
+    }
+  }
+  function renderSound() {
+    const out = $("soundList"); if (!out) return;
+    out.innerHTML = SOUND_DEFS.map((s) =>
+      "<div class=\"tool-card\"><h3>" + s.icon + " " + escapeHtml(s.name) + "</h3><p>" + escapeHtml(s.blurb) + "</p>" +
+      "<div class=\"btn-row\"><button type=\"button\" class=\"wide-btn\" data-sound-preview=\"" + s.id + "\">▶ Preview</button>" +
+      "<button type=\"button\" class=\"wide-btn\" data-sound-save=\"" + s.id + "\">💾 Save sound</button></div></div>"
+    ).join("");
+  }
+  async function previewSound(id) {
+    const events = toolsSoundEvents(id);
+    const statusEl = $("soundStatus");
+    if (!events) return;
+    try {
+      if (!soundCtx) soundCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (soundCtx.state === "suspended") await soundCtx.resume();
+      scheduleSoundEvents(soundCtx, soundCtx.destination, events, soundCtx.currentTime + 0.05);
+      if (statusEl) statusEl.textContent = "Playing — " + id + ".";
+    } catch (e) { if (statusEl) statusEl.textContent = "Couldn't play it — tap again, the browser may be blocking sound."; }
+  }
+  async function saveSound(id) {
+    const events = toolsSoundEvents(id);
+    const statusEl = $("soundStatus");
+    if (!events) return;
+    if (!("OfflineAudioContext" in window)) { if (statusEl) statusEl.textContent = "This browser can't render sound files — use Preview to hear it instead."; return; }
+    try {
+      const dur = toolsSoundDuration(id);
+      const sr = 44100;
+      const off = new OfflineAudioContext(1, Math.ceil(dur * sr) + Math.floor(sr / 10), sr);
+      scheduleSoundEvents(off, off.destination, events, 0);
+      const buf = await off.startRendering();
+      const samples = buf.getChannelData(0);
+      const wav = toolsEncodeWav(samples, sr);
+      const blob = new Blob([wav], { type: "audio/wav" });
+      const name = toolsSoundFileName(id);
+      await d.filesIdbPut({ id: d.uid(), name, type: "audio/wav", size: blob.size, at: Date.now(), cloud: false, thumb: null, blob });
+      try { d.renderFiles(); } catch (e) {}
+      if (statusEl) statusEl.textContent = "Saved — " + name + " is in Our Files under studio-sounds.";
+      d.toast("Sound saved in Our Files.");
+    } catch (e) { if (statusEl) statusEl.textContent = "Couldn't save it — " + (e.message || e) + "."; }
+  }
+
   // 2.4.61: prefill the Market Kit from Solo Studio ("Draft store listing").
   // Sets the fields, opens the Market Kit panel, and drafts the listing.
   function prefillMarket(prefill) {
@@ -1541,6 +1860,15 @@ export function makeTools(root, deps) {
   wire("stPreviewBtn", stPreview);
   wire("stStopBtn", () => { stopStPlayback(); videoStatus("story", "Stopped."); videoProgress("story", ""); });
   wire("stExportBtn", stExport);
+  wire("picMakeBtn", makePicture);
+  wire("picSaveBtn", savePicture);
+  wire("itchioSaveBtn", saveItchioKey);
+  wire("itchioClearBtn", clearItchioKey);
+  wire("connRefreshBtn", renderConnections);
+  if (root) root.addEventListener("input", (e) => {
+    const t = e.target;
+    if (t && t.id === "toolboxSearch") renderToolbox(t.value);
+  });
   if (root) root.addEventListener("change", (e) => {
     const t = e.target;
     if (!t) return;
@@ -1584,6 +1912,18 @@ export function makeTools(root, deps) {
     }
   });
   if (root) root.addEventListener("click", (e) => {
+    const sndP = e.target && e.target.closest ? e.target.closest("[data-sound-preview]") : null;
+    if (sndP) { previewSound(sndP.getAttribute("data-sound-preview")); return; }
+    const sndS = e.target && e.target.closest ? e.target.closest("[data-sound-save]") : null;
+    if (sndS) { saveSound(sndS.getAttribute("data-sound-save")); return; }
+    const tb = e.target && e.target.closest ? e.target.closest("[data-toolbox-open]") : null;
+    if (tb) {
+      const kind = tb.getAttribute("data-toolbox-kind");
+      const target = tb.getAttribute("data-toolbox-open");
+      if (kind === "tool") openSkill(target);
+      else if (kind === "panel" && d.openPanel) d.openPanel(target);
+      return;
+    }
     const inc = e.target && e.target.closest ? e.target.closest("[data-income-open]") : null;
     if (inc) { if (d.openStudioProject) d.openStudioProject(inc.getAttribute("data-income-open")); return; }
     const open = e.target && e.target.closest ? e.target.closest("[data-tool-open]") : null;
