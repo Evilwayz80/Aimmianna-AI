@@ -17,6 +17,8 @@ export const TOOLS_SKILLS = [
   { id: "market", icon: "🏪", name: "Market Kit", blurb: "Drafts a store listing for itch.io — title, description, tags, price, share words. Drafts only, never posts.", action: "market" },
   { id: "maint", icon: "🩺", name: "Maintenance", blurb: "Her health check, version and changelog, plus a backup of her data to keep.", action: "maint" },
   { id: "bridge", icon: "🐧", name: "Linux Bridge", blurb: "A small helper for your Linux box so she can run commands, run tests and push updates there. Not connected yet — download it here.", action: "bridge" },
+  { id: "git", icon: "🐙", name: "Git", blurb: "Push a Studio project to GitHub from inside the app — so she can ship updates herself. Needs your own token, pasted once.", action: "git" },
+  { id: "income", icon: "💰", name: "Income log", blurb: "Sales per project and a running total, so the money is right there. Add sales from the project screen in Solo Studio.", action: "income" },
 ];
 
 // Add a skill later without rewriting the page. Returns false if the
@@ -162,6 +164,81 @@ export function toolsEvaluateTestResult(input) {
   ];
 }
 
+// ---- Git (2.4.62): push a Studio project to GitHub, pure + testable ----
+// The token is never in these helpers — the caller passes it in, and it
+// lives only in localStorage on Tony's phone. Nothing here writes it to
+// a file, a backup, or anywhere except api.github.com.
+export function toolsGitParseRepo(str) {
+  const m = /^([\w.-]+)\/([\w.-]+)$/.exec(String(str || "").trim());
+  return m ? { owner: m[1], repo: m[2] } : null;
+}
+export function toolsGitB64(str) {
+  const s = String(str == null ? "" : str);
+  if (typeof Buffer !== "undefined") return Buffer.from(s, "utf8").toString("base64");
+  return btoa(unescape(encodeURIComponent(s)));
+}
+export function toolsGitErrorText(status, ghMessage) {
+  if (status === 401) return "GitHub said the token isn't right — check the token you pasted.";
+  if (status === 404) return "GitHub can't find that repo or branch — check the owner/repo and the branch.";
+  if (status === 403) return "GitHub refused — the token may not have write access (it needs the repo scope).";
+  if (status === 422) return "GitHub refused the change — the file may have changed since. Try again.";
+  return (ghMessage ? String(ghMessage) : "") || ("GitHub said no (http " + status + ").");
+}
+function toolsGitReadError(r) {
+  return Promise.resolve().then(() => r.json()).then((j) => (j && j.message) || "").catch(() => "");
+}
+// Build the push list from studioExportFiles output: the whole app in
+// one index.html plus a README, under one folder named after the project.
+export function toolsGitPushOps(files, folder) {
+  const f = String(folder || "app").replace(/[^a-z0-9-]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase() || "app";
+  return (Array.isArray(files) ? files : []).map((x) => ({ path: f + "/" + String(x.name || "file"), content: String(x.data == null ? "" : x.data) }));
+}
+// Push with an injectable fetch (a mock in tests, window.fetch live).
+// Per file: GET its SHA if it exists, then PUT create/update. Returns
+// { ok, results: [{ path, ok, status, detail }] } — never throws.
+export async function toolsGitRun(fetchFn, opts) {
+  const o = opts || {};
+  const token = String(o.token || "");
+  const owner = o.owner, repo = o.repo, branch = o.branch || "main", message = String(o.message || "Update from Aimmianna");
+  const files = Array.isArray(o.files) ? o.files : [];
+  const auth = { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" };
+  const results = [];
+  for (const f of files) {
+    const url = "https://api.github.com/repos/" + owner + "/" + repo + "/contents/" + String(f.path).split("/").map(encodeURIComponent).join("/");
+    let sha = null, getErr = null, netErr = false;
+    try {
+      const r = await fetchFn(url + "?ref=" + encodeURIComponent(branch), { headers: auth });
+      if (r.ok) { const j = await r.json(); sha = (j && j.sha) || null; }
+      else if (r.status !== 404) { getErr = await toolsGitReadError(r); }
+    } catch (e) { netErr = true; }
+    if (netErr) { results.push({ path: f.path, ok: false, status: 0, detail: "Couldn't reach GitHub — check you're online and try again." }); continue; }
+    if (getErr) { results.push({ path: f.path, ok: false, status: 0, detail: "Couldn't check the file on GitHub — " + getErr }); continue; }
+    const body = { message, content: toolsGitB64(f.content), branch };
+    if (sha) body.sha = sha;
+    try {
+      const r = await fetchFn(url, { method: "PUT", headers: { ...auth, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (r.ok || r.status === 201) { results.push({ path: f.path, ok: true, status: r.status, detail: sha ? "Updated." : "Created." }); }
+      else { const m = await toolsGitReadError(r); results.push({ path: f.path, ok: false, status: r.status, detail: toolsGitErrorText(r.status, m) }); }
+    } catch (e) { results.push({ path: f.path, ok: false, status: 0, detail: "Couldn't reach GitHub — check you're online and try again." }); }
+  }
+  return { ok: results.length > 0 && results.every((r) => r.ok), results };
+}
+
+// ---- Income log (2.4.62): totals from plain project summaries ----
+// Each project: { id, name, sales: [{ amountCents }] }. Money in cents.
+export function toolsFormatMoney(cents) {
+  const c = Math.max(0, Math.round(Number(cents) || 0));
+  return "$" + (c / 100).toFixed(2);
+}
+export function toolsIncomeTotals(projects) {
+  const per = (Array.isArray(projects) ? projects : []).map((p) => {
+    const sales = Array.isArray(p.sales) ? p.sales : [];
+    const cents = sales.reduce((sum, s) => sum + Math.round(Number(s && s.amountCents) || 0), 0);
+    return { id: p.id, name: p.name || "Untitled app", cents, count: sales.length };
+  });
+  return { overallCents: per.reduce((sum, x) => sum + x.cents, 0), per };
+}
+
 // Error hook injected at the top of a test page so the runner can see
 // what went wrong while it ran. Runs inside the test iframe only.
 export const TOOLS_TEST_HOOK = "<script>window.__toolsErrors=[];window.addEventListener('error',function(e){window.__toolsErrors.push(e.message||'script error')});window.addEventListener('unhandledrejection',function(e){var r=e.reason;window.__toolsErrors.push('promise: '+((r&&r.message)||r))});</script>";
@@ -176,6 +253,7 @@ export function makeTools(root, deps) {
   const d = deps || {};
   const $ = (id) => (root ? root.querySelector("#" + id) : null);
   const BRIDGE_TOKEN_KEY = "aimmianna_bridge_token";
+  const GIT_TOKEN_KEY = "aimmianna_git_token";
   const LAST_CHECK_KEY = "aimmianna_tools_lastcheck";
   let lastListing = null;
 
@@ -194,6 +272,8 @@ export function makeTools(root, deps) {
     if (skill.action === "test") refreshTestFiles();
     if (skill.action === "maint") renderMaint();
     if (skill.action === "bridge") renderBridge();
+    if (skill.action === "git") { loadGitToken(); refreshGitProjects(); }
+    if (skill.action === "income") renderIncome();
     root.scrollTop = 0;
   }
 
@@ -397,6 +477,87 @@ export function makeTools(root, deps) {
     }
   }
 
+  // ---- Git (2.4.62) ----
+  // The token lives only in localStorage on this phone. It is never
+  // written into a file, never included in a backup, and never sent
+  // anywhere except api.github.com.
+  function loadGitToken() {
+    const input = $("gitToken");
+    if (input) { try { input.value = localStorage.getItem(GIT_TOKEN_KEY) || ""; } catch (e) {} }
+    const statusEl = $("gitTokenStatus");
+    if (statusEl) {
+      let has = false;
+      try { has = !!localStorage.getItem(GIT_TOKEN_KEY); } catch (e) {}
+      statusEl.textContent = has ? "Token saved on this phone." : "No token saved yet — paste one above.";
+    }
+  }
+  function saveGitToken() {
+    const input = $("gitToken"), statusEl = $("gitTokenStatus");
+    const token = (input && input.value ? input.value : "").trim();
+    try { if (token) localStorage.setItem(GIT_TOKEN_KEY, token); else localStorage.removeItem(GIT_TOKEN_KEY); } catch (e) {}
+    if (statusEl) statusEl.textContent = token ? "Token saved on this phone." : "Token cleared.";
+  }
+  function clearGitToken() {
+    try { localStorage.removeItem(GIT_TOKEN_KEY); } catch (e) {}
+    const input = $("gitToken"); if (input) input.value = "";
+    const statusEl = $("gitTokenStatus"); if (statusEl) statusEl.textContent = "Token cleared.";
+  }
+  function refreshGitProjects() {
+    const sel = $("gitProject"); if (!sel) return;
+    let projects = [];
+    try { projects = (d.studioProjects ? d.studioProjects() : []) || []; } catch (e) { projects = []; }
+    sel.innerHTML = projects.length
+      ? projects.map((p) => "<option value=\"" + escapeHtml(p.id) + "\">" + escapeHtml(p.name) + " (v" + escapeHtml(p.version || "0.1.0") + ")</option>").join("")
+      : "<option value=\"\">No Studio projects yet — build one in Solo Studio first</option>";
+  }
+  function renderGitResults(res) {
+    const out = $("gitResults"); if (!out) return;
+    const passed = res.results.filter((r) => r.ok).length;
+    out.innerHTML = "<p class=\"status-line\">" + passed + " of " + res.results.length + " files pushed.</p>" +
+      res.results.map((r) => "<div class=\"tool-check " + (r.ok ? "pass" : "fail") + "\"><b>" + (r.ok ? "✓ " : "✗ ") + escapeHtml(r.path) + "</b><span>" + escapeHtml(r.detail) + "</span></div>").join("");
+  }
+  async function gitPush() {
+    const statusEl = $("gitStatus");
+    const setStatus = (t) => { if (statusEl) statusEl.textContent = t; };
+    let token = "";
+    try { token = localStorage.getItem(GIT_TOKEN_KEY) || ""; } catch (e) {}
+    if (!token) { setStatus("No token saved yet — paste your GitHub token above and tap “Save token” first."); return; }
+    const parsed = toolsGitParseRepo($("gitRepo") && $("gitRepo").value);
+    if (!parsed) { setStatus("That repo doesn't look right — type it as owner/repo, like Evilwayz80/my-game."); return; }
+    const branch = (($("gitBranch") && $("gitBranch").value) || "main").trim() || "main";
+    const sel = $("gitProject");
+    if (!sel || !sel.value) { setStatus("Pick a project first — no Studio projects yet? Build one in Solo Studio."); return; }
+    let proj = null;
+    try { proj = d.studioProjectFiles ? d.studioProjectFiles(sel.value) : null; } catch (e) { proj = null; }
+    if (!proj || !proj.files) { setStatus("Couldn't read that project — open Solo Studio and try again."); return; }
+    const message = (($("gitMessage") && $("gitMessage").value) || "").trim() || ("Update " + proj.name + " from Aimmianna");
+    const folder = String(proj.name || "app").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "app";
+    setStatus("Pushing " + proj.files.length + " files to " + parsed.owner + "/" + parsed.repo + " (" + branch + ")…");
+    const res = await toolsGitRun(fetch, { token, owner: parsed.owner, repo: parsed.repo, branch, message, files: toolsGitPushOps(proj.files, folder) });
+    renderGitResults(res);
+    setStatus(res.ok
+      ? "Pushed — " + proj.name + " is now on GitHub at " + parsed.owner + "/" + parsed.repo + " (" + branch + ")."
+      : "Push didn't finish — see the file list above for what went wrong. Nothing was pretended.");
+    d.toast(res.ok ? "Pushed to GitHub." : "Push didn't finish — see Tools & Skills → Git.");
+  }
+
+  // ---- Income log (2.4.62) ----
+  function renderIncome() {
+    const overallEl = $("incomeOverall"), rowsEl = $("incomeRows"), statusEl = $("incomeStatus");
+    let projects = [];
+    try { projects = (d.studioProjects ? d.studioProjects() : []) || []; } catch (e) { projects = []; }
+    const totals = toolsIncomeTotals(projects);
+    if (overallEl) {
+      overallEl.innerHTML = "<div class=\"tool-check pass\"><b>All together: " + escapeHtml(toolsFormatMoney(totals.overallCents)) + "</b><span>Across " + totals.per.length + " project" + (totals.per.length === 1 ? "" : "s") + ".</span></div>";
+    }
+    if (rowsEl) {
+      rowsEl.innerHTML = totals.per.length
+        ? totals.per.map((p) => "<div class=\"tool-check " + (p.cents > 0 ? "pass" : "") + "\"><b>" + escapeHtml(p.name) + " — " + escapeHtml(toolsFormatMoney(p.cents)) + "</b><span>" + p.count + " sale" + (p.count === 1 ? "" : "s") + " logged.</span><div class=\"btn-row\"><button type=\"button\" class=\"wide-btn\" data-income-open=\"" + escapeHtml(p.id) + "\">Open in Solo Studio</button></div></div>").join("")
+        : "<p class=\"status-line\">No projects yet — build one in Solo Studio, then log a sale from its project screen.</p>";
+    }
+    if (statusEl) statusEl.textContent = totals.overallCents > 0 ? "" : "No sales logged yet — open a project in Solo Studio and add one in the income log there.";
+  }
+
   // 2.4.61: prefill the Market Kit from Solo Studio ("Draft store listing").
   // Sets the fields, opens the Market Kit panel, and drafts the listing.
   function prefillMarket(prefill) {
@@ -427,7 +588,12 @@ export function makeTools(root, deps) {
   wire("bridgeDownloadBtn", downloadBridge);
   wire("bridgeSaveTokenBtn", saveBridgeToken);
   wire("bridgeCheckBtn", checkBridge);
+  wire("gitPushBtn", gitPush);
+  wire("gitSaveTokenBtn", saveGitToken);
+  wire("gitClearTokenBtn", clearGitToken);
   if (root) root.addEventListener("click", (e) => {
+    const inc = e.target && e.target.closest ? e.target.closest("[data-income-open]") : null;
+    if (inc) { if (d.openStudioProject) d.openStudioProject(inc.getAttribute("data-income-open")); return; }
     const open = e.target && e.target.closest ? e.target.closest("[data-tool-open]") : null;
     if (open) { openSkill(open.getAttribute("data-tool-open")); return; }
     const back = e.target && e.target.closest ? e.target.closest("[data-tool-back]") : null;
