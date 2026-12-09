@@ -1366,7 +1366,7 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
     <p class="help">Biggest file: 50 MB. To trim a video, tap ✂ Trim to 1 min on it — or just tell her in Talk, like “trim the boat video to a minute”. Trims run on this phone when the phone allows it; if it won't, she'll say so plainly and Muse can cut it instead.</p>
   </section>
   <section id="toolsSection" aria-label="Tools and Skills">
-    <p class="help">Tools &amp; Skills — her coder tools. Tony only: guests never see this. These help her build apps and games, test them, get them ready to sell, push them to GitHub, track what they earn, and look after herself. She can also make music videos and animated short stories from your songs and photos. Nothing here posts or publishes anything on its own — drafts and checks only, until you say go.</p>
+    <p class="help">Tools &amp; Skills — her coder tools. Tony only: guests never see this. These help her build apps and games, test them, get them ready to sell, push them to GitHub, track what they earn, and look after herself. She can also make music videos and animated short stories from your songs and photos, pictures from words, and little sound effects — and the Toolbox lists everything she has. Nothing here posts or publishes anything on its own — drafts and checks only, until you say go.</p>
     <div id="toolsList" class="tools-list"></div>
     <div class="tool-panel" id="toolsStarter" hidden>
       <h3>📦 Project Starter</h3>
@@ -1521,6 +1521,50 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
       <p id="stProgress" class="status-line"></p>
       <p id="stStatus" class="status-line"></p>
       <p class="help">The finished film saves in Our Files under studio-videos. The music stays in Our Files — the project only remembers which file, so a backup never carries the song bytes. If this browser can't record video, she'll say so plainly and your phone's own screen recording works instead: play the preview and record it.</p>
+      <div class="btn-row"><button type="button" class="wide-btn" data-tool-back>← Back to all tools</button></div>
+    </div>
+    <div class="tool-panel" id="toolsToolbox" hidden>
+      <h3>🧰 Toolbox</h3>
+      <p class="help">Every tool and skill she has, all in one list — her coder tools, Solo Studio, and the main parts of the app. Search it and tap Open on anything.</p>
+      <label for="toolboxSearch">Search her tools</label>
+      <input id="toolboxSearch" class="tool-search" type="text" placeholder="Try “video”, “git”, “wardrobe”… " autocomplete="off">
+      <p id="toolboxCount" class="status-line"></p>
+      <div id="toolboxResults" class="tools-list"></div>
+      <div class="btn-row"><button type="button" class="wide-btn" data-tool-back>← Back to all tools</button></div>
+    </div>
+    <div class="tool-panel" id="toolsConnections" hidden>
+      <h3>🔌 Connections</h3>
+      <p class="help">Which outside services she can reach right now. This page never shows a key or a token — only whether one is saved, in plain words.</p>
+      <div class="btn-row"><button type="button" class="wide-btn accent" id="connRefreshBtn">↻ Check again</button></div>
+      <div id="connResults" class="tool-results"></div>
+      <h4>itch.io key (for later publish)</h4>
+      <p class="help">Publishing to itch.io is not built yet — Market Kit drafts the listing meanwhile. Save your itch.io API key here now and it will be ready when publishing lands. The key stays on this phone only and is never shown back.</p>
+      <label for="itchioKey">itch.io API key</label>
+      <input id="itchioKey" type="password" placeholder="Paste your itch.io API key…" autocomplete="off">
+      <div class="btn-row"><button type="button" class="wide-btn" id="itchioSaveBtn">Save itch.io key</button><button type="button" class="wide-btn" id="itchioClearBtn">Clear key</button></div>
+      <p id="itchioStatus" class="status-line"></p>
+      <div class="btn-row"><button type="button" class="wide-btn" data-tool-back>← Back to all tools</button></div>
+    </div>
+    <div class="tool-panel" id="toolsPicture" hidden>
+      <h3>🎨 Picture Maker</h3>
+      <p class="help">Make a picture from words — game art, store images, covers. She draws it with her Gemini key and it saves into Our Files under studio-pictures. The picture is made-up art from your words — never a photo of a real person.</p>
+      <label for="picWords">Describe the picture</label>
+      <textarea id="picWords" rows="3" placeholder="A goth vampire girl standing in a purple forest, glowing mushrooms…"></textarea>
+      <label for="picStyle">Style</label>
+      <select id="picStyle"><option value="game">Game art</option><option value="cover">Store cover</option><option value="character">Character</option><option value="scene">Scene</option><option value="icon">Icon</option></select>
+      <label for="picAspect">Shape</label>
+      <select id="picAspect"><option value="1:1">Square</option><option value="9:16">Tall (phone)</option><option value="16:9">Wide</option><option value="3:4">Portrait</option><option value="4:3">Landscape</option></select>
+      <div class="btn-row"><button type="button" class="wide-btn accent" id="picMakeBtn">🎨 Make my picture</button></div>
+      <img id="picPreview" class="pic-preview" alt="Your generated picture" hidden>
+      <div class="btn-row"><button type="button" class="wide-btn accent" id="picSaveBtn" hidden>💾 Save this picture</button></div>
+      <p id="picStatus" class="status-line"></p>
+      <div class="btn-row"><button type="button" class="wide-btn" data-tool-back>← Back to all tools</button></div>
+    </div>
+    <div class="tool-panel" id="toolsSound" hidden>
+      <h3>🔊 Sound Maker</h3>
+      <p class="help">Little sound effects for your games and videos, made right here on the phone — no key needed. Preview one, then save it into Our Files under studio-sounds.</p>
+      <div id="soundList" class="tools-list"></div>
+      <p id="soundStatus" class="status-line"></p>
       <div class="btn-row"><button type="button" class="wide-btn" data-tool-back>← Back to all tools</button></div>
     </div>
   </section>
