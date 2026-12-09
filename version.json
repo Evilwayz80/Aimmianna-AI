@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.67",
-  "webBuild": 308,
+  "webVersion": "2.4.68",
+  "webBuild": 309,
   "release": "beta",
-  "webNotes": "2.4.67 — Hug/kiss tap + the 18+ tab, Tony only. Tap her in the apartment and she leans in for a hug; tap her again — or the little 💋 button that appears — and it's a kiss, with a warm line in chat. The new 18+ — Just Us tab (More menu, PIN-gated, guests never see it) gathers all the grown-up stuff in one private place: hug & kiss, Cuddle up / Sleep together, the five private chat paths (stay the night, cuddle in bed, morning after, hold me all night, goodnight in bed), her black lace lingerie base look with Take It Off, and the bath. Every button there just opens what already exists. See BUILD_NOTE_2.4.67.md.",
+  "webNotes": "2.4.68 — Voice fix. Found the dry link: her Gemini voice is the only voice service with a key, and its small free allowance (roughly 10–100 voice lines a day, Google doesn't publish the exact number) runs out after about 5 conversations — then she used to drop to the phone voice silently. Now a spent free voice is marked for the rest of the day, she stops calling it, and the app says plainly which voice she's on and why. New 'Her voice use' meter in Settings counts the voice lines this phone has played (an estimate — Google never tells the app what's left) and when it resets (3:00 AM your time). New paid panel lays out the paid path: about $0.54 an hour of talking through Dec 31, 2026, about $1.08 an hour from Jan 1, 2027 — rough, check before you pay. See BUILD_NOTE_2.4.68.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
