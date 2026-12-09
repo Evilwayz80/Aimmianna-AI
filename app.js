@@ -54,7 +54,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.65";
+const VERSION = "Aimmianna 3D v2.4.66";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -10100,6 +10100,7 @@ const arState = {
   open: false, stream: null, raf: null, recording: false, mediaRecorder: null, chunks: [],
   pose: (typeof state !== "undefined" && state.arPose) || "wave",
   figX: 50, figY: 62, figScale: 1, // figure centre, % of the view; scale vs base height
+  figRot: 0, // 2.4.66: rotation in degrees, 0 = upright; full 360°, upside down included
   compassHeading: null, compassOn: false, myPos: null, lastLookAt: 0,
   finderFor: null, cardsTimer: null, focusTimer: null
 };
@@ -10119,21 +10120,184 @@ function arFigureRect() {
   const w = h / ratio;
   return { x: (arState.figX / 100) * vw - w / 2, y: (arState.figY / 100) * vh - h / 2, w, h, vw, vh };
 }
+/* ---- 2.4.66: AR rotation — twist her round, full 360°, upside down
+   included. Rotation is around her centre and lives in arState.figRot
+   next to her spot (figX/figY) and size (figScale): drag moves her,
+   pinch zooms her, twist turns her, and none of the three touches the
+   others. It survives photos, video and pose changes because nothing
+   in those paths resets it — only Reset does. */
+function arNormDeg(deg) { const d = Number(deg) || 0; return ((d % 360) + 360) % 360; }
+// Twist delta between two finger angles, in (-180, 180] — so twisting
+// across the ±180° line is a small turn, not a wild 340° spin.
+function arTwistDelta(fromDeg, toDeg) { let d = (Number(toDeg) || 0) - (Number(fromDeg) || 0); d = ((d % 360) + 540) % 360 - 180; return d; }
+function arSetRotation(deg) { arState.figRot = arNormDeg(deg); arPlaceFigure(); }
+function arRotateStep() { arSetRotation((arState.figRot || 0) + 90); } // one tap, 90° — four taps, full spin
+function arResetRotation() { arSetRotation(0); }
 function arPlaceFigure() {
   const r = arFigureRect(); const img = $("arFigure"); if (!r || !img) return;
   img.style.left = r.x + "px"; img.style.top = r.y + "px"; img.style.width = r.w + "px";
+  img.style.transform = "rotate(" + (arState.figRot || 0) + "deg)"; // 2.4.66: around her centre
+  img.style.transformOrigin = "center center";
+  arRenderPropLayer();
 }
+/* ---- 2.4.66: AR props & effects — filters, props for her, frames,
+   scenes. The choices live in state.arProps so they stick between
+   opens. Filters are plain CSS filter strings (live view) and the same
+   string on the canvas when a photo or video is taken. Props sit on
+   the figure rect (x/y are fractions of it); scene items sit on the
+   whole view (x/y are fractions of the view). Nothing here is true
+   3D — same honest overlay as the rest of AR. */
+const AR_FILTERS = [
+  { id: "none", name: "No filter", css: "" },
+  { id: "warm", name: "Warm", css: "sepia(0.35) saturate(1.3)" },
+  { id: "cool", name: "Cool", css: "hue-rotate(170deg) saturate(1.1)" },
+  { id: "bw", name: "Black & white", css: "grayscale(1)" },
+  { id: "vintage", name: "Vintage", css: "sepia(0.6) contrast(0.9) brightness(1.05)" },
+  { id: "glow", name: "Glow", css: "saturate(1.5) brightness(1.1) contrast(1.05)" },
+];
+const AR_PROPS = [
+  { id: "none", name: "No prop", kind: "none", emoji: "", x: 0.5, y: 0, size: 0 },
+  { id: "hat", name: "Top hat", kind: "emoji", emoji: "🎩", x: 0.5, y: 0.02, size: 0.46 },
+  { id: "crown", name: "Crown", kind: "emoji", emoji: "👑", x: 0.5, y: 0.04, size: 0.36 },
+  { id: "glasses", name: "Cool glasses", kind: "emoji", emoji: "🕶️", x: 0.5, y: 0.15, size: 0.42 },
+  { id: "halo", name: "Halo", kind: "halo", emoji: "", x: 0.5, y: 0.02, size: 0.5 },
+];
+const AR_FRAMES = [
+  { id: "none", name: "No frame" },
+  { id: "gold", name: "Gold frame" },
+  { id: "hearts", name: "Hearts" },
+  { id: "vignette", name: "Soft edges" },
+];
+const AR_SCENES = [
+  { id: "none", name: "Just her", items: [] },
+  { id: "birthday", name: "Birthday", items: [
+    { emoji: "🎈", x: 0.08, y: 0.12, s: 0.09 }, { emoji: "🎂", x: 0.85, y: 0.8, s: 0.1 },
+    { emoji: "🎉", x: 0.88, y: 0.1, s: 0.08 }, { emoji: "🎈", x: 0.9, y: 0.35, s: 0.07 },
+  ]},
+  { id: "forest", name: "Enchanted forest", items: [
+    { emoji: "🍄", x: 0.06, y: 0.85, s: 0.08 }, { emoji: "🌸", x: 0.92, y: 0.7, s: 0.07 },
+    { emoji: "🦋", x: 0.15, y: 0.2, s: 0.07 }, { emoji: "✨", x: 0.85, y: 0.25, s: 0.06 },
+  ]},
+  { id: "party", name: "Party", items: [
+    { emoji: "🎊", x: 0.07, y: 0.15, s: 0.09 }, { emoji: "🎈", x: 0.9, y: 0.2, s: 0.08 },
+    { emoji: "✨", x: 0.1, y: 0.75, s: 0.07 }, { emoji: "🎶", x: 0.88, y: 0.75, s: 0.08 },
+  ]},
+];
+function arFilterCss(id) { const f = AR_FILTERS.find((x) => x.id === id); return f ? f.css : ""; }
+function arPropDef(id) { return AR_PROPS.find((x) => x.id === id) || AR_PROPS[0]; }
+function arFrameDef(id) { return AR_FRAMES.find((x) => x.id === id) || AR_FRAMES[0]; }
+function arSceneDef(id) { return AR_SCENES.find((x) => x.id === id) || AR_SCENES[0]; }
+function arSceneItems(id) { return arSceneDef(id).items || []; }
+// Where the prop sits on the figure: px box inside the figure rect.
+function arPropRect(prop, figRect) {
+  const r = figRect || { x: 0, y: 0, w: 100, h: 160 };
+  const size = (prop.size || 0) * r.w;
+  return { x: r.x + (prop.x || 0.5) * r.w - size / 2, y: r.y + (prop.y || 0) * r.h - size / 2, size };
+}
+function arPropsState() {
+  if (!state.arProps || typeof state.arProps !== "object") state.arProps = { filter: "none", prop: "none", frame: "none", scene: "none" };
+  const p = state.arProps;
+  if (!AR_FILTERS.some((f) => f.id === p.filter)) p.filter = "none";
+  if (!AR_PROPS.some((x) => x.id === p.prop)) p.prop = "none";
+  if (!AR_FRAMES.some((x) => x.id === p.frame)) p.frame = "none";
+  if (!AR_SCENES.some((x) => x.id === p.scene)) p.scene = "none";
+  return p;
+}
+function arApplyProps() {
+  const p = arPropsState();
+  const v = $("arVideo"); if (v) { try { v.style.filter = arFilterCss(p.filter); } catch (e) {} }
+  const sel = (id, val) => { const el = $(id); if (el) el.value = val; };
+  sel("arFilterPick", p.filter); sel("arPropPick", p.prop); sel("arFramePick", p.frame); sel("arScenePick", p.scene);
+  arRenderPropLayer(); arRenderSceneLayer(); arRenderFrameLayer();
+  try { saveState(); } catch (e) {}
+}
+function arRenderPropLayer() {
+  const layer = $("arPropLayer"); if (!layer) return;
+  const p = arPropsState(); const prop = arPropDef(p.prop);
+  const r = arFigureRect(); if (!r) { layer.innerHTML = ""; return; }
+  layer.style.left = r.x + "px"; layer.style.top = r.y + "px"; layer.style.width = r.w + "px"; layer.style.height = r.h + "px";
+  layer.style.transform = "rotate(" + (arState.figRot || 0) + "deg)"; // 2.4.66: props turn with her
+  layer.style.transformOrigin = "center center";
+  if (prop.kind === "emoji" && prop.emoji) {
+    const size = prop.size * r.w;
+    layer.innerHTML = "<span style=\"position:absolute;left:" + (prop.x * 100) + "%;top:" + (prop.y * 100) + "%;transform:translate(-50%,-50%);font-size:" + Math.round(size) + "px;line-height:1;\">" + prop.emoji + "</span>";
+  } else if (prop.kind === "halo") {
+    const size = prop.size * r.w;
+    layer.innerHTML = "<span style=\"position:absolute;left:50%;top:" + (prop.y * 100) + "%;transform:translate(-50%,-50%);width:" + Math.round(size) + "px;height:" + Math.round(size * 0.28) + "px;border:4px solid #ffd479;border-radius:50%;box-shadow:0 0 12px rgba(255,212,121,.8);\"></span>";
+  } else layer.innerHTML = "";
+}
+function arRenderSceneLayer() {
+  const layer = $("arSceneLayer"); if (!layer) return;
+  const items = arSceneItems(arPropsState().scene);
+  const view = $("arView"); const vw = (view && view.clientWidth) || 360;
+  layer.innerHTML = items.map((it) => "<span style=\"position:absolute;left:" + (it.x * 100) + "%;top:" + (it.y * 100) + "%;transform:translate(-50%,-50%);font-size:" + Math.round(it.s * vw) + "px;line-height:1;\">" + it.emoji + "</span>").join("");
+}
+function arRenderFrameLayer() {
+  const layer = $("arFrameLayer"); if (!layer) return;
+  const f = arFrameDef(arPropsState().frame);
+  layer.className = "ar-frame-layer" + (f.id === "none" ? "" : " " + f.id);
+  if (f.id === "hearts") layer.innerHTML = "<span class=\"ar-frame-corner\" style=\"top:6px;left:8px;\">💗</span><span class=\"ar-frame-corner\" style=\"top:6px;right:8px;\">💗</span><span class=\"ar-frame-corner\" style=\"bottom:6px;left:8px;\">💗</span><span class=\"ar-frame-corner\" style=\"bottom:6px;right:8px;\">💗</span>";
+  else layer.innerHTML = "";
+}
+function arTogglePropsRow() { const row = $("arPropsRow"); if (row) row.hidden = !row.hidden; }
 function arDrawFrame() {
   const v = $("arVideo"), c = $("arCanvas"); if (!v || !c) return;
   const vw = v.videoWidth || 640, vh = v.videoHeight || 853;
   if (c.width !== vw || c.height !== vh) { c.width = vw; c.height = vh; }
   const g = c.getContext("2d");
+  // 2.4.66: the chosen filter colours the photo and the video, not
+  // just the live view — same filter string both places.
+  const filter = arFilterCss(arPropsState().filter) || "none";
+  g.filter = filter;
   if (v.videoWidth) g.drawImage(v, 0, 0, c.width, c.height);
   else { g.fillStyle = "#120b16"; g.fillRect(0, 0, c.width, c.height); }
   const r = arFigureRect(); const img = $("arFigure");
+  const rot = (arState.figRot || 0) * Math.PI / 180; // 2.4.66: twist/button rotation, around her centre
   if (r && img && img.complete && img.naturalWidth) {
     const k = c.width / (r.vw || 360);
-    g.drawImage(img, r.x * k, r.y * k, r.w * k, r.h * k);
+    const cx = (r.x + r.w / 2) * k, cy = (r.y + r.h / 2) * k;
+    g.save(); g.translate(cx, cy); g.rotate(rot);
+    g.drawImage(img, -r.w * k / 2, -r.h * k / 2, r.w * k, r.h * k);
+    g.restore();
+  }
+  g.filter = "none";
+  // 2.4.66: props, scene items and the frame go into photos and
+  // videos too, drawn at the same spots they sit on screen. Props turn
+  // with her; scene items and the frame stay put (they belong to the view).
+  const p = arPropsState(); const prop = arPropDef(p.prop);
+  if (r && img && img.complete && img.naturalWidth) {
+    const k = c.width / (r.vw || 360);
+    const fr = { x: r.x * k, y: r.y * k, w: r.w * k, h: r.h * k };
+    const cx = fr.x + fr.w / 2, cy = fr.y + fr.h / 2;
+    if (prop.kind === "emoji" && prop.emoji) {
+      const pr = arPropRect(prop, fr);
+      g.save(); g.translate(cx, cy); g.rotate(rot);
+      g.font = Math.round(pr.size) + "px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText(prop.emoji, pr.x + pr.size / 2 - cx, pr.y + pr.size / 2 - cy);
+      g.restore();
+    } else if (prop.kind === "halo") {
+      const pr = arPropRect(prop, fr);
+      g.save(); g.translate(cx, cy); g.rotate(rot);
+      g.strokeStyle = "#ffd479"; g.lineWidth = Math.max(2, pr.size * 0.06);
+      g.shadowColor = "rgba(255,212,121,.8)"; g.shadowBlur = pr.size * 0.18;
+      g.beginPath(); g.ellipse(pr.x + pr.size / 2 - cx, pr.y + pr.size / 2 - cy, pr.size / 2, pr.size * 0.14, 0, 0, Math.PI * 2); g.stroke(); g.restore();
+    }
+  }
+  for (const it of arSceneItems(p.scene)) {
+    g.font = Math.round(it.s * c.width) + "px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(it.emoji, it.x * c.width, it.y * c.height);
+  }
+  const f = arFrameDef(p.frame);
+  if (f.id === "gold") { g.save(); g.strokeStyle = "#c9a227"; g.lineWidth = Math.max(8, c.width * 0.02); g.strokeRect(g.lineWidth / 2, g.lineWidth / 2, c.width - g.lineWidth, c.height - g.lineWidth); g.restore(); }
+  if (f.id === "hearts") {
+    g.font = Math.round(c.width * 0.06) + "px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    const m = Math.round(c.width * 0.05);
+    g.fillText("💗", m, m); g.fillText("💗", c.width - m, m); g.fillText("💗", m, c.height - m); g.fillText("💗", c.width - m, c.height - m);
+  }
+  if (f.id === "vignette") {
+    const grad = g.createRadialGradient(c.width / 2, c.height / 2, Math.min(c.width, c.height) * 0.35, c.width / 2, c.height / 2, Math.max(c.width, c.height) * 0.75);
+    grad.addColorStop(0, "rgba(0,0,0,0)"); grad.addColorStop(1, "rgba(0,0,0,0.75)");
+    g.fillStyle = grad; g.fillRect(0, 0, c.width, c.height);
   }
 }
 function arLoop() {
@@ -10185,6 +10349,7 @@ async function arStart() {
   arEnterFullscreen(); // 2.4.59: camera open means full-screen, edge to edge
   const avOpen = $("arView"); if (avOpen) avOpen.classList.remove("ar-ui-hidden"); // 2.4.59: fresh open always shows the buttons
   arPlaceFigure();
+  arApplyProps(); // 2.4.66: restore the filter/prop/frame/scene and paint the layers
   arState.raf = requestAnimationFrame(arLoop);
   arRenderCards();
   refreshArStatus();
@@ -10529,7 +10694,14 @@ function arLocalCommand(raw) {
   on("arShutterBtn", () => arTakePhoto());
   on("arBarVideoBtn", () => { if (arState.recording) arStopVideo(); else arStartVideo(); });
   on("arPoseCycleBtn", () => arNextPose());
+  on("arRotateBtn", () => arRotateStep()); // 2.4.66: one tap, 90° — four taps, full spin
+  on("arResetRotBtn", () => arResetRotation()); // 2.4.66: upright again
   on("arHideUiBtn", () => arToggleUi());
+  // 2.4.66: props & effects — tap ✨ to open the row; the picks below
+  // apply at once and stick between opens (saved in state.arProps).
+  on("arPropsToggle", () => arTogglePropsRow());
+  const propPick = (id, key) => { const el = $(id); if (el) el.addEventListener("change", () => { const p = arPropsState(); p[key] = el.value; arApplyProps(); }); };
+  propPick("arFilterPick", "filter"); propPick("arPropPick", "prop"); propPick("arFramePick", "frame"); propPick("arScenePick", "scene");
   on("leaveAloneBtn", () => leaveAlone(3600e3));
   on("leaveAloneBtnPhone", () => leaveAlone(3600e3));
   on("leaveAloneDayBtn", () => leaveAloneTillTomorrow());
@@ -10538,8 +10710,8 @@ function arLocalCommand(raw) {
   const view = $("arView"), fig = $("arFigure");
   if (view && fig) {
     const pointers = new Map();
-    let pinchStart = 0, scaleStart = 1;
-    fig.addEventListener("pointerdown", (e) => { e.preventDefault(); try { fig.setPointerCapture(e.pointerId); } catch (err) {} pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pointers.size === 2) { const p = [...pointers.values()]; pinchStart = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); scaleStart = arState.figScale; } });
+    let pinchStart = 0, scaleStart = 1, angleStart = 0, rotStart = 0; // 2.4.66: twist = turn, pinch = zoom, one finger = drag — separate
+    fig.addEventListener("pointerdown", (e) => { e.preventDefault(); try { fig.setPointerCapture(e.pointerId); } catch (err) {} pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pointers.size === 2) { const p = [...pointers.values()]; pinchStart = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); scaleStart = arState.figScale; angleStart = Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x) * 180 / Math.PI; rotStart = arState.figRot || 0; } });
     fig.addEventListener("pointermove", (e) => {
       if (!pointers.has(e.pointerId)) return;
       const prev = pointers.get(e.pointerId);
@@ -10549,6 +10721,11 @@ function arLocalCommand(raw) {
         const p = [...pointers.values()];
         const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
         if (pinchStart > 0) arState.figScale = Math.max(0.5, Math.min(2.5, scaleStart * d / pinchStart));
+        // 2.4.66: twist the two fingers to turn her — full 360°, upside
+        // down included. Distance drives zoom, angle drives rotation;
+        // neither touches the other, or her spot.
+        const ang = Math.atan2(p[1].y - p[0].y, p[1].x - p[0].x) * 180 / Math.PI;
+        arState.figRot = arNormDeg(rotStart + arTwistDelta(angleStart, ang));
       } else {
         arState.figX = Math.max(5, Math.min(95, arState.figX + (e.clientX - prev.x) / r.width * 100));
         arState.figY = Math.max(10, Math.min(90, arState.figY + (e.clientY - prev.y) / r.height * 100));
@@ -10561,7 +10738,7 @@ function arLocalCommand(raw) {
     // 2.4.59: tap the empty view to hide the UI for a clean shot, tap
     // again to bring it back. Buttons, cards and her never trigger it.
     view.addEventListener("click", (e) => {
-      if (e.target.closest("#arBar, .ar-card, #arFigure")) return;
+      if (e.target.closest("#arBar, .ar-card, #arFigure, #arPropsToggle, #arPropsRow")) return;
       arToggleUi();
     });
     // 2.4.59: rotating the phone resizes the view — keep her placed.
