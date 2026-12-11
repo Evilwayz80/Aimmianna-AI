@@ -152,3 +152,9 @@ frequency Tony controls (off / sometimes / often), quiet hours,
 never spamming, guests never see it, with the honest in-app limit
 that a closed iPhone app cannot push a real notification or ring
 like a real call. All three are next-build work.
+(4) More Tony-and-her together time — shared friend/romantic/
+adult-mature activities and moments, actual hug/kiss/hold poses with
+both avatars physically together (she initiates sometimes too), her
+teasing/sarcastic comments and personality during activities, and
+her inviting him into moments. Adult side stays Tony-only and
+PIN-gated, suggestive never explicit.
