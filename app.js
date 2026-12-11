@@ -56,7 +56,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.77";
+const VERSION = "Aimmianna 3D v2.4.78";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -1470,7 +1470,41 @@ const OUTFITS = [
   { id: "plaid_skirt_ripped_jeans", label: "Plaid Skirt Ripped Jeans", desc: "Black band tee, ripped wide jeans, red plaid asymmetric skirt, chain arm warmers", file: "outfits/outfit112_plaid_skirt_ripped_jeans.webp", isNew: true },
   { id: "distressed_knit_mini", label: "Distressed Knit Mini", desc: "Black distressed knit sweater, black pleated mini skirt, chunky platform shoes", file: "outfits/outfit113_distressed_knit_mini.webp", isNew: true },
   { id: "smiley_shorts_set", label: "Smiley Shorts Set", desc: "Black halter crop top, black lace set, smiley-face denim shorts, black sneakers", file: "outfits/outfit114_smiley_shorts_set.webp", isNew: true },
-  { id: "gray_knit_crop_shorts", label: "Grey Knit Crop Shorts", desc: "Grey distressed knit crop sweater, black shorts, platform ankle boots", file: "outfits/outfit115_gray_knit_crop_shorts.webp", isNew: true }
+  { id: "gray_knit_crop_shorts", label: "Grey Knit Crop Shorts", desc: "Grey distressed knit crop sweater, black shorts, platform ankle boots", file: "outfits/outfit115_gray_knit_crop_shorts.webp", isNew: true },
+  // 2.4.78 — Tony's twenty swim/outfit pictures (flat-lay / product
+  // shots, nobody modeling). Nineteen went in as 24 pickable outfits
+  // (outfit116-139): the multi-bikini flat lay split into four sets
+  // and the three-black-sets picture split into three. One picture
+  // was removed entirely per Tony's rule: the black gold-stud bikini
+  // on a corkboard has a pinned photo of a person overlapping the
+  // bikini top, so she could not be cropped out without cutting the
+  // outfit — dropped, no spec built from it. The screenshot's
+  // phone/Pinterest UI was cropped out before wiring. See
+  // BUILD_NOTE_2.4.78.md.
+  { id: "blush_net_onepiece", label: "Blush Net One-Piece", desc: "Blush pink net cutout one-piece swimsuit", file: "outfits/outfit116_blush_net_onepiece.webp", isNew: true },
+  { id: "orange_purple_bikini", label: "Orange Purple Bikini", desc: "Orange triangle bikini with purple trim and strings", file: "outfits/outfit117_orange_purple_bikini.webp", isNew: true },
+  { id: "red_leopard_ring_bikini", label: "Red Leopard Ring Bikini", desc: "Red and leopard bikini with gold rings", file: "outfits/outfit118_red_leopard_ring_bikini.webp", isNew: true },
+  { id: "black_lace_floral_bikini", label: "Black Lace Floral Bikini", desc: "Black floral lace triangle bikini with tie sides", file: "outfits/outfit119_black_lace_floral_bikini.webp", isNew: true },
+  { id: "black_moon_constellation_bikini", label: "Moon Constellation Bikini", desc: "Black crescent-moon bikini with gold moon and star charms", file: "outfits/outfit120_black_moon_constellation_bikini.webp", isNew: true },
+  { id: "black_wrap_halter_shorts", label: "Wrap Halter Frayed Shorts", desc: "Black wrap halter top with black frayed denim shorts", file: "outfits/outfit121_black_wrap_halter_shorts.webp", isNew: true },
+  { id: "teal_crochet_bikini_shorts", label: "Teal Crochet Bikini Shorts", desc: "Teal crochet bikini top, floral bottoms, denim shorts, flip-flops", file: "outfits/outfit122_teal_crochet_bikini_shorts.webp", isNew: true },
+  { id: "black_pink_layered_bikini", label: "Black Pink Layered Bikini", desc: "Black and pink layered tie bikini", file: "outfits/outfit123_black_pink_layered_bikini.webp", isNew: true },
+  { id: "neon_green_coverup", label: "Neon Green Cover-Up", desc: "Neon green ring bikini with a white beach cover-up shirt", file: "outfits/outfit124_neon_green_coverup.webp", isNew: true },
+  { id: "red_lace_ruffle_bikini", label: "Red Lace Ruffle Bikini", desc: "Red lace triangle bikini with a red lace ruffle mini skirt", file: "outfits/outfit125_red_lace_ruffle_bikini.webp", isNew: true },
+  { id: "pink_bandeau_bikini", label: "Pink Bandeau Bikini", desc: "Hot pink bandeau bikini set", file: "outfits/outfit126_pink_bandeau_bikini.webp", isNew: true },
+  { id: "red_scoop_bikini", label: "Red Scoop Bikini", desc: "Red scoop bikini set", file: "outfits/outfit127_red_scoop_bikini.webp", isNew: true },
+  { id: "lime_green_bikini", label: "Lime Green Bikini", desc: "Lime green bikini set", file: "outfits/outfit128_lime_green_bikini.webp", isNew: true },
+  { id: "gold_triangle_bikini", label: "Gold Triangle Bikini", desc: "Gold triangle bikini top with black bottoms", file: "outfits/outfit129_gold_triangle_bikini.webp", isNew: true },
+  { id: "black_shell_charm_bikini", label: "Black Shell Charm Bikini", desc: "Black triangle bikini with a gold shell charm", file: "outfits/outfit130_black_shell_charm_bikini.webp", isNew: true },
+  { id: "black_white_trim_bikini", label: "Black White Trim Bikini", desc: "Black bikini with white trim and tie sides", file: "outfits/outfit131_black_white_trim_bikini.webp", isNew: true },
+  { id: "black_gold_rose_bikini", label: "Black Gold Rose Bikini", desc: "Black bikini with a gold rose clasp", file: "outfits/outfit132_black_gold_rose_bikini.webp", isNew: true },
+  { id: "hot_pink_triangle_bikini", label: "Hot Pink Triangle Bikini", desc: "Hot pink triangle bikini with tie sides", file: "outfits/outfit133_hot_pink_triangle_bikini.webp", isNew: true },
+  { id: "black_lace_skirt_bikini", label: "Black Lace Skirt Bikini", desc: "Black floral lace bikini with a black lace skirt", file: "outfits/outfit134_black_lace_skirt_bikini.webp", isNew: true },
+  { id: "black_lace_tie_bikini", label: "Black Lace Tie Bikini", desc: "Black lace triangle bikini with tie sides", file: "outfits/outfit135_black_lace_tie_bikini.webp", isNew: true },
+  { id: "cream_blue_floral_bikini_shorts", label: "Floral Bikini Lace Shorts", desc: "Cream and blue floral bikini with white lace shorts and a straw hat", file: "outfits/outfit136_cream_blue_floral_bikini_shorts.webp", isNew: true },
+  { id: "black_lace_sand_bikini", label: "Black Lace Sand Bikini", desc: "Black lace triangle bikini on the sand", file: "outfits/outfit137_black_lace_sand_bikini.webp", isNew: true },
+  { id: "navy_lace_ruffle_bikini", label: "Navy Lace Ruffle Bikini", desc: "Navy blue lace bikini with a navy lace ruffle mini skirt", file: "outfits/outfit138_navy_lace_ruffle_bikini.webp", isNew: true },
+  { id: "black_string_platform_bikini", label: "Black String Platform Bikini", desc: "Black string bikini with black platform mules", file: "outfits/outfit139_black_string_platform_bikini.webp", isNew: true }
 ];
 const OUTFIT_STYLE = {
   goth_velvet_dress: "goth", grunge_flannel: "grunge", pastel_goth: "alt", dark_hoodie: "emo", burgundy_dress: "goth",
@@ -1502,7 +1536,31 @@ const OUTFIT_STYLE = {
   white_tank_laceup_shorts: "grunge", graphic_tee_laceup_shorts: "grunge",
   burgundy_corset_shredded: "goth", band_tee_ripped_jeans: "grunge", spiderweb_skull_mini: "goth",
   plaid_skirt_ripped_jeans: "grunge", distressed_knit_mini: "emo", smiley_shorts_set: "alt",
-  gray_knit_crop_shorts: "emo"
+  gray_knit_crop_shorts: "emo",
+  blush_net_onepiece: "beach",
+  orange_purple_bikini: "beach",
+  red_leopard_ring_bikini: "beach",
+  black_lace_floral_bikini: "beach",
+  black_moon_constellation_bikini: "goth",
+  black_wrap_halter_shorts: "grunge",
+  teal_crochet_bikini_shorts: "beach",
+  black_pink_layered_bikini: "beach",
+  neon_green_coverup: "beach",
+  red_lace_ruffle_bikini: "beach",
+  pink_bandeau_bikini: "beach",
+  red_scoop_bikini: "beach",
+  lime_green_bikini: "beach",
+  gold_triangle_bikini: "beach",
+  black_shell_charm_bikini: "beach",
+  black_white_trim_bikini: "beach",
+  black_gold_rose_bikini: "beach",
+  hot_pink_triangle_bikini: "beach",
+  black_lace_skirt_bikini: "goth",
+  black_lace_tie_bikini: "beach",
+  cream_blue_floral_bikini_shorts: "beach",
+  black_lace_sand_bikini: "beach",
+  navy_lace_ruffle_bikini: "beach",
+  black_string_platform_bikini: "goth"
 };
 const STYLE_NAMES = { goth: "Goth", grunge: "Grunge", alt: "Alt", emo: "Emo", cozy: "Cozy", lounge: "Lounge", witchy: "Witchy", vampire: "Vampire", beach: "Beach", hunter: "Ghost Hunter" };
 OUTFITS.forEach((o) => { o.style = OUTFIT_STYLE[o.id] || "alt"; o.desc = STYLE_NAMES[o.style] + " — " + o.desc + (o.isNew ? " (new)" : ""); });
