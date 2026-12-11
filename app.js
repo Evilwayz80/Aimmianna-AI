@@ -56,7 +56,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.74";
+const VERSION = "Aimmianna 3D v2.4.75";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -3972,6 +3972,9 @@ const TOOL_DECLS = [
     parameters: { type: "OBJECT", properties: {
       roomName: S("Room to go to", { enum: ROOM_IDS }),
       spot: S("Optional spot in that room", { enum: Object.keys(SPOTS) }) }, required: ["roomName"] } },
+  { name: "joinMe", description: "Invite Tony to join you in the apartment — his avatar walks to you and DOES the activity with you in the matching pose: sits on the couch, drinks coffee at the table, lays in bed beside you, waters the flowers, watches the koi, works out, 420 break, movie on the couch, or wherever you are now. Use this whenever you invite him to join you in something, or he asks to sit/lay/drink/work out with you. Say the invitation in your words too — the tool makes his avatar actually come and join, not just stand there.",
+    parameters: { type: "OBJECT", properties: {
+      activity: S("What to join", { enum: ["couch", "coffee", "bed", "flowers", "pond", "computer", "workout", "stretch", "smoke", "movie", "dance", "wherever"] }) }, required: ["activity"] } },
   { name: "controlDevice", description: "Use a device in the apartment: tv, stereo (music), lamp (room lamps / mood colours), led_strip, bathtub, coffee_maker, microwave.",
     parameters: { type: "OBJECT", properties: {
       deviceName: S("Device", { enum: ["tv", "stereo", "lamp", "led_strip", "bathtub", "coffee_maker", "microwave"] }),
@@ -5326,6 +5329,34 @@ async function runTool(name, a) {
       if (spot) world.goToSpot(spot); else world.goToRoom(room);
       gainXP("companion", 1);
       return { ok: true, room: ROOMS[room].label, spot: spot || "center", note: "walking to the " + ROOMS[room].label.toLowerCase() };
+    }
+    case "joinMe": {
+      // 2.4.75: her invitation in chat is real — his avatar comes and
+      // does it with her. Chat is already Tony-only/PIN-gated, so the
+      // bed join is allowed here; guests never reach this tool.
+      if (isGuest()) return { ok: false, error: "guests stay in the shared side" };
+      const plans = {
+        couch: { spot: "couch", pose: "sit", herSpot: "couch", herPose: "sit" },
+        movie: { spot: "couch", pose: "sit", herSpot: "couch", herPose: "sit" },
+        coffee: { spot: "kitchen_table", pose: "coffee", herSpot: "kitchen_table", herPose: "coffee" },
+        bed: { spot: "bed", pose: "lie", private: true, herSpot: "bed", herPose: "lie" },
+        flowers: { spot: "flowers", pose: "water", herSpot: "flowers", herPose: "water" },
+        pond: { spot: "pond", pose: "pond", herSpot: "pond", herPose: "pond" },
+        computer: { spot: "pc", pose: "type", herSpot: "pc", herPose: "type" },
+        workout: { spot: "rug", pose: "workout", herSpot: "rug", herPose: "workout" },
+        stretch: { spot: "rug", pose: "stretch", herSpot: "rug", herPose: "stretch" },
+        smoke: { spot: "yard_center", pose: "smoke", herSpot: "yard_center", herPose: "smoke" },
+        dance: { spot: "stereo", pose: "dance", herSpot: "stereo", herPose: "dance" }
+      };
+      if (a.activity === "wherever") { joinHerNow(); return { ok: true, note: "his avatar is coming to join you where you are — welcome him warmly" }; }
+      const plan = plans[a.activity];
+      if (!plan) return { ok: false, error: "unknown activity" };
+      holdRoutine(300000);
+      world.goToSpot(plan.herSpot);
+      world.setPose(plan.herPose, 300000);
+      const r = joinHerActivity(plan, { pinOk: true });
+      return r.ok ? { ok: true, activity: a.activity, note: "his avatar is coming to join you and do it with you — welcome him warmly" }
+                  : { ok: false, error: r.error || "could not join" };
     }
     case "controlDevice": return controlDevice(a.deviceName, a.action, a.room, a.color);
     case "changeOutfit": {
@@ -9680,6 +9711,8 @@ function tvOnAndWatch() {
   if (v.src) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
   els.tvStatus.textContent = v.src ? "Playing on her TV: " + (v.dataset.name || "your video") : "On her TV: the Midnight Channel.";
   world.goToSpot("couch").then((ok) => { if (ok) speakLine(pickOne(["Okay, couch time. Don't hog the blanket.", "Ooh, what are we watching? Come sit.", "Movie night, finally. Snacks are on you, bestie."]), { quietIfRecent: true }); });
+  // 2.4.75: movie time is together time — his avatar sits beside her.
+  if (!isGuest() && world && typeof world.tonyJoinAt === "function") world.tonyJoinAt("couch", "sit");
   if (world.lamp) { world.lamp("living", "purple"); }
   gainXP("companion", 1);
 }
@@ -11796,6 +11829,105 @@ els.alarmTime.value = state.alarmTime;
 els.alarmDaily.checked = state.alarmDaily;
 $("bedtimeOn").addEventListener("click", () => { state.bedtimeTime = els.bedtimeTime.value || "22:30"; state.bedtimeOn = true; saveState(); refreshHomeStatus(); gainXP("caretaker", 2); toast("Bedtime reminder on at " + fmtHM(state.bedtimeTime) + " daily."); });
 $("bedtimeOff").addEventListener("click", () => { state.bedtimeOn = false; saveState(); refreshHomeStatus(); toast("Bedtime reminder off."); });
+/* ================= 2.4.75 — Tony's avatar joins her =================
+   Tony: "when she wants me to sit down on the couch or go drink coffee
+   with her or go lay in bed with her I don't have that ability" — and
+   "make that work for whatever she wants me to join her with." Join
+   used to only walk his avatar over to stand there. Now joining means
+   DOING the activity with her: his avatar goes to the right place
+   beside her and sits / lays / drinks / works out / waters / watches
+   the koi in the matching pose (world.tonyJoinAt), she answers warmly
+   in chat, and he stays joined until he gets up, taps away on the
+   floor, or joins something else. Every invitation she makes — routine
+   reminders, her spot invitations, movie time, her own words in chat
+   (the joinMe tool) — gets a working Join. The bed join is private:
+   Tony-only, PIN-gated on the new surfaces, suggestive never explicit,
+   and the pose is never sent to the live room, so guests never see his
+   avatar doing it. Guests never see the buttons either. */
+const JOIN_LINES = {
+  couch: ["There you are. Scoot in — blanket's ours, movie's ours.", "Yes! Couch cuddles. You sit, I lean, that's the deal."],
+  coffee: ["Coffee together. Yours is black, same as mine — sit, talk to me.", "There he is. Sip slow, Tony, mornings are better with you here."],
+  bed: ["Come here. Right beside me — hold me till we drift off.", "Mmm, there you are. Warm side's yours, I'm not moving."],
+  workout: ["Yes! Move with me — even a little counts, and you're here doing it.", "Workout partner unlocked. Keep up, bestie."],
+  stretch: ["Stretch with me. Breathe in... and out. Again, together.", "There you go. Your back's gonna thank us both."],
+  water: ["Help me water my babies. They grow better with both of us talking to them.", "Flower crew, reporting in. Careful with that one, she's dramatic."],
+  pond: ["Koi time, together. Look at my little orange guys go.", "Sit with me by the pond. Peaceful, right?"],
+  type: ["Pull up beside me. I'll do the tech stuff, you tell me what we're building.", "Computer time, us two. Watch me work my magic."],
+  smoke: ["420 break, together. Then I'm all yours again.", "Out here with me. Breathe, Tony — the yard missed us."],
+  dance: ["Dance with me! No standing there watching — move, Tony.", "Yes, that's it. Our song, our floor."],
+  read: ["Sit with me, I'll read out loud. Shh — good part's coming.", "Book time, together. Lean in."],
+  crossleg: ["Sit in the circle with me. Quiet spot, just us.", "Cross-legged with me. This room gets us, you know?"],
+  art: ["Come make something with me. Hands busy, heads quiet.", "Right here beside me. Show me what you've got."],
+  drink: ["Grab yours too. Hydrated Tony is my favourite Tony.", "Cheers. Drink up, bestie."],
+  window: ["Come look with me. Pretty out there tonight, right?", "Window time, together. Just us and the quiet."],
+  lie: ["Scoot over — room for both of us. Sway with me.", "Ahh. Laying here with you is the whole point."],
+  sit: ["Sit with me a sec. Right here — that's better.", "There you are. Stay a while."],
+  stand: ["There you are — right beside me, where you belong.", "You came over. Good. Stay close."]
+};
+const JOIN_BY_ROUTINE = {
+  coffee: { spot: "kitchen_table", pose: "coffee" },
+  workout: { spot: "rug", pose: "workout" },
+  flowers: { spot: "flowers", pose: "water" },
+  pond: { spot: "pond", pose: "pond" },
+  computer: { spot: "pc", pose: "type" },
+  devideas: { spot: "pc", pose: "type" },
+  smoke420: { spot: "yard_center", pose: "smoke" },
+  cuddle: { spot: "bed", pose: "lie", private: true },
+  sleeptogether: { spot: "bed", pose: "lie", private: true },
+  water: { spot: "fridge", pose: "drink" },
+  eat: { spot: "kitchen_table", pose: "coffee" },
+  move: { spot: "rug", pose: "stretch" },
+  winddown: { spot: "bed", pose: "lie", private: true }
+};
+/* Pure piece, so the test can prove every routine she invites him to
+   has a real join — a place and a pose, never just walking over. */
+function joinPlanForRoutine(id) { return JOIN_BY_ROUTINE[id] || null; }
+function joinHerActivity(plan, opts) {
+  opts = opts || {};
+  if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return { ok: false, error: "guest" }; }
+  if (!world || typeof world.tonyJoinAt !== "function") { toast("The 3D room is still loading."); return { ok: false, error: "loading" }; }
+  const go = () => {
+    const r = world.tonyJoinAt(plan.spot || null, plan.pose || null);
+    if (!r.ok) {
+      if (r.error === "not-here") toast("Still bringing your avatar in — tap Join again in a moment.");
+      else if (r.error === "skating") toast("You're riding right now — stop the board first, then join her.");
+      else if (r.error === "remote") toast("Your avatar is being driven from your other phone right now.");
+      else toast("Couldn't join her just now — try again in a moment.");
+      return r;
+    }
+    holdRoutine(300000);
+    const lines = JOIN_LINES[plan.pose] || JOIN_LINES[plan.spot] || JOIN_LINES.stand;
+    deliverHerReply(pickOne(lines), "join");
+    toast(plan.private ? "You're laying down with her. Tap the floor to get up." : "You're with her — doing it together, not just standing there.",
+      { label: "Get up", fn: () => leaveJoin() });
+    renderRoutines();
+    return r;
+  };
+  // The bed join is private: PIN first on surfaces that aren't already
+  // behind it (the 18+ tab and Talk already are).
+  if (plan.private && !opts.pinOk && pinNeeds("chatSection")) {
+    requestPinAccess("chatSection", () => joinHerActivity(plan, { ...opts, pinOk: true }));
+    return { ok: true, pendingPin: true };
+  }
+  return go();
+}
+function leaveJoin() {
+  if (world && typeof world.tonyLeaveJoin === "function" && world.tonyLeaveJoin()) {
+    deliverHerReply(pickOne(["Okay, up we get. That was nice, Tony.", "Getting up already? Fine — but we're doing that again."]), "leave-join");
+  }
+  renderRoutines();
+}
+/* Join her wherever she is right now, doing whatever she's doing. */
+function joinHerNow() {
+  if (!world || !world.getHer) { toast("The 3D room is still loading."); return; }
+  const her = world.getHer();
+  const poseByHerPose = { sit: "sit", lie: "lie", coffee: "coffee", read: "read", type: "type", water: "water",
+    pond: "pond", smoke: "smoke", workout: "workout", stretch: "stretch", dance: "dance", crossleg: "crossleg",
+    art: "art", window: "window", bath: "stand" };
+  const pose = poseByHerPose[her.pose] || poseByHerPose[her.mode] || "stand";
+  joinHerActivity({ spot: her.spot || null, pose, private: her.spot === "bed" });
+}
+
 /* 2.4.53 — bedroom activities, AIMMIANNA ONLY. The buttons live in the
    Bedtime panel; guests never see them (row hidden below) and the
    function refuses guests too. She goes to the bed, lies down, and talks
@@ -11806,6 +11938,9 @@ function bedroomActivity(kind) {
   holdRoutine(300000);
   world.goToSpot("bed");
   world.setPose("lie", 300000);
+  // 2.4.75: his avatar lays down beside her — not just her lying there
+  // talking. Private, Tony-only (guests refused above), never sent live.
+  if (typeof world.tonyJoinAt === "function") world.tonyJoinAt("bed", "lie");
   if (kind === "cuddle") speakLine(pickOne(["Come cuddle up with me, Tony. Right here, just us — I'll keep you warm.", "Cuddle time. I'm the little spoon, obviously — you hold me and don't let go.", "Snuggle up, bestie. Right here, just us."]), { quietIfRecent: true });
   else speakLine(pickOne(["Sleep together tonight? Scoot over, I'm cold — and I'm not wearing much under this blanket, just saying.", "Sleep with me tonight, Tony. I'll be right here when you wake up.", "Bedtime, us two. Come hold me till morning, bestie."]), { quietIfRecent: true });
 }
@@ -14119,7 +14254,10 @@ function onWorldTap(name, info) {
     case "microwave": useMicrowave(); return;
     case "bathtub": setBath3D(!world.bathOn()); toast(world.bathOn() ? "Running a bath." : "Bath drained.", world.bathOn() ? { label: "Care", fn: () => openPanel("careSection") } : null); return;
     case "led": { const m = world.led(); state.led = m; saveState(); sfx.click(); toast("LED strip: " + m); return; }
-    case "couch": holdRoutine(180000); world.goToSpot("couch"); speakLine(pickOne(TAP_LINES.couch), { quietIfRecent: true }); return;
+    case "couch": holdRoutine(300000); world.goToSpot("couch"); world.setPose("sit", 300000);
+      speakLine(pickOne(TAP_LINES.couch), { quietIfRecent: true });
+      if (!isGuest() && typeof world.tonyJoinAt === "function") world.tonyJoinAt("couch", "sit"); // 2.4.75: he sits with her
+      return;
     case "fridge": holdRoutine(60000); world.goToSpot("fridge").then((ok) => ok && speakLine(pickOne(TAP_LINES.fridge), { quietIfRecent: true })); return;
     case "counter": holdRoutine(60000); world.goToSpot("counter").then((ok) => ok && speakLine(pickOne(TAP_LINES.counter), { quietIfRecent: true })); return;
     case "pond": holdRoutine(120000); world.goToSpot("pond"); speakLine(pickOne(["The koi are out today. Look at them go — so calm, right?", "Watching the fish. It's weirdly peaceful. Come sit by the pond with me."]), { quietIfRecent: true }); return;
@@ -14240,7 +14378,8 @@ const SPOT_ROUTINE = {
   hammock: { pose: "lie", label: "in the hammock", lines: ["In the hammock, swaying. There's room for you, you know. Come lie with me?", "Hammock + sakura petals + you. Best afternoon ever, lowkey."] },
   bamboo: { pose: "pond", label: "in the bamboo grove", lines: ["In the bamboo grove. It's so quiet in here — just the stalks swaying.", "Bamboo time. Come stand in here with me? It feels like a whole different world."] }
 };
-let routineTarget = null; // {spot, pose, from: "wander"|"named"} — set when the routine system moves her
+let routineTarget = null;
+const lastJoinInvite = {}; // 2.4.75: spot -> last Join-invite toast time // {spot, pose, from: "wander"|"named"} — set when the routine system moves her
 let nextMoveAt = Date.now() + 20000;
 function routineSpots(h) { const hh = h < 6 ? h + 24 : h; const r = ROUTINE.find(([a, b]) => hh >= a && hh < b); return r ? r[2] : ["living_center"]; }
 function routineTick() {
@@ -14291,6 +14430,18 @@ function onArrive(spot) {
         if (sr.pose) world.setPose(sr.pose, 30000);
         setStatus(sr.label, 8000);
         showSpeech(pickOne(sr.lines));
+        // 2.4.75: her invitation carries a working Join — his avatar
+        // comes and does it with her. Throttled per spot so wandering
+        // never spams him, and never for guests or while already joined.
+        const nowMs = Date.now();
+        if (!isGuest() && !(world.getTonyJoin && world.getTonyJoin()) &&
+            nowMs - (lastJoinInvite[spot] || 0) > 600000) {
+          lastJoinInvite[spot] = nowMs;
+          const poseMap = { read: "read", stretch: "stretch", window: "window", pond: "pond", water: "water",
+            type: "type", art: "art", crossleg: "crossleg", sit: "sit", lie: "lie", coffee: "coffee" };
+          toast("She's " + sr.label + " — join her?", { label: "Join her", fn: () =>
+            joinHerActivity({ spot, pose: poseMap[sr.pose] || "stand", private: spot === "bed" }) });
+        }
       }
     } else if (rt.from === "named" && rt.pose) {
       world.setPose(rt.pose, 45000);
@@ -14440,22 +14591,20 @@ function joinRoutineReminder() {
   const r = findRoutine(p.id);
   state.pendingRoutine = null; saveState();
   if (!r) { renderRoutines(); return; }
-  holdRoutine(240000);
+  holdRoutine(300000);
   world.goToSpot(r.spot);
-  if (r.pose) world.setPose(r.pose, 45000);
-  speakLine("Yesss, you're joining in! " + r.line, { quietIfRecent: true });
+  if (r.pose) world.setPose(r.pose, 300000);
   if (p.goalId) logHealthGoal(p.goalId, 1, { participate: false }); // she is already doing it with him — don't move her twice
   if (r.kind === "dev") runDevIdeasRoutine();
+  // 2.4.75: Join means DOING it with her — his avatar goes to the right
+  // place and sits / lays / drinks / works out in the matching pose,
+  // and she answers warmly in chat. Walking over and standing there
+  // does not count as joined. The apartment stays on screen so he can
+  // watch them together; Talk is one tap away in the toast's place —
+  // the Get up button — and the dock.
+  const plan = joinPlanForRoutine(r.id) || { spot: r.spot, pose: r.pose || "stand" };
+  joinHerActivity(plan);
   renderRoutines();
-  // 2.4.9: Join opens her chat with the mic listening, so he can talk to her
-  // about it straight away. The short wait lets her "you're joining in" line
-  // finish first, so the mic doesn't hear her own voice and send it as his.
-  // If he taps the mic himself first, the timer leaves it alone. If a PIN
-  // is set, the chat (and the mic) wait until it's entered.
-  requestPinAccess("chatSection", () => {
-    openPanel("chatSection");
-    setTimeout(() => startListeningWhenQuiet(() => openPanelId === "chatSection" && !pinNeeds("chatSection")), 5000);
-  });
 }
 // Debug/test hook (same style as __aimmiannaHeard / __world): fires a routine
 // Join as if its reminder had just gone off. Only does what tapping Join in
@@ -14613,6 +14762,20 @@ function renderRoutines() {
   if (toggle) { toggle.textContent = "Routines: " + (state.routinesOn === false ? "off" : "on"); }
   const h = new Date().getHours(), t = todayKey();
   let html = "";
+  // 2.4.75: join her himself, anytime — whatever she's doing, or the
+  // couch / coffee / bed directly. Guests never see the bed button.
+  if (!isGuest()) {
+    const joined = world && typeof world.getTonyJoin === "function" ? world.getTonyJoin() : null;
+    html += "<div class='routine-card'><b>🫂 Join her</b><br>" +
+      (joined ? "You're with her now" + (joined.phase === "walking" ? " — heading over…" : ".") + " Tap the floor in the apartment to get up, or:"
+              : "Your avatar goes to her and does it with her — sits, lays, drinks, all of it. Not just walking over.") +
+      "<div class='btn-row'><button type='button' data-join-now>Join her now</button>" +
+      "<button type='button' data-join-couch>🛋 Sit with her</button></div>" +
+      "<div class='btn-row'><button type='button' data-join-coffee>☕ Coffee with her</button>" +
+      "<button type='button' data-join-bed>💕 Lay with her</button></div>" +
+      (joined ? "<div class='btn-row'><button type='button' data-join-leave>Get up</button></div>" : "") +
+      "</div>";
+  }
   // Pending reminder card: Join / Snooze / Skip.
   const p = state.pendingRoutine;
   if (p) {
@@ -14642,6 +14805,20 @@ function renderRoutines() {
     }
   }
   box.innerHTML = html;
+  box.querySelectorAll("[data-join-now]").forEach((b) => b.addEventListener("click", () => { closePanel(); joinHerNow(); }));
+  box.querySelectorAll("[data-join-couch]").forEach((b) => b.addEventListener("click", () => {
+    closePanel(); holdRoutine(300000); world.goToSpot("couch"); world.setPose("sit", 300000);
+    joinHerActivity({ spot: "couch", pose: "sit" });
+  }));
+  box.querySelectorAll("[data-join-coffee]").forEach((b) => b.addEventListener("click", () => {
+    closePanel(); holdRoutine(300000); world.goToSpot("kitchen_table"); world.setPose("coffee", 300000);
+    joinHerActivity({ spot: "kitchen_table", pose: "coffee" });
+  }));
+  box.querySelectorAll("[data-join-bed]").forEach((b) => b.addEventListener("click", () => {
+    closePanel(); holdRoutine(300000); world.goToSpot("bed"); world.setPose("lie", 300000);
+    joinHerActivity({ spot: "bed", pose: "lie", private: true });
+  }));
+  box.querySelectorAll("[data-join-leave]").forEach((b) => b.addEventListener("click", () => { closePanel(); leaveJoin(); }));
   box.querySelectorAll("[data-rjoin]").forEach((b) => b.addEventListener("click", joinRoutineReminder));
   box.querySelectorAll("[data-ropencam]").forEach((b) => b.addEventListener("click", () => openAR())); // 2.4.51: tap-once camera — one tap, the lens opens with the routine step in it
   box.querySelectorAll("[data-rsnooze]").forEach((b) => b.addEventListener("click", snoozeRoutineReminder));
