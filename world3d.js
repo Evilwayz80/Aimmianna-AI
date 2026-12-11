@@ -402,7 +402,10 @@ export const ROOMS = {
   beach:    { id: "beach",    label: "Beach & Pool", x0: 2, x1: 12 },
   // Her nail & hair salon (2.4.79): a real room east of the ritual
   // room — chair, mirror, nail table, shelves of stock and supplies.
-  salon:    { id: "salon",    label: "Her Salon",   x0: 20.5, x1: 26 }
+  salon:    { id: "salon",    label: "Her Salon",   x0: 20.5, x1: 26 },
+  // Her little garden (2.4.80): east of the beach — mushroom beds and
+  // 420 rows she tends as part of her life, decorated her way.
+  garden:   { id: "garden",   label: "Her Garden",  x0: 12.5, x1: 19.5 }
 };
 const ROOM_ORDER = ["bedroom", "living", "kitchen", "bathroom", "ritual", "salon"]; // 2.4.79: + her salon
 const Z_BACK = -4, Z_FRONT = 3.4, WALL_H = 3.4, HALL_Z = 1.9;
@@ -457,7 +460,13 @@ export const SPOTS = {
   // Salon spots (2.4.79).
   salon_chair:    { room: "salon",    x: 23.2,  z: -2.45, pose: "art" },
   salon_nails:    { room: "salon",    x: 21.7,  z: -2.45, pose: "art" },
-  salon_center:   { room: "salon",    x: 23.2,  z: 0.7 }
+  salon_center:   { room: "salon",    x: 23.2,  z: 0.7 },
+  // Garden spots (2.4.80) — beds z 28..32, path down the middle.
+  garden_center:  { room: "garden",   x: 16.0,  z: 30.0 },
+  garden_path:    { room: "garden",   x: 16.0,  z: 28.2 },
+  mushroom_beds:  { room: "garden",   x: 14.6,  z: 30.2, pose: "water" },
+  herb_rows:      { room: "garden",   x: 17.4,  z: 30.2, pose: "water" },
+  garden_bench:   { room: "garden",   x: 16.0,  z: 32.2, pose: "sit" }
 };
 export const ROOM_SPOTS = {
   bedroom: ["bedside", "vanity", "nightstand", "bedroom_center", "bed", "window"],
@@ -469,12 +478,14 @@ export const ROOM_SPOTS = {
   park: ["park_center", "halfpipe", "rail", "bowl", "ramp"],
   builder: ["builder_center"],
   beach: ["beach_center", "towel", "shore", "surf", "pool", "pool_deck"],
-  salon: ["salon_chair", "salon_nails", "salon_center"]
+  salon: ["salon_chair", "salon_nails", "salon_center"],
+  garden: ["garden_center", "garden_path", "mushroom_beds", "herb_rows", "garden_bench"]
 };
 export function roomAt(x, z) {
   // Builder World (2.4.22) sits south of the park (z > 17.5, x 2..12) —
   // check it before the park, which shares the same x range further north.
   // The beach (2.4.79) sits south of the Builder World (z > 26.5).
+  if (z != null && z > 26.5 && x >= 12.5 && x <= 19.5) return "garden"; // 2.4.80: east of the beach
   if (z != null && z > 26.5 && x >= 2 && x <= 12) return "beach";
   if (z != null && z > 17.5 && x >= 2 && x <= 12) return "builder";
   // The park sits south of the yard fence (z > 8.2, x 3..11) — check it
@@ -1805,6 +1816,11 @@ export function createWorld(opts) {
   beachLamp.position.set(7, 3.8, 31);
   scene.add(beachLamp);
   roomLights.beach = { light: beachLamp, mode: 1, base: 15, shades: [], glows: [] };
+  // Her garden (2.4.80) gets the same treatment: soft green moon lamp.
+  const gardenLamp = new THREE.PointLight(0xc8ffd8, 14, 14, 1.25);
+  gardenLamp.position.set(16, 3.6, 30);
+  scene.add(gardenLamp);
+  roomLights.garden = { light: gardenLamp, mode: 1, base: 14, shades: [], glows: [] };
 
   /* ------------ shell: floors, walls, partitions */
   const floorTex = {
@@ -2279,6 +2295,143 @@ export function createWorld(opts) {
   const beachSkull = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), mat.skull);
   beachSkull.position.set(2.8, 1.12, 27.4); beachSkullG.add(beachSkull);
   tagged(beachSkullG, "beachskull");
+
+
+  /* ------------ Her little garden (2.4.80): east of the beach —
+     mushroom beds and 420 rows she tends as part of her life,
+     decorated her way: goth fence, arch + sign, string lights,
+     skulls, purple flowers, bench, watering can, baskets. */
+  const gardenSoilTex = canvasTex(256, 256, (g, w) => {
+    g.fillStyle = "#241a12"; g.fillRect(0, 0, w, w);
+    for (let i = 0; i < 1100; i++) {
+      g.fillStyle = Math.random() < 0.5 ? "rgba(90,64,36,0.35)" : "rgba(24,34,18,0.4)";
+      g.fillRect(Math.random() * w, Math.random() * w, 3, 2);
+    }
+  }, [4, 4]);
+  const gardenSlab = new THREE.Mesh(new THREE.PlaneGeometry(7, 7),
+    new THREE.MeshLambertMaterial({ map: gardenSoilTex }));
+  gardenSlab.rotation.x = -Math.PI / 2; gardenSlab.position.set(16, 0.004, 30); scene.add(gardenSlab);
+  gardenSlab.userData.tap = "floor"; tappables.push(gardenSlab);
+  // Stone path down the middle.
+  for (let i = 0; i < 7; i++) {
+    const stone = cyl(0.34, 0.38, 0.05, new THREE.MeshLambertMaterial({ color: 0x5a5266 }), 16, 0.025, 27.2 + i * 0.92, 9);
+    stone.userData.tap = "floor"; tappables.push(stone);
+  }
+  // Low goth fence around the garden, gap at the arch (north-west).
+  const gardenFenceG = new THREE.Group(); scene.add(gardenFenceG);
+  const fencePostG = (x, z) => {
+    box(0.09, 0.85, 0.09, mat.black, x, 0.42, z, gardenFenceG);
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.18, 4), mat.gold);
+    spike.position.set(x, 0.94, z); gardenFenceG.add(spike);
+  };
+  for (let x = 12.7; x <= 19.3; x += 0.95) { if (x < 15.1 || x > 16.9) fencePostG(x, 26.7); fencePostG(x, 33.3); }
+  for (let z = 27.6; z <= 32.4; z += 0.95) { fencePostG(12.7, z); fencePostG(19.3, z); }
+  box(2.6, 0.06, 0.05, mat.black, 13.9, 0.62, 26.7, gardenFenceG);
+  box(2.6, 0.06, 0.05, mat.black, 18.1, 0.62, 26.7, gardenFenceG);
+  box(6.6, 0.06, 0.05, mat.black, 16, 0.62, 33.3, gardenFenceG);
+  box(0.05, 0.06, 6.6, mat.black, 12.7, 0.62, 30, gardenFenceG);
+  box(0.05, 0.06, 6.6, mat.black, 19.3, 0.62, 30, gardenFenceG);
+  // Arch + sign at the entrance.
+  const gardenArchG = new THREE.Group(); scene.add(gardenArchG);
+  for (const px of [15.3, 16.7]) {
+    box(0.13, 1.7, 0.13, mat.darkWood, px, 0.85, 26.7, gardenArchG);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.28, 4), mat.gold);
+    cap.position.set(px, 1.84, 26.7); gardenArchG.add(cap);
+  }
+  const gardenArch = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.05, 8, 20, Math.PI), mat.gold);
+  gardenArch.position.set(16, 1.7, 26.7); gardenArchG.add(gardenArch);
+  tagged(gardenArchG, "gardenarch");
+  const gardenSignTex = canvasTex(512, 128, (g, w, h) => {
+    g.fillStyle = "#0d0a10"; g.fillRect(0, 0, w, h);
+    g.strokeStyle = "#b8902e"; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10);
+    g.fillStyle = "#7be495"; g.font = "bold 54px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText("HER GARDEN", w / 2, h / 2 + 2);
+  });
+  const gardenSign = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), new THREE.MeshLambertMaterial({ map: gardenSignTex }));
+  gardenSign.position.set(16, 2.35, 26.75); scene.add(gardenSign);
+  tagged(gardenSign, "gardensign");
+  // Raised beds: mushrooms west, 420 rows east.
+  function raisedBed(cx, cz) {
+    const g = new THREE.Group(); scene.add(g);
+    box(2.2, 0.32, 3.4, mat.darkWood, cx, 0.16, cz, g);
+    box(2.0, 0.1, 3.2, new THREE.MeshLambertMaterial({ color: 0x2e2014 }), cx, 0.34, cz, g);
+    for (const dx of [-1.05, 1.05]) for (const dz of [-1.65, 1.65])
+      box(0.12, 0.5, 0.12, mat.black, cx + dx, 0.25, cz + dz, g);
+    return g;
+  }
+  const mushroomBedG = raisedBed(14.0, 30.2);
+  const capCols = [0xc01535, 0x8a3adf, 0xff4fa8, 0xd84315];
+  for (let i = 0; i < 14; i++) {
+    const mx = 13.35 + (i % 3) * 0.62 + (i % 2) * 0.14, mz = 28.9 + Math.floor(i / 3) * 0.62;
+    const hgt = 0.22 + (i % 4) * 0.07;
+    cyl(0.045, 0.06, hgt, mat.skull, mx, 0.39 + hgt / 2, mz, 8, mushroomBedG);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.16 + (i % 3) * 0.03, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshLambertMaterial({ color: capCols[i % capCols.length] }));
+    cap.position.set(mx, 0.39 + hgt, mz); mushroomBedG.add(cap);
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 5), mat.white);
+    dot.position.set(mx + 0.06, 0.46 + hgt, mz + 0.08); mushroomBedG.add(dot);
+  }
+  // A couple of logs the mushrooms grow on too.
+  for (const [lx, lz] of [[13.5, 32.2], [14.6, 32.25]]) {
+    const log = cyl(0.14, 0.14, 0.9, mat.wood, lx, 0.48, lz, 9, mushroomBedG);
+    log.rotation.z = Math.PI / 2;
+  }
+  tagged(mushroomBedG, "mushroombeds");
+  const herbBedG = raisedBed(18.0, 30.2);
+  for (let i = 0; i < 12; i++) {
+    const hx = 17.4 + (i % 3) * 0.6, hz = 29.0 + Math.floor(i / 3) * 0.78;
+    const hgt = 0.75 + (i % 4) * 0.16;
+    cyl(0.03, 0.045, hgt, new THREE.MeshLambertMaterial({ color: 0x2e5a26 }), hx, 0.39 + hgt / 2, hz, 7, herbBedG);
+    for (let j = 0; j < 7; j++) {
+      const leaf = box(0.05, 0.34, 0.012, new THREE.MeshLambertMaterial({ color: j % 2 ? 0x3f8a34 : 0x2e6a28, side: THREE.DoubleSide }),
+        hx + Math.cos(j / 7 * Math.PI * 2) * 0.13, 0.39 + hgt - 0.08, hz + Math.sin(j / 7 * Math.PI * 2) * 0.13, herbBedG);
+      leaf.rotation.y = -j / 7 * Math.PI * 2; leaf.rotation.z = 0.65;
+    }
+    const bud = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 7),
+      new THREE.MeshLambertMaterial({ color: 0x6ab04c }));
+    bud.position.set(hx, 0.45 + hgt, hz); herbBedG.add(bud);
+  }
+  tagged(herbBedG, "herbrows");
+  // Bench at the south end, watering can + harvest baskets by the path.
+  const gardenBenchG = new THREE.Group(); scene.add(gardenBenchG);
+  box(1.5, 0.09, 0.42, mat.darkWood, 16, 0.46, 32.2, gardenBenchG);
+  box(1.5, 0.5, 0.07, mat.darkWood, 16, 0.82, 32.42, gardenBenchG);
+  for (const dx of [-0.62, 0.62]) box(0.09, 0.46, 0.38, mat.black, 16 + dx, 0.23, 32.2, gardenBenchG);
+  tagged(gardenBenchG, "gardenbench");
+  const canG = new THREE.Group(); scene.add(canG);
+  cyl(0.16, 0.19, 0.3, new THREE.MeshLambertMaterial({ color: 0x8a0f2e }), 15.35, 0.15, 28.6, 12, canG);
+  const canSpout = cyl(0.025, 0.04, 0.42, mat.steel, 15.12, 0.24, 28.6, 8, canG);
+  canSpout.rotation.z = 0.9;
+  const canHandle = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.025, 6, 14, Math.PI), mat.steel);
+  canHandle.position.set(15.35, 0.3, 28.6); canG.add(canHandle);
+  tagged(canG, "wateringcan");
+  for (const [bx, bz, fill] of [[16.75, 28.6, 0xc01535], [16.75, 29.25, 0x3f8a34]]) {
+    const basketG = new THREE.Group(); scene.add(basketG);
+    cyl(0.24, 0.17, 0.24, mat.wood, bx, 0.12, bz, 10, basketG);
+    const heap = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 7),
+      new THREE.MeshLambertMaterial({ color: fill }));
+    heap.scale.y = 0.55; heap.position.set(bx, 0.27, bz); basketG.add(heap);
+    tagged(basketG, fill === 0xc01535 ? "mushroombeds" : "herbrows");
+  }
+  // String lights over the path + purple flowers + garden skull.
+  for (let i = 0; i < 6; i++) {
+    glowSprite(i % 2 ? 0xff4fa8 : 0x7be495, 0.55, 15.35 + (i % 2) * 1.3, 1.75, 27.6 + i * 0.95, null, 0.55);
+  }
+  for (const [fx, fz] of [[13.0, 27.3], [19.0, 27.3], [13.0, 32.9], [19.0, 32.9], [15.2, 33.0], [16.8, 33.0]]) {
+    cyl(0.02, 0.03, 0.4, new THREE.MeshLambertMaterial({ color: 0x2e5a26 }), fx, 0.2, fz, 6);
+    const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 7),
+      new THREE.MeshLambertMaterial({ color: 0xa040ff }));
+    bloom.position.set(fx, 0.45, fz); scene.add(bloom);
+  }
+  const gardenSkullG = new THREE.Group(); scene.add(gardenSkullG);
+  cyl(0.05, 0.06, 1.0, mat.darkWood, 18.9, 0.5, 27.5, 8, gardenSkullG);
+  const gardenSkull = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), mat.skull);
+  gardenSkull.position.set(18.9, 1.12, 27.5); gardenSkullG.add(gardenSkull);
+  for (const ex of [-0.06, 0.06]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), mat.black);
+    eye.position.set(18.9 + ex, 1.14, 27.65); gardenSkullG.add(eye);
+  }
+  tagged(gardenSkullG, "gardenskull");
 
   /* ------------ ritual room (2.4.7): altar, candles, crystal ball ------ */
   // Pentagram rug in the middle of the room.
@@ -2926,6 +3079,19 @@ export function createWorld(opts) {
   // two mugs
   for (const x of [8.0, 8.2]) cyl(0.045, 0.04, 0.1, mat.velvetRed, x, 0.98, -3.5, 10, cm);
   tagged(cm, "coffee");
+
+  // Her recipe book (2.4.80) on the counter — mushroom dishes and
+  // 420 treats, favourites marked. Tap opens her recipe book.
+  const recipeBookG = new THREE.Group(); scene.add(recipeBookG);
+  const bookCover = box(0.34, 0.05, 0.46, mat.velvetRed, 6.55, 0.955, -3.55, recipeBookG);
+  bookCover.rotation.y = -0.3;
+  const bookPages = box(0.3, 0.035, 0.42, mat.white, 6.55, 0.975, -3.55, recipeBookG);
+  bookPages.rotation.y = -0.3;
+  const bookHeart = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 7),
+    new THREE.MeshLambertMaterial({ color: 0xff4fa8 }));
+  bookHeart.scale.set(1, 0.45, 1); bookHeart.position.set(6.55, 1.0, -3.55); recipeBookG.add(bookHeart);
+  tagged(recipeBookG, "recipebook");
+
   // pendant lamp
   const pend = new THREE.Group(); scene.add(pend);
   cyl(0.008, 0.008, 0.75, mat.black, 6.8, 3.02, -1.2, 4, pend);
@@ -3879,6 +4045,11 @@ export function createWorld(opts) {
     pool_deck:     { x: 4.7, z: 28.1, heading: Math.PI, pose: "sit" },
     park_center:   { x: 7.7, z: 12.6, heading: 0, pose: "skate" },
     salon_chair:   { x: 24.1, z: -2.45, heading: Math.PI, pose: "sit" },
+    // 2.4.80: garden join places — beside her at the beds / bench.
+    garden_center: { x: 16.7, z: 30.3, heading: 0, pose: "stand" },
+    mushroom_beds: { x: 15.35, z: 30.2, heading: -Math.PI / 2, pose: "water" },
+    herb_rows:     { x: 16.65, z: 30.2, heading: Math.PI / 2, pose: "water" },
+    garden_bench:  { x: 16.62, z: 32.2, heading: 0, pose: "sit" },
     salon_nails:   { x: 22.5, z: -2.45, heading: Math.PI, pose: "sit" },
     halfpipe:      { x: 5.3, z: 15.2, heading: 0, pose: "skate" }
   };
@@ -4804,7 +4975,7 @@ export function createWorld(opts) {
     // The park floor runs to z 17 and the builder field to z 26.5 — but
     // only inside their x ranges; anywhere else the floor ends at the
     // yard (z 8.0), as before.
-    const zMax = (x >= 2 && x <= 12) ? 35.6 : 8.0; // 2.4.79: through to the beach + ocean
+    const zMax = (x >= 2 && x <= 12) ? 35.6 : (x >= 12.5 && x <= 19.5) ? 33.2 : 8.0; // 2.4.80: + her garden
     z = Math.max(-2.9, Math.min(zMax, z));
     return { x, z };
   }
@@ -4880,7 +5051,7 @@ export function createWorld(opts) {
   }
   function goToRoom(room) {
     const list = ROOM_SPOTS[room]; if (!list) return Promise.resolve(false);
-    const main = { bedroom: "bedroom_center", living: "living_center", kitchen: "counter", bathroom: "bath_center", ritual: "ritual_center", yard: "yard_center", park: "park_center", builder: "builder_center", beach: "beach_center", salon: "salon_center" }[room]; // 2.4.22: builder was missing — goToRoom("builder") silently resolved false and she stayed put (hub + panel "Go to the Builder World" both call it).
+    const main = { bedroom: "bedroom_center", living: "living_center", kitchen: "counter", bathroom: "bath_center", ritual: "ritual_center", yard: "yard_center", park: "park_center", builder: "builder_center", beach: "beach_center", salon: "salon_center", garden: "garden_center" }[room]; // 2.4.22: builder was missing — goToRoom("builder") silently resolved false and she stayed put (hub + panel "Go to the Builder World" both call it).
     return goToSpot(main);
   }
   function placeAt(name) {
@@ -4964,7 +5135,7 @@ export function createWorld(opts) {
     } else {
       const r = ROOMS[cam.room]; const cx = (r.x0 + r.x1) / 2; const W = r.x1 - r.x0;
       // Outdoor rooms sit outside the front wall — look at their middle.
-      const lookZ = cam.room === "yard" ? 5.8 : cam.room === "park" ? 12.6 : -1.6;
+      const lookZ = cam.room === "yard" ? 5.8 : cam.room === "park" ? 12.6 : cam.room === "beach" ? 30.0 : cam.room === "garden" ? 30.0 : cam.room === "builder" ? 22.0 : -1.6; // 2.4.80: outdoor room views
       const vfov = THREE.MathUtils.degToRad(camera.fov);
       const hfovHalf = Math.atan(Math.tan(vfov / 2) * aspect);
       const fitW = W * (portrait ? 0.7 : 0.98);
