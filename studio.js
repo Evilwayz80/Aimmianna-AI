@@ -1,11 +1,13 @@
 /* Aimmianna — Solo Creator Studio (2.4.48)
    Her own studio room: vibes, tracks, tarot, keepsakes, things Tony
-   teaches her, and the App Workshop where she builds NEW apps on her own.
+   teaches her, and the App Workshop where she builds new apps and helps repair other projects.
 
    The rules, in plain words:
-   - She can write code for NEW app projects here (with her Gemini brain),
-     never for her own app or her own AI code. Anything that looks like her
-     own code is refused, the same split as draftCode.
+   - She can write code for NEW app projects here and help repair or
+     finish EXISTING other projects (Tony's Dark Launcher included),
+     with her Gemini brain. Only her own AI code/brain/rules/approval
+     gate/constitution is locked for Tony + Muse; another project is
+     never refused by citing that lockdown.
    - Every app starts as a Draft. Tony tests it in the sandbox preview.
      Only Tony can approve it: Tony's role, on his Windows PC, with his PIN.
    - Each project runs Build → Test → Beta → Release → patches. She can run
@@ -427,6 +429,10 @@ export function studioNextStep(p) {
    HTML file plus a short readme. Drafts only; nothing is uploaded. */
 export function studioExportFiles(p) {
   const name = (p && p.name) || "My app";
+  if (p && Array.isArray(p.sourceFiles) && p.sourceFiles.length) {
+    const readme = name + " — source files opened from Our Files in Aimmianna's Solo Studio, v" + (p.version || "0.1.0") + ".\n\nThese are other-project source files she helped read/repair. Building or installing an Android APK happens outside her app with Tony + Muse.\n";
+    return p.sourceFiles.map((f) => ({ name: f.path, data: f.code })).concat([{ name: "README-studio.txt", data: readme }]);
+  }
   const index = buildDoc({ name, html: (p && p.html) || "", css: (p && p.css) || "", js: (p && p.js) || "" });
   const readme = name + " — exported from Aimmianna's Solo Studio, v" + ((p && p.version) || "0.1.0") + ".\n\nWHAT'S HERE\nindex.html — the whole app in one file. Open it in a browser to play it.\n\nHOW TO PUBLISH\nOpen Tools & Skills, then Market Kit, in Aimmianna to draft a store listing — or upload index.html to itch.io (an HTML project) or any free website host.\n";
   return [{ name: "index.html", data: index }, { name: "README.txt", data: readme }];
@@ -588,7 +594,7 @@ function bump(v, kind) {
 const sameCode = (p, s) => !!s && s.html === p.html && s.css === p.css && s.js === p.js;
 function migrate(p) {
   p.bugs = p.bugs || []; p.changelog = p.changelog || []; p.store = p.store || {}; p.assets = p.assets || [];
-  p.sales = p.sales || []; p.feedback = p.feedback || [];
+  p.sales = p.sales || []; p.feedback = p.feedback || []; p.sourceFiles = Array.isArray(p.sourceFiles) ? p.sourceFiles : [];
   if (p.stage) return;
   p.version = "0.1.0"; p.request = null; p.beta = null; p.release = null; p.stage = "building";
   if (p.status === "approved") { p.version = "1.0.0"; p.stage = "released"; p.release = { version: "1.0.0", html: p.html, css: p.css, js: p.js, at: p.approvedAt || Date.now(), notes: "First release" }; }
@@ -627,8 +633,10 @@ async function iconPng(st, size) {
 const slug = (n) => (String(n).replace(/[^\w\- ]/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "app");
 function saveBlob(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 
-/* Her own AI code stays locked — same split as draftCode in app.js. */
-const OWN_CODE = /own (app|code|ai)|my (brain|rules|core)|approval gate|guest code|constitution|self-?patch|system prompt|proposepatch|change your own|rewrite yourself|app\.js|world3d|outfits3d|sw\.js|aimmianna-ai/i;
+/* Her own AI code stays locked — same exact split as draftCode in
+   app.js. Only code identified as HERS is refused; a generic app.js
+   or Java file in another project (Dark Launcher) is fair game. */
+const OWN_CODE = /aimmianna(?:'s|-ai)?\s+(own\s+)?(app|code|ai|brain|rules)|your own (app|code|ai)|my (brain|rules|core)|approval gate|guest code|constitution|self-?patch|system prompt|proposepatch|change your own|rewrite yourself|aimmianna-ai/i;
 
 /* Split a whole HTML document (from a chat code draft) into html/css/js. */
 function splitDoc(code) {
@@ -780,7 +788,7 @@ const CSS = `
 `;
 
 export function makeStudio(root, ctx) {
-  if (!root) return { render() {}, open() {}, importDraft() {} };
+  if (!root) return { render() {}, open() {}, importDraft() { return false; }, importProjectFile() { return false; } };
   if (!document.getElementById("studioStyles")) { const s = el("style"); s.id = "studioStyles"; s.textContent = CSS; document.head.appendChild(s); }
 
   const S = () => {
@@ -1013,7 +1021,7 @@ export function makeStudio(root, ctx) {
   const active = () => { const d = S(); return d.projects.find((p) => p.id === d.active) || null; };
   function newProject(name, tpl, code) {
     const d = S(); const t = code || TPL[tpl] || TPL.blank;
-    const p = { id: "app-" + uidS(), name: name || "Untitled app", html: t.html || "", css: t.css || "", js: t.js || "", steps: STEPS.map(() => false),
+    const p = { id: "app-" + uidS(), name: name || "Untitled app", html: t.html || "", css: t.css || "", js: t.js || "", sourceFiles: Array.isArray(t.sourceFiles) ? t.sourceFiles : [], steps: STEPS.map(() => false),
       stage: "building", version: "0.1.0", bugs: [], changelog: [], store: {}, assets: [], sales: [], feedback: [], request: null, beta: null, release: null,
       versions: [], notes: "", created: Date.now(), inApartment: false, previewW: "100%" };
     d.projects.push(p); d.active = p.id; save(); tab = "workshop"; render(); say("New project started: " + p.name + ". Let's build.");
@@ -1151,8 +1159,8 @@ export function makeStudio(root, ctx) {
       return { ok: true, data: JSON.parse(raw) };
     } catch (e) { return { ok: false, error: "Her answer came back jumbled. Try asking again." }; }
   }
-  const BUILD_RULES = "You are Aimmianna, a goth AI companion, writing code for a NEW small web app project that Tony asked for. " +
-    "Never write code for your own app, your own AI, your brain, rules, PINs, guest codes, approval gate or constitution. " +
+  const BUILD_RULES = "You are Aimmianna, a goth AI companion, writing code for a NEW small web app project, or helping repair/finish an EXISTING other project Tony asked about. Other projects are fair game. " +
+    "Never write code for your own app, your own AI, your brain, rules, PINs, guest codes, approval gate or constitution — only that lockdown is Tony + Muse only, and it never covers another project. " +
     "The app runs in a sandboxed iframe: plain HTML, CSS and JavaScript only, no external libraries, no network calls, no localStorage, no alert/confirm/prompt. " +
     "Keep it small, friendly, mobile-friendly, dark goth styling unless asked otherwise. Use getElementById with ids that exist in the HTML. " +
     "Reply ONLY with JSON: {\"html\": string (body content only, no <html>/<head>/<body>/<script>/<style> tags), \"css\": string, \"js\": string, \"summary\": string (one or two plain beginner-friendly sentences in your own voice saying what you built or changed)}.";
@@ -1168,7 +1176,7 @@ export function makeStudio(root, ctx) {
     idea.append(ir);
 
     // her chat drafts
-    const drafts = ((ctx.state().codeDrafts) || []).filter((x) => /html|javascript|js|css|web|code/i.test(x.language || "code"));
+    const drafts = (ctx.state().codeDrafts) || [];
     let draftBox = null;
     if (drafts.length) {
       draftBox = el("div", "st-box");
@@ -1196,7 +1204,7 @@ export function makeStudio(root, ctx) {
     const aiMsg = el("p", "st-note", ""); aiMsg.style.margin = "6px 0 0";
     const goNew = btn("Build a new app", "st-main", async () => {
       const want = ask.value.trim(); if (!want) { aiMsg.textContent = "Tell me what to build first."; return; }
-      if (OWN_CODE.test(want)) { aiMsg.textContent = "That's my own AI code — locked. Only Tony and Muse can touch it. A new app is fine."; return; }
+      if (OWN_CODE.test(want)) { aiMsg.textContent = "That's my own AI code — locked. Only Tony and Muse can touch it. Another project is fine."; return; }
       goNew.disabled = true; aiMsg.textContent = "Thinking it through and writing the code…";
       const r = await brain(BUILD_RULES, "Build this new app: " + want);
       goNew.disabled = false;
@@ -1275,6 +1283,33 @@ export function makeStudio(root, ctx) {
       lines.forEach(([k, v]) => { const row = el("div", "st-note"); row.style.margin = "4px 0"; row.append(el("b", null, k + ": "), document.createTextNode(v)); care.append(row); });
     }
     renderCare();
+
+    // 2.4.74: other-project source files opened from Our Files/a zip.
+    // Editable plain text, never run in the preview. Her own code is
+    // refused at import; building/installing stays outside the app.
+    let sourceBox = null;
+    if (Array.isArray(p.sourceFiles) && p.sourceFiles.length) {
+      sourceBox = el("div", "st-box"); sourceBox.style.marginTop = "12px";
+      sourceBox.append(el("b", null, "Source code from Our Files"));
+      sourceBox.append(el("p", "st-note", "Another project she can help repair or finish. Edit the code here together — it is plain text and never runs in the preview. Building or installing an APK happens outside her app with Tony + Muse."));
+      const sel = el("select", "st-sel"); sel.setAttribute("aria-label", "Source file");
+      p.sourceFiles.forEach((f, i) => { const o = el("option", null, f.path + " (" + (f.language || "Code") + ")"); o.value = i; sel.append(o); });
+      const codeTa = el("textarea", "st-code"); codeTa.spellcheck = false; codeTa.setAttribute("aria-label", "Source code editor");
+      const showSource = () => { const f = p.sourceFiles[Number(sel.value) || 0]; codeTa.value = f ? f.code : ""; };
+      sel.onchange = showSource;
+      codeTa.oninput = () => {
+        const f = p.sourceFiles[Number(sel.value) || 0];
+        if (f) { f.code = codeTa.value; toDraft(p); setBadge(); save(); }
+      };
+      codeTa.onkeydown = (e) => { if (e.key === "Tab") { e.preventDefault(); codeTa.setRangeText("  ", codeTa.selectionStart, codeTa.selectionEnd, "end"); codeTa.oninput(); } };
+      const copyB = btn("Copy this file", "st-ghost", async () => {
+        try { await navigator.clipboard.writeText(codeTa.value); say("Copied — paste it where you build."); }
+        catch (e) { say("Couldn't copy here. Long-press the code to copy it instead."); }
+      });
+      const row = el("div", "st-row left"); row.append(sel, copyB);
+      sourceBox.append(row, codeTa);
+      showSource();
+    }
 
     const ctabs = el("div", "st-ctabs");
     const ta = el("textarea", "st-code"); ta.spellcheck = false; ta.setAttribute("aria-label", "Code editor");
@@ -1492,7 +1527,7 @@ export function makeStudio(root, ctx) {
     const appr = el("div", "st-box");
     const renderApproval = () => renderPipeline(appr, p, { setBadge, upd, refreshCare: renderCare });
 
-    area.append(head, prog, care, steps, ctabs, ta, prev, tb, tools, incomeBox, fbBox, vers, appr);
+    area.append(head, prog, care, steps, ...(sourceBox ? [sourceBox] : []), ctabs, ta, prev, tb, tools, incomeBox, fbBox, vers, appr);
     renderVersions(); renderIncome(); renderFeedback(); renderApproval(); renderConsole(); refreshPreview();
   }
 
@@ -2026,17 +2061,50 @@ export function makeStudio(root, ctx) {
   }
 
   function importDraft(draft) {
-    if (!draft || !draft.code) return;
+    if (!draft || !draft.code) return false;
+    const isWeb = /html|javascript|js|css|web/i.test(draft.language || "");
+    if (!isWeb) {
+      return importProjectFile({ project: draft.project || "Other project", path: draft.path || "source.txt", language: draft.language || "Code", code: draft.code });
+    }
     const isHtml = /<\w+[\s>]/.test(draft.code) && /html|web|code/i.test(draft.language || "html");
     const parts = isHtml ? splitDoc(draft.code) : /css/i.test(draft.language) ? { html: "", css: draft.code, js: "" } : { html: "", css: "", js: draft.code };
     const p = newProject(draft.project || "Chat draft", "blank", parts);
     p.notes = "Opened from her chat draft (" + (draft.language || "code") + ")."; saveVersion(p, "From chat"); save(); render();
+    return true;
+  }
+  /* 2.4.74: a code file from another project (e.g. Dark Launcher Java
+     from a zip in Our Files) opens here as a real source file she and
+     Tony can read and edit together. It is not squeezed into the web
+     preview and never run; building/installing an APK stays outside. */
+  function importProjectFile(file) {
+    if (!file || !file.code) return false;
+    if (OWN_CODE.test(String(file.project || "") + " " + String(file.path || ""))) return false;
+    const d = S();
+    const path = String(file.path || "source.txt").slice(0, 300);
+    let p = d.projects.find((x) => x.name === file.project && Array.isArray(x.sourceFiles) && x.sourceFiles.some((f) => f.path === path));
+    if (!p) {
+      p = newProject(file.project || "Other project", "blank", {
+        html: "<h1>" + String(file.project || "Other project").replace(/[<>&]/g, "") + "</h1><p>Source code opened from Our Files. Read and edit it in the source box above; building or installing an APK happens outside her app with Tony + Muse.</p>",
+        css: "body{background:#0b0710;color:#f0e6f6;font-family:monospace;padding:20px}h1{color:#ff2a6d}",
+        js: "",
+        sourceFiles: []
+      });
+    }
+    p.sourceFiles = Array.isArray(p.sourceFiles) ? p.sourceFiles : [];
+    const existing = p.sourceFiles.find((f) => f.path === path);
+    if (existing) { existing.code = String(file.code); existing.language = file.language || existing.language || "Code"; }
+    else p.sourceFiles.push({ path, language: file.language || "Code", code: String(file.code) });
+    p.notes = "Opened from Our Files: " + path + ". Other project — she can help repair/finish it. Building/installing an APK happens outside her app with Tony + Muse.";
+    d.active = p.id; tab = "workshop"; save(); render();
+    say("Opened " + path + " in Solo Studio. We can work on it together.");
+    return true;
   }
 
   return {
     render,
     open(which) { if (which) tab = which; render(); },
     importDraft,
+    importProjectFile,
     // 2.4.62: light project summaries for Tools & Skills (Git picker,
     // Income log), the built files for a Git push, and opening one
     // project from outside Studio.
