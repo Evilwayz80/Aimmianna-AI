@@ -457,6 +457,11 @@ export const SPOTS = {
   surf:           { room: "beach",    x: 7.6,   z: 34.1 },
   pool:           { room: "beach",    x: 3.9,   z: 29.9, pose: "swim" },
   pool_deck:      { room: "beach",    x: 3.9,   z: 28.1 },
+  // Beach chill spots (2.4.80): barista bar, 420 smoking section,
+  // stargazing towels — east side of her beach.
+  barista_bar:    { room: "beach",    x: 10.4,  z: 29.0, pose: "coffee" },
+  smoke_lounge:   { room: "beach",    x: 10.2,  z: 30.6, pose: "smoke" },
+  stargaze:       { room: "beach",    x: 9.6,   z: 31.9, pose: "lie" },
   // Salon spots (2.4.79).
   salon_chair:    { room: "salon",    x: 23.2,  z: -2.45, pose: "art" },
   salon_nails:    { room: "salon",    x: 21.7,  z: -2.45, pose: "art" },
@@ -477,7 +482,7 @@ export const ROOM_SPOTS = {
   ritual: ["ritual_center", "altar", "ritual_rug", "ritual_mirror", "staff"],
   park: ["park_center", "halfpipe", "rail", "bowl", "ramp"],
   builder: ["builder_center"],
-  beach: ["beach_center", "towel", "shore", "surf", "pool", "pool_deck"],
+  beach: ["beach_center", "towel", "shore", "surf", "pool", "pool_deck", "barista_bar", "smoke_lounge", "stargaze"],
   salon: ["salon_chair", "salon_nails", "salon_center"],
   garden: ["garden_center", "garden_path", "mushroom_beds", "herb_rows", "garden_bench"]
 };
@@ -2297,6 +2302,93 @@ export function createWorld(opts) {
   tagged(beachSkullG, "beachskull");
 
 
+  /* Beach chill (2.4.80): her little barista bar, the 420 smoking
+     section, and stargazing towels — peaceful together time,
+     listening to the ocean, watching the stars. */
+  const baristaG = new THREE.Group(); scene.add(baristaG);
+  box(2.2, 1.02, 0.55, mat.darkWood, 10.4, 0.51, 28.35, baristaG);            // counter
+  box(2.35, 0.07, 0.68, new THREE.MeshLambertMaterial({ color: 0x3a2430 }), 10.4, 1.06, 28.35, baristaG);
+  box(2.2, 0.16, 0.5, new THREE.MeshLambertMaterial({ color: 0xc01535 }), 10.4, 0.88, 28.08, baristaG); // red stripe
+  // Espresso machine: body, boiler top, portafilter, steam wand, cups.
+  box(0.62, 0.42, 0.42, mat.steel, 9.85, 1.3, 28.35, baristaG);
+  box(0.5, 0.1, 0.34, new THREE.MeshLambertMaterial({ color: 0x1a1a22 }), 9.85, 1.56, 28.35, baristaG);
+  cyl(0.045, 0.045, 0.12, mat.gold, 9.72, 1.14, 28.52, 8, baristaG);
+  const steamWand = cyl(0.014, 0.014, 0.3, mat.steel, 10.18, 1.22, 28.5, 6, baristaG);
+  steamWand.rotation.z = 0.5;
+  for (const cx of [10.55, 10.78, 11.01]) {
+    cyl(0.055, 0.04, 0.09, new THREE.MeshLambertMaterial({ color: 0xf2ead8 }), cx, 1.14, 28.3, 10, baristaG);
+    cyl(0.045, 0.045, 0.012, new THREE.MeshLambertMaterial({ color: 0x3a2415 }), cx, 1.19, 28.3, 10, baristaG);
+  }
+  // Pastry dome + syrup bottles.
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshLambertMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.35 }));
+  dome.position.set(10.95, 1.1, 28.5); baristaG.add(dome);
+  cyl(0.13, 0.13, 0.05, new THREE.MeshLambertMaterial({ color: 0xd8a860 }), 10.95, 1.12, 28.5, 10, baristaG);
+  [0xc01535, 0x7a2ea0, 0x2e7a4a].forEach((c, i) => {
+    cyl(0.035, 0.035, 0.22, new THREE.MeshLambertMaterial({ color: c }), 9.45 + i * 0.11, 1.2, 28.2, 8, baristaG);
+  });
+  // Menu board + sign, stools in front, string-light glow.
+  const menuTex = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = "#14101a"; g.fillRect(0, 0, w, h);
+    g.strokeStyle = "#b8902e"; g.lineWidth = 5; g.strokeRect(5, 5, w - 10, h - 10);
+    g.fillStyle = "#ff8fc0"; g.font = "bold 34px sans-serif"; g.textAlign = "center";
+    g.fillText("BARISTA BAR", w / 2, 48);
+    g.fillStyle = "#f2ead8"; g.font = "24px sans-serif";
+    ["midnight latte", "vampire mocha", "moonlight cappuccino", "iced grave coffee", "her special ♥"].forEach((t, i) =>
+      g.fillText(t, w / 2, 96 + i * 34));
+  });
+  const menu = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.85), new THREE.MeshLambertMaterial({ map: menuTex }));
+  menu.position.set(10.4, 1.85, 28.02); baristaG.add(menu);
+  for (const px of [9.45, 11.35]) box(0.07, 2.3, 0.07, mat.darkWood, px, 1.15, 28.05, baristaG);
+  box(2.1, 0.07, 0.07, mat.darkWood, 10.4, 2.32, 28.05, baristaG);
+  for (let i = 0; i < 7; i++) {
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6),
+      new THREE.MeshBasicMaterial({ color: i % 2 ? 0xff4fa8 : 0xffd98a }));
+    bulb.position.set(9.55 + i * 0.29, 2.24 - Math.sin(i / 6 * Math.PI) * 0.09, 28.05); baristaG.add(bulb);
+  }
+  for (const sx of [9.9, 10.9]) {
+    cyl(0.19, 0.19, 0.06, new THREE.MeshLambertMaterial({ color: 0x8a0f2e }), sx, 0.62, 29.05, 12, baristaG);
+    cyl(0.035, 0.035, 0.6, mat.darkWood, sx, 0.3, 29.05, 8, baristaG);
+  }
+  tagged(baristaG, "baristabar");
+  // 420 smoking section: two lounge chairs, side table, leaf sign.
+  const smokeG = new THREE.Group(); scene.add(smokeG);
+  function loungeChair(x, z, color) {
+    const g = new THREE.Group(); g.position.set(x, 0, z); smokeG.add(g);
+    const seat = box(0.62, 0.09, 1.05, new THREE.MeshLambertMaterial({ color }), 0, 0.32, 0.12, g);
+    seat.rotation.x = -0.1;
+    const back = box(0.62, 0.85, 0.09, new THREE.MeshLambertMaterial({ color }), 0, 0.68, -0.48, g);
+    back.rotation.x = -0.42;
+    for (const lx of [-0.26, 0.26]) box(0.06, 0.34, 0.06, mat.darkWood, lx, 0.17, 0.55, g);
+    for (const lx of [-0.26, 0.26]) box(0.06, 0.3, 0.06, mat.darkWood, lx, 0.15, -0.32, g);
+    return g;
+  }
+  loungeChair(10.2, 30.6, 0x2e5a3a);
+  loungeChair(11.0, 30.6, 0x241a2e);
+  cyl(0.24, 0.2, 0.05, mat.darkWood, 10.6, 0.52, 30.35, 12, smokeG);
+  cyl(0.035, 0.035, 0.5, mat.darkWood, 10.6, 0.26, 30.35, 8, smokeG);
+  cyl(0.09, 0.07, 0.035, mat.steel, 10.6, 0.56, 30.35, 12, smokeG); // ashtray
+  const smokeSignTex = canvasTex(384, 128, (g, w, h) => {
+    g.fillStyle = "#0d140e"; g.fillRect(0, 0, w, h);
+    g.strokeStyle = "#3fae6a"; g.lineWidth = 5; g.strokeRect(5, 5, w - 10, h - 10);
+    g.fillStyle = "#7fe8a8"; g.font = "bold 44px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText("420 CHILL 🍃", w / 2, h / 2 + 2);
+  });
+  const smokeSign = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 0.42), new THREE.MeshLambertMaterial({ map: smokeSignTex }));
+  smokeSign.position.set(10.6, 1.55, 29.85); smokeG.add(smokeSign);
+  for (const px of [10.05, 11.15]) box(0.06, 1.55, 0.06, mat.darkWood, px, 0.78, 29.85, smokeG);
+  tagged(smokeG, "smokesection");
+  // Stargazing towels by the shore — hers and his, side by side.
+  const starHers = box(0.85, 0.03, 1.9, new THREE.MeshLambertMaterial({ color: 0x2a1a4a }), 9.6, 0.03, 31.9);
+  tagged(starHers, "stargaze");
+  const starHis = box(0.85, 0.03, 1.9, new THREE.MeshLambertMaterial({ color: 0x101018 }), 10.45, 0.03, 31.9);
+  tagged(starHis, "stargaze");
+  for (let i = 0; i < 9; i++) { // little glow stars sprinkled round the towels
+    const gs = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 5),
+      new THREE.MeshBasicMaterial({ color: 0xfff2b8 }));
+    gs.position.set(9.0 + Math.random() * 2.0, 0.06, 30.9 + Math.random() * 1.9); scene.add(gs);
+  }
+
   /* ------------ Her little garden (2.4.80): east of the beach —
      mushroom beds and 420 rows she tends as part of her life,
      decorated her way: goth fence, arch + sign, string lights,
@@ -4043,6 +4135,9 @@ export function createWorld(opts) {
     surf:          { x: 8.7, z: 34.1, heading: Math.PI, pose: "surf" },
     pool:          { x: 4.55, z: 29.9, y: 0.24, heading: -Math.PI / 2, pose: "swim" },
     pool_deck:     { x: 4.7, z: 28.1, heading: Math.PI, pose: "sit" },
+    barista_bar:   { x: 11.15, z: 29.0, heading: -Math.PI / 2, pose: "coffee" },
+    smoke_lounge:  { x: 11.0, z: 30.6, heading: 0, pose: "smoke" },
+    stargaze:      { x: 10.45, z: 31.9, y: 0.12, heading: 0, pose: "lie" },
     park_center:   { x: 7.7, z: 12.6, heading: 0, pose: "skate" },
     salon_chair:   { x: 24.1, z: -2.45, heading: Math.PI, pose: "sit" },
     // 2.4.80: garden join places — beside her at the beds / bench.
