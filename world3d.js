@@ -858,6 +858,95 @@ const POSE_BONES = {
 };
 const POSE_BONE_NAMES = [...new Set(Object.values(POSE_BONES).flatMap((m) => Object.keys(m)))];
 
+/* ---- Tony's join poses (2.4.75) ----
+   Tony: "when she wants me to sit down on the couch or go drink coffee
+   with her or go lay in bed with her I don't have that ability" — and
+   Join only walked his avatar over to stand there. His rig is the same
+   skeleton family as hers (L_Thigh/L_Calf/Hip/Spine02/Head/arms), so
+   joining is a procedural pose layer on his figure, same pattern as
+   POSE_BONES: turns multiplied onto the idle clip after mixer.update,
+   with the 2.4.72 anti-accumulation guard. Leg axes were FK-verified
+   on his real GLB (Tony_0_7ymz): thigh forward = local -Z, calf fold
+   back = local +Z, cross-legged spread = L +X / R -X after the forward
+   swing. Arm/spine/head angles ride on his idle clip the way hers ride
+   on hers. yOff lowers his group so his hips meet the seat (her sit
+   drops -0.42 the same way); tiltX lays the whole figure back for bed
+   and hammock, the way her billboard lies. No clip is faked: sit, lie,
+   coffee, workout and the rest are built from bones his rig really has. */
+const TONY_LEG_SIT = {
+  L_Thigh: [{ axis: [0, 0, -1], angle: 1.42 }], R_Thigh: [{ axis: [0, 0, -1], angle: 1.42 }],
+  L_Calf: [{ axis: [0, 0, 1], angle: 1.38 }], R_Calf: [{ axis: [0, 0, 1], angle: 1.38 }]
+};
+const TONY_POSES = {
+  sit: { yOff: -0.40, bones: { ...TONY_LEG_SIT,
+    Spine02: [{ axis: [0, 0, -1], angle: 0.08 }],
+    R_Upperarm: [{ axis: [0, 0, -1], angle: 0.45 }], L_Upperarm: [{ axis: [0, 0, -1], angle: 0.45 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.25 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.25 }] } },
+  coffee: { yOff: -0.40, cup: true, bones: { ...TONY_LEG_SIT,
+    R_Upperarm: [{ axis: [0, 0, -1], angle: 0.5 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.95, osc: { amp: 0.12, speed: 0.9 } }],
+    L_Upperarm: [{ axis: [0, 0, -1], angle: 0.45 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.25 }],
+    Head: [{ axis: [-0.5, 0, -0.87], angle: 0.15 }] } },
+  drink: { yOff: 0, cup: true, bones: {
+    R_Upperarm: [{ axis: [0, 0, -1], angle: 0.5 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.95, osc: { amp: 0.12, speed: 0.9 } }],
+    Head: [{ axis: [-0.5, 0, -0.87], angle: 0.15 }] } },
+  read: { yOff: -0.40, bones: { ...TONY_LEG_SIT,
+    R_Upperarm: [{ axis: [0, 0, -1], angle: 0.5 }], L_Upperarm: [{ axis: [0, 0, -1], angle: 0.5 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 1.0 }], L_Forearm: [{ axis: [0, 0, -1], angle: 1.0 }],
+    Head: [{ axis: [-0.5, 0, -0.87], angle: 0.3 }] } },
+  type: { yOff: -0.38, bones: { ...TONY_LEG_SIT,
+    R_Upperarm: [{ axis: [0, 0, -1], angle: 0.6 }], L_Upperarm: [{ axis: [0, 0, -1], angle: 0.6 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.8, osc: { amp: 0.08, speed: 9 } }],
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.8, osc: { amp: 0.08, speed: 8 } }],
+    Head: [{ axis: [-0.5, 0, -0.87], angle: 0.2 }] } },
+  lie: { yOff: 0, tiltX: -Math.PI / 2 + 0.16, bones: {
+    L_Calf: [{ axis: [0, 0, 1], angle: 0.18 }], R_Calf: [{ axis: [0, 0, 1], angle: 0.18 }],
+    R_Upperarm: [{ axis: [0, 0, -1], angle: 0.15 }], L_Upperarm: [{ axis: [0, 0, -1], angle: 0.15 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.3 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.3 }],
+    Head: [{ axis: [-0.5, 0, -0.87], angle: 0.1 }] } },
+  crossleg: { yOff: -0.48, bones: {
+    L_Thigh: [{ axis: [0, 0, -1], angle: 1.15 }, { axis: [1, 0, 0], angle: 0.55 }],
+    R_Thigh: [{ axis: [0, 0, -1], angle: 1.15 }, { axis: [-1, 0, 0], angle: 0.55 }],
+    L_Calf: [{ axis: [0, 0, 1], angle: 1.9 }], R_Calf: [{ axis: [0, 0, 1], angle: 1.9 }],
+    Spine02: [{ axis: [0, 0, -1], angle: 0.1 }],
+    R_Upperarm: [{ axis: [0, 0, -1], angle: 0.4 }], L_Upperarm: [{ axis: [0, 0, -1], angle: 0.4 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.5 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.5 }] } },
+  workout: { yOff: -0.06, bob: 0.05, bones: {
+    L_Thigh: [{ axis: [0, 0, -1], angle: 0.25 }], R_Thigh: [{ axis: [0, 0, -1], angle: 0.25 }],
+    L_Calf: [{ axis: [0, 0, 1], angle: 0.3 }], R_Calf: [{ axis: [0, 0, 1], angle: 0.3 }],
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.2, osc: { amp: 0.5, speed: 5 } }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.2, osc: { amp: 0.5, speed: 5 } }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.2 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.2 }] } },
+  stretch: { yOff: 0, bones: {
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.5 }], L_Upperarm: [{ axis: [1, 0, 0], angle: 1.5 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.3 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.3 }],
+    Spine02: [{ axis: [0, 0, -1], angle: -0.15 }], Head: [{ axis: [-0.5, 0, -0.87], angle: -0.2 }] } },
+  water: { yOff: 0, bones: {
+    Spine02: [{ axis: [0, 0, -1], angle: 0.35 }], Head: [{ axis: [-0.5, 0, -0.87], angle: 0.3 }],
+    R_Upperarm: [{ axis: [0, 0, -1], angle: 0.8, osc: { amp: 0.15, speed: 1.6 } }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.3 }] } },
+  pond: { yOff: 0, bones: {
+    Spine02: [{ axis: [0, 0, -1], angle: 0.15 }], Head: [{ axis: [-0.5, 0, -0.87], angle: 0.35 }] } },
+  smoke: { yOff: 0, bones: {
+    R_Upperarm: [{ axis: [0, 0, -1], angle: 0.7 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 1.2, osc: { amp: 0.1, speed: 0.8 } }],
+    Head: [{ axis: [-0.5, 0, -0.87], angle: 0.1 }] } },
+  dance: { yOff: 0, bob: 0.07, bones: {
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.1, osc: { amp: 0.45, speed: 5.2 } }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.1, osc: { amp: 0.45, speed: 5.2 } }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.5 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.5 }],
+    Spine02: [{ axis: [0, 0, -1], angle: -0.08 }] } },
+  art: { yOff: 0, bones: {
+    Spine02: [{ axis: [0, 0, -1], angle: 0.12 }], Head: [{ axis: [-0.5, 0, -0.87], angle: 0.22 }],
+    R_Upperarm: [{ axis: [0, 0, -1], angle: 0.55, osc: { amp: 0.12, speed: 2.2 } }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.45 }] } },
+  window: { yOff: 0, bones: {
+    Head: [{ axis: [-0.5, 0, -0.87], angle: -0.25 }], Spine02: [{ axis: [0, 0, -1], angle: -0.08 }] } },
+  stand: { yOff: 0, bones: {} }
+};
+const TONY_POSE_BONE_NAMES = [...new Set(Object.values(TONY_POSES).flatMap((p) => Object.keys(p.bones)))];
+
 // 2.4.40: a wardrobe pick that freezes leaves evidence. refreshOutfit
 // writes a breadcrumb (which pick, which step) to localStorage BEFORE
 // each heavy pass and clears it when the pick lands. If the tab dies
@@ -2626,6 +2715,20 @@ export function createWorld(opts) {
       // currently fading out after a clip stops (see applyIdleArms).
       this._idleArmBind = {};
       this._fadingAction = null;
+      // 2.4.75: Tony's join-pose layer (only his figure ever gets a
+      // join pose set — Summer/Autumn behaviour is unchanged). The tilt
+      // group sits between the world group and the facing group so the
+      // whole figure can lay back (bed, hammock) without fighting the
+      // heading yaw.
+      this.tilt = new THREE.Group();
+      this.group.add(this.tilt);
+      this.joinBones = {};
+      this.joinPose = null;
+      this.joinWeight = 0;      // eased by the world tick
+      this._joinQ = new THREE.Quaternion();
+      this._joinAxis = new THREE.Vector3();
+      this._joinPrev = new Map();
+      this.cup = null;
     }
     async load() {
       try {
@@ -2662,7 +2765,7 @@ export function createWorld(opts) {
         model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
         const facing = new THREE.Group();
         facing.add(model);
-        this.group.add(facing);
+        this.tilt.add(facing); // 2.4.75: through the tilt group (join poses)
         model.traverse((mesh) => {
           if (!mesh.isMesh) return;
           const material = mesh.material;
@@ -2678,6 +2781,26 @@ export function createWorld(opts) {
         this.model = model;
         // 2.4.15: resolve the relaxed-idle arm bones (Summer only).
         if (this.relaxedIdle) for (const name of Object.keys(SUMMER_IDLE_ARMS)) { const b = model.getObjectByName(name); if (b) this.idleArmBones[name] = b; }
+        // 2.4.75: join-pose bones (Tony) + his coffee cup, held in his
+        // right hand and only shown while a coffee/drink pose is joined.
+        for (const name of TONY_POSE_BONE_NAMES) { const b = model.getObjectByName(name); if (b) this.joinBones[name] = b; }
+        const hand = model.getObjectByName("R_Hand");
+        if (hand) {
+          const cup = new THREE.Group();
+          const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.019, 0.055, 12),
+            new THREE.MeshLambertMaterial({ color: 0x8a1f2d }));
+          const coffeeTop = new THREE.Mesh(new THREE.CircleGeometry(0.02, 12),
+            new THREE.MeshBasicMaterial({ color: 0x2a1408 }));
+          coffeeTop.rotation.x = -Math.PI / 2; coffeeTop.position.y = 0.026;
+          const handle = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.004, 6, 12),
+            new THREE.MeshLambertMaterial({ color: 0x8a1f2d }));
+          handle.position.x = -0.026;
+          cup.add(mug, coffeeTop, handle);
+          cup.position.set(0, -0.01, 0.035);
+          cup.visible = false;
+          hand.add(cup);
+          this.cup = cup;
+        }
         // 2.4.16: snapshot the bind-pose quaternions BEFORE any clip
         // plays and before the idle layer runs, so the layer can always
         // set the arms from a known base instead of accumulating.
@@ -2719,9 +2842,43 @@ export function createWorld(opts) {
       this.motion = name;
       return true;
     }
-    update(dt) {
+    setJoinPose(name) { this.joinPose = name && TONY_POSES[name] ? name : null; }
+    // 2.4.75: procedural join pose on top of the idle clip, with the
+    // same anti-accumulation guard as her pose layer (2.4.72): if the
+    // mixer did not rewrite a bone this frame it still holds last
+    // frame's post-turn value, so restore the stored clip value first —
+    // turns can never compound into a spin.
+    applyJoinPose(dt, t) {
+      const spec = this.joinPose ? TONY_POSES[this.joinPose] : null;
+      const w = Math.max(0, Math.min(1, this.joinWeight || 0));
+      if (this.cup) this.cup.visible = !!(spec && spec.cup && w > 0.4);
+      if (!spec || w < 0.02 || !this.model) return;
+      for (const [name, bone] of Object.entries(this.joinBones)) {
+        const prev = this._joinPrev.get(name);
+        if (prev && bone.quaternion.equals(prev.post)) bone.quaternion.copy(prev.base);
+        if (!prev) this._joinPrev.set(name, { base: bone.quaternion.clone(), post: bone.quaternion.clone() });
+        else prev.base.copy(bone.quaternion);
+      }
+      for (const [name, turns] of Object.entries(spec.bones)) {
+        const bone = this.joinBones[name];
+        if (!bone) continue;
+        for (const turn of turns) {
+          let angle = turn.angle;
+          if (turn.osc) angle += Math.sin(t * turn.osc.speed) * turn.osc.amp;
+          this._joinAxis.set(turn.axis[0], turn.axis[1], turn.axis[2]).normalize();
+          this._joinQ.setFromAxisAngle(this._joinAxis, angle * w);
+          bone.quaternion.multiply(this._joinQ);
+        }
+      }
+      for (const [name, bone] of Object.entries(this.joinBones)) {
+        const prev = this._joinPrev.get(name);
+        if (prev) prev.post.copy(bone.quaternion);
+      }
+    }
+    update(dt, t) {
       if (this.mixer) this.mixer.update(dt);
       this.applyIdleArms(dt);
+      this.applyJoinPose(dt, t || 0);
     }
     // 2.4.16: Summer's relaxed idle arms, fixed. 2.4.15 applied the
     // rotations with bone.quaternion.multiply every frame, the same
@@ -2994,6 +3151,7 @@ export function createWorld(opts) {
   // back. The aura disc is NOT disposed — it re-attaches to the next
   // build of that guest.
   function disposeGuestAvatar(av) {
+    if (av && av === tonyAvatar) tonyJoinClear(); // 2.4.75
     if (!av) return;
     if (av.mixer) av.mixer.stopAllAction();
     if (av.model) av.model.traverse((o) => {
@@ -3221,6 +3379,97 @@ export function createWorld(opts) {
     return true;
   }
 
+  /* ------------ Tony joins her (2.4.75) -------------------------------
+     Tony: "when she wants me to sit down on the couch or go drink
+     coffee with her or go lay in bed with her I don't have that
+     ability" — and Join only walked his avatar over to stand there.
+     Now joining means DOING the activity with her: his avatar walks to
+     the right place beside her and takes the matching pose — sitting
+     on the couch, coffee at the table with a cup in his hand, laying
+     in bed beside her, watering the flowers, watching the koi,
+     working out on the rug, whatever she invited him to. Walking over
+     and standing there does not count as joined.
+     Places are measured off the furniture: couch seats either side of
+     her spot, the far bistro stool, his pillow side of the bed (head
+     to the headboard, blanket height), the bench, the hammock. The
+     bed place is private: app.js gates it Tony-only/PIN and the pose
+     is never sent to the live room (see getTony), so guests never see
+     his avatar doing it. A floor tap, skating, Life view, a login
+     change or Light mode all end the join and stand him back up. */
+  const JOIN_PLACES = {
+    couch:         { x: -2.12, z: 0.22, heading: Math.PI - 0.25, pose: "sit" },
+    tv:            { x: -2.12, z: 0.22, heading: Math.PI - 0.25, pose: "sit" },
+    kitchen_table: { x: 7.55, z: 0.2, heading: -Math.PI / 2, pose: "coffee" },
+    coffee:        { x: 6.85, z: -2.3, heading: Math.PI, pose: "drink" },
+    counter:       { x: 6.25, z: -2.3, heading: Math.PI, pose: "drink" },
+    fridge:        { x: 8.55, z: -2.45, heading: Math.PI, pose: "drink" },
+    bed:           { x: -11.42, z: -1.5, y: 0.7, heading: 0, pose: "lie", private: true },
+    bedside:       { x: -10.85, z: -1.2, heading: 0, pose: "sit" },
+    rug:           { x: -0.35, z: -1.0, heading: 0, pose: "workout" },
+    stereo:        { x: -4.1, z: -1.55, heading: 0, pose: "dance" },
+    pc:            { x: 2.78, z: -2.1, heading: Math.PI, pose: "type" },
+    flowers:       { x: 5.98, z: 5.8, heading: -1.8, pose: "water" },
+    pond:          { x: 7.42, z: 4.68, heading: 1.34, pose: "pond" },
+    bench:         { x: 5.58, z: 7.1, heading: Math.PI, pose: "sit" },
+    sakura:        { x: 7.62, z: 6.55, heading: Math.PI, pose: "read" },
+    hammock:       { x: 8.42, z: 7.62, y: 0.55, heading: 0, pose: "lie" },
+    bamboo:        { x: 8.95, z: 4.65, heading: 1.2, pose: "pond" },
+    yard_center:   { x: 7.35, z: 5.55, heading: 0, pose: "smoke" },
+    gate:          { x: 7.3, z: 2.75, heading: 0, pose: "stand" },
+    vanity:        { x: -6.75, z: -2.35, heading: Math.PI, pose: "art" },
+    window:        { x: -11.95, z: 0.95, heading: -Math.PI / 2, pose: "window" },
+    altar:         { x: 17.05, z: -2.05, heading: Math.PI, pose: "art" },
+    ritual_rug:    { x: 17.05, z: -0.4, heading: Math.PI, pose: "crossleg" },
+    tub:           { x: 10.95, z: -2.55, heading: 1.1, pose: "stand" },
+    sink:          { x: 13.65, z: -2.4, heading: Math.PI, pose: "stand" }
+  };
+  let tonyJoin = null; // {spot, pose, place, phase:"walking"|"joined", private}
+  function tonyJoinClear() {
+    tonyJoin = null;
+    if (tonyAvatar) tonyAvatar.setJoinPose(null);
+  }
+  // Join her at a spot (or wherever she is, spot null) in a pose. The
+  // pose defaults to the place's own; an explicit pose wins (workout vs
+  // stretch on the same rug). Returns plain {ok} / {ok:false,error}.
+  function tonyJoinAt(spot, pose) {
+    if (!tonyAvatar || !tonyAvatar.model) return { ok: false, error: "not-here" };
+    if (remoteTargets.tony) return { ok: false, error: "remote" }; // he's on another phone — that phone drives him
+    if (skate.riders.has("tony")) return { ok: false, error: "skating" };
+    let place = spot && JOIN_PLACES[spot] ? { ...JOIN_PLACES[spot] } : null;
+    if (!place) {
+      // Wherever she is: beside her, facing the way she faces the room.
+      const s = spot && SPOTS[spot] ? SPOTS[spot] : null;
+      const hx = s ? s.x : her.pos.x, hz = s ? s.z : her.pos.z;
+      place = { x: hx + 0.72, z: hz + 0.3, heading: Math.atan2(hx - (hx + 0.72), hz - (hz + 0.3)), pose: "stand" };
+      if (spot === "bed") place.private = true;
+    }
+    const usePose = pose && TONY_POSES[pose] ? pose : place.pose;
+    tonyJoin = { spot: spot || her.spot || null, pose: usePose, place, phase: "walking", private: !!place.private };
+    tonyAvatar.setJoinPose(usePose);
+    tony.emoteLeft = 0; tony.heartPending = false;
+    // Walk to just in front of the place first, then step into it — he
+    // never strides through the couch or the bed to get seated.
+    const approach = { x: place.x, z: place.z + (place.pose === "lie" && spot === "bed" ? 1.15 : 0.95) };
+    const pts = planPathFrom(tony.pos.x, tony.pos.z, approach.x, approach.z, null);
+    pts.push(new THREE.Vector3(place.x, 0, place.z));
+    if (tony.arriveCb) tony.arriveCb(false);
+    tony.path = pts;
+    tony.arriveCb = (arrived) => {
+      if (arrived && tonyJoin && tonyJoin.place === place) tonyJoin.phase = "joined";
+    };
+    return { ok: true, spot: tonyJoin.spot, pose: usePose, private: tonyJoin.private };
+  }
+  function tonyLeaveJoin() {
+    if (!tonyJoin) return false;
+    tonyJoinClear();
+    return true;
+  }
+  function getTonyJoin() {
+    if (!tonyJoin) return null;
+    return { spot: tonyJoin.spot, pose: tonyJoin.pose, phase: tonyJoin.phase, private: !!tonyJoin.private,
+      weight: tonyAvatar ? +(tonyAvatar.joinWeight || 0).toFixed(2) : 0 };
+  }
+
   /* ------------ skate park sessions (2.4.20) ---------------------------
      Riding is a session, not a pose: one rider is picked, Aimmianna
      always rides with them (it is her world — she stays central), and
@@ -3339,6 +3588,7 @@ export function createWorld(opts) {
     if (!skateFigure(rider)) return { ok: false, error: "unknown rider" };
     if (cart && cart.driving) builderDrive("out"); // driving and riding can't both own her position
     skate.picked = rider;
+    if (rider === "tony") tonyJoinClear(); // 2.4.75: riding ends a join
     skate.riders.add(rider);
     if (rider !== "aimmianna") skate.riders.add("aimmianna"); // she always rides with them
     for (const r of skate.riders) { applyGearToRider(r); const av = r === "autumn" ? guestAvatar : r === "summer" ? summerAvatar : r === "tony" ? tonyAvatar : null; if (av) av.skating = true; }
@@ -4031,6 +4281,7 @@ export function createWorld(opts) {
     const av = liveGuestAvatar(who);
     if (!g || !av || !av.model) return Promise.resolve(false);
     const p = clampWalkPoint(x, z);
+    if (who === "tony") tonyJoinClear(); // 2.4.75: tapping away gets him up
     if (g.arriveCb) g.arriveCb(false);
     g.path = planPathFrom(g.pos.x, g.pos.z, p.x, p.z, null);
     g.emoteLeft = 0; g.heartPending = false;
@@ -4596,13 +4847,21 @@ export function createWorld(opts) {
         // 2.4.23 live: he's online on another phone — glide toward
         // the network target instead of walking his own path.
         stepRemoteGuest("tony", tony, dt);
+        // 2.4.75: a shared join (couch, coffee, workout…) shows here
+        // too — his phone sends the pose name. The private bed join is
+        // never sent (see getTony), so guests never see that one.
+        const rp = remoteTargets.tony.pose;
+        tonyAvatar.setJoinPose(rp && TONY_POSES[rp] && rp !== "idle" && rp !== "walk" ? rp : null);
       } else {
         stepGuestPath(tony, dt);
       }
-      // Builder World (2.4.22): he stands on built shapes too.
-      const tGround = builderGroundAt(tony.pos.x, tony.pos.z);
-      tony.pos.y += (tGround - tony.pos.y) * Math.min(1, dt * 8);
-      if (Math.abs(tGround - tony.pos.y) < 0.005) tony.pos.y = tGround;
+      // Builder World (2.4.22): he stands on built shapes too. While
+      // joined, the seat/bed owns his height instead (below).
+      if (!tonyJoin || tonyJoin.phase !== "joined") {
+        const tGround = builderGroundAt(tony.pos.x, tony.pos.z);
+        tony.pos.y += (tGround - tony.pos.y) * Math.min(1, dt * 8);
+        if (Math.abs(tGround - tony.pos.y) < 0.005) tony.pos.y = tGround;
+      }
       // A walk cancels an emote — he never glides through a hug.
       if (tony.moving) { tony.emoteLeft = 0; tony.heartPending = false; }
       // Emote timing: a hug ends with heart hands; any emote falls back
@@ -4616,15 +4875,33 @@ export function createWorld(opts) {
       } else {
         tonyAvatar.playMotion(guestMotionName(tony));
       }
-      // Face where he's going; when still, face Aimmianna — or, live,
-      // where his phone says he's facing.
-      const tWantYaw = tony.moving || tony.emoteLeft > 0
+      // 2.4.75 join weight: eases in once he has arrived and settled,
+      // eases out when he gets up, walks off, or an emote clip plays.
+      const remoteJoinPose = remoteTargets.tony && tonyAvatar.joinPose ? TONY_POSES[tonyAvatar.joinPose] : null;
+      const joinSpec = tonyJoin && tonyJoin.phase === "joined" ? TONY_POSES[tonyJoin.pose] : remoteJoinPose;
+      const joinWant = joinSpec && !tony.moving && tony.emoteLeft <= 0 ? 1 : 0;
+      tonyAvatar.joinWeight += (joinWant - tonyAvatar.joinWeight) * Math.min(1, dt * 3.2);
+      if (Math.abs(joinWant - tonyAvatar.joinWeight) < 0.005) tonyAvatar.joinWeight = joinWant;
+      const jw = tonyAvatar.joinWeight;
+      // Face where he's going; joined, face the activity (the TV, her
+      // across the table, the headboard); when still, face Aimmianna —
+      // or, live, where his phone says he's facing.
+      const tWantYaw = tonyJoin && tonyJoin.phase === "joined" && !tony.moving
+        ? tonyJoin.place.heading
+        : tony.moving || tony.emoteLeft > 0
         ? tony.heading
         : (remoteTargets.tony ? remoteTargets.tony.hd : Math.atan2(her.pos.x - tony.pos.x, her.pos.z - tony.pos.z));
       const tDyaw = Math.atan2(Math.sin(tWantYaw - tonyAvatar.group.rotation.y), Math.cos(tWantYaw - tonyAvatar.group.rotation.y));
       tonyAvatar.group.rotation.y += tDyaw * (1 - Math.exp(-dt * 9));
-      tonyAvatar.group.position.copy(tony.pos);
-      tonyAvatar.update(dt);
+      // Seat/bed height + lay-back tilt ride the join weight, so he
+      // settles in and stands back up instead of snapping.
+      const joinY = joinSpec
+        ? ((tonyJoin && tonyJoin.phase === "joined" && tonyJoin.place.y != null ? tonyJoin.place.y : tony.pos.y) + (joinSpec.yOff || 0))
+        : tony.pos.y;
+      const bob = joinSpec && joinSpec.bob ? Math.abs(Math.sin(t * 5.2)) * joinSpec.bob * jw : 0;
+      tonyAvatar.group.position.set(tony.pos.x, tony.pos.y + (joinY - tony.pos.y) * jw + bob, tony.pos.z);
+      tonyAvatar.tilt.rotation.x = joinSpec && joinSpec.tiltX ? joinSpec.tiltX * jw : 0;
+      tonyAvatar.update(dt, t);
     }
 
     // koi drift around the pond
@@ -4855,7 +5132,14 @@ export function createWorld(opts) {
     // only. greet_01 is his hello wave; his file has a real idle clip,
     // so no procedural idle is needed here.
     tonyEmote,
-    getTony: () => ({ ready: !!(tonyAvatar && tonyAvatar.model), failed: !!(tonyAvatar && tonyAvatar.modelFailed), mode: (tonyAvatar && tonyAvatar.motion) || null, moving: tony.moving, pos: { x: +tony.pos.x.toFixed(2), z: +tony.pos.z.toFixed(2) }, heading: +tony.heading.toFixed(2) }),
+    // 2.4.75: mode carries a shared join pose to the live room so
+    // Summer/Autumn see him sitting with her — but a private (bed)
+    // join reports plain idle: guests never see his avatar doing that.
+    getTony: () => ({ ready: !!(tonyAvatar && tonyAvatar.model), failed: !!(tonyAvatar && tonyAvatar.modelFailed),
+      mode: tonyJoin && tonyJoin.phase === "joined" && !tonyJoin.private ? tonyJoin.pose : ((tonyAvatar && tonyAvatar.motion) || null),
+      moving: tony.moving, pos: { x: +tony.pos.x.toFixed(2), z: +tony.pos.z.toFixed(2) }, heading: +tony.heading.toFixed(2),
+      join: getTonyJoin() }),
+    tonyJoinAt, tonyLeaveJoin, getTonyJoin,
     // Skate park (2.4.20): skateStart rides (Aimmianna always rides
     // along), skateTrick pops ollie / kickflip / grind / air, skateSetGear
     // applies the saved board or skates design, getSkate reports the
