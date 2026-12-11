@@ -288,7 +288,38 @@ export const OUTFIT_3D = {
   plaid_skirt_ripped_jeans:{ top: ["#121014", "graphicSkull", "#c01a28"], bottom: ["#1a1a20", "ripped"], shoes: ["#121014"], boots: { style: "chunky" }, skirt: { len: "mini", color: "#7a1620", folds: 9, pattern: "plaid", patternAlt: "#121012" } },
   distressed_knit_mini:{ top: ["#121014", "tattered", "#5a5a62"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "chunky", color: "#121014", accent: "#c0c0c8" }, skirt: { len: "mini", color: "#121014", folds: 12 } },
   smiley_shorts_set:   { top: ["#121014", "velvet"], bottom: ["#3a3a40", "shorts", "#e8c832"], shoes: ["#121014"], boots: { style: "sneaker", color: "#121014", accent: "#e8e8e8" } },
-  gray_knit_crop_shorts:{ top: ["#4a4a52", "knit"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "platform", color: "#121014", accent: "#c0c0c8" } }
+  gray_knit_crop_shorts:{ top: ["#4a4a52", "knit"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "platform", color: "#121014", accent: "#c0c0c8" } },
+  // ---- 2.4.78 new: Tony's swim/outfit pictures (flat-lay / product
+  // shots, nobody modeling; outfit116-139). One picture dropped
+  // entirely (corkboard gold-stud bikini — pinned photo of a person
+  // overlapping the top, could not be cropped out). Sandals follow
+  // the swim pictures; cover-up shirt reads via the sheer sarong
+  // wrap; lace/net/ring/chain details ride the picture + closest
+  // accent, never faked as geometry.
+  blush_net_onepiece: { top: ["#e6c4bc", "fishnet", "#f2ddd6"], bottom: ["#e6c4bc", "swimsuit", "#f2ddd6"], shoes: ["#e6c4bc"], boots: { style: "sandal", color: "#e6c4bc", accent: "#f2ddd6" } },
+  orange_purple_bikini: { top: ["#f06414", "piping", "#5a1a6e"], bottom: ["#f06414", "swimsuit", "#5a1a6e"], shoes: ["#f06414"], boots: { style: "sandal", color: "#f06414", accent: "#5a1a6e" } },
+  red_leopard_ring_bikini: { top: ["#8a5a3a", "roses", "#2a1a12"], bottom: ["#c40f24", "swimsuit", "#c9a24a"], shoes: ["#c40f24"], boots: { style: "sandal", color: "#c40f24", accent: "#c9a24a" }, bellychain: true },
+  black_lace_floral_bikini: { top: ["#0d0c0f", "lace", "#c8a88e"], bottom: ["#0d0c0f", "swimsuit", "#c8a88e"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#c9a24a" } },
+  black_moon_constellation_bikini: { top: ["#0d0c0f", "moons", "#c9a24a"], bottom: ["#0d0c0f", "swimsuit", "#c9a24a"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#c9a24a" }, bellychain: true },
+  black_wrap_halter_shorts: { top: ["#121014", "velvet"], bottom: ["#1a1a20", "shorts", "#3a3a42"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#3a3a42" } },
+  teal_crochet_bikini_shorts: { top: ["#1e5a5e", "knit"], bottom: ["#4a6a96", "shorts", "#c8b8a0"], shoes: ["#c8a878"], boots: { style: "sandal", color: "#c8a878", accent: "#1e5a5e" } },
+  black_pink_layered_bikini: { top: ["#e8a8c0", "piping", "#121014"], bottom: ["#121014", "swimsuit", "#e8a8c0"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#e8a8c0" } },
+  neon_green_coverup: { top: ["#3ee63e", "satin"], bottom: ["#3ee63e", "swimsuit", "#e8e8e8"], shoes: ["#e8e8e8"], boots: { style: "sandal", color: "#e8e8e8", accent: "#3ee63e" }, skirt: { len: "sarong", color: "#f0f0ea", folds: 10, sheer: 0.55 } },
+  red_lace_ruffle_bikini: { top: ["#a81226", "lace", "#5e0a16"], bottom: ["#a81226", "swimsuit", "#5e0a16"], shoes: ["#a81226"], boots: { style: "sandal", color: "#a81226", accent: "#e8c8c8" }, skirt: { len: "mini", color: "#a81226", folds: 10, pattern: "lace", patternAlt: "#5e0a16", laceTrim: "#5e0a16" } },
+  pink_bandeau_bikini: { top: ["#e0146e", "satin"], bottom: ["#e0146e", "swimsuit", "#f2a8c8"], shoes: ["#e0146e"], boots: { style: "sandal", color: "#e0146e", accent: "#f2a8c8" } },
+  red_scoop_bikini: { top: ["#d8142e", "satin"], bottom: ["#d8142e", "swimsuit", "#f2a8a8"], shoes: ["#d8142e"], boots: { style: "sandal", color: "#d8142e", accent: "#f2a8a8" } },
+  lime_green_bikini: { top: ["#8ee63e", "satin"], bottom: ["#8ee63e", "swimsuit", "#e8f2c8"], shoes: ["#8ee63e"], boots: { style: "sandal", color: "#8ee63e", accent: "#e8f2c8" } },
+  gold_triangle_bikini: { top: ["#d8a812", "satin"], bottom: ["#121014", "swimsuit", "#d8a812"], shoes: ["#d8a812"], boots: { style: "sandal", color: "#d8a812", accent: "#121014" } },
+  black_shell_charm_bikini: { top: ["#12101a", "satin"], bottom: ["#12101a", "swimsuit", "#c9a24a"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#c9a24a" }, bellychain: true },
+  black_white_trim_bikini: { top: ["#0d0c0f", "piping", "#e8e8e8"], bottom: ["#0d0c0f", "swimsuit", "#e8e8e8"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#e8e8e8" } },
+  black_gold_rose_bikini: { top: ["#0d0c0f", "satin"], bottom: ["#0d0c0f", "swimsuit", "#c9a24a"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#c9a24a" }, bellychain: true },
+  hot_pink_triangle_bikini: { top: ["#e60a5e", "satin"], bottom: ["#e60a5e", "swimsuit", "#f2a8c8"], shoes: ["#e60a5e"], boots: { style: "sandal", color: "#e60a5e", accent: "#c9a24a" } },
+  black_lace_skirt_bikini: { top: ["#0d0c0f", "lace", "#a87e66"], bottom: ["#0d0c0f", "swimsuit", "#a87e66"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#3a3a42" }, skirt: { len: "mini", color: "#0d0c0f", folds: 10, pattern: "lace", patternAlt: "#1a1512", laceTrim: "#1a1512" } },
+  black_lace_tie_bikini: { top: ["#0d0c0f", "lace", "#8a7a66"], bottom: ["#0d0c0f", "swimsuit", "#8a7a66"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#c9a24a" } },
+  cream_blue_floral_bikini_shorts: { top: ["#f0e8da", "roses", "#7a9ac8"], bottom: ["#f4f0e8", "shorts", "#d8cfc0"], shoes: ["#d8b878"], boots: { style: "sandal", color: "#d8b878", accent: "#7a9ac8" } },
+  black_lace_sand_bikini: { top: ["#0d0c0f", "lace", "#c8a88e"], bottom: ["#0d0c0f", "swimsuit", "#c8a88e"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#e85a6e" } },
+  navy_lace_ruffle_bikini: { top: ["#16264e", "lace", "#7a9ac8"], bottom: ["#16264e", "swimsuit", "#7a9ac8"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#7a9ac8" }, skirt: { len: "mini", color: "#16264e", folds: 10, pattern: "lace", patternAlt: "#0e1830", laceTrim: "#0e1830" } },
+  black_string_platform_bikini: { top: ["#0d0c0f", "satin"], bottom: ["#0d0c0f", "swimsuit", "#3a3a42"], shoes: ["#0d0c0f"], boots: { style: "platform", color: "#0d0c0f", accent: "#c0c0c8" } }
 };
 
 /* 2.4.39 — AUTUMN_BODY: Autumn's own radius profile, measured from HER
