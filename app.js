@@ -54,7 +54,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.70";
+const VERSION = "Aimmianna 3D v2.4.71";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -3327,13 +3327,13 @@ function addBubble(who, text, opts) {
     const isVid = /^video\//.test(f.type || "");
     const isImg = /^image\//.test(f.type || "");
     const cap = document.createElement("div");
-    cap.textContent = (isVid ? "🎬 Video you sent" : isImg ? "🖼 Photo you sent" : "📎 File you sent") + (f.name ? " — " + f.name : "") + (f.size ? " (" + filesSize(f.size) + ")" : "");
+    cap.textContent = (isVid ? "🎬 Video you sent" : isImg ? "🖼 Photo you sent" : filesIcon(f) + " File you sent") + (f.name ? " — " + f.name : "") + (f.size ? " (" + filesSize(f.size) + ")" : "");
     cap.style.cssText = "font-size:11px;opacity:.75";
     b.appendChild(cap);
     let media = null;
     if (isVid) { media = document.createElement("video"); media.controls = true; media.playsInline = true; media.style.cssText = "width:100%;border-radius:8px;margin:4px 0"; b.appendChild(media); }
     const openBtn = document.createElement("button"); openBtn.type = "button"; openBtn.className = "img-save"; openBtn.textContent = isVid ? "▶ Open video" : "⬇ Open / download";
-    openBtn.addEventListener("click", (e) => { e.stopPropagation(); filesOpen(f.id); });
+    openBtn.addEventListener("click", (e) => { e.stopPropagation(); filesOpen(f.id, f.name); });
     b.appendChild(openBtn);
     if (isVid) {
       const tr = document.createElement("button"); tr.type = "button"; tr.className = "img-save"; tr.textContent = "✂ Trim to 1 min";
@@ -8439,6 +8439,34 @@ function filesSize(n) {
   if (n >= 1024) return Math.round(n / 1024) + " KB";
   return n + " B";
 }
+/* 2.4.71: Android does not always give zip/code files a useful MIME
+   type, so Our Files also recognises them by extension. Code opens as
+   plain text (never as a live web page from her app), while the stored
+   and downloaded bytes stay exactly as Tony sent them. */
+function filesExt(name) {
+  const m = String(name || "").toLowerCase().match(/\.([a-z0-9]+)$/);
+  return m ? m[1] : "";
+}
+function filesTypeFor(name, type) {
+  const ext = filesExt(name);
+  if (ext === "zip") return "application/zip";
+  if (ext === "json") return "application/json";
+  if (["java", "kt", "xml", "py", "js", "html", "css", "gradle", "sh", "properties", "yml", "yaml"].includes(ext)) return "text/plain";
+  return type || "";
+}
+function filesIcon(meta) {
+  const ext = filesExt(meta && meta.name);
+  const type = String((meta && meta.type) || "");
+  if (/^video\//.test(type)) return "🎬";
+  if (/^image\//.test(type)) return "🖼";
+  if (ext === "zip" || type === "application/zip") return "🗜";
+  if (["java", "kt", "xml", "json", "py", "js", "html", "css", "gradle", "sh", "properties", "yml", "yaml"].includes(ext)) return "💻";
+  return "📎";
+}
+function filesTypedBlob(blob, name) {
+  const type = filesTypeFor(name, blob && blob.type);
+  return type && blob.type !== type ? new Blob([blob], { type }) : blob;
+}
 let filesDbPromise = null;
 function filesDb() {
   if (filesDbPromise) return filesDbPromise;
@@ -8516,7 +8544,7 @@ async function saveSharedFile(file, opts) {
   if (!file) return null;
   if (file.size > FILES_MAX_BYTES) { toast("That file is over 50 MB — too big for Our Files. Send it to Muse in chat instead and he'll handle it."); return null; }
   const id = uid();
-  const meta = { id, name: file.name || "file", type: file.type || "", size: file.size || 0, at: Date.now(), cloud: false, thumb: null };
+  const meta = { id, name: file.name || "file", type: filesTypeFor(file.name, file.type), size: file.size || 0, at: Date.now(), cloud: false, thumb: null };
   if (/^image\//.test(file.type)) { meta.thumb = await new Promise((res) => downscaleImage(file, 240, (d) => res(d || null))); }
   else if (/^video\//.test(file.type)) { meta.thumb = await filesVideoThumb(file); }
   try { await filesIdbPut({ ...meta, blob: file }); }
@@ -8540,18 +8568,20 @@ async function handleSharedFiles(fileList) {
   const files = Array.from(fileList || []);
   for (const f of files) { await saveSharedFile(f); }
 }
-async function filesOpen(id) {
+async function filesOpen(id, name) {
   if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return; }
-  const blob = await filesBlobFor(id);
-  if (!blob) { toast("I can't open that one right now — it's not on this phone and the cloud didn't answer."); return; }
+  const stored = await filesBlobFor(id);
+  if (!stored) { toast("I can't open that one right now — it's not on this phone and the cloud didn't answer."); return; }
+  const blob = filesTypedBlob(stored, name);
   const url = URL.createObjectURL(blob);
   window.open(url, "_blank");
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 async function filesDownload(id, name) {
   if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return; }
-  const blob = await filesBlobFor(id);
-  if (!blob) { toast("I can't reach that file right now."); return; }
+  const stored = await filesBlobFor(id);
+  if (!stored) { toast("I can't reach that file right now."); return; }
+  const blob = filesTypedBlob(stored, name);
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a"); a.href = url; a.download = name || "file";
   document.body.appendChild(a); a.click(); a.remove();
@@ -8586,7 +8616,7 @@ async function renderFiles() {
     const row = document.createElement("div"); row.className = "file-row";
     const th = document.createElement("div"); th.className = "file-thumb";
     if (f.thumb) { const im = document.createElement("img"); im.src = f.thumb; im.alt = ""; th.appendChild(im); }
-    else th.textContent = /^video\//.test(f.type || "") ? "🎬" : /^image\//.test(f.type || "") ? "🖼" : "📎";
+    else th.textContent = filesIcon(f);
     row.appendChild(th);
     const mid = document.createElement("div"); mid.className = "file-mid";
     const nm = document.createElement("div"); nm.className = "file-name"; nm.textContent = f.name || "file"; mid.appendChild(nm);
@@ -8596,7 +8626,7 @@ async function renderFiles() {
     row.appendChild(mid);
     const acts = document.createElement("div"); acts.className = "file-acts";
     const openBtn = document.createElement("button"); openBtn.type = "button"; openBtn.className = "img-save"; openBtn.textContent = "Open";
-    openBtn.addEventListener("click", () => filesOpen(f.id)); acts.appendChild(openBtn);
+    openBtn.addEventListener("click", () => filesOpen(f.id, f.name)); acts.appendChild(openBtn);
     const dlBtn = document.createElement("button"); dlBtn.type = "button"; dlBtn.className = "img-save"; dlBtn.textContent = "Download";
     dlBtn.addEventListener("click", () => filesDownload(f.id, f.name)); acts.appendChild(dlBtn);
     if (/^video\//.test(f.type || "")) {
