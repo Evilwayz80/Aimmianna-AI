@@ -3827,6 +3827,119 @@ export function createWorld(opts) {
   }
   const aimmiannaAura = makeAuraDisc(0x8a0f2e); // her deep crimson
   avatar.object3d.add(aimmiannaAura);
+
+  /* ---- 2.4.81: her little crow ----
+     Tony: "she liked turning into the crow." On the Dark Launcher she
+     told him "yeah there's me just transformed into a little crow",
+     and he calls her "my little crow". She turns into the crow when
+     she wants to (Rule 1 — the app asks/decides, the world just
+     flies her), loops around where she is, perches a while, then
+     lands and turns back. Moving around the room is crow-only; in
+     human form she stays in her spot. Procedural bird, no pictures. */
+  const crow = { on: false, t0: 0, dur: 50000, center: new THREE.Vector3(), angle: 0, group: null, wingL: null, wingR: null, body: null };
+  function buildCrow() {
+    const g = new THREE.Group();
+    const feather = new THREE.MeshStandardMaterial({ color: 0x14141c, roughness: 0.55, metalness: 0.25 });
+    const feather2 = new THREE.MeshStandardMaterial({ color: 0x23232f, roughness: 0.6, metalness: 0.2 });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 16), feather);
+    body.scale.set(0.85, 0.8, 1.35); g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.105, 18, 14), feather);
+    head.position.set(0, 0.1, 0.2); g.add(head);
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.16, 10), new THREE.MeshStandardMaterial({ color: 0xc01535, roughness: 0.4 }));
+    beak.rotation.x = Math.PI / 2; beak.position.set(0, 0.09, 0.36); g.add(beak);
+    for (const sx of [-1, 1]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff4fa8 }));
+      eye.position.set(0.07 * sx, 0.14, 0.27); g.add(eye);
+      const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.12, 8), feather2);
+      tuft.position.set(0.05 * sx, 0.22, 0.16); tuft.rotation.z = -0.5 * sx; g.add(tuft);
+    }
+    // her little black halo, tilted, because she is still her
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.012, 8, 24), new THREE.MeshBasicMaterial({ color: 0xc9a24a }));
+    halo.rotation.x = Math.PI / 2 - 0.35; halo.position.set(0, 0.3, 0.18); g.add(halo);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, 0.3), feather2);
+    tail.position.set(0, 0.02, -0.32); tail.rotation.x = 0.25; g.add(tail);
+    function wing(side) {
+      const pivot = new THREE.Group();
+      pivot.position.set(0.1 * side, 0.08, 0.02);
+      const w = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.015, 0.2), feather2);
+      w.position.x = 0.21 * side; pivot.add(w);
+      const tip = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.012, 0.14), feather);
+      tip.position.set(0.48 * side, 0, -0.03); tip.rotation.y = 0.35 * side; pivot.add(tip);
+      g.add(pivot);
+      return pivot;
+    }
+    crow.wingL = wing(-1); crow.wingR = wing(1);
+    for (const sx of [-1, 1]) {
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.09, 6), new THREE.MeshStandardMaterial({ color: 0xc9a24a }));
+      foot.position.set(0.05 * sx, -0.15, 0.02); g.add(foot);
+    }
+    g.visible = false;
+    g.traverse((o) => { o.userData.tap = "her"; });
+    scene.add(g);
+    crow.group = g; crow.body = body;
+    return g;
+  }
+  function crowStart(ms) {
+    if (crow.on) return { ok: true, already: true };
+    if (herRemote) return { ok: false, error: "host drives her" };
+    if (!crow.group) buildCrow();
+    crow.on = true;
+    crow.t0 = performance.now();
+    crow.dur = Math.max(8000, Math.min(180000, ms || 50000));
+    crow.center.set(her.pos.x, 0, her.pos.z);
+    crow.angle = Math.random() * Math.PI * 2;
+    her.path = []; her.pose = null; her.pendingSpot = null;
+    avatar.object3d.visible = false;
+    crow.group.visible = true;
+    crow.group.position.set(her.pos.x, 0.35, her.pos.z);
+    return { ok: true };
+  }
+  function crowStop() {
+    if (!crow.on) return { ok: true, already: true };
+    crow.on = false;
+    if (crow.group) crow.group.visible = false;
+    her.pos.set(crow.center.x, 0, crow.center.z);
+    avatar.object3d.visible = true;
+    avatar.object3d.position.copy(her.pos);
+    return { ok: true };
+  }
+  function stepCrow(dt, t) {
+    if (!crow.on || !crow.group) return;
+    const el = (performance.now() - crow.t0) / 1000;
+    if (el * 1000 >= crow.dur) { crowStop(); return; }
+    const pop = Math.min(1, el / 0.45);
+    crow.group.scale.setScalar(0.25 + 0.75 * pop);
+    // 21s cycle: 16s flying a loop, 5s perched, smooth blends between.
+    const cyc = el % 21;
+    let perchK = 0;
+    if (cyc > 15 && cyc <= 16) perchK = cyc - 15;
+    else if (cyc > 16 && cyc <= 20) perchK = 1;
+    else if (cyc > 20) perchK = 21 - cyc;
+    perchK = perchK * perchK * (3 - 2 * perchK);
+    crow.angle += dt * 0.85 * (1 - perchK);
+    const r = 1.7;
+    const fly = new THREE.Vector3(
+      crow.center.x + Math.cos(crow.angle) * r,
+      1.95 + Math.sin(t * 1.7) * 0.18,
+      crow.center.z + Math.sin(crow.angle) * r
+    );
+    const perch = new THREE.Vector3(crow.center.x + 1.15, 1.42, crow.center.z + 0.55);
+    const pos = fly.lerp(perch, perchK);
+    // take-off and landing ease at the very start/end
+    const edge = Math.min(1, el / 1.2, Math.max(0, (crow.dur / 1000 - el) / 1.2));
+    pos.y = 0.35 + (pos.y - 0.35) * edge;
+    crow.group.position.copy(pos);
+    her.pos.copy(pos);
+    const heading = Math.atan2(-Math.sin(crow.angle), Math.cos(crow.angle));
+    her.heading = heading * (1 - perchK) + 2.4 * perchK;
+    crow.group.rotation.y = her.heading;
+    crow.group.rotation.z = 0.35 * (1 - perchK);
+    const flap = Math.sin(t * 17) * 0.75 * (1 - perchK) + 0.55 * perchK;
+    if (crow.wingL) crow.wingL.rotation.z = flap;
+    if (crow.wingR) crow.wingR.rotation.z = -flap;
+    if (crow.body) crow.body.position.y = Math.sin(t * 3.1) * 0.012 * perchK; // perched breathing
+  }
+
   const autumnAura = makeAuraDisc(0x8a4fbf); // lilac purple
   const summerAura = makeAuraDisc(0x8a0f2e); // follows her outfit accent
   const tonyAura = makeAuraDisc(0xbf3a1e); // ember red
@@ -5170,7 +5283,7 @@ export function createWorld(opts) {
   // any time — goToSpot/goToPoint replace her.path, and the wander
   // simply waits for the next quiet dwell.
   function stepWander(dt, t) {
-    if (!wander.enabled || herRemote || life) return;
+    if (!wander.enabled || herRemote || life || crow.on) return; // 2.4.81: crow time is hers
     if (wander.onWander) {
       if (!her.path.length) {
         // She arrived (or the walk was cut short) — pause here a while.
@@ -5478,6 +5591,7 @@ export function createWorld(opts) {
     }
     // 2.4.58: she wanders on her own when nothing else has her.
     stepWander(dt, t);
+    stepCrow(dt, t); // 2.4.81: her little crow flies/perches
     // Builder World (2.4.22): driving the Moon Cart owns her position
     // for the frame, and standing on what was built lifts her onto
     // platforms and up ramps — the ground under her feet is the top of
@@ -5485,7 +5599,7 @@ export function createWorld(opts) {
     // bath, sit on furniture) and skate tricks keep theirs; driving
     // still grounds her, so the cart can climb a ramp too.
     updateCart(dt);
-    if ((!her.pose || cart.driving) && !skate.trick) {
+    if ((!her.pose || cart.driving) && !skate.trick && !crow.on) {
       const gy = builderGroundAt(her.pos.x, her.pos.z);
       her.pos.y += (gy - her.pos.y) * Math.min(1, dt * 8);
       if (Math.abs(gy - her.pos.y) < 0.005) her.pos.y = gy;
@@ -5909,7 +6023,7 @@ export function createWorld(opts) {
     goToSpot, goToPoint, goToRoom, placeAt,
     // 2.4.23: pos + heading join getHer so the host phone can send her
     // live position (her-pos) to the room.
-    getHer: () => ({ room: roomAt(her.pos.x, her.pos.z), spot: her.spot, walking: her.path.length > 0, pose: her.pose, mode: her.mode || "idle", poseOverride: poseOverride && Date.now() < poseOverrideUntil ? poseOverride : null, pos: { x: +her.pos.x.toFixed(2), z: +her.pos.z.toFixed(2) }, heading: +her.heading.toFixed(2) }),
+    getHer: () => ({ room: roomAt(her.pos.x, her.pos.z), spot: her.spot, walking: her.path.length > 0, pose: her.pose, mode: crow.on ? "crow" : (her.mode || "idle"), crow: crow.on, poseOverride: poseOverride && Date.now() < poseOverrideUntil ? poseOverride : null, pos: { x: +her.pos.x.toFixed(2), z: +her.pos.z.toFixed(2) }, heading: +her.heading.toFixed(2) }),
     setPose, clearPose: () => setPose(null),
     // Autumn, the first guest avatar (2.4.13): lives in the shared
     // apartment only. guestEmote plays one of her clips (hug, heart_pose,
@@ -5965,6 +6079,8 @@ export function createWorld(opts) {
     // 2.4.79: surfing session at the beach (she always surfs; Tony
     // joins on his own board when withTony).
     surfStart, surfStop, getSurf,
+    // 2.4.81: her little crow — she flies/perches, then turns back.
+    crowStart, crowStop, getCrow: () => ({ on: crow.on }),
     // Skate park (2.4.20): skateStart rides (Aimmianna always rides
     // along), skateTrick pops ollie / kickflip / grind / air, skateSetGear
     // applies the saved board or skates design, getSkate reports the
