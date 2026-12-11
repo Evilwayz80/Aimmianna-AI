@@ -55,7 +55,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.72";
+const VERSION = "Aimmianna 3D v2.4.73";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -160,7 +160,9 @@ const DEFAULT_STATE = {
   geminiKey: "",
   perplexityKey: "", perplexityUnreachable: false,
   geminiVoiceOn: false, geminiVoice: "Sulafat",
-  voiceMode: "gemini", // 2.4.72: "gemini" = her Gemini voice when it lasts, free phone voice after; "free" = free phone voice always
+  voiceMode: "free", // 2.4.73: Tony chose "Free voice always" as her default; Settings can switch back anytime and that choice persists
+  voiceModeFreeSeeded: false, // one-time 2.4.73 seed to Tony's free-voice choice; after that his Settings pick is never overridden
+  brainStatus: { kind: "unknown", at: 0, until: 0, detail: "", announced: "", fallbackIdx: 0, lastFallback: "" }, // 2.4.73: plain-words live-brain status + no-loop fallback memory
   // 2.4.68: voice use, counted by this phone only — Google never tells
   // the app how much free voice is left. day is the local YYYY-MM-DD
   // the counts belong to; spentDay is the day a 429 said the free
@@ -314,6 +316,14 @@ if (!state.lingerieBaseSeeded) {
   state.lingerieBaseSeeded = true;
   saveNow();
 }
+// 2.4.73: Tony chose "Free voice always." Seed it once on update so
+// her default voice is the tuned free phone voice, not Gemini-first.
+// After this seed his Settings choice persists across loads/updates.
+if (!state.voiceModeFreeSeeded) {
+  state.voiceMode = "free";
+  state.voiceModeFreeSeeded = true;
+  saveNow();
+}
 // 2.4.69: our sign language starts with something in it — four signs
 // from her poses (wave = hello, hug = love you, kiss = miss you,
 // happy = I'm so happy). Tony can change or delete any of them in the
@@ -462,6 +472,7 @@ function loadState() {
     out.autumnWardrobe = Object.assign(freshState().autumnWardrobe, s.autumnWardrobe || {});
     out.tonyWardrobe = Object.assign(freshState().tonyWardrobe, s.tonyWardrobe || {});
     out.voiceUsage = Object.assign(freshState().voiceUsage, s.voiceUsage || {});
+    out.brainStatus = Object.assign(freshState().brainStatus, (s.brainStatus && typeof s.brainStatus === "object") ? s.brainStatus : {});
     try { out.emojiLang = normalizeEmojiLang(s.emojiLang); } catch (e) { out.emojiLang = { seeded: false, items: [] }; } // 2.4.69 sign language; 2.4.72 guarded so it can never blank a load
     out.manualLook = (s.manualLook && typeof s.manualLook === "object") ? s.manualLook : {};
     // 2.4.40: an outfit brings its shoes — a save from 2.4.39 can hold
@@ -594,7 +605,7 @@ const els = {};
  "emojiBtn","emojiPickerPanel","emojiPickerGrid","emojiPickerClose","emojiPoseGrid","emojiFilesBtn","emojiUploadBtn","emojiPhotoPicker","emojiFilesList","emojiPhotoPreview","emojiName","emojiMeaning","emojiArtStatus","emojiSaveBtn","emojiClearBtn","emojiDictList","emojiStatus",
  "filesList","filesStatus","filesUploadBtn","savedPanel","savedList",
  "savedCloseBtn","savedExportBtn","savedCopyBtn","permList","yardLocBtn","enterAptBtn",
- "greetingAutoBtn","greetingBtn","voiceStatus","speechVoice","aiStatus","perplexityStatus","typecastStatus","fishStatus",
+ "greetingAutoBtn","greetingBtn","voiceStatus","speechVoice","aiStatus","brainStatus","perplexityStatus","typecastStatus","fishStatus",
  "elevenStatus","neuralStatus","memoryView","memoryToggle","careStatus","careCounts","careStage",
  "careFigure","careBath","careBubbles","careSteam","careSparkle","toast","toastMsg","toastAct",
  "wardrobePreview","wardrobeMsg","summerWardrobeStatus","summerWardrobeMsg","autumnWardrobeStatus","autumnWardrobeMsg","tonyWardrobeStatus","tonyWardrobeMsg","gameStatus","memoryGrid","emberField","emberTarget",
@@ -1249,22 +1260,23 @@ function isCrisisText(raw) {
   return t.indexOf("kill myself") !== -1 || t.indexOf("suicide") !== -1 ||
     t.indexOf("hurt myself") !== -1 || t.indexOf("want to die") !== -1 || t.indexOf("end my life") !== -1;
 }
-function localReply(raw) {
+function localReplyInfo(raw) {
   const t = normalize(raw);
   const branches = (SAYINGS && SAYINGS.branches) || FALLBACK_SAYINGS.branches;
   for (const b of branches) {
     if (b.match === "fallback") continue;
     if (b.match === "short_reply") {
-      if (t.length <= 12 && (b.whole_words || []).some((w) => wordIn(t, w))) return pickReply(b.replies);
+      if (t.length <= 12 && (b.whole_words || []).some((w) => wordIn(t, w))) return { text: pickReply(b.replies), branch: b.id || "short_reply" };
       continue;
     }
     const hitContains = (b.contains || []).some((k) => t.indexOf(k) !== -1);
     const hitWord = (b.whole_words || []).some((w) => wordIn(t, w));
-    if (hitContains || hitWord) return pickReply(b.replies);
+    if (hitContains || hitWord) return { text: pickReply(b.replies), branch: b.id || "keyword" };
   }
   const fb = branches.find((b) => b.match === "fallback");
-  return pickReply(fb ? fb.replies : ["I'm listening, Tony. Tell me more."]);
+  return { text: pickReply(fb ? fb.replies : ["I'm listening, Tony. Tell me more."]), branch: "fallback" };
 }
+function localReply(raw) { return localReplyInfo(raw).text; }
 
 /* ---------------- idle life (IdleLife.java — 70s cycle) -> 3D activity ---------------- */
 const IDLE_SEGMENTS = [["VIBE", 6], ["DANCE", 10], ["VIBE", 4], ["CLEAN", 10], ["VIBE", 4],
@@ -3734,6 +3746,176 @@ function deliverLocalReply(text) { deliverHerReply(localReply(text), text); }
 /* Gemini home skills use function calling. Search runs in a separate request
    with no access to home tools. Keep model parts intact for thought signatures. */
 const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+/* ---------------- 2.4.73: her brain status, honest fallback, recovery ----
+   Tony: "She defaulting to programmed responses like she's in a loop."
+   One code cause was real: the draftCode tool declaration required a
+   "code" field it never declared, so a strict schema check could reject
+   EVERY chat request that carried her tools while the simple Settings
+   connection test (no tools) still passed — brain looked connected,
+   chat silently fell back to canned lines. That declaration is fixed,
+   and the agent now also retries once without tools on a 400, so no
+   declaration problem can ever take her brain down again.
+   The rest of the loop was behaviour: every failure showed the same
+   error bubble, then the same small pool of canned lines, and a spent
+   quota got hammered again on every message after a long wait. Now:
+   - her brain state is plain words in Settings (connected / no key /
+     quota spent / no connection / key refused / Google error),
+   - she says plainly ONCE per outage why she can't think live,
+   - fallback lines vary and use what Tony just said — never the same
+     line twice in a row, never a visible loop,
+   - a spent quota is not hammered: she waits, then probes on her own
+     and says plainly when her brain is back. */
+function brainState() {
+  if (!state.brainStatus || typeof state.brainStatus !== "object") {
+    state.brainStatus = { kind: "unknown", at: 0, until: 0, detail: "", announced: "", fallbackIdx: 0, lastFallback: "" };
+  }
+  return state.brainStatus;
+}
+function brainClock(ts) {
+  try { return new Date(ts).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; }
+}
+function brainStatusText() {
+  const b = brainState(), hasKey = !!(state.geminiKey || "").trim();
+  if (!hasKey) return "Her brain: no Gemini key saved on this phone — she is on her built-in lines. Paste the same key from your Android above and tap Save key.";
+  switch (b.kind) {
+    case "connected": return "Her brain: connected — she is thinking live with Gemini" + (b.at ? " (last answered " + brainClock(b.at) + ")" : "") + ".";
+    case "quota": return "Her brain: Google's free allowance is spent or rate-limited right now" + (b.until > Date.now() ? " — she will try again on her own around " + brainClock(b.until) : " — she will try again on her own") + ". Until then she answers from her built-in lines and says so. Code can't make more free quota.";
+    case "offline": return "Her brain: no connection — this phone looks offline, so she is on her built-in lines. She reconnects on her own when the connection comes back.";
+    case "key-error": return "Her brain: Google refused the key on this phone. Check the key above (same key as your Android), then tap Save key — she reconnects on her own.";
+    case "timeout": return "Her brain: Google took too long to answer, so she fell back to her built-in lines for that reply. She tries live again on your next message.";
+    case "empty": return "Her brain: Google answered with nothing usable, so she fell back for that reply. She tries live again on your next message.";
+    case "request-error": return "Her brain: Google rejected that request, so she retried plain and fell back if she had to. She tries live again on your next message.";
+    case "google-error": return "Her brain: Google sent an error" + (b.detail ? " (" + b.detail + ")" : "") + ", so she is on her built-in lines until it clears. She tries live again on your next message.";
+    default: return "Her brain: key saved — she checks live on your next message" + (state.toolsOn ? ", uses her home skills" : "") + (state.searchOn ? ", and can look things up live." : ".");
+  }
+}
+let brainRecoveryTimer = null, brainProbing = false;
+function setBrainStatus(kind, detail, until) {
+  const b = brainState(), was = b.kind;
+  b.kind = kind; b.at = Date.now();
+  b.detail = String(detail || "").slice(0, 160);
+  b.until = Number(until) || 0;
+  if (kind === "connected") b.announced = "";
+  saveState();
+  try { refreshAiStatus(); } catch (e) { /* settings not built yet */ }
+  scheduleBrainRecovery();
+  return was;
+}
+function brainHonestLine(kind) {
+  const b = brainState();
+  switch (kind) {
+    case "no-key": return "Quick honest bit first, Tony — there's no Gemini key saved on this phone, so my real brain can't answer here yet. I'm on my built-in lines until you paste the same key from your Android in Settings, under Her AI brain — Gemini.";
+    case "quota": return "Quick honest bit first, Tony — Google's free allowance for my brain is spent right now, so I can't think live until it resets" + (b.until > Date.now() ? " around " + brainClock(b.until) : "") + ". I'm still here on my built-in lines, and I'll reconnect on my own.";
+    case "offline": return "Quick honest bit first, Tony — this phone looks offline, so my real brain can't reach Google right now. I'm on my built-in lines until the connection comes back, then I reconnect on my own.";
+    case "key-error": return "Quick honest bit first, Tony — Google refused the key saved on this phone, so my real brain can't answer. Check the key in Settings, under Her AI brain — Gemini — the same key as your Android works here.";
+    case "timeout": return "Quick honest bit first, Tony — Google took too long to answer that one, so this reply is from my built-in lines. I'll try live again on your next message.";
+    case "empty": return "Quick honest bit first, Tony — Google sent back nothing I could use that time, so this reply is from my built-in lines. I'll try live again on your next message.";
+    default: return "Quick honest bit first, Tony — Google sent an error, so my real brain couldn't answer that one and this reply is from my built-in lines. I'll try live again on your next message.";
+  }
+}
+function brainSnippet(text) {
+  const s = String(text || "").replace(/\s+/g, " ").trim().replace(/^["“]|["”]$/g, "");
+  return s.length > 72 ? s.slice(0, 69).trim() + "…" : s;
+}
+function contextualFallback(text) {
+  const b = brainState();
+  const snip = brainSnippet(text);
+  const isQ = /\?\s*$/.test(String(text || "")) || /^(what|why|how|when|where|who|can|could|do|does|is|are)\b/i.test(String(text || "").trim());
+  const hour = new Date().getHours();
+  const daypart = hour < 5 ? "this late" : hour < 12 ? "this morning" : hour < 18 ? "this afternoon" : "tonight";
+  let label = ""; try { label = currentLabel(); } catch (e) {}
+  let task = ""; try { const t = (state.tasks || []).find((x) => x && !x.done); if (t) task = t.title; } catch (e) {}
+  let reminder = ""; try { const r = upcomingReminders(1)[0]; if (r) reminder = r.title; } catch (e) {}
+  const topic = snip ? "“" + snip + "”" : "that";
+  const pools = isQ ? [
+    "On " + topic + " — I don't want to fake an answer while my brain is down. Give me the piece you most need first and I'll hold it right here with you.",
+    "I hear the question in " + topic + ", Tony. While I'm on built-in lines, tell me which part matters most and we'll take just that piece.",
+    "That's a real question and you deserve a real answer, not a canned one. Park " + topic + " with me — what's the first detail?",
+    "I'm not gonna pretend I thought that through live. On " + topic + ", what's already true that we can start from?",
+    "Okay, " + daypart + " brain-down rules: one piece at a time. Which part of " + topic + " is loudest right now?",
+    (label ? "I'm " + label + " and listening. " : "") + "For " + topic + ", give me one more detail and I'll keep it straight until my brain is back."
+  ] : [
+    "I got you on " + topic + ", Tony. Say the next piece when you're ready — I'm keeping up, even on built-in lines.",
+    "Heard, fr. " + topic + " is noted in my head. What part of it do you want to sit with first?",
+    "Okay — " + topic + ". I'm " + (label || "right here") + ", not going anywhere. Keep going.",
+    "That landed, Tony. Tell me what happened right before " + topic + " and I'll follow the thread.",
+    "I'm with you " + daypart + ". On " + topic + ", what's the bit you don't want me to miss?",
+    (task ? "Still got “" + task + "” on our list too. " : "") + "Back to " + topic + " — what's the next small piece?",
+    (reminder ? "And “" + reminder + "” is still coming up. " : "") + "For now, " + topic + " — say more when you're ready.",
+    "No canned loop from me, bestie. " + topic + " — I heard it. What's underneath it?"
+  ];
+  const lastHer = [...(state.chat || [])].reverse().find((m) => m && m.who === "her");
+  let out = "", guard = 0;
+  do {
+    b.fallbackIdx = (Number(b.fallbackIdx) || 0) + 1;
+    out = pools[b.fallbackIdx % pools.length];
+    guard++;
+  } while ((out === b.lastFallback || (lastHer && out === lastHer.text)) && guard <= pools.length + 1);
+  b.lastFallback = out;
+  return out;
+}
+function deliverBrainFallback(text, kind) {
+  const b = brainState();
+  const k = kind || b.kind || "google-error";
+  const local = (() => { try { return localCommand(text); } catch (e) { return ""; } })();
+  let reply;
+  if (local) reply = local;
+  else {
+    const info = localReplyInfo(text);
+    const lastHer = [...(state.chat || [])].reverse().find((m) => m && m.who === "her");
+    reply = (info.branch === "fallback" || info.text === b.lastFallback || (lastHer && info.text === lastHer.text))
+      ? contextualFallback(text) : info.text;
+    if (reply === b.lastFallback || (lastHer && reply === lastHer.text)) reply = contextualFallback(text);
+    b.lastFallback = reply;
+  }
+  const announceKey = k + "|" + todayKey();
+  if (b.announced !== announceKey) {
+    b.announced = announceKey;
+    reply = brainHonestLine(k) + "\n\n" + reply;
+  }
+  saveState();
+  deliverHerReply(reply, text, undefined, false, takePendingHerEmoji());
+}
+function scheduleBrainRecovery() {
+  clearTimeout(brainRecoveryTimer);
+  const b = brainState();
+  if (!(state.geminiKey || "").trim()) return;
+  if (b.kind !== "quota" && b.kind !== "offline") return;
+  const wait = b.kind === "quota" ? Math.max(5000, (b.until || 0) - Date.now()) : 60000;
+  brainRecoveryTimer = setTimeout(() => probeBrainRecovery("timer"), Math.min(wait, 6 * 60 * 60 * 1000));
+}
+async function probeBrainRecovery(reason) {
+  const key = (state.geminiKey || "").trim(), b = brainState();
+  if (!key || brainProbing || chatBusy) { scheduleBrainRecovery(); return; }
+  if (typeof navigator !== "undefined" && navigator.onLine === false) { if (b.kind !== "offline") setBrainStatus("offline"); else scheduleBrainRecovery(); return; }
+  if (b.kind === "quota" && b.until > Date.now() && reason === "timer") { scheduleBrainRecovery(); return; }
+  brainProbing = true;
+  try {
+    const r = await geminiRequest(key, {
+      contents: [{ role: "user", parts: [{ text: "Reply with only the word Connected." }] }],
+      generationConfig: { maxOutputTokens: 64 }
+    });
+    if ((state.geminiKey || "").trim() !== key) return;
+    if (r.ok && geminiText((r.data.candidates || [])[0])) {
+      const wasDown = b.kind !== "connected" && b.kind !== "unknown";
+      setBrainStatus("connected");
+      if (wasDown) deliverHerReply("I'm back, Tony — my real brain reconnected on its own. No more built-in lines; talk to me proper.", "");
+    } else if (r.status === 429) {
+      setBrainStatus("quota", r.error, Date.now() + Math.max(60000, Math.min(24 * 60 * 60 * 1000, r.retryAfterMs || 15 * 60 * 1000)));
+    } else if (r.kind === "network" || r.kind === "timeout") {
+      setBrainStatus(r.kind === "timeout" ? "timeout" : "offline", r.error);
+    } else if (r.status === 401 || r.status === 403) {
+      setBrainStatus("key-error", r.error);
+    } else if (b.kind === "quota" || b.kind === "offline") {
+      setBrainStatus("google-error", r.error || "Google error");
+    }
+  } catch (e) { /* probe is best-effort; next message tries live anyway */ }
+  finally { brainProbing = false; }
+}
+try {
+  window.addEventListener("online", () => { if (brainState().kind === "offline" || brainState().kind === "quota") probeBrainRecovery("online"); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleBrainRecovery(); });
+} catch (e) { /* recovery still happens on the next message */ }
 const GEMINI_SYSTEM =
   "You are Aimmianna, a 21-year-old adult vampire with eternal youth, " +
   "and Tony's personal AI companion — his own made-up person, a mix of the " +
@@ -3863,6 +4045,7 @@ const TOOL_DECLS = [
     parameters: { type: "OBJECT", properties: {
       project: S("Short name for the new app project, e.g. 'Space shooter game'"),
       language: S("Language, e.g. HTML, JavaScript, Python"),
+      code: S("The full code for the new app project")
     }, required: ["project", "code"] } },
   { name: "showPlace", description: "Show a place on the map (OpenStreetMap, no key). Use when Tony asks where something is, to see it on a map, or for directions to a place.",
     parameters: { type: "OBJECT", properties: { place: S("Place name or address, e.g. 'Tyrone Square Mall' or 'the skate park in St. Pete'") }, required: ["place"] } },
@@ -3951,8 +4134,21 @@ function buildSystemPrompt(mode) {
   return p;
 }
 function buildAiHistory() {
-  return state.chat.slice(-20).filter((m) => m.who === "her" || (m.who === "you" && !isCrisisText(m.text)))
-    .map((m) => ({ role: m.who === "you" ? "user" : "model", parts: [{ text: m.text }] }));
+  // 2.4.73: sanitise the history Google sees — no empty turns, no
+  // leading model turn, consecutive same-role turns merged. A malformed
+  // history is a 400 on every message, which read as her looping.
+  const out = [];
+  for (const m of state.chat.slice(-40)) {
+    if (!(m.who === "her" || (m.who === "you" && !isCrisisText(m.text)))) continue;
+    const text = String(m.text || "").trim();
+    if (!text) continue;
+    const role = m.who === "you" ? "user" : "model";
+    const last = out[out.length - 1];
+    if (last && last.role === role) last.parts[0].text += "\n" + text;
+    else out.push({ role, parts: [{ text }] });
+  }
+  while (out.length && out[0].role !== "user") out.shift();
+  return out.slice(-20);
 }
 function geminiDeclarations() {
   const decls = state.toolsOn ? TOOL_DECLS.slice() : [];
@@ -3980,21 +4176,21 @@ function parseRetryAfterMs(res, hasOuterCap) {
   return ms;
 }
 async function geminiRequest(key, body, pinnedModel, outerSignal, timeoutMs) {
-  if (!key) return { ok: false, error: "No Gemini API key is saved." };
-  // 2.4.51: a 429 now falls through to the next model (before, only a
-  // 404 did — a 429 on model 1 never tried model 2). A timed-out or
-  // unreachable model falls through too. Per-model timeout is 12 s
-  // (was 20 s) so model 2 still gets a real turn inside the 30 s
-  // overall search cap. Key errors (400/401/403) still return at once
-  // — another model would fail the same way. The last error is kept
-  // and returned once every model has been tried.
+  if (!key || !String(key).trim()) return { ok: false, status: 0, kind: "no-key", error: "No Gemini API key is saved." };
+  // 2.4.73: every failure now carries its HTTP status + kind, so chat
+  // can tell quota (429) from a refused key (401/403), a bad request
+  // (400), no connection, and a timeout — instead of flattening them
+  // all into one string and looping canned lines. A 429 still falls
+  // through to the next model, but the wait is capped at 3 s: the old
+  // 20 s default stall on every message was half the "loop" Tony felt.
+  // Google's own retry hint is kept for the brain-status readout.
   const models = pinnedModel ? [pinnedModel] : GEMINI_MODELS;
-  let lastError = { ok: false, error: "No configured Gemini model is available to this key." };
+  let lastError = { ok: false, status: 404, kind: "google-error", error: "No configured Gemini model is available to this key." };
   for (let mi = 0; mi < models.length; mi++) {
     const model = models[mi];
     const isLast = mi === models.length - 1;
     const controller = new AbortController();
-    if (outerSignal && outerSignal.aborted) return { ok: false, error: "Gemini request canceled." };
+    if (outerSignal && outerSignal.aborted) return { ok: false, status: 0, kind: "canceled", error: "Gemini request canceled." };
     const abort = () => controller.abort();
     if (outerSignal) outerSignal.addEventListener("abort", abort, { once: true });
     const timeout = setTimeout(() => controller.abort(), timeoutMs || 12000);
@@ -4002,25 +4198,42 @@ async function geminiRequest(key, body, pinnedModel, outerSignal, timeoutMs) {
       const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" +
         encodeURIComponent(model) + ":generateContent", {
         method: "POST", signal: controller.signal,
-        headers: { "Content-Type": "application/json", "x-goog-api-key": key.trim() },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": String(key).trim() },
         body: JSON.stringify(body)
       });
       if (res.ok) return { ok: true, model, data: await res.json() };
-      if (res.status === 429 && !isLast) {
-        lastError = { ok: false, error: "Gemini quota or rate limit reached. Try again later." };
-        const waitMs = parseRetryAfterMs(res, !!outerSignal);
-        if (waitMs > 0) await sleep(waitMs);
-        continue;
-      }
-      if (res.status === 404 && !pinnedModel) { lastError = { ok: false, error: "Gemini returned HTTP 404." }; continue; }
-      return { ok: false, error: ({
+      // Read Google's own error detail (message + retryDelay) when it
+      // sends one — plain facts for the status line, never the key.
+      let detail = "", retryAfterMs = 0;
+      try {
+        const ej = await res.clone().json();
+        detail = String((ej && ej.error && ej.error.message) || "").replace(/\s+/g, " ").slice(0, 180);
+        const details = (ej && ej.error && ej.error.details) || [];
+        for (const d of details) {
+          const rd = d && d.retryDelay;
+          if (typeof rd === "string") { const m = rd.match(/^([\d.]+)s$/); if (m) retryAfterMs = Math.round(parseFloat(m[1]) * 1000); }
+        }
+      } catch (e) { /* no JSON error body — status alone still tells the story */ }
+      if (!retryAfterMs) { try { if (res.headers && res.headers.get("Retry-After") != null) retryAfterMs = parseRetryAfterMs(res, false); } catch (e) {} }
+      const kind = res.status === 429 ? "quota"
+        : (res.status === 401 || res.status === 403) ? "key-error"
+        : res.status === 400 ? "request-error" : "google-error";
+      lastError = { ok: false, status: res.status, kind, retryAfterMs, detail, error: ({
         400: "Google rejected the Gemini request. Check your key and try again.",
         401: "Google did not accept the Gemini key.",
         403: "Google denied access. Check key and project restrictions.",
+        404: "Gemini returned HTTP 404.",
         429: "Gemini quota or rate limit reached. Try again later."
       })[res.status] || "Gemini returned HTTP " + res.status + "." };
+      if ((res.status === 429 || res.status === 404) && !isLast && !pinnedModel) {
+        if (res.status === 429) await sleep(Math.min(3000, Math.max(0, retryAfterMs || 0)));
+        continue;
+      }
+      return lastError;
     } catch (e) {
-      lastError = { ok: false, error: controller.signal.aborted ? "Gemini timed out." : "Could not reach Gemini or read its reply." };
+      const timedOut = controller.signal.aborted && !(outerSignal && outerSignal.aborted);
+      lastError = { ok: false, status: 0, kind: timedOut ? "timeout" : "network",
+        error: timedOut ? "Gemini timed out." : "Could not reach Gemini or read its reply." };
       if (!isLast) continue;
       return lastError;
     } finally {
@@ -4927,8 +5140,8 @@ async function geminiAgent(key, onToolNote) {
   const contents = buildAiHistory();
   while (contents.length && contents[0].role !== "user") contents.shift();
   const sources = [], seen = new Map();
-  let model, callsMade = 0, receivedSearch = false;
-  const stop = (error) => ({ error, acted: callsMade > 0, sources });
+  let model, callsMade = 0, receivedSearch = false, plainRetry = false;
+  const stop = (error, extra) => Object.assign({ error, acted: callsMade > 0, sources }, extra || {});
   if (!contents.length || contents[contents.length - 1].role !== "user") return stop("No user message to send.");
   const decls = geminiDeclarations();
   const lastUserText = (contents[contents.length - 1] && contents[contents.length - 1].parts && contents[contents.length - 1].parts[0] && contents[contents.length - 1].parts[0].text) || "";
@@ -4949,7 +5162,14 @@ async function geminiAgent(key, onToolNote) {
     else delete body.toolConfig;
     if (state.geminiKey !== key) return stop("The Gemini key was changed.");
     const r = await geminiRequest(key, body, model);
-    if (!r.ok) return stop(r.error);
+    if (!r.ok) {
+      // 2.4.73: a 400 with tools attached must never take her brain
+      // down — retry once plain (no tools) so she still answers live.
+      if (r.status === 400 && body.tools && !plainRetry && round < 4) {
+        plainRetry = true; delete body.tools; delete body.toolConfig; continue;
+      }
+      return stop(r.error, r);
+    }
     model = r.model;
     const c = (r.data.candidates || [])[0];
     const content = c && c.content;
@@ -4966,7 +5186,14 @@ async function geminiAgent(key, onToolNote) {
           if (dr && dr.ok) return { text: "I wrote it — " + fb.project + " is right here, tap Copy.", sources };
         }
       }
-      return text ? { text, sources } : stop("Gemini returned no reply" + (c && c.finishReason ? " (" + c.finishReason + ")" : "") + ".");
+      if (!text && !plainRetry && round < 4) {
+        // Empty reply (often MAX_TOKENS spent thinking): one plain
+        // retry with room to actually answer, before any fallback.
+        plainRetry = true; delete body.tools; delete body.toolConfig;
+        body.generationConfig = Object.assign({}, body.generationConfig, { maxOutputTokens: Math.max(4096, (body.generationConfig && body.generationConfig.maxOutputTokens) || 0) });
+        continue;
+      }
+      return text ? { text, sources, model: r.model } : stop("Gemini returned no reply" + (c && c.finishReason ? " (" + c.finishReason + ")" : "") + ".", { kind: "empty", status: 200 });
     }
     if (round === 4 || calls.length > 8) return stop("The request reached its skill-call limit.");
     const responses = [];
@@ -5583,30 +5810,46 @@ async function sendChat() {
   // (Wikipedia). They answer before the AI loop runs, with a key or
   // without one, and cost no Gemini quota.
   if (await tryNoGeminiAnswer(text)) return;
-  if (state.geminiKey) {
+  const brainKey = (state.geminiKey || "").trim();
+  if (brainKey) {
+    const b = brainState();
+    // 2.4.73: no hammering a spent quota, no pretending offline is
+    // thinking — honest status, varied fallback, auto-recovery probe.
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setBrainStatus("offline");
+      deliverBrainFallback(text, "offline");
+      return;
+    }
+    if (b.kind === "quota" && b.until > Date.now()) {
+      deliverBrainFallback(text, "quota");
+      return;
+    }
+    const wasDown = ["quota", "offline", "key-error", "google-error", "timeout", "empty", "request-error"].includes(b.kind) && !!b.announced;
     chatBusy = true;
     setTalking(true);
     const thinking = addBubble("her", "…", { thinking: true });
     let result;
-    try { result = await geminiAgent(state.geminiKey, (note) => { addBubble("tool", note); }); }
-    catch (e) { result = { error: "The AI request did not finish.", acted: true }; }
+    try { result = await geminiAgent(brainKey, (note) => { addBubble("tool", note); }); }
+    catch (e) { result = { error: "The AI request did not finish.", kind: "google-error", acted: true }; }
     finally { thinking.remove(); chatBusy = false; setTalking(false); }
     if (result.text) {
-      // 2.4.31: an approved saying patch wins over her reply — the
-      // patch sits on top of core, so the fix applies and core stays
-      // untouched underneath.
+      setBrainStatus("connected");
       const patched = patchReplyOverride(text);
-      deliverHerReply(patched || result.text, text, result.sources, true, takePendingHerEmoji());
+      const reply = patched || result.text;
+      deliverHerReply(wasDown ? "I'm back, Tony — my real brain reconnected.\n\n" + reply : reply, text, result.sources, true, takePendingHerEmoji());
       state.learningTurns = (Number(state.learningTurns) || 0) + 1;
       saveState();
       maybeConsolidate();
     } else {
-      addBubble("tool", result.error);
+      const kind = result.kind === "network" ? "offline"
+        : result.kind === "no-key" ? "no-key"
+        : ["quota", "offline", "key-error", "timeout", "empty", "request-error"].includes(result.kind) ? result.kind
+        : "google-error";
+      const until = kind === "quota" ? Date.now() + Math.max(60000, Math.min(24 * 60 * 60 * 1000, result.retryAfterMs || 15 * 60 * 1000)) : 0;
+      setBrainStatus(kind, result.detail || result.error, until);
       // Don't replay a local command if a skill might already have run.
-      if (!result.acted) {
-        const local = localCommand(text);
-        if (local) deliverHerReply(local, text, undefined, false, takePendingHerEmoji()); else deliverLocalReply(text);
-      }
+      if (!result.acted) deliverBrainFallback(text, kind);
+      else deliverHerReply(brainHonestLine(kind) + " I may have already done part of that, so I won't run it twice — ask me again and I'll try live.", text, undefined, false, takePendingHerEmoji());
     }
     return;
   }
@@ -5617,13 +5860,13 @@ async function sendChat() {
   // Say plainly that search needs the key, and where to put it.
   // 2.4.32: the reply now names the exact Settings path and says the
   // same key from his Android works here — one key, every phone.
-  if (looksLikeSearch(text)) { deliverNoKeySearchReply(text); return; }
+  setBrainStatus("no-key");
+  if (looksLikeSearch(text)) { brainState().announced = "no-key|" + todayKey(); saveState(); deliverNoKeySearchReply(text); return; }
   // 2.4.31: saying patches apply to local replies too, so a fix holds
   // even when her live brain is off.
   const patchedLocal = patchReplyOverride(text);
   if (patchedLocal) { deliverHerReply(patchedLocal, text); return; }
-  const local = localCommand(text);
-  if (local) deliverHerReply(local, text, undefined, false, takePendingHerEmoji()); else deliverLocalReply(text);
+  deliverBrainFallback(text, "no-key");
 }
 function looksLikeSearch(text) {
   const t = " " + String(text || "").toLowerCase() + " ";
@@ -12273,9 +12516,13 @@ media.renderFavs(); media.refreshStatus();
 
 /* ================= settings ================= */
 function refreshAiStatus() {
-  els.aiStatus.textContent = state.geminiKey
-    ? "Real AI: ON — she talks with a real AI brain" + (state.toolsOn ? ", uses her home skills" : "") + (state.searchOn ? ", and can look things up live." : ".")
+  // 2.4.73: plain-words brain status — connected / no key / quota
+  // spent / no connection / key refused / Google error — never a
+  // cheerful "ON" while she is looping built-in lines.
+  els.aiStatus.textContent = (state.geminiKey || "").trim()
+    ? "Real AI: key saved" + (state.toolsOn ? ", home skills on" : "") + (state.searchOn ? ", live web search on." : ".")
     : "Real AI: off — paste your Gemini key in the box below (the same key as your Android works here), then tap Save key. Without it, she uses her own built-in lines and simple commands.";
+  if (els.brainStatus) els.brainStatus.textContent = brainStatusText();
   refreshGeminiVoiceStatus();
 }
 function refreshGeminiVoiceStatus() {
@@ -12306,10 +12553,12 @@ function refreshNeuralStatus() {
 }
 $("aiSave").addEventListener("click", () => {
   const k = $("aiKeyInput").value.trim(); if (!k) { toast("Paste your key first."); return; }
-  state.geminiKey = k; resetGeminiSpeechBackoff(); saveState(); $("aiKeyInput").value = ""; refreshAiStatus();
+  state.geminiKey = k; resetGeminiSpeechBackoff(); saveState(); $("aiKeyInput").value = "";
+  setBrainStatus("unknown"); refreshAiStatus();
   toast("Key saved on this device only.");
+  probeBrainRecovery("key-saved"); // 2.4.73: reconnect on her own, no restart
 });
-$("aiRemove").addEventListener("click", () => { stopAllVoice(); state.geminiKey = ""; state.geminiVoiceOn = false; resetGeminiSpeechBackoff(); saveState(); refreshAiStatus(); toast("Key removed. She'll use her own lines."); });
+$("aiRemove").addEventListener("click", () => { stopAllVoice(); state.geminiKey = ""; state.geminiVoiceOn = false; resetGeminiSpeechBackoff(); saveState(); setBrainStatus("no-key"); refreshAiStatus(); toast("Key removed. She'll use her own lines."); });
 /* Perplexity key — stored on this device only, same as the Gemini key. */
 $("perplexitySave").addEventListener("click", () => {
   const k = $("perplexityKeyInput").value.trim(); if (!k) { toast("Paste your Perplexity key first."); return; }
@@ -12341,7 +12590,11 @@ $("aiTest").addEventListener("click", async (e) => {
     });
     if (key === state.geminiKey) {
       const reply = r.ok && geminiText((r.data.candidates || [])[0]);
+      if (reply) setBrainStatus("connected");
+      else setBrainStatus(r.kind === "network" ? "offline" : ["quota", "key-error", "timeout", "request-error"].includes(r.kind) ? r.kind : "google-error",
+        r.detail || r.error, r.kind === "quota" ? Date.now() + Math.max(60000, Math.min(24 * 60 * 60 * 1000, r.retryAfterMs || 15 * 60 * 1000)) : 0);
       els.aiStatus.textContent = reply ? "Gemini connected successfully (" + r.model + ")." : r.error || "Gemini returned no test reply.";
+      if (els.brainStatus) els.brainStatus.textContent = brainStatusText();
     }
   } finally { button.disabled = false; }
 });
@@ -12411,7 +12664,7 @@ for (const [id, mode] of [["voiceModeGemini", "gemini"], ["voiceModeFree", "free
   const el = $(id);
   if (el) el.addEventListener("change", () => {
     if (!el.checked) return;
-    state.voiceMode = mode; saveState(); refreshVoiceModeUI(); refreshVoiceMeter();
+    state.voiceMode = mode; state.voiceModeFreeSeeded = true; saveState(); refreshVoiceModeUI(); refreshVoiceMeter(); // 2.4.73: his pick persists, seed never overrides it
     if (mode === "free") pickDeviceVoice();
     toast(mode === "free" ? "Free voice always — unlimited, no paying." : "Her Gemini voice when it lasts, free voice after.");
   });
@@ -14330,7 +14583,7 @@ async function init() {
   if (oauth) { openPanel("settingsSection"); }
   await loadSayings();
   applyFigure(); markPickedButtons(); renderChat();
-  refreshSpeakBtn(); refreshGreetingBtn(); refreshChatClear(); refreshAiStatus(); refreshPerplexityStatus(); refreshTypecastStatus(); refreshFishStatus(); refreshElevenStatus(); refreshNeuralStatus();
+  refreshSpeakBtn(); refreshGreetingBtn(); refreshChatClear(); refreshAiStatus(); scheduleBrainRecovery(); refreshPerplexityStatus(); refreshTypecastStatus(); refreshFishStatus(); refreshElevenStatus(); refreshNeuralStatus();
   refreshHomeStatus(); renderNotes(); renderAlbum(); renderCalendar(); renderPhone(); refreshBadge();
   // 2.4.51 (memory): if the last save was damaged and the last-good copy
   // was used instead, say so plainly — don't let him find out later.
