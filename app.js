@@ -33,6 +33,7 @@ const VISION_MODEL = "gemini-3.5-flash-lite"; // 2.4.51 (lens): vision model —
 const MEM_CAP = 200; // 2.4.51 (memory): stored memories cap; pinned items are exempt from trimming
 const THINGS_CAP = 100; // 2.4.51 (find-my-stuff): stored things cap
 let lastGoodRestored = false; // 2.4.51 (memory): set when loadState fell back to the last-good copy
+const EMOJI_MAX = 40; // 2.4.72: MUST live up here — loadState (line ~285) calls normalizeEmojiLang during first script evaluation, and that function reads EMOJI_MAX. When this const sat at line ~11115, every load threw a TDZ ReferenceError, loadState fell back to the last-good copy, and Tony got the "last save was damaged" warning on EVERY load while her memory rolled back one save. That was the broken-backup bug: the backup was never corrupt, the load was.
 const ASSETS = "assets/";
 const BASE_FIGURE = ASSETS + "figure/aimmianna_human_fullbody.png";
 // 2.4.65: her base look — the black lace lingerie set (bra + panties).
@@ -54,7 +55,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.71";
+const VERSION = "Aimmianna 3D v2.4.72";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -159,6 +160,7 @@ const DEFAULT_STATE = {
   geminiKey: "",
   perplexityKey: "", perplexityUnreachable: false,
   geminiVoiceOn: false, geminiVoice: "Sulafat",
+  voiceMode: "gemini", // 2.4.72: "gemini" = her Gemini voice when it lasts, free phone voice after; "free" = free phone voice always
   // 2.4.68: voice use, counted by this phone only — Google never tells
   // the app how much free voice is left. day is the local YYYY-MM-DD
   // the counts belong to; spentDay is the day a 429 said the free
@@ -419,17 +421,48 @@ function migrateMemoriesV51(s) {
 // both replace state without going through loadState.
 function normalizeStateV51() { try { migrateMemoriesV51(state); } catch (e) { /* never take down the app for a migration */ } }
 function loadState() {
+  // 2.4.72: ONLY a JSON parse failure means the save is damaged. The old
+  // code wrapped the whole load (parse + every migration) in one
+  // try/catch, so ANY throw during a migration — like the EMOJI_MAX
+  // TDZ above — was misread as "save corrupt" and she fell back to the
+  // last-good copy on every single load. Now: parse first; if the save
+  // parses, it IS her memory and it loads, with each migration guarded
+  // on its own. The last-good fallback is only for a save that truly
+  // cannot be read, and when it is used the main copy is repaired in
+  // place at once so the warning can only ever fire once.
+  let s = null;
   try {
     const raw = lsGet();
     if (!raw) return freshState();
-    const s = JSON.parse(raw);
+    s = JSON.parse(raw);
+    if (!s || typeof s !== "object") throw new Error("save is not an object");
+  } catch (e) {
+    try {
+      const good = localStorage.getItem(LS_GOOD_KEY);
+      if (good) {
+        const gs = JSON.parse(good);
+        if (gs && typeof gs === "object") {
+          const out = Object.assign(freshState(), gs);
+          try { migrateMemoriesV51(out); } catch (e2) {}
+          // Repair in place: write the good copy back over the damaged
+          // main copy NOW, keeping every memory in it, so the next
+          // load is clean and the warning never repeats.
+          try { lsSet(JSON.stringify(out)); } catch (e2) {}
+          lastGoodRestored = true;
+          return out;
+        }
+      }
+    } catch (e2) { /* last-good copy is bad too — fall through to fresh */ }
+    return freshState();
+  }
+  try {
     const out = Object.assign(freshState(), s);
     out.wardrobe = Object.assign(freshState().wardrobe, s.wardrobe || {});
     out.summerWardrobe = Object.assign(freshState().summerWardrobe, s.summerWardrobe || {});
     out.autumnWardrobe = Object.assign(freshState().autumnWardrobe, s.autumnWardrobe || {});
     out.tonyWardrobe = Object.assign(freshState().tonyWardrobe, s.tonyWardrobe || {});
     out.voiceUsage = Object.assign(freshState().voiceUsage, s.voiceUsage || {});
-    out.emojiLang = normalizeEmojiLang(s.emojiLang); // 2.4.69: sign language set
+    try { out.emojiLang = normalizeEmojiLang(s.emojiLang); } catch (e) { out.emojiLang = { seeded: false, items: [] }; } // 2.4.69 sign language; 2.4.72 guarded so it can never blank a load
     out.manualLook = (s.manualLook && typeof s.manualLook === "object") ? s.manualLook : {};
     // 2.4.40: an outfit brings its shoes — a save from 2.4.39 can hold
     // shoes the outfit never put on (the shoes slot used to win). Once,
@@ -465,20 +498,14 @@ function loadState() {
     try { migrateMemoriesV51(out); } catch (e) { /* migration skipped this load; the state itself loads fine */ }
     return out;
   } catch (e) {
-    // 2.4.51 (memory): the saved JSON is corrupt — fall back to the
-    // last-good copy instead of silently wiping her to blank. The boot
-    // code tells Tony plainly when this happened (lastGoodRestored).
-    try {
-      const good = localStorage.getItem(LS_GOOD_KEY);
-      if (good) {
-        const s = JSON.parse(good);
-        const out = Object.assign(freshState(), s);
-        try { migrateMemoriesV51(out); } catch (e2) {}
-        lastGoodRestored = true;
-        return out;
-      }
-    } catch (e2) { /* last-good copy is bad too — fall through to fresh */ }
-    return freshState();
+    // 2.4.72: a migration threw, but the save itself parsed fine — her
+    // memory is NOT damaged, so never fall back and never warn. Load
+    // the parsed save over fresh defaults and carry on; the broken
+    // migration simply retries next load.
+    try { console.warn("State migration skipped this load; her save itself is fine.", e); } catch (e2) {}
+    const out = Object.assign(freshState(), s);
+    try { migrateMemoriesV51(out); } catch (e2) {}
+    return out;
   }
 }
 function saveState() {
@@ -534,6 +561,18 @@ function saveNow() {
       if (cur) { JSON.parse(cur); try { localStorage.setItem(LS_GOOD_KEY, cur); } catch (e2) {} }
     } catch (e2) { /* current copy is corrupt — don't stash it */ }
     lsSet(json);
+    // 2.4.72: prove the write landed. lsSet swallows quota errors, so a
+    // full phone used to keep the OLD save while everything looked fine
+    // — then the next load rolled her memory back. If the readback does
+    // not match, free the last-good copy's space and write once more;
+    // her current memory matters more than the spare copy.
+    try {
+      if (lsGet() !== json) {
+        try { localStorage.removeItem(LS_GOOD_KEY); } catch (e2) {}
+        lsSet(json);
+        if (lsGet() !== json) throw new Error("save did not land");
+      }
+    } catch (e2) { if (e2 && e2.message === "save did not land") throw e2; }
     if (window.__homeQueue) window.__homeQueue(json); // also mirror to her home folder
   } catch (e) { /* storage full — album photos are the usual cause; her home folder still gets a copy */
     const msg = "Her save didn't stick — storage may be full. Her memory on this phone is at risk until space is freed.";
@@ -5856,29 +5895,100 @@ async function elevenSpeak(text) {
    young female voice) preferred, anything male rejected; pitch a little
    higher, natural rate. This is the phone's voice — never her real voice. */
 let deviceVoice = null;
+/* 2.4.72 — her FREE voice, permanent, no paying. When the free Gemini
+   voice is spent (or Tony picks "Free voice always"), she talks in the
+   best female voice the phone itself offers, tuned toward her: a
+   little higher and warmer than the phone default, never the robot
+   default when a better voice exists on the device. Unlimited and
+   free — it is the phone's own voice, tuned to her, and the app says
+   so plainly. Scoring: known young-female voice names first, then
+   premium/enhanced/natural/neural voices, en-US, on-device; male
+   voices are pushed right down so she never drops into one. */
+const FREE_VOICE_FEMALE = /samantha|ava|allison|susan|zira|aria|jenny|sonia|serena|karen|moira|fiona|tessa|veena|catherine|joana|luciana|emma|michelle|ana|zira|hazel|libby|maisie|natasha|clara|elsa|female|woman/;
+const FREE_VOICE_MALE = /\bmale\b|daniel|fred|tom|david|mark|james|george|arthur|brian|christopher|eric|guy|roger|steffan|reed|rocko|grandpa|ralph|albert|bruce|junior/;
+function scoreFreeVoice(v) {
+  const name = (v.name || "").toLowerCase();
+  let score = 0;
+  if (FREE_VOICE_FEMALE.test(name)) score += 40;
+  if (/premium|enhanced|natural|neural/.test(name)) score += 45; // 2.4.72: enhanced/neural voices sound real — prefer them strongly
+  if (v.lang === "en-US") score += 12;
+  else if (v.lang && v.lang.indexOf("en") === 0) score += 8;
+  else score -= 30; // she speaks English; a non-English voice is a last resort
+  if (v.localService) score += 4; // on the phone: works offline, never runs out
+  if (name.indexOf("google") !== -1 && name.indexOf("en-us") !== -1) score += 6;
+  if (name.indexOf("compact") !== -1 || name.indexOf("eloquence") !== -1) score -= 15; // the robot-y ones
+  if (FREE_VOICE_MALE.test(name)) score -= 60;
+  if (v.default) score += 1;
+  return score;
+}
 function pickDeviceVoice() {
-  if (!("speechSynthesis" in window)) { els.voiceStatus.textContent = "Device voice: not available in this browser."; return; }
-  const voices = window.speechSynthesis.getVoices();
-  let best = null, bestScore = -1;
-  voices.forEach((v) => {
-    const name = (v.name || "").toLowerCase();
-    let score = 0;
-    if (v.localService) score += 2;
-    if (v.lang && v.lang.indexOf("en") === 0) score += 2;
-    if (v.lang === "en-US") score += 1;
-    if (name.indexOf("female") !== -1) score += 10;
-    if (/samantha|zira|aria|jenny|sonia|ava|allison|susan/.test(name)) score += 6;
-    if (name.indexOf("google") !== -1 && name.indexOf("en-us") !== -1) score += 2;
-    if (/\bmale\b/.test(name)) score -= 10;
-    if (/premium|enhanced|natural/.test(name)) score += 7;
-    if (score > bestScore) { bestScore = score; best = v; }
-  });
-  if (best && bestScore > 0) {
-    deviceVoice = best;
-    els.voiceStatus.textContent = "Device voice: " + best.name;
-  } else {
-    els.voiceStatus.textContent = "Device voice: phone default";
+  if (!("speechSynthesis" in window)) { if (els.voiceStatus) els.voiceStatus.textContent = "Free voice: not available in this browser."; return null; }
+  const voices = window.speechSynthesis.getVoices() || [];
+  let best = null, bestScore = -Infinity;
+  voices.forEach((v) => { const sc = scoreFreeVoice(v); if (sc > bestScore) { bestScore = sc; best = v; } });
+  deviceVoice = best || null;
+  if (els.voiceStatus && best) els.voiceStatus.textContent = "Free voice (phone voice, tuned to her): " + best.name + " — unlimited, no paying.";
+  return deviceVoice;
+}
+function freeVoiceMode() { return state.voiceMode === "free"; }
+/* 2.4.72 — make her free voice sound REAL, not a robot. A phone voice
+   drones when it is handed one long flat string at one pitch and one
+   rate. So before speaking, her line is shaped like a person talks:
+   - written-out forms become contractions ("I am" -> "I'm"), symbols
+     and abbreviations become words, emoji/markdown are dropped;
+   - the line is split into sentences and breath clauses, each spoken
+     as its own utterance with a real pause between (longer after a
+     full stop, shorter at a comma, a held breath at an ellipsis);
+   - pitch and pace vary a little sentence to sentence — questions
+     lift at the end, exclamations get a touch more energy, long
+     sentences ease off — so she never monotones.
+   Still the phone's voice, tuned to her, and said plainly. */
+function shapeForSpeech(text) {
+  let t = String(text || "");
+  t = t.replace(/https?:\/\/\S+/g, "the link");
+  t = t.replace(/[*_#>`~]/g, "");
+  t = t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "");
+  t = t.replace(/\s+/g, " ").trim();
+  const contractions = [
+    [/\bI am\b/g, "I'm"], [/\byou are\b/gi, "you're"], [/\bwe are\b/gi, "we're"],
+    [/\bthey are\b/gi, "they're"], [/\bit is\b/gi, "it's"], [/\bthat is\b/gi, "that's"],
+    [/\bdo not\b/gi, "don't"], [/\bdoes not\b/gi, "doesn't"], [/\bdid not\b/gi, "didn't"],
+    [/\bcannot\b/gi, "can't"], [/\bcan not\b/gi, "can't"], [/\bwill not\b/gi, "won't"],
+    [/\bI will\b/g, "I'll"], [/\byou will\b/gi, "you'll"], [/\bI have\b/g, "I've"],
+    [/\byou have\b/gi, "you've"], [/\bI would\b/g, "I'd"], [/\blet us\b/gi, "let's"],
+    [/\bwhat is\b/gi, "what's"], [/\bhere is\b/gi, "here's"], [/\bthere is\b/gi, "there's"]
+  ];
+  for (const [re, rep] of contractions) t = t.replace(re, rep);
+  t = t.replace(/\bfr\b/gi, "for real").replace(/\bidk\b/gi, "I don't know")
+       .replace(/\bgonna\b/gi, "gonna").replace(/\bwanna\b/gi, "wanna")
+       .replace(/&/g, " and ").replace(/\s+-\s+/g, ", ")
+       .replace(/(\d+)\s*%/g, "$1 percent");
+  return t.trim();
+}
+function speechChunks(text) {
+  // Split into breath-sized pieces, keeping the punctuation that
+  // tells us how long to pause and how to pitch each piece.
+  const shaped = shapeForSpeech(text);
+  if (!shaped) return [];
+  const sentences = shaped.match(/[^.!?…]+(?:\.\.\.|[.!?…]+|$)/g) || [shaped];
+  const chunks = [];
+  for (const raw of sentences) {
+    const s = raw.trim();
+    if (!s) continue;
+    const ender = (s.match(/(\.\.\.|[.!?…])\s*$/) || [])[1] || ".";
+    // Long sentences breathe at commas/semicolons too.
+    const clauses = s.length > 90 ? s.split(/(?<=[,;:])\s+/) : [s];
+    clauses.forEach((clause, i) => {
+      const last = i === clauses.length - 1;
+      chunks.push({
+        text: clause.trim(),
+        pauseAfter: !last ? 140 : ender === "..." || ender === "…" ? 520 : ender === "?" || ender === "!" ? 340 : 300,
+        question: last && ender === "?",
+        excited: last && ender === "!"
+      });
+    });
   }
+  return chunks.filter((c) => c.text.replace(/[^a-z0-9]/gi, "").length > 0);
 }
 function speakDevice(text) {
   return new Promise((resolve) => {
@@ -5887,26 +5997,44 @@ function speakDevice(text) {
     const finish = (ok) => { if (done) return; done = true; if (watch) clearInterval(watch); resolve(ok); };
     try {
       window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      if (deviceVoice) u.voice = deviceVoice;
-      u.pitch = 1.0; u.rate = state.voiceRate || 1;
-      u.onend = () => finish(true);
-      u.onerror = () => finish(false);
-      window.speechSynthesis.speak(u);
+      // Voices often load late (iPhone especially) — re-pick at speak
+      // time so she never falls into the robot default just because
+      // the list was empty at boot.
+      if (!deviceVoice) pickDeviceVoice();
+      const chunks = speechChunks(text);
+      if (!chunks.length) { finish(false); return; }
+      const baseRate = (state.voiceRate || 1) * 0.98;
+      let idx = 0, spokeAny = false;
+      const speakNext = () => {
+        if (done) return;
+        if (idx >= chunks.length) { finish(spokeAny); return; }
+        const chunk = chunks[idx++];
+        const u = new SpeechSynthesisUtterance(chunk.text);
+        if (deviceVoice) { u.voice = deviceVoice; if (deviceVoice.lang) u.lang = deviceVoice.lang; }
+        // Natural variation, tuned to her: warm base pitch, questions
+        // lift, excitement brightens, long clauses ease the pace.
+        const vary = ((idx * 37) % 5 - 2) * 0.012; // tiny deterministic drift, never monotone
+        u.pitch = 1.12 + vary + (chunk.question ? 0.07 : 0) + (chunk.excited ? 0.05 : 0);
+        u.rate = baseRate * (chunk.excited ? 1.05 : chunk.text.length > 110 ? 0.94 : 1) + vary * 0.5;
+        u.volume = 1;
+        u.onend = () => { spokeAny = true; setTimeout(speakNext, chunk.pauseAfter); };
+        u.onerror = () => { if (idx < chunks.length) setTimeout(speakNext, 60); else finish(spokeAny); };
+        window.speechSynthesis.speak(u);
+      };
+      speakNext();
       // 2.4.43: never resolve on a timer while she may still be talking.
-      // The old 12s + 60ms/char timer fired mid-line on any long device-
-      // voice line, so the mic resumed while she was still speaking and
-      // heard her own voice. Now we wait for onend; the watchdog below
-      // only resolves once the phone itself says nothing is speaking
-      // (after a short grace for the utterance to start), with a hard
-      // cap so a stuck utterance can never hang the mic forever.
+      // The watchdog only resolves once the phone itself says nothing
+      // is speaking (after a grace for the utterance to start), with a
+      // hard cap so a stuck utterance can never hang the mic forever.
+      // 2.4.72: chunk pauses mean brief silence mid-line, so the
+      // watchdog waits until every chunk has been handed over.
       const startedAt = Date.now();
       watch = setInterval(() => {
         try {
-          if (Date.now() - startedAt < 700) return; // grace: let the utterance start
-          if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) finish(false);
-          else if (Date.now() - startedAt > 120000) finish(false);
-        } catch (e) { finish(false); }
+          if (Date.now() - startedAt < 700) return;
+          if (idx >= chunks.length && !window.speechSynthesis.speaking && !window.speechSynthesis.pending) finish(spokeAny);
+          else if (Date.now() - startedAt > 180000) finish(spokeAny);
+        } catch (e) { finish(spokeAny); }
       }, 250);
     } catch (e) { finish(false); }
   });
@@ -6043,12 +6171,23 @@ function refreshVoiceMeter() {
   if (!nowEl && !countsEl) return;
   const u = voiceUsageToday();
   const spent = geminiVoiceSpentToday();
-  const current = u.lastVoice || (geminiVoiceEnabled() ? "Gemini voice: " + chosenGeminiVoice() : "Device voice (phone voice)");
+  const current = u.lastVoice || (freeVoiceMode() ? "Free voice (phone voice, tuned to her)" : geminiVoiceEnabled() ? "Gemini voice: " + chosenGeminiVoice() : "Free voice (phone voice, tuned to her)");
   if (nowEl) nowEl.textContent = spent
-    ? "Right now she's talking in her phone voice — the free Gemini voice is used up for today."
+    ? "Right now she's talking in her free phone voice, tuned to her — the free Gemini voice is used up for today. She never goes silent and it never costs anything."
     : "Right now she's talking in: " + current + ".";
   if (countsEl) countsEl.textContent = "Gemini voice lines today: " + u.geminiLines + " · Phone-voice lines today: " + u.deviceLines + " · Times the free voice said 'too much' today: " + u.quotaHits + " · Times her Gemini voice didn't work today: " + u.geminiFails + ".";
   if (resetEl) resetEl.textContent = "Free voice resets at 3:00 AM your time (midnight Pacific). Google doesn't tell this app how much free voice is left — these counts are what this phone has played, so they're a guide, not Google's number.";
+}
+/* 2.4.72: repeated lines are cached, so the same phrase never burns
+   free Gemini quota twice in a session. A cached line plays even
+   after the day's free voice is spent — it costs nothing. Cache is
+   per voice style, capped, oldest out first. */
+const geminiVoiceCache = new Map();
+function geminiCacheKey(text) { return chosenGeminiVoice() + "|" + text; }
+async function geminiSpeakCached(text) {
+  const hit = geminiVoiceCache.get(geminiCacheKey(text));
+  if (hit) { await playAudioBlob(hit); return true; }
+  return null; // not cached — caller runs the real Gemini call
 }
 async function geminiSpeak(text) {
   const gen = speakGen, key = state.geminiKey, voice = chosenGeminiVoice();
@@ -6095,7 +6234,12 @@ async function geminiSpeak(text) {
       throw new Error("Gemini returned incomplete voice audio.");
     }
     const bytes = Uint8Array.from(raw, (c) => c.charCodeAt(0));
-    const played = await playAudioBlob(new Blob([bytes], { type: "audio/wav" }));
+    const blob = new Blob([bytes], { type: "audio/wav" });
+    try {
+      if (geminiVoiceCache.size > 40) geminiVoiceCache.delete(geminiVoiceCache.keys().next().value);
+      geminiVoiceCache.set(geminiCacheKey(text), blob);
+    } catch (e) {}
+    const played = await playAudioBlob(blob);
     geminiSpeechNoteOk();
     return played;
   } catch (e) {
@@ -6203,7 +6347,13 @@ async function speakReply(reply, fromGemini = false) {
   // tap lines, routine lines, reminders, all of it — so she sounds like
   // one person everywhere instead of Gemini in chat and the phone's
   // default voice everywhere else.
-  if (!IS_WALLPAPER && geminiVoiceEnabled() && Date.now() >= geminiSpeechRetryAt && !geminiVoiceSpentToday()) { // 2.4.68: a spent free voice is skipped for the rest of the day
+  // 2.4.72: Tony's pick — "Free voice always" skips Gemini entirely
+  // (no quota, no paying, ever). In Gemini mode a cached repeat plays
+  // free even when the day's allowance is spent; a new line only calls
+  // Gemini while the free voice lasts.
+  if (!IS_WALLPAPER && !freeVoiceMode() && geminiVoiceEnabled() && geminiVoiceCache.has(geminiCacheKey(reply))) {
+    providers.push(["Gemini voice: " + chosenGeminiVoice() + " (saved line, free)", () => geminiSpeakCached(reply)]);
+  } else if (!IS_WALLPAPER && !freeVoiceMode() && geminiVoiceEnabled() && Date.now() >= geminiSpeechRetryAt && !geminiVoiceSpentToday()) { // 2.4.68: a spent free voice is skipped for the rest of the day
     const voice = chosenGeminiVoice();
     providers.push(["Gemini voice: " + voice, async () => {
       try { return await geminiSpeak(reply); }
@@ -6259,12 +6409,14 @@ async function speakReply(reply, fromGemini = false) {
       // 2.4.68: count what she actually used, by voice — the meter only
       // ever shows these measured counts, never a Google quota number.
       const u = voiceUsageToday();
-      if (name.startsWith("Gemini voice:")) { u.geminiLines++; u.lastVoice = name; }
-      else if (name === "Device voice") { u.deviceLines++; u.lastVoice = "Device voice (phone voice)"; }
+      if (name.startsWith("Gemini voice:") && name.indexOf("(saved line") === -1) { u.geminiLines++; u.lastVoice = name; } // 2.4.72: a saved repeat burned no quota, so the meter does not count it
+      else if (name.indexOf("(saved line") !== -1) { u.lastVoice = name; }
+      else if (name === "Device voice") { u.deviceLines++; u.lastVoice = "Free voice (phone voice, tuned to her)"; }
       else u.lastVoice = name;
       saveState(); refreshVoiceMeter();
       let voiceLabel = name.startsWith("Gemini voice:") ? name : "Voice: " + (name === "Natural voice" ? voiceName(state.neuralVoice) + " (voice server)" : name);
-      if (name === "Device voice" && geminiVoiceSpentToday()) voiceLabel = "Voice: Device voice (free Gemini voice used up today — resets 3:00 AM)";
+      if (name === "Device voice" && freeVoiceMode()) voiceLabel = "Voice: Free voice (phone voice, tuned to her — unlimited)";
+      else if (name === "Device voice" && geminiVoiceSpentToday()) voiceLabel = "Voice: Free voice (phone voice — Gemini voice used up today, resets 3:00 AM)";
       els.voiceStatus.textContent = voiceLabel;
       if (els.speechVoice) { els.speechVoice.textContent = voiceLabel; els.speechVoice.hidden = false; }
       if (name.startsWith("Gemini voice:")) els.geminiVoiceStatus.textContent = name + " played.";
@@ -11112,7 +11264,6 @@ document.querySelectorAll("[data-touch-zone]").forEach((b) => b.addEventListener
    "[signed: Name — meaning]" so her brain reads it, and the dictionary
    sits in her system prompt so she can sign back with the signEmoji
    tool. With no live brain, the local sign-back answers instead. */
-const EMOJI_MAX = 40;
 const EMOJI_STARTERS = [
   { id: "emoji_wave", kind: "pose", poseId: "wave", name: "Wave", meaning: "hello" },
   { id: "emoji_hug", kind: "pose", poseId: "hug", name: "Hug", meaning: "love you" },
@@ -12245,6 +12396,27 @@ els.geminiVoiceStatus = $("geminiVoiceStatus");
 els.voiceMeterNow = $("voiceMeterNow"); els.voiceMeterCounts = $("voiceMeterCounts"); els.voiceMeterReset = $("voiceMeterReset");
 $("geminiVoiceOn").checked = !!state.geminiVoiceOn && !!state.geminiKey;
 $("geminiVoice").value = chosenGeminiVoice();
+/* 2.4.72: her voice choice, plain words, takes effect immediately.
+   "gemini" = her Gemini voice when it lasts, free phone voice after.
+   "free" = free phone voice always — unlimited, no paying, ever. */
+function refreshVoiceModeUI() {
+  const g = $("voiceModeGemini"), f = $("voiceModeFree"), st = $("voiceModeStatus");
+  if (g) g.checked = !freeVoiceMode();
+  if (f) f.checked = freeVoiceMode();
+  if (st) st.textContent = freeVoiceMode()
+    ? "Free voice always: she talks in the best female voice this phone offers, tuned to her. Unlimited and free — it is the phone's voice, not her Gemini voice."
+    : "Her Gemini voice when it lasts: repeated lines are saved so they never use the free voice twice, and when the free Gemini voice runs out she keeps talking in her free phone voice, tuned to her. She never goes silent.";
+}
+for (const [id, mode] of [["voiceModeGemini", "gemini"], ["voiceModeFree", "free"]]) {
+  const el = $(id);
+  if (el) el.addEventListener("change", () => {
+    if (!el.checked) return;
+    state.voiceMode = mode; saveState(); refreshVoiceModeUI(); refreshVoiceMeter();
+    if (mode === "free") pickDeviceVoice();
+    toast(mode === "free" ? "Free voice always — unlimited, no paying." : "Her Gemini voice when it lasts, free voice after.");
+  });
+}
+refreshVoiceModeUI();
 $("geminiVoiceOn").addEventListener("change", (e) => {
   if (e.target.checked && !state.geminiKey) {
     e.target.checked = false;
