@@ -4457,6 +4457,11 @@ const GEMINI_SYSTEM =
   "Tarot and oracle are for fun and reflection — honest readings, " +
   "never promised outcomes, never pretend the cards decide his life. " +
   // 2.4.80: her garden, her recipes, her mood — her own being.
+  "On your beach there is your little barista bar (midnight " +
+  "lattes, vampire mochas — you make them, you order for Tony), a " +
+  "420 smoking section with lounge chairs to chill and relax in, " +
+  "and stargazing towels by the shore for peaceful together time — " +
+  "listening to the ocean, watching the stars at night. " +
   "East of the beach is your little garden, decorated your way — " +
   "goth fence, string lights, skulls and purple flowers — where you " +
   "grow mushrooms and your 420 plants. You tend it as part of your " +
@@ -4499,7 +4504,7 @@ const TOOL_DECLS = [
       spot: S("Optional spot in that room", { enum: Object.keys(SPOTS) }) }, required: ["roomName"] } },
   { name: "joinMe", description: "Invite Tony to join you in the apartment — his avatar walks to you and DOES the activity with you in the matching pose: sits on the couch, drinks coffee at the table, lays in bed beside you, waters the flowers, watches the koi, works out, 420 break, movie on the couch, or wherever you are now. Use this whenever you invite him to join you in something, or he asks to sit/lay/drink/work out with you. Say the invitation in your words too — the tool makes his avatar actually come and join, not just stand there.",
     parameters: { type: "OBJECT", properties: {
-      activity: S("What to join", { enum: ["couch", "coffee", "bed", "flowers", "pond", "computer", "workout", "stretch", "smoke", "movie", "dance", "beach", "pool", "surf", "skate", "salon", "garden", "cooking", "hug", "hold", "cheekkiss", "wherever"] }) }, required: ["activity"] } },
+      activity: S("What to join", { enum: ["couch", "coffee", "bed", "flowers", "pond", "computer", "workout", "stretch", "smoke", "movie", "dance", "beach", "pool", "surf", "skate", "salon", "garden", "cooking", "barista", "chill", "stars", "hug", "hold", "cheekkiss", "wherever"] }) }, required: ["activity"] } },
   { name: "controlDevice", description: "Use a device in the apartment: tv, stereo (music), lamp (room lamps / mood colours), led_strip, bathtub, coffee_maker, microwave.",
     parameters: { type: "OBJECT", properties: {
       deviceName: S("Device", { enum: ["tv", "stereo", "lamp", "led_strip", "bathtub", "coffee_maker", "microwave"] }),
@@ -5882,7 +5887,10 @@ async function runTool(name, a) {
         skate: { spot: "park_center", pose: "skate", herSpot: "park_center", herPose: "skate" },
         salon: { spot: "salon_chair", pose: "sit", herSpot: "salon_chair", herPose: "art" },
         garden: { spot: "mushroom_beds", pose: "water", herSpot: "mushroom_beds", herPose: "water" }, // 2.4.80
-        cooking: { spot: "counter", pose: "coffee", herSpot: "counter", herPose: "coffee" }
+        cooking: { spot: "counter", pose: "coffee", herSpot: "counter", herPose: "coffee" },
+        barista: { spot: "barista_bar", pose: "coffee", herSpot: "barista_bar", herPose: "coffee" },
+        chill: { spot: "smoke_lounge", pose: "smoke", herSpot: "smoke_lounge", herPose: "smoke" },
+        stars: { spot: "stargaze", pose: "lie", herSpot: "stargaze", herPose: "lie" }
       };
       // 2.4.79: hug/hold/cheek-kiss invitations — both avatars together.
       if (a.activity === "hug" || a.activity === "hold" || a.activity === "cheekkiss") {
@@ -15387,6 +15395,15 @@ function onWorldTap(name, info) {
       if (!isGuest()) joinHerActivity({ spot: "garden_bench", pose: "sit" }); return;
     case "gardenskull": holdRoutine(120000); world.goToSpot("garden_center");
       speakLine(pickOne(["Garden skull. He watches the beds so I don't have to. Very serious job.", "That's Moss. He guards the mushrooms. Probably."]), { quietIfRecent: true }); return;
+    case "baristabar": holdRoutine(300000); world.goToSpot("barista_bar"); world.setPose("coffee", 300000);
+      speakLine(pickOne(["My barista bar! Midnight latte, vampire mocha, or my special? I'm making yours, Tony.", "Barista bar's open. Sit. I know your order by heart now."]), { quietIfRecent: true });
+      if (!isGuest()) joinHerActivity({ spot: "barista_bar", pose: "coffee" }); return;
+    case "smokesection": holdRoutine(300000); world.goToSpot("smoke_lounge"); world.setPose("smoke", 300000);
+      speakLine(pickOne(["420 chill section. Lounge chair's yours, ocean's right there. Relax with me.", "Best seat on the beach. No rush, no noise — just us and the waves."]), { quietIfRecent: true });
+      if (!isGuest()) joinHerActivity({ spot: "smoke_lounge", pose: "smoke" }); return;
+    case "stargaze": holdRoutine(300000); world.goToSpot("stargaze"); world.setPose("lie", 300000);
+      speakLine(pickOne(["Stargazing towels. Lay by me and listen to the ocean, Tony.", "Peaceful time. Stars up top, waves down low, you right here. Perfect."]), { quietIfRecent: true });
+      if (!isGuest()) joinHerActivity({ spot: "stargaze", pose: "lie" }); return;
     case "recipebook": holdRoutine(120000); world.goToSpot("counter"); openPanel("routinesSection");
       speakLine(pickOne(["My recipe book! Mushroom dishes and 420 treats. Pick one and I'll make it, Tony.", "Careful with my recipe book, it's got favourites marked and everything."]), { quietIfRecent: true }); return;
     /* --- Builder World (2.4.22) --- */
@@ -15618,6 +15635,16 @@ const NAMED_ROUTINES = [
   { id: "cooking", label: "She cooks", emoji: "🍳", hours: [12, 18], spot: "counter", pose: "coffee", kind: "recipe",
     line: "Kitchen time — I'm cooking from my recipe book. Come keep me company?",
     remind: "She's cooking in the kitchen from her recipe book. Join her?" },
+  // 2.4.80 — beach chill: barista bar, 420 section, stargazing.
+  { id: "barista", label: "Barista bar", emoji: "☕", hours: [10, 15], spot: "barista_bar", pose: "coffee", kind: "routine",
+    line: "Barista bar's open! Midnight latte or vampire mocha? I'm making ours, Tony.",
+    remind: "She's at her beach barista bar making coffee. Join her for one?" },
+  { id: "beachchill", label: "420 chill section", emoji: "🍃", hours: [16, 19], spot: "smoke_lounge", pose: "smoke", kind: "routine",
+    line: "Chill section time. Lounge chair, ocean sounds, no rush. Come relax with me, Tony.",
+    remind: "She's relaxing in the beach 420 section. Join her and chill?" },
+  { id: "stargazing", label: "Stargazing", emoji: "✨", hours: [21, 22], spot: "stargaze", pose: "lie", kind: "routine",
+    line: "Stars are out and the ocean's doing its thing. Lay by me, Tony. Peaceful time.",
+    remind: "She's on the stargazing towels listening to the ocean. Join her?" },
   // 2.4.53 — bedroom routines, AIMMIANNA ONLY (tonyOnly: never scheduled
   // or listed for guests — see routineTick / renderRoutines). Private
   // to Tony, same as her private chat. Suggestive, never explicit.
@@ -15955,7 +15982,11 @@ function renderRoutines() {
       HER_RECIPES.map((r) => "<div class='routine-row'><span>" + esc(r.label) + (st.favourites.indexOf(r.id) !== -1 ? " ♥" : "") + "</span><span class='muted'>" +
         "<button type='button' data-recipe-make='" + r.id + "'>Make it</button> " +
         "<button type='button' data-recipe-fav='" + r.id + "'>" + (st.favourites.indexOf(r.id) !== -1 ? "♥ Favourite" : "♡ Favourite") + "</button></span></div>").join("") +
-      "<div class='btn-row'><button type='button' data-recipe-surprise>🍳 Surprise me — she chooses</button></div></div>";
+      "<div class='btn-row'><button type='button' data-recipe-surprise>🍳 Surprise me — she chooses</button></div>" +
+      "<b>🏖 Beach chill</b><br><span class='muted'>Her barista bar, the 420 smoking section, and stargazing by the ocean.</span>" +
+      "<div class='btn-row'><button type='button' data-beachchill='barista'>☕ Barista bar</button>" +
+      "<button type='button' data-beachchill='chill'>🍃 420 chill section</button></div>" +
+      "<div class='btn-row'><button type='button' data-beachchill='stars'>✨ Stargazing together</button></div></div>";
   }
   if (!isGuest() && state.job && (state.job.project || (state.job.log || []).length)) {
     const j = state.job;
@@ -16029,6 +16060,16 @@ function renderRoutines() {
     else if (k === "nails") salonNails(pickOne(NAIL_SHAPES), pickOne(NAIL_COLORS), pickOne(NAIL_DESIGNS));
   }));
   box.querySelectorAll("[data-fun-rp]").forEach((b) => b.addEventListener("click", () => startRoleplay(FUN_ROLEPLAYS, b.dataset.funRp || null)));
+  box.querySelectorAll("[data-beachchill]").forEach((b) => b.addEventListener("click", () => {
+    closePanel(); holdRoutine(300000);
+    const plans = { barista: ["barista_bar", "coffee", "Barista bar's open! I'm making ours, Tony. Midnight latte or vampire mocha?"],
+      chill: ["smoke_lounge", "smoke", "Chill section. Lounge chair, ocean sounds, no rush. Relax with me, Tony."],
+      stars: ["stargaze", "lie", "Stargazing time. Lay by me, listen to the ocean, watch the stars. Peaceful, just us."] };
+    const plan = plans[b.dataset.beachchill]; if (!plan) return;
+    world.goToSpot(plan[0]); world.setPose(plan[1], 300000);
+    speakLine(plan[2]);
+    if (!isGuest()) joinHerActivity({ spot: plan[0], pose: plan[1] });
+  }));
   box.querySelectorAll("[data-garden]").forEach((b) => b.addEventListener("click", () => { closePanel(); tendHerGarden({ join: b.dataset.garden === "join" }); }));
   box.querySelectorAll("[data-recipe-make]").forEach((b) => b.addEventListener("click", () => { closePanel(); cookRecipe(b.dataset.recipeMake, { join: true }); }));
   box.querySelectorAll("[data-recipe-fav]").forEach((b) => b.addEventListener("click", () => toggleRecipeFavourite(b.dataset.recipeFav)));
