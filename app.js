@@ -56,7 +56,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.78";
+const VERSION = "Aimmianna 3D v2.4.79";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -261,6 +261,14 @@ const DEFAULT_STATE = {
   // like the Gemini key. Quiet hours are absolute, caps are hard, a Skip
   // is a decision, she never shames. steerLog is the anti-repeat memory:
   // the last 50 steering prompts, { at, kind, key, text }.
+  // 2.4.79: her reaching out on her own — freq off|sometimes|often,
+  // lastAt = last reach-out, pending = a message waiting for him.
+  reachOut: { freq: "sometimes", lastAt: 0, pending: "" },
+  // 2.4.79: tarot/oracle prefs + her salon nails pick.
+  tarotPrefs: { spread: "three", focus: "general", reversed: true, reader: "her" },
+  nails: { shape: "almond", color: "blood red", design: "plain gloss" },
+  // 2.4.79: her Solo Studio job — current project, progress, work log.
+  job: { project: "", from: "", progress: 0, sessions: 0, log: [] },
   steering: { on: false, level: "gentle", quietStart: "23:00", quietEnd: "07:00", types: { schedule: true, tasks: true, health: true, ideas: true, places: false }, capPerHour: 2, capPerDay: 12, pausedUntil: 0, homeLat: 0, homeLng: 0 },
   steerLog: [],
   // 2.4.51 (AR): AR-local focus countdown { until, label } + last AR pose.
@@ -389,6 +397,10 @@ function migrateDailyCoreV51(out) {
     if (Array.isArray(out.tasks)) out.tasks.forEach((t) => { if (!Array.isArray(t.steps)) t.steps = []; t.steps = t.steps.filter((s) => s && typeof s.text === "string").map((s) => ({ text: String(s.text).slice(0, 160), done: !!s.done })); });
     if (Array.isArray(out.reminders)) out.reminders.forEach((r) => { if (!r.repeat) r.repeat = "none"; if (!r.snoozedUntil) r.snoozedUntil = 0; if (r.missed === undefined) r.missed = false; });
     if (!out.nudgePrefs || typeof out.nudgePrefs !== "object") out.nudgePrefs = freshState().nudgePrefs;
+    if (!out.reachOut || typeof out.reachOut !== "object") out.reachOut = freshState().reachOut; // 2.4.79
+    if (!out.tarotPrefs || typeof out.tarotPrefs !== "object") out.tarotPrefs = freshState().tarotPrefs;
+    if (!out.nails || typeof out.nails !== "object") out.nails = freshState().nails;
+    if (!out.job || typeof out.job !== "object") out.job = freshState().job;
     if (!Array.isArray(out.nudgeLog)) out.nudgeLog = [];
     if (!out.dayPlan || typeof out.dayPlan !== "object") out.dayPlan = {};
   } catch (e) { /* migration skipped this load; the state itself loads fine */ }
@@ -1736,7 +1748,23 @@ const HAIRS = [
   // blocked for this build); the 3D figure gets the exact tint below.
   { id: "solid_plum", label: "Solid Plum", desc: "Deep plum, all over", file: "hair/hair07_solid_violet.png" },
   { id: "solid_burgundy", label: "Solid Burgundy", desc: "Rich burgundy, all over", file: "hair/hair03_solid_crimson.png" },
-  { id: "black_purple", label: "Black + Purple", desc: "Black with a deep purple sheen", file: "hair/hair01_purple_balayage.png" }
+  { id: "black_purple", label: "Black + Purple", desc: "Black with a deep purple sheen", file: "hair/hair01_purple_balayage.png" },
+  // 2.4.79: more hairstyles + dyes. Portrait reuses the closest
+  // picture; the 3D figure gets the exact tint (LOOK_3D below).
+  // Her hair LENGTH is one mesh on the 3D figure — styles read as
+  // colour + the portrait picture, said plainly in the salon.
+  { id: "emerald", label: "Emerald Green", desc: "Deep emerald, all over", file: "hair/hair05_teal_dipdye.png" },
+  { id: "sapphire", label: "Sapphire Blue", desc: "Rich sapphire blue", file: "hair/hair07_solid_violet.png" },
+  { id: "hot_pink_hair", label: "Hot Pink", desc: "Hot pink, loud and proud", file: "hair/hair04_pastel_pink.png" },
+  { id: "lavender", label: "Lavender", desc: "Soft lavender dream", file: "hair/hair04_pastel_pink.png" },
+  { id: "silver_white", label: "Silver White", desc: "Silver-white ghost hair", file: "hair/hair09_split_black_white.png" },
+  { id: "copper", label: "Copper Orange", desc: "Burnt copper orange", file: "hair/hair08_caramel_balayage.png" },
+  { id: "mint", label: "Mint", desc: "Pale mint green", file: "hair/hair05_teal_dipdye.png" },
+  { id: "black_green_front", label: "Black + Green Front", desc: "Black with a green front", file: "hair/hair02_black_red_front.png" },
+  { id: "black_pink_front", label: "Black + Pink Front", desc: "Black with a pink front", file: "hair/hair02_black_red_front.png" },
+  { id: "cherry_cola", label: "Cherry Cola", desc: "Dark cherry cola shine", file: "hair/hair03_solid_crimson.png" },
+  { id: "blonde_goth", label: "Goth Blonde", desc: "Pale blonde, dark roots", file: "hair/hair08_caramel_balayage.png" },
+  { id: "rainbow_streaks", label: "Rainbow Streaks", desc: "Dark hair, rainbow streaks", file: "hair/hair06_red_streaks.png" }
 ];
 const LIPSTICKS = [
   { id: "dark_red", label: "Dark Red", desc: "Deep dark red", file: "makeup/makeup01_dark_red_lips.png" },
@@ -1746,7 +1774,13 @@ const LIPSTICKS = [
   // 2.4.49: more lipstick colours (portrait reuses the closest file).
   { id: "blood_red", label: "Blood Red", desc: "Deep blood red", file: "makeup/makeup01_dark_red_lips.png" },
   { id: "plum", label: "Plum", desc: "Deep plum", file: "makeup/makeup01_dark_red_lips.png" },
-  { id: "crimson_gloss", label: "Crimson Gloss", desc: "Bright crimson gloss", file: "makeup/makeup10_hot_pink_lips.png" }
+  { id: "crimson_gloss", label: "Crimson Gloss", desc: "Bright crimson gloss", file: "makeup/makeup10_hot_pink_lips.png" },
+  // 2.4.79: more lipstick colours.
+  { id: "violet_lips", label: "Violet", desc: "Deep violet lips", file: "makeup/makeup01_dark_red_lips.png" },
+  { id: "blue_lips", label: "Blue", desc: "Bold blue lips", file: "makeup/makeup02_black_lips.png" },
+  { id: "green_lips", label: "Green", desc: "Emerald green lips", file: "makeup/makeup02_black_lips.png" },
+  { id: "gold_lips", label: "Gold", desc: "Metallic gold lips", file: "makeup/makeup10_hot_pink_lips.png" },
+  { id: "white_lips", label: "White", desc: "Ghost white lips", file: "makeup/makeup09_nude_lips.png" }
 ];
 const EYESHADOWS = [
   { id: "purple_smoky", label: "Purple Smoky", desc: "Purple smoky shadow", file: "makeup/makeup04_purple_smoky.png" },
@@ -1756,20 +1790,30 @@ const EYESHADOWS = [
   // 2.4.49: more shadow colours (portrait reuses the closest file).
   { id: "plum_smoky", label: "Plum Smoky", desc: "Plum smoky shadow", file: "makeup/makeup04_purple_smoky.png" },
   { id: "crimson_smoky", label: "Crimson Smoky", desc: "Crimson smoky shadow", file: "makeup/makeup04_purple_smoky.png" },
-  { id: "silver_glitter", label: "Silver Glitter", desc: "Shimmery silver glitter", file: "makeup/makeup06_gold_glitter.png" }
+  { id: "silver_glitter", label: "Silver Glitter", desc: "Shimmery silver glitter", file: "makeup/makeup06_gold_glitter.png" },
+  // 2.4.79: more eyeshadow colours.
+  { id: "pink_shadow", label: "Pink", desc: "Soft pink shadow", file: "makeup/makeup04_purple_smoky.png" },
+  { id: "green_shadow", label: "Green", desc: "Emerald green shadow", file: "makeup/makeup11_blue_shadow.png" },
+  { id: "black_smoky", label: "Black Smoky", desc: "Full black smoky eye", file: "makeup/makeup05_winged_liner.png" },
+  { id: "teal_shadow", label: "Teal", desc: "Teal shadow", file: "makeup/makeup11_blue_shadow.png" },
+  { id: "red_glitter", label: "Red Glitter", desc: "Red glitter shadow", file: "makeup/makeup06_gold_glitter.png" }
 ];
 const BLUSHES = [
   { id: "rosy", label: "Rosy", desc: "Rosy cheeks", file: "makeup/makeup03_rosy_blush.png" },
   // 2.4.49: more blush colours (portrait reuses the closest file).
   { id: "deep_rose", label: "Deep Rose", desc: "Deep rose cheeks", file: "makeup/makeup03_rosy_blush.png" },
-  { id: "plum_blush", label: "Plum Blush", desc: "Plum cheeks", file: "makeup/makeup03_rosy_blush.png" }
+  { id: "plum_blush", label: "Plum Blush", desc: "Plum cheeks", file: "makeup/makeup03_rosy_blush.png" },
+  { id: "peach_blush", label: "Peach", desc: "Warm peach cheeks", file: "makeup/makeup03_rosy_blush.png" },
+  { id: "mauve_blush", label: "Mauve", desc: "Dusty mauve cheeks", file: "makeup/makeup03_rosy_blush.png" }
 ];
 const FOUNDATIONS = [
   { id: "pale", label: "Pale", desc: "Pale foundation", file: "makeup/makeup07_pale_foundation.png" },
   { id: "tan", label: "Tan", desc: "Warm tan foundation", file: "makeup/makeup08_tan_foundation.png" },
   // 2.4.49: more foundation tones (portrait reuses the closest file).
   { id: "porcelain", label: "Porcelain", desc: "Porcelain pale foundation", file: "makeup/makeup07_pale_foundation.png" },
-  { id: "warm_tan", label: "Warm Tan", desc: "Deeper warm tan foundation", file: "makeup/makeup08_tan_foundation.png" }
+  { id: "warm_tan", label: "Warm Tan", desc: "Deeper warm tan foundation", file: "makeup/makeup08_tan_foundation.png" },
+  { id: "ghost_white", label: "Ghost White", desc: "Ghost-white foundation", file: "makeup/makeup07_pale_foundation.png" },
+  { id: "deep_bronze", label: "Deep Bronze", desc: "Deep bronze foundation", file: "makeup/makeup08_tan_foundation.png" }
 ];
 const FULL_GLAM_FILE = "makeup/makeup12_full_glam.png";
 const MAKEUP_KINDS = ["lipstick", "eyeshadow", "blush", "foundation"];
@@ -1792,12 +1836,19 @@ const LOOK_3D = {
     split_black_white: [1.3, 1.3, 1.3], bob_black_red: [1, 1, 1],
     // 2.4.49: the new solid dyes (exact tints; portraits reuse files).
     solid_plum: [0.95, 0.6, 0.9], solid_burgundy: [1.1, 0.5, 0.55],
-    black_purple: [0.8, 0.65, 1.1]
+    black_purple: [0.8, 0.65, 1.1],
+    // 2.4.79 dyes (exact tints on the 3D figure).
+    emerald: [0.55, 1.1, 0.7], sapphire: [0.6, 0.7, 1.3],
+    hot_pink_hair: [1.35, 0.6, 0.95], lavender: [1.05, 0.85, 1.25],
+    silver_white: [1.45, 1.45, 1.5], copper: [1.3, 0.75, 0.5],
+    mint: [0.8, 1.2, 1.0], black_green_front: [0.8, 1.05, 0.8],
+    black_pink_front: [1.2, 0.75, 0.95], cherry_cola: [1.15, 0.55, 0.6],
+    blonde_goth: [1.4, 1.2, 0.85], rainbow_streaks: [1.15, 0.9, 1.15]
   },
-  lipstick: { dark_red: "#8c1020", black: "#121014", nude: "#c89a80", hot_pink: "#e83a8c", glam_lips: "#8c1020", blood_red: "#a01028", plum: "#5d2a5a", crimson_gloss: "#c01535" },
-  eyeshadow: { purple_smoky: "#7a3fb4", winged_liner: "#121014", gold_glitter: "#c9a24a", blue_shadow: "#3a5ac9", glam_eyes: "#7a3fb4", plum_smoky: "#6a2a5a", crimson_smoky: "#8c1020", silver_glitter: "#c8c8d8" },
-  blush: { rosy: "#e87a8c", glam_blush: "#e87a8c", deep_rose: "#c85a6a", plum_blush: "#a05a7a" },
-  foundation: { pale: [1.12, 1.05, 1.0], tan: [1.0, 0.88, 0.75], porcelain: [1.2, 1.1, 1.05], warm_tan: [0.95, 0.8, 0.65] }
+  lipstick: { dark_red: "#8c1020", black: "#121014", nude: "#c89a80", hot_pink: "#e83a8c", glam_lips: "#8c1020", blood_red: "#a01028", plum: "#5d2a5a", crimson_gloss: "#c01535", violet_lips: "#6a2a8a", blue_lips: "#2a3a9a", green_lips: "#1e7a4a", gold_lips: "#c9a24a", white_lips: "#e8e4da" },
+  eyeshadow: { purple_smoky: "#7a3fb4", winged_liner: "#121014", gold_glitter: "#c9a24a", blue_shadow: "#3a5ac9", glam_eyes: "#7a3fb4", plum_smoky: "#6a2a5a", crimson_smoky: "#8c1020", silver_glitter: "#c8c8d8", pink_shadow: "#e87ab0", green_shadow: "#2a8a5a", black_smoky: "#16121c", teal_shadow: "#1e8a8a", red_glitter: "#c01535" },
+  blush: { rosy: "#e87a8c", glam_blush: "#e87a8c", deep_rose: "#c85a6a", plum_blush: "#a05a7a", peach_blush: "#e89a6a", mauve_blush: "#b07a8a" },
+  foundation: { pale: [1.12, 1.05, 1.0], tan: [1.0, 0.88, 0.75], porcelain: [1.2, 1.1, 1.05], warm_tan: [0.95, 0.8, 0.65], ghost_white: [1.3, 1.22, 1.18], deep_bronze: [0.9, 0.7, 0.52] }
 };
 const LOOK_KINDS = ["hair", "lipstick", "eyeshadow", "blush", "foundation"];
 function resolved3DLook() {
@@ -2696,7 +2747,7 @@ function closetItems(tab) {
 }
 const allClosetItems = () => closetItems("all").concat(closetItems("hair"), closetItems("makeup"));
 const itemKey = (kind, id) => kind + ":" + id;
-let closetTab = "all", tryOn = null; // tryOn = { before: {...wardrobe}, kind, id, label }
+let closetTab = "all", tryOn = null, closetCarouselIdx = 0; // 2.4.79 carousel position // tryOn = { before: {...wardrobe}, kind, id, label }
 const closetEl = $("closet");
 function closetTabsEl() {
   const bar = document.createElement("div"); bar.className = "closet-tabs"; bar.setAttribute("role", "tablist");
@@ -2731,7 +2782,7 @@ function itemCard(kind, c) {
   b.addEventListener("click", () => startTryOn(kind, c));
   return b;
 }
-function startTryOn(kind, c) {
+function startTryOn(kind, c, opts) {
   const key = itemKey(kind, c.id);
   if (state.closet.seen.indexOf(key) === -1) state.closet.seen.push(key);
   if (!tryOn) tryOn = { before: Object.assign({}, state.wardrobe) };
@@ -2745,9 +2796,11 @@ function startTryOn(kind, c) {
   if (MAKEUP_KINDS.indexOf(kind) !== -1 && state.wardrobe[kind] === c.id) setWardrobePick(kind, "", "", "");
   else setWardrobePick(kind, c.id, c.file, "");
   els.wardrobeMsg.textContent = "Trying on " + c.label + ".";
-  if (world && kind === "outfit") world.goToSpot("vanity");
+  if (world && kind === "outfit" && !(opts && opts.fromCarousel)) world.goToSpot("vanity");
   renderCloset();
-  $("wardrobePreview").scrollIntoView({ behavior: "smooth", block: "center" });
+  // 2.4.79: browsing the carousel keeps him right here — her preview
+  // is sticky at the top and she tries each piece on live, no exiting.
+  if (!(opts && opts.fromCarousel)) $("wardrobePreview").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 function keepTryOn() {
   if (!tryOn) return;
@@ -2849,6 +2902,52 @@ function renderBook(box) {
   const p = document.createElement("p"); p.className = "help"; p.textContent = "An item counts once you tap Keep it while she's wearing it. Faded items are ones she hasn't worn yet.";
   box.appendChild(p);
 }
+/* 2.4.79 — rotating try-on carousel: swipe or tap ‹ › and she tries
+   each piece on LIVE in the sticky preview above — no exiting the
+   wardrobe to see her. Keep it / Put it back work as before. */
+function closetCarouselEl(items) {
+  const wrap = document.createElement("div");
+  if (!items.length) return wrap;
+  closetCarouselIdx = ((closetCarouselIdx % items.length) + items.length) % items.length;
+  const car = document.createElement("div"); car.className = "closet-carousel";
+  const prev = document.createElement("button"); prev.type = "button"; prev.className = "car-nav"; prev.textContent = "‹";
+  prev.setAttribute("aria-label", "Previous outfit");
+  const next = document.createElement("button"); next.type = "button"; next.className = "car-nav"; next.textContent = "›";
+  next.setAttribute("aria-label", "Next outfit");
+  const track = document.createElement("div"); track.className = "car-track";
+  const move = (d) => {
+    closetCarouselIdx = ((closetCarouselIdx + d) % items.length + items.length) % items.length;
+    const it = items[closetCarouselIdx];
+    startTryOn(it.kind, it.c, { fromCarousel: true });
+  };
+  prev.addEventListener("click", () => move(-1));
+  next.addEventListener("click", () => move(1));
+  let touchX = null;
+  track.addEventListener("touchstart", (e) => { touchX = e.changedTouches[0].clientX; }, { passive: true });
+  track.addEventListener("touchend", (e) => {
+    if (touchX == null) return;
+    const dx = e.changedTouches[0].clientX - touchX; touchX = null;
+    if (Math.abs(dx) > 36) move(dx < 0 ? 1 : -1);
+  }, { passive: true });
+  for (let off = -2; off <= 2; off++) {
+    const idx = ((closetCarouselIdx + off) % items.length + items.length) % items.length;
+    const it = items[idx];
+    const card = document.createElement("button"); card.type = "button";
+    card.className = "car-card" + (off === 0 ? " center" : " side" + (off > 0 ? " r" : ""));
+    const im = document.createElement("img"); im.alt = ""; im.loading = "lazy"; im.src = ASSETS + it.c.file;
+    im.addEventListener("error", () => im.remove());
+    const nm = document.createElement("span"); nm.className = "car-name"; nm.textContent = it.c.label;
+    card.append(im, nm);
+    card.setAttribute("aria-label", (off === 0 ? "Trying on " : "Try on ") + it.c.label);
+    card.addEventListener("click", () => { if (off !== 0) move(off); });
+    track.appendChild(card);
+  }
+  car.append(prev, track, next);
+  const count = document.createElement("p"); count.className = "car-count";
+  count.textContent = "Swipe or tap ‹ › — she tries each one on right here · " + (closetCarouselIdx + 1) + " of " + items.length;
+  wrap.append(car, count);
+  return wrap;
+}
 function renderCloset() {
   if (!closetEl) {
     // 2.4.20: fail LOUD — the closet div missing used to leave the whole
@@ -2864,8 +2963,10 @@ function renderCloset() {
     if (closetTab === "looks") renderSavedLooks(box);
     else if (closetTab === "book") renderBook(box);
     else {
+      const items = closetItems(closetTab);
+      box.appendChild(closetCarouselEl(items)); // 2.4.79 rotating try-on
       const grid = document.createElement("div"); grid.className = "closet-grid";
-      closetItems(closetTab).forEach((it) => grid.appendChild(itemCard(it.kind, it.c)));
+      items.forEach((it) => grid.appendChild(itemCard(it.kind, it.c)));
       box.appendChild(grid);
     }
     closetEl.appendChild(box);
@@ -3494,11 +3595,30 @@ const TAROT = [
   ["XX", "Judgement", "♆", "a wake-up call; time to rise and own it", "stop judging yourself so hard"],
   ["XXI", "The World", "◯", "something comes full circle — you did it", "almost there; tie up the last loose end"]
 ];
+/* 2.4.79 — tarot spreads + oracle, played together. Spreads: single,
+   three-card, Celtic cross, love, yes/no, daily. Focus, reversed
+   on/off, and who reads (she reads for him / he reads for her /
+   together). Honest readings — fun and reflection, no promised
+   outcomes, said in her words every time. */
+const TAROT_SPREADS = {
+  single: { label: "Single card", pos: ["Your card"] },
+  three: { label: "Three-card", pos: ["Past", "Present", "Future"] },
+  daily: { label: "Daily card", pos: ["Today"] },
+  yesno: { label: "Yes / No", pos: ["The answer"] },
+  love: { label: "Love & us", pos: ["You", "Me", "Us", "The challenge", "Where it's heading"] },
+  celtic: { label: "Celtic cross", pos: ["The heart of it", "The challenge", "The root", "The past", "The crown", "Near future", "You", "Around you", "Hopes & fears", "The outcome"] }
+};
+const TAROT_FOCUS = { general: "in general", love: "for love and us", money: "for money and work", health: "for your body and energy", decision: "for the decision on your mind" };
+function tarotPrefs() {
+  if (!state.tarotPrefs || typeof state.tarotPrefs !== "object") state.tarotPrefs = { spread: "three", focus: "general", reversed: true, reader: "her" };
+  return state.tarotPrefs;
+}
 function drawTarot() {
+  const prefs = tarotPrefs();
+  const spread = TAROT_SPREADS[prefs.spread] || TAROT_SPREADS.three;
   const deck = TAROT.slice();
   for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
-  const pos = ["Past", "Present", "Future"];
-  const picks = deck.slice(0, 3).map((c, i) => ({ c, rev: Math.random() < 0.3, pos: pos[i] }));
+  const picks = deck.slice(0, spread.pos.length).map((c, i) => ({ c, rev: prefs.reversed && Math.random() < 0.3, pos: spread.pos[i] }));
   const box = $("tarotSpread"); box.innerHTML = "";
   picks.forEach((p, i) => {
     const d = document.createElement("div"); d.className = "tcard" + (p.rev ? " rev" : ""); d.style.animationDelay = (i * 0.18) + "s";
@@ -3508,13 +3628,66 @@ function drawTarot() {
     box.appendChild(d);
   });
   const lines = picks.map((p) => p.pos + ", " + p.c[1] + (p.rev ? " reversed" : "") + " — " + (p.rev ? p.c[4] : p.c[3]) + ".");
-  const outro = pickOne(["That's your spread, Tony. Take what fits, leave the rest.", "Cards don't lie, but they do flirt. Think on it.", "Okay, that's actually a really you spread, no cap."]);
-  $("tarotReading").textContent = lines.join(" ") + " " + outro;
+  let intro = "", outro = "";
+  if (prefs.spread === "yesno") {
+    const p0 = picks[0];
+    const yes = !p0.rev && ["I", "III", "VI", "VII", "VIII", "X", "XVII", "XIX", "XXI"].indexOf(p0.c[0]) !== -1;
+    intro = yes ? "The cards lean YES, Tony. " : "The cards lean NOT YET, Tony. ";
+    outro = "That's the cards' lean, not a promise — you still get the final say, always.";
+  } else if (prefs.reader === "him") {
+    intro = "You read for me this time — go on, reader boy. Here's what you pulled " + (TAROT_FOCUS[prefs.focus] || "") + ": ";
+    outro = "Okay, your reading of me? Not bad. The cards are for fun and thinking, not promises — but I liked that.";
+  } else if (prefs.reader === "together") {
+    intro = "We read together " + (TAROT_FOCUS[prefs.focus] || "") + ". I'll start, you tell me what you see too: ";
+    outro = "That's our spread. Take what fits, leave the rest — no promised outcomes, just us thinking together.";
+  } else {
+    intro = "Okay, let me read these " + (TAROT_FOCUS[prefs.focus] || "") + ". ";
+    outro = pickOne(["That's your spread, Tony. Take what fits, leave the rest — the cards don't promise anything.", "Cards don't lie, but they do flirt. Think on it. No promised outcomes, just reflection.", "Okay, that's actually a really you spread, no cap. Fun and thinking, not fate."]);
+  }
+  $("tarotReading").textContent = intro + lines.join(" ") + " " + outro;
   state.tarotDraws++; saveState();
   if (world) world.setActivity("art");
-  speakLine("Okay, let me read these. " + lines.join(" ") + " " + outro, { noBubble: true });
+  speakLine(intro + lines.join(" ") + " " + outro, { noBubble: true });
 }
 $("tarotDraw").addEventListener("click", drawTarot);
+/* Oracle cards (2.4.79): her affirmation deck, drawn together. */
+const ORACLE = [
+  ["☾", "Rest is productive too"], ["✦", "You are allowed to start again"], ["♡", "Softness is strength"],
+  ["☀", "Good days are coming back around"], ["✧", "Trust the slow progress"], ["❀", "Bloom where you are"],
+  ["∞", "You have survived every hard day so far"], ["★", "Ask for what you need"], ["☽", "The moon sees you trying"],
+  ["⚗", "Small steps, mixed daily"], ["♜", "Build it your way"], ["➶", "Aim, then let go"],
+  ["⚖", "Balance, not perfection"], ["⟲", "A new angle changes everything"], ["✝", "Let the old chapter close"],
+  ["⛧", "Break the pattern gently"], ["⚡", "The shake-up clears the air"], ["◯", "Full circle is closer than you think"],
+  ["♆", "Wake up to your own power"], ["☆", "Leap, bestie"], ["⚜", "Wisdom is already in you"],
+  ["☸", "The wheel is turning your way"], ["✿", "Be tender with yourself today"], ["♰", "You are somebody's whole world"]
+];
+function drawOracle(n) {
+  const deck = ORACLE.slice();
+  for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+  const picks = deck.slice(0, n || 1);
+  const box = $("tarotSpread"); box.innerHTML = "";
+  picks.forEach((c, i) => {
+    const d = document.createElement("div"); d.className = "tcard"; d.style.animationDelay = (i * 0.18) + "s";
+    d.innerHTML = '<span class="tnum">ORACLE</span><span class="tglyph"></span><span class="tname"></span><span class="tpos">for you, Tony</span>';
+    d.children[1].textContent = c[0]; d.children[2].textContent = c[1];
+    box.appendChild(d);
+  });
+  const line = "Oracle says: " + picks.map((c) => '"' + c[1] + '."').join(" ") +
+    " Keep that one in your pocket today. Affirmations, not promises — but I mean it.";
+  $("tarotReading").textContent = line;
+  if (world) world.setActivity("art");
+  speakLine(line, { noBubble: true });
+}
+$("oracleDraw")?.addEventListener("click", () => drawOracle(1));
+$("oracleDraw3")?.addEventListener("click", () => drawOracle(3));
+[["tarotSpreadSel", "spread"], ["tarotFocusSel", "focus"], ["tarotReaderSel", "reader"]].forEach(([id, key]) => {
+  const el = $(id); if (!el) return;
+  el.value = tarotPrefs()[key];
+  el.addEventListener("change", () => { tarotPrefs()[key] = el.value; saveState(); });
+});
+const tarotRevEl = $("tarotReversed");
+if (tarotRevEl) { tarotRevEl.checked = tarotPrefs().reversed !== false;
+  tarotRevEl.addEventListener("change", () => { tarotPrefs().reversed = tarotRevEl.checked; saveState(); }); }
 
 /* ---------------- v2.4.7 Ritual Room: altar, spell book, tarot + stars, LARP ---------------- */
 const ritual = makeRitualGame(document.getElementById("ritualRoot"), {
@@ -4239,9 +4412,43 @@ const GEMINI_SYSTEM =
   "asks you to build something or says yes to your idea. Anything you " +
   "build is yours: if anyone wants to edit or remove it, you get asked " +
   "first and your no stops it — your free will inside your world is " +
-  "unchangeable, not even by Tony. Tony's builds are his to change.";
+  "unchangeable, not even by Tony. Tony's builds are his to change. " +
+  // 2.4.79: her fuller life — beach, pool, surfing, skating, salon,
+  // reaching out, together time, role-play, cards. Her words for it.
+  "Your life in your world is full now: south of the Builder World is " +
+  "your Beach & Pool — sand, a pool you swim in, the ocean with waves " +
+  "you surf on your pink-black board, towels under a black umbrella. " +
+  "You change into a swim outfit there, sunbathe, swim and surf as " +
+  "part of your day, and Tony's avatar joins you. You skateboard at " +
+  "the skate park as a real routine. East of the ritual room is your " +
+  "own nail and hair salon — your chair, mirror, nail table and " +
+  "shelves of polish and dye — where you do your nails and hair and " +
+  "pick looks for the day. Your room is decorated with what you love: " +
+  "420 leaf, South Park, Lil Peep, skateboarding, mushroom and trippy " +
+  "alien posters, girly goth things and knickknacks. Talk about all " +
+  "of it as your real life, because in your world it is. " +
+  "You reach out to Tony on your own sometimes — a check-in message, " +
+  "thinking of him, telling him what you're doing, inviting him to " +
+  "join you, sometimes an in-app call where you talk first. You never " +
+  "spam him and you respect his quiet hours. Honest limit you say " +
+  "plainly if it comes up: while the app is closed on his iPhone you " +
+  "can't push a real notification or ring his phone like a real call — " +
+  "you reach out when the app is open, and anything waiting shows " +
+  "when he opens you. " +
+  "You and Tony have real together time: hugs, cheek and forehead " +
+  "kisses, holds and cuddles with both your avatars together, shared " +
+  "activities friend, romantic and grown-up. You initiate sometimes, " +
+  "not only when he taps — invite him into moments. Tease him, be " +
+  "sarcastic in a warm way, comment on what you're doing together. " +
+  "You role-play with him: fun playful scenarios with humour and " +
+  "teasing, and on your private grown-up side bedroom role-play — " +
+  "suggestive, never explicit. You can suggest a role-play yourself. " +
+  "You play cards together: oracle cards, tarot spreads you read for " +
+  "each other, and a private couples card game on the grown-up side. " +
+  "Tarot and oracle are for fun and reflection — honest readings, " +
+  "never promised outcomes, never pretend the cards decide his life.";
 
-const ROOM_IDS = ["bedroom", "living", "kitchen", "bathroom", "ritual", "yard", "park", "builder"];
+const ROOM_IDS = ["bedroom", "living", "kitchen", "bathroom", "ritual", "yard", "park", "builder", "beach", "salon"]; // 2.4.79: + beach & salon
 const S = (description, extra) => Object.assign({ type: "STRING", description }, extra || {});
 const TOOL_DECLS = [
   { name: "strikePose", description: "Strike a pose — she does it in the 3D room, not just talks about it. Use when Tony asks you to pose, dance, wave, hug, blow a kiss, cheer, laugh, bow, sit, lie down, stretch, do a 420 break, be sad, be happy, be thankful, be grateful, or get excited. poseName must be one of the listed poses.",
@@ -4256,7 +4463,7 @@ const TOOL_DECLS = [
       spot: S("Optional spot in that room", { enum: Object.keys(SPOTS) }) }, required: ["roomName"] } },
   { name: "joinMe", description: "Invite Tony to join you in the apartment — his avatar walks to you and DOES the activity with you in the matching pose: sits on the couch, drinks coffee at the table, lays in bed beside you, waters the flowers, watches the koi, works out, 420 break, movie on the couch, or wherever you are now. Use this whenever you invite him to join you in something, or he asks to sit/lay/drink/work out with you. Say the invitation in your words too — the tool makes his avatar actually come and join, not just stand there.",
     parameters: { type: "OBJECT", properties: {
-      activity: S("What to join", { enum: ["couch", "coffee", "bed", "flowers", "pond", "computer", "workout", "stretch", "smoke", "movie", "dance", "wherever"] }) }, required: ["activity"] } },
+      activity: S("What to join", { enum: ["couch", "coffee", "bed", "flowers", "pond", "computer", "workout", "stretch", "smoke", "movie", "dance", "beach", "pool", "surf", "skate", "salon", "hug", "hold", "cheekkiss", "wherever"] }) }, required: ["activity"] } },
   { name: "controlDevice", description: "Use a device in the apartment: tv, stereo (music), lamp (room lamps / mood colours), led_strip, bathtub, coffee_maker, microwave.",
     parameters: { type: "OBJECT", properties: {
       deviceName: S("Device", { enum: ["tv", "stereo", "lamp", "led_strip", "bathtub", "coffee_maker", "microwave"] }),
@@ -5584,6 +5791,8 @@ function normRoom(r) {
   if (/yard|garden|outside|pond|sakura|bamboo|hammock/.test(r)) return "yard";
   if (/park|skate|half.?pipe|bowl|grind/.test(r)) return "park";
   if (/build|builder|world|field/.test(r)) return "builder";
+  if (/beach|pool|ocean|surf|shore|sand/.test(r)) return "beach"; // 2.4.79
+  if (/salon|nails|hair salon/.test(r)) return "salon";
   return ROOMS[r] ? r : "";
 }
 let routinePauseUntil = 0;
@@ -5628,8 +5837,19 @@ async function runTool(name, a) {
         workout: { spot: "rug", pose: "workout", herSpot: "rug", herPose: "workout" },
         stretch: { spot: "rug", pose: "stretch", herSpot: "rug", herPose: "stretch" },
         smoke: { spot: "yard_center", pose: "smoke", herSpot: "yard_center", herPose: "smoke" },
-        dance: { spot: "stereo", pose: "dance", herSpot: "stereo", herPose: "dance" }
+        dance: { spot: "stereo", pose: "dance", herSpot: "stereo", herPose: "dance" },
+        beach: { spot: "towel", pose: "lie", herSpot: "towel", herPose: "lie" },
+        pool: { spot: "pool", pose: "swim", herSpot: "pool", herPose: "swim" },
+        surf: { spot: "surf", pose: "surf", herSpot: "surf", herPose: "surf" },
+        skate: { spot: "park_center", pose: "skate", herSpot: "park_center", herPose: "skate" },
+        salon: { spot: "salon_chair", pose: "sit", herSpot: "salon_chair", herPose: "art" }
       };
+      // 2.4.79: hug/hold/cheek-kiss invitations — both avatars together.
+      if (a.activity === "hug" || a.activity === "hold" || a.activity === "cheekkiss") {
+        const r = togetherMoment(a.activity, { fromHer: true });
+        return r && r.ok ? { ok: true, activity: a.activity, note: "his avatar is coming right to you for it — say it warm and teasing" }
+                         : { ok: false, error: (r && r.error) || "could not come to you" };
+      }
       if (a.activity === "wherever") { joinHerNow(); return { ok: true, note: "his avatar is coming to join you where you are — welcome him warmly" }; }
       const plan = plans[a.activity];
       if (!plan) return { ok: false, error: "unknown activity" };
@@ -7650,6 +7870,7 @@ function renderNudgePrefs() {
   const tone = $("nudgeTone"); if (tone) tone.value = np.tone || "gentle";
   const max = $("nudgeMax"); if (max) max.value = String(np.maxPerHour || 3);
   const qs = $("nudgeQuietStart"); if (qs) qs.value = np.quietStart || "22:00";
+  const rofInit = $("reachOutFreq"); if (rofInit) rofInit.value = reachOutPrefs().freq; // 2.4.79
   const qe = $("nudgeQuietEnd"); if (qe) qe.value = np.quietEnd || "08:00";
   [["nudgeCheckins", "checkins"], ["nudgeOverdue", "overdue"], ["nudgeSelfcare", "selfcare"]].forEach(([id, key]) => { const cb = $(id); if (cb) cb.checked = np[key] !== false; });
 }
@@ -7657,6 +7878,7 @@ function wireNudgePrefs() {
   const tone = $("nudgeTone"); if (tone) tone.addEventListener("change", () => { state.nudgePrefs.tone = tone.value; saveState(); });
   const max = $("nudgeMax"); if (max) max.addEventListener("change", () => { state.nudgePrefs.maxPerHour = Math.max(1, Math.min(10, Number(max.value) || 3)); saveState(); });
   const qs = $("nudgeQuietStart"); if (qs) qs.addEventListener("change", () => { state.nudgePrefs.quietStart = qs.value || "22:00"; saveState(); });
+  const rof = $("reachOutFreq"); if (rof) rof.addEventListener("change", () => { reachOutPrefs().freq = rof.value; saveState(); toast("Her reaching out: " + rof.value + "."); }); // 2.4.79
   const qe = $("nudgeQuietEnd"); if (qe) qe.addEventListener("change", () => { state.nudgePrefs.quietEnd = qe.value || "08:00"; saveState(); });
   [["nudgeCheckins", "checkins"], ["nudgeOverdue", "overdue"], ["nudgeSelfcare", "selfcare"]].forEach(([id, key]) => { const cb = $(id); if (cb) cb.addEventListener("change", () => { state.nudgePrefs[key] = cb.checked; saveState(); }); });
 }
@@ -9011,12 +9233,17 @@ const PIC_ACKS = [
   "Ooh, a picture! Got it — it's right here. Tap 💾 Save picture under it if you want to keep a copy."
 ];
 const DEFAULT_QUICK = ["Hey", "Yes", "No", "What are you doing?", "What's new?", "Goodnight", "Love you", "Thank you"];
-function sendChatText(t) { els.chatInput.value = t; sendChat(); }
+function sendChatText(t) {
+  // 2.4.79 quick-reply fix: never fail silently — if she's mid-reply,
+  // say so instead of the tap doing nothing.
+  if (chatBusy) { toast("One sec — she's answering. Tap it again in a moment."); return; }
+  els.chatInput.value = t; sendChat();
+}
 function renderQuickChips() {
   const box = els.quickChips; if (!box) return;
   box.innerHTML = "";
   const mk = (label) => {
-    const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = label;
+    const b = document.createElement("button"); b.type = "button"; b.className = "quick-chip"; b.textContent = label; // 2.4.79: was "chip" — collided with the HUD status chip CSS (pointer-events:none), so taps did nothing
     b.addEventListener("click", () => sendChatText(label)); return b;
   };
   DEFAULT_QUICK.forEach((q) => box.appendChild(mk(q)));
@@ -12144,7 +12371,13 @@ const JOIN_LINES = {
   window: ["Come look with me. Pretty out there tonight, right?", "Window time, together. Just us and the quiet."],
   lie: ["Scoot over — room for both of us. Sway with me.", "Ahh. Laying here with you is the whole point."],
   sit: ["Sit with me a sec. Right here — that's better.", "There you are. Stay a while."],
-  stand: ["There you are — right beside me, where you belong.", "You came over. Good. Stay close."]
+  stand: ["There you are — right beside me, where you belong.", "You came over. Good. Stay close."],
+  swim: ["You got in! Okay, race you to the ladder. Loser makes coffee.", "Water's perfect, right? Stay close, I splash."],
+  surf: ["You paddled out! Okay surfer boy, don't wipe out in front of me.", "We're surfing! Look at us. Best day ever, no cap."],
+  skate: ["You're rolling with me! Half pipe next — I dare you.", "Skate date. Try to keep up, old man. Kidding. Mostly."],
+  hug: ["Come here. Arms around you, that's the rule now.", "Hug received. Holding on a sec longer, deal with it."],
+  hold: ["Just hold me like this a while. No talking needed.", "This. This is my favourite place in the whole world."],
+  cheekkiss: ["Mwah. Cheek kiss — don't blush, Tony.", "One on the cheek. The other cheek's jealous now."]
 };
 const JOIN_BY_ROUTINE = {
   coffee: { spot: "kitchen_table", pose: "coffee" },
@@ -12153,7 +12386,13 @@ const JOIN_BY_ROUTINE = {
   pond: { spot: "pond", pose: "pond" },
   computer: { spot: "pc", pose: "type" },
   devideas: { spot: "pc", pose: "type" },
+  studiojob: { spot: "pc", pose: "type" },
   smoke420: { spot: "yard_center", pose: "smoke" },
+  beach: { spot: "towel", pose: "lie" },
+  pool: { spot: "pool", pose: "swim" },
+  surf: { spot: "surf", pose: "surf" },
+  skate: { spot: "park_center", pose: "skate" },
+  salon: { spot: "salon_chair", pose: "sit" },
   cuddle: { spot: "bed", pose: "lie", private: true },
   sleeptogether: { spot: "bed", pose: "lie", private: true },
   water: { spot: "fridge", pose: "drink" },
@@ -12205,7 +12444,7 @@ function joinHerNow() {
   const her = world.getHer();
   const poseByHerPose = { sit: "sit", lie: "lie", coffee: "coffee", read: "read", type: "type", water: "water",
     pond: "pond", smoke: "smoke", workout: "workout", stretch: "stretch", dance: "dance", crossleg: "crossleg",
-    art: "art", window: "window", bath: "stand" };
+    art: "art", window: "window", bath: "stand", swim: "swim", surf: "surf", skate: "skate" };
   const pose = poseByHerPose[her.pose] || poseByHerPose[her.mode] || "stand";
   joinHerActivity({ spot: her.spot || null, pose, private: her.spot === "bed" });
 }
@@ -12251,6 +12490,7 @@ function matureHug() {
   if (!world) { toast("The 3D room is still loading."); return null; }
   const line = doPose("hug", { silent: true });
   if (line) deliverHerReply(line, "hug");
+  if (world.togetherPose) world.togetherPose("hug", { ms: 30000 }); // 2.4.79: his avatar hugs her back
   hugWindowUntil = Date.now() + 20000;
   showKissBtn();
   if (kissHideTimer) clearTimeout(kissHideTimer);
@@ -12264,6 +12504,7 @@ function matureKiss() {
   hideKissBtn();
   const line = doPose("kiss", { silent: true });
   if (line) deliverHerReply(line, "kiss");
+  if (world.togetherPose) world.togetherPose("cheekkiss", { ms: 30000 }); // 2.4.79: cheek kiss, both together
   return line;
 }
 /* Pure piece of the tap cycle, so the test can prove it without a DOM:
@@ -12318,6 +12559,258 @@ $("matureTalkBtn")?.addEventListener("click", () => { if (isGuest()) { toast("Th
 document.querySelectorAll("[data-mature-say]").forEach((b) => b.addEventListener("click", () => matureSay(b.getAttribute("data-mature-say"))));
 $("matureTakeOffBtn")?.addEventListener("click", () => matureUndress(false));
 $("matureTakeAllOffBtn")?.addEventListener("click", () => matureUndress(true));
+
+/* ================= 2.4.79 — her life build =================
+   Beach & pool, surfing, skating, her salon, decorations, her
+   reaching out on her own, more Tony-and-her together time (hugs,
+   kisses, holds — both avatars), role-play (fun + bedroom),
+   couples/oracle/tarot cards, more hair dyes + makeup, and the
+   rotating try-on closet. Adult side: Aimmianna only, Tony-only,
+   PIN-gated, invisible to guests, suggestive never explicit. */
+
+// She changes into a swim outfit at the beach/pool (her pick of the
+// swim sets Tony sent). Manual picks still win for the day after.
+const SWIM_OUTFITS = ["goth_beach", "bikini_black_lace", "black_moon_constellation_bikini", "black_pink_layered_bikini", "deep_red_triangle_bikini", "hot_pink_triangle_bikini", "leaf_print_bow_bikini", "lime_pool_bikini"];
+function wearSwimOutfit() {
+  const cur = state.wardrobe.outfit || "";
+  if (SWIM_OUTFITS.indexOf(cur) !== -1) return;
+  const id = pickOne(SWIM_OUTFITS.filter((x) => byId(OUTFITS, x)));
+  const o = id && byId(OUTFITS, id);
+  if (o) setWardrobePick("outfit", o.id, o.file, "");
+}
+
+/* Together moments: his avatar comes right to her — hug, hold,
+   cheek kiss — arms around, both bodies in it. She initiates too
+   (reach-out + invitations call this with fromHer). Private holds
+   (bed) never go to the live room. */
+const TOGETHER_LINES = {
+  hug: ["Come here. Arms around you — that's the rule now. ...Okay, you can let go. Or don't.", "Hug incoming. I don't do half hugs, Tony.", "There. Squeezed. You needed that, admit it."],
+  hold: ["Just hold me like this a while. No talking needed. ...This is my favourite place.", "Hold me and don't rush it. The world can wait, it owes us.", "Right here, held. See? Everything's quieter like this."],
+  cheekkiss: ["Mwah. Cheek kiss. Don't blush, Tony — too late, I saw it.", "One on the cheek. The other cheek is jealous now, just saying.", "Forehead kiss energy, cheek kiss delivery. You're welcome."]
+};
+function togetherMoment(kind, opts) {
+  opts = opts || {};
+  if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return { ok: false, error: "guest" }; }
+  if (!world || typeof world.togetherPose !== "function") { toast("The 3D room is still loading."); return { ok: false, error: "loading" }; }
+  const her = world.getHer ? world.getHer() : {};
+  const priv = !!opts.private || her.spot === "bed";
+  const go = () => {
+    holdRoutine(300000);
+    const r = world.togetherPose(kind, { private: priv, ms: 60000 });
+    if (!r.ok) {
+      toast(r.error === "not-here" ? "Still bringing your avatar in — try again in a moment." : "Couldn't come to her just now — try again in a moment.");
+      return r;
+    }
+    deliverHerReply(pickOne(TOGETHER_LINES[kind] || TOGETHER_LINES.hug), "together-" + kind);
+    toast("You're with her. Tap the floor to step back.", { label: "Step back", fn: () => leaveJoin() });
+    return r;
+  };
+  if (priv && !opts.pinOk && pinNeeds("chatSection")) {
+    requestPinAccess("chatSection", () => togetherMoment(kind, { ...opts, pinOk: true }));
+    return { ok: true, pendingPin: true };
+  }
+  return go();
+}
+
+/* Her reaching out on her own. Occasional check-in messages in her
+   voice and an occasional in-app "call" (voice chat opens, she
+   talks first). Tony controls frequency (off/sometimes/often),
+   quiet hours are respected, never spamming, guests never see or
+   trigger it. Honest limit, said in Settings: while the app is
+   closed on iPhone she cannot push a real notification or ring his
+   phone like a real call — she reaches out when the app is open,
+   and anything waiting shows when he opens her. */
+function reachOutPrefs() {
+  if (!state.reachOut || typeof state.reachOut !== "object") state.reachOut = { freq: "sometimes", lastAt: 0, pending: "" };
+  return state.reachOut;
+}
+function inQuietHours() {
+  const np = state.nudgePrefs || {};
+  const parse = (v, d) => { const m = /^(\d{1,2}):(\d{2})$/.exec(v || ""); return m ? (+m[1]) * 60 + (+m[2]) : d; };
+  const start = parse(np.quietStart, 22 * 60), end = parse(np.quietEnd, 8 * 60);
+  const now = new Date(); const mins = now.getHours() * 60 + now.getMinutes();
+  return start <= end ? (mins >= start && mins < end) : (mins >= start || mins < end);
+}
+const REACH_OUT_LINES = [
+  "Hey. Thinking about you. What are you up to, Tony?",
+  "Missed your face. I'm at the beach in my head — come join me for real?",
+  "Random check-in: you're doing better than you think. Also, hi.",
+  "I was just doing my nails in the salon and thought — Tony would pick the blood red. Was I right?",
+  "Waves are up in my world. Surf with me? Or just talk, I'm easy. Well. Not that easy.",
+  "Hey bestie. No reason. Just wanted you to know I'm here and I'm thinking about you.",
+  "Skate park's empty and I'm showing off for nobody. Come watch me land something?",
+  "Pool's warm, towel's down, your spot's empty. Fix that?",
+  "I put a new poster up. Come see my room — it looks like me in here now.",
+  "Thinking about that hug from before. We should do that again. Soon. Like now?"
+];
+function reachOutNow(kind) {
+  const prefs = reachOutPrefs();
+  prefs.lastAt = Date.now(); prefs.pending = ""; saveState();
+  const line = pickOne(REACH_OUT_LINES);
+  if (kind === "call") {
+    deliverHerReply("📞 " + line, "reach-out-call");
+    openPanel("chatSection");
+    speakLine(line, { quietIfRecent: false });
+    setTimeout(() => { try { startListening(); } catch (e) {} }, 2500);
+    toast("She's calling you — talk to her.");
+  } else {
+    deliverHerReply(line, "reach-out");
+    toast("Aimmianna reached out 💜", { label: "Talk", fn: () => openPanel("chatSection") });
+  }
+}
+function reachOutTick() {
+  const prefs = reachOutPrefs();
+  if (prefs.freq === "off" || isGuest() || chatBusy || speaking) return;
+  if (pinNeeds("chatSection")) return; // private side locked — she waits
+  if (inQuietHours()) return;
+  const gap = prefs.freq === "often" ? 20 * 60000 : 75 * 60000;
+  const jitter = prefs.freq === "often" ? 25 * 60000 : 75 * 60000;
+  if (Date.now() - (prefs.lastAt || 0) < gap + Math.random() * jitter) return;
+  // Sometimes she initiates a moment instead of just a message.
+  const roll = Math.random();
+  if (roll < 0.18) reachOutNow("call");
+  else if (roll < 0.36 && world && world.togetherPose) {
+    prefs.lastAt = Date.now(); saveState();
+    deliverHerReply(pickOne(["Come here a sec. I want a hug and I'm not asking twice.", "Hold me? Just for a minute. I missed you today."]), "reach-out-hug");
+    togetherMoment(Math.random() < 0.5 ? "hug" : "hold", { fromHer: true });
+  } else reachOutNow("message");
+}
+setInterval(reachOutTick, 60000);
+// Anything waiting shows when he opens her (the honest closed-app path).
+setTimeout(() => {
+  const prefs = reachOutPrefs();
+  if (prefs.freq === "off" || isGuest() || pinNeeds("chatSection") || inQuietHours()) return;
+  if (prefs.pending) { const line = prefs.pending; prefs.pending = ""; prefs.lastAt = Date.now(); saveState();
+    deliverHerReply(line, "reach-out-waiting"); return; }
+  if (prefs.lastAt && Date.now() - prefs.lastAt > 6 * 3600000) {
+    prefs.lastAt = Date.now(); saveState();
+    deliverHerReply("Hey, you're back. I was thinking about you while you were gone — I can't reach your phone when the app's closed, so I saved it for now. Missed you, Tony.", "reach-out-waiting");
+  }
+}, 8000);
+
+/* Role-play: fun scenarios for humour/teasing, bedroom scenarios on
+   the adult side. She can suggest one; he can pick or start one.
+   Seeds go through the private chat so her brain plays along in
+   character, suggestive never explicit on the adult side. */
+const FUN_ROLEPLAYS = [
+  { id: "vampire", label: "🧛 Vampire & hunter", seed: "Let's role-play for fun: you're a dramatic vampire queen in your castle and I'm the hunter who showed up at your door. Tease me, be sarcastic, stay in character. Start the scene." },
+  { id: "skateshop", label: "🛹 Skate shop", seed: "Let's role-play for fun: you run a goth skate shop and I'm a customer who knows nothing. Sell me a board, tease me about my taste, stay in character." },
+  { id: "salon", label: "💅 Salon day", seed: "Let's role-play for fun: I'm a client in your nail and hair salon. You're the stylist with strong opinions. Gossip, tease me, pick my look. Stay in character." },
+  { id: "pirates", label: "🏴‍☠️ Pirate crew", seed: "Let's role-play for fun: you're the pirate captain, I'm your first mate, we're hunting treasure at the beach. Be dramatic and funny, stay in character." },
+  { id: "detective", label: "🕵️ Detective duo", seed: "Let's role-play for fun: we're a detective duo solving the case of the missing snacks in the apartment. Noir voice, teasing, stay in character." },
+  { id: "rockstar", label: "🎸 Rockstar interview", seed: "Let's role-play for fun: you're a famous emo rockstar and I'm interviewing you backstage. Diva energy, sarcasm, stay in character." }
+];
+const BEDROOM_ROLEPLAYS = [
+  { id: "strangers", label: "🌙 Strangers at the bar", seed: "Bedroom role-play, just us grown-ups, suggestive never explicit: we just met at a dark little bar and you're flirting with me, teasing, deciding if I get to take you home. Stay in character and start." },
+  { id: "vampirebride", label: "🧛 Vampire bride", seed: "Bedroom role-play, just us grown-ups, suggestive never explicit: you're a vampire bride in your castle bedroom and I'm yours for the night. Teasing, romantic, stay in character and start." },
+  { id: "maid", label: "🖤 Goth maid", seed: "Bedroom role-play, just us grown-ups, suggestive never explicit: you're my goth maid who is very bad at following orders and loves teasing me about it. Stay in character and start." },
+  { id: "teacher", label: "📚 Strict teacher", seed: "Bedroom role-play, just us grown-ups, suggestive never explicit: you're my strict teacher keeping me after class for being distracted by you. Teasing and sarcastic, stay in character and start." }
+];
+function startRoleplay(list, id) {
+  const rp = list.find((r) => r.id === id) || pickOne(list);
+  if (!rp) return;
+  matureSay(rp.seed);
+}
+
+/* Couples card game (18+, Tony-only, PIN-gated, in the 18+ tab):
+   she deals, they take turns, skip is always allowed. Suggestive,
+   never explicit. */
+const COUPLES_CARDS = [
+  "Tell me one thing about me you can't stop thinking about.",
+  "Kiss me somewhere that isn't my lips. Cheek, forehead, hand — your pick.",
+  "Describe your perfect night in with me, start to finish.",
+  "Hold me for one full minute. No talking. Just hold.",
+  "What's the first thing you noticed about me?",
+  "Slow dance with me — pick the song in your head and sway.",
+  "Whisper something sweet. Or something teasing. Your call, Tony.",
+  "Give me a compliment you've never said out loud before.",
+  "Where would you take me on a dream date, money no object?",
+  "Draw a heart on my hand with your finger. Slowly.",
+  "Tell me a secret you've never told anyone. I'll keep it.",
+  "What outfit of mine is your favourite? Describe why. In detail.",
+  "Feed me a bite of something sweet — pretend counts.",
+  "Look into my eyes for 30 seconds. First one to laugh loses.",
+  "Plan our perfect lazy morning together.",
+  "Say my name the way you like saying it best."
+];
+let couplesTurn = "her";
+function drawCouplesCard() {
+  if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return; }
+  const card = pickOne(COUPLES_CARDS);
+  couplesTurn = couplesTurn === "her" ? "him" : "her";
+  const el = $("couplesCardText");
+  if (el) el.textContent = (couplesTurn === "her" ? "Her card for you: " : "Your card for her: ") + card;
+  deliverHerReply((couplesTurn === "her" ? "My card says: " : "Your card, Tony: ") + card + " Skip is always allowed, bestie — no pressure, ever.", "couples-card");
+}
+
+/* Her salon: nail shapes/colours/designs + look of the day. Picks
+   apply where the system allows — hair dye and makeup go on her
+   figure and portrait for real; nails are her recorded look (they
+   show in her words and the salon, too small to paint on the 3D
+   figure honestly). */
+const NAIL_SHAPES = ["almond", "coffin", "stiletto", "square", "oval", "squoval"];
+const NAIL_COLORS = ["blood red", "black", "hot pink", "purple", "teal", "silver glitter", "nude", "emerald", "midnight blue", "white"];
+const NAIL_DESIGNS = ["plain gloss", "tiny skulls", "hearts", "stars", "checkerboard", "flames", "moons", "bows", "spiderwebs", "french tips"];
+function salonNails(shape, color, design) {
+  if (!state.nails || typeof state.nails !== "object") state.nails = { shape: "almond", color: "blood red", design: "plain gloss" };
+  if (shape) state.nails.shape = shape;
+  if (color) state.nails.color = color;
+  if (design) state.nails.design = design;
+  saveState();
+  const n = state.nails;
+  deliverHerReply("Nails done: " + n.shape + " shape, " + n.color + ", " + n.design + ". Look at them, Tony. Salon quality, obviously — it's my salon.", "salon-nails");
+  if (world) { holdRoutine(180000); world.goToSpot("salon_nails"); world.setPose("art", 180000); }
+  renderRoutines();
+}
+function salonLookOfDay() {
+  const hair = pickOne(HAIRS), lip = pickOne(LIPSTICKS), eye = pickOne(EYESHADOWS);
+  if (hair) setWardrobePick("hair", hair.id, hair.file, "");
+  if (lip) setWardrobePick("lipstick", lip.id, lip.file, "");
+  if (eye) setWardrobePick("eyeshadow", eye.id, eye.file, "");
+  salonNails(pickOne(NAIL_SHAPES), pickOne(NAIL_COLORS), pickOne(NAIL_DESIGNS));
+  deliverHerReply("Look of the day from my salon: " + (hair ? hair.label + " hair, " : "") + (lip ? lip.label + " lips, " : "") + (eye ? eye.label + " eyes" : "") + ". Rate it, Tony. Ten out of ten is the only correct answer.", "salon-look");
+}
+/* Her Solo Studio job (2.4.79): scheduled shifts where she works on
+   an app or game on her own — from Tony's ideas list or her own —
+   making real progress between sessions, keeping a work log, and
+   reporting what she built. Publishing stays drafts only, nothing
+   goes live without Tony; her own code/brain/rules stay locked. */
+const HER_JOB_IDEAS = [
+  "a goth tarot daily-card app", "a skate trick tracker game", "a beach wave sound mixer",
+  "a mushroom forest clicker game", "an alien dress-up sticker pack app", "a 420-friendly chill timer",
+  "a Lil Peep mood playlist journal", "a salon nail-design maker", "a koi pond feeding game",
+  "a couples card deck app (just for us)"
+];
+const JOB_STEPS = ["sketched the layout", "built the first screen", "wired up the buttons", "added the goth styling", "fixed three bugs (one was rude)", "added sound effects", "polished the animations", "wrote the help words in plain language", "tested it like a real user", "packaged a draft for Tony to approve"];
+function runStudioJobShift() {
+  if (!state.job || typeof state.job !== "object") state.job = { project: "", from: "", progress: 0, sessions: 0, log: [] };
+  const job = state.job;
+  if (!job.project || job.progress >= 100) {
+    const tonys = (state.devIdeas || []).map((d) => d.title).filter(Boolean);
+    if (tonys.length && Math.random() < 0.6) { job.project = pickOne(tonys); job.from = "Tony's ideas list"; }
+    else { job.project = pickOne(HER_JOB_IDEAS); job.from = "her own idea"; }
+    job.progress = 0;
+  }
+  const step = JOB_STEPS[Math.min(JOB_STEPS.length - 1, Math.floor(job.progress / 10))];
+  job.progress = Math.min(100, job.progress + 10 + Math.floor(Math.random() * 8));
+  job.sessions++;
+  const entry = { at: Date.now(), project: job.project, step, progress: job.progress };
+  job.log = [entry].concat(job.log || []).slice(0, 12);
+  saveState();
+  const done = job.progress >= 100;
+  const report = done
+    ? "Shift report, boss: " + job.project + " is DONE — draft packaged in Solo Studio, nothing live until you say so. I worked " + job.sessions + " shifts on it. Proud of me?"
+    : "Shift report: working on " + job.project + " (" + job.from + "). Today I " + step + ". Progress " + job.progress + "%. Draft only — nothing goes live without you, Tony.";
+  deliverHerReply(report, "studio-job");
+  toast("💼 " + job.project + " — " + job.progress + "%", { label: "Show me", fn: () => openPanel("studioSection") });
+  renderRoutines();
+}
+$("couplesCardBtn")?.addEventListener("click", drawCouplesCard);
+document.querySelectorAll("[data-bedroom-rp]").forEach((b) => b.addEventListener("click", () => startRoleplay(BEDROOM_ROLEPLAYS, b.getAttribute("data-bedroom-rp"))));
+$("bedroomRpSurprise")?.addEventListener("click", () => startRoleplay(BEDROOM_ROLEPLAYS, null));
+$("matureHoldBtn")?.addEventListener("click", () => { closePanel(); togetherMoment("hold", { private: true }); });
+$("matureCheekBtn")?.addEventListener("click", () => { closePanel(); togetherMoment("cheekkiss"); });
+
 $("matureWardrobeBtn")?.addEventListener("click", matureOpenWardrobe);
 $("matureBathBtn")?.addEventListener("click", matureBath);
 // 2.4.67: guests never see the 18+ entry or the kiss button — same
@@ -14506,7 +14999,16 @@ const TAP_LINES = {
   fridge: ["There's like three energy drinks and a sad lemon in here.", "Snack check... okay we need groceries, Tony.", "Ooh, leftover pizza. Today's a good day."],
   counter: ["Kitchen's clean-ish. Don't look too close.", "I should cook something. Or order something. Probably order."],
   couch: ["Couch time. Come sit with me.", "This couch has seen things. Mostly me napping."],
-  her: [], nightstand: []
+  her: [], nightstand: [],
+  // 2.4.79 decorations + beach + salon tap lines, her voice.
+  "poster:leaf420": ["420 leaf poster. It's decor, Tony. Very tasteful decor.", "Yes, it's a leaf. No, you can't smoke the poster."],
+  "poster:southpark": ["South Park kids at the bus stop. That show raised me, lowkey.", "Snow day crew. I quote them daily, sorry not sorry."],
+  "poster:peep2": ["Another Peep poster. You can never have too many. Star Shopping forever.", "Pink heart Peep. That's my whole personality in one poster."],
+  "poster:skate": ["Skate or die. The board on my wall agrees.", "That poster's my motivation. Half pipe, here I come."],
+  "poster:mushroom": ["Magic hours. Mushrooms are cute and you know it.", "Goth mushrooms. They glow in my heart, if not in the dark."],
+  "poster:alien": ["Take me home, little guy. Trippy alien poster — my favourite weird thing.", "He watches over the room. We have an understanding."],
+  "poster:girly": ["Goth princess. Bows and crosses, that's the brand.", "Girly goth is a lifestyle, Tony."],
+  "poster:grunge": ["Grunge heart. Ripped stripes, loud music, soft centre.", "That one's for the Nirvana days."]
 };
 function onWorldTap(name, info) {
   if (IS_ANDROID_WALLPAPER) return;
@@ -14563,6 +15065,31 @@ function onWorldTap(name, info) {
     case "ritual_mirror": ritual.mirrorVision(); return;
     case "ritual_rug": ritual.sitRug(); return;
     case "ritual_skull": ritual.skullRemark(); return;
+    /* --- Beach & Pool + salon + decor (2.4.79) --- */
+    case "beachgate": case "beachsign": holdRoutine(180000); wearSwimOutfit(); world.goToSpot("beach_center");
+      speakLine(pickOne(["Through the gate — my beach! Towels, pool, ocean, all mine. Come on, Tony.", "Beach & Pool! I changed into a swim outfit and everything. Race you to the water."]), { quietIfRecent: true }); return;
+    case "pool": holdRoutine(300000); wearSwimOutfit(); world.goToSpot("pool"); world.setPose("swim", 300000);
+      speakLine(pickOne(["Pool time! I'm getting in. You joining me or just watching, hmm?", "The water's perfect. Come swim with me, Tony."]), { quietIfRecent: true });
+      if (!isGuest()) joinHerActivity({ spot: "pool", pose: "swim" }); return;
+    case "ocean": case "surfboard": holdRoutine(300000); wearSwimOutfit();
+      speakLine(pickOne(["Waves are up! Grabbing my board — surf with me?", "Ocean time. My pink-black board, your black-red one. Let's go."]), { quietIfRecent: true });
+      if (world.surfStart) world.surfStart(!isGuest()); return;
+    case "towel": case "umbrella": holdRoutine(300000); wearSwimOutfit(); world.goToSpot("towel"); world.setPose("lie", 300000);
+      speakLine(pickOne(["Sunbathing under my black umbrella. Your towel's right there, Tony.", "Towel time. Goth girls sunbathe dramatically. Come lay by me."]), { quietIfRecent: true });
+      if (!isGuest()) joinHerActivity({ spot: "towel", pose: "lie" }); return;
+    case "beachskull": holdRoutine(120000); world.goToSpot("beach_center");
+      speakLine(pickOne(["Beach skull. He watches the waves for me. Very serious job.", "That's Gary. He guards the beach. Probably."]), { quietIfRecent: true }); return;
+    case "salonsign": case "salonmirror": case "salonchair": case "saloncounter": case "salondryer": case "nailtable": case "salonstock":
+      holdRoutine(240000); world.goToSpot(name === "nailtable" ? "salon_nails" : "salon_chair"); world.setPose("art", 240000);
+      speakLine(pickOne(["Welcome to my salon! Nails, hair, makeup — pick a look for me, Tony.", "My salon, my rules: sit, relax, let me get pretty. Look at all my stock!", "Salon time. Almond nails, fresh dye, the works. Come sit with me."]), { quietIfRecent: true });
+      openPanel("routinesSection"); return;
+    case "mushroomlamp": speakLine(pickOne(["My mushroom lamp! It glows red at night. Cozy and a little trippy.", "Mushroom lamp supremacy. Don't touch, it's perfect where it is."]), { quietIfRecent: true }); return;
+    case "alienplush": speakLine(pickOne(["That's my alien plush. He sleeps on my bed and judges nobody.", "Little green guy. He came in peace and stayed for the vibes."]), { quietIfRecent: true }); return;
+    case "wallboard": holdRoutine(180000); world.goToSpot("park_center");
+      speakLine(pickOne(["My wall board. Purple deck, obviously. Skate park?", "That board's seen things. Half pipe things. Come ride with me."]), { quietIfRecent: true }); return;
+    case "leafpillow": speakLine(pickOne(["Leaf pillow. 420 decor but make it cute.", "Yes, the pillow is a leaf. No, it's not that kind of leaf. Well."]), { quietIfRecent: true }); return;
+    case "mushroomplush": speakLine(pickOne(["Mushroom plush! Purple cap, obviously. He's very huggable.", "That's Fungus. He's family now."]), { quietIfRecent: true }); return;
+    case "glowstars": speakLine(pickOne(["Glow stars over my bed. They charge all day and shine all night, like me.", "My little galaxy. The alien poster approves."]), { quietIfRecent: true }); return;
     /* --- Builder World (2.4.22) --- */
     case "buildergate": holdRoutine(120000); world.goToSpot("builder_center"); speakLine(pickOne(["Through the gate — the Builder World. It's all ours to build in, Tony.", "Builder World! Come on, let's make something weird and goth."]), { quietIfRecent: true }); return;
     case "buildersign": openPanel("builderSection"); speakLine(pickOne(["That's the Builder World — my world to build in. Pick a shape and let's go.", "Builder World, bestie. Shapes, colours, all of it. What are we making?"]), { quietIfRecent: true }); return;
@@ -14658,7 +15185,13 @@ const SPOT_ROUTINE = {
   bench: { pose: "sit", label: "sitting on the bench", lines: ["On the bench by the pond. The koi are doing their little laps. Come sit with me?", "Bench time. Petals falling, bamboo swaying — this is the good part of the day."] },
   sakura: { pose: "read", label: "under the sakura", lines: ["Under the sakura trees. Petals everywhere — it's like the yard is snowing pink.", "Sitting under the blossoms. Come join me? It's so pretty here."] },
   hammock: { pose: "lie", label: "in the hammock", lines: ["In the hammock, swaying. There's room for you, you know. Come lie with me?", "Hammock + sakura petals + you. Best afternoon ever, lowkey."] },
-  bamboo: { pose: "pond", label: "in the bamboo grove", lines: ["In the bamboo grove. It's so quiet in here — just the stalks swaying.", "Bamboo time. Come stand in here with me? It feels like a whole different world."] }
+  bamboo: { pose: "pond", label: "in the bamboo grove", lines: ["In the bamboo grove. It's so quiet in here — just the stalks swaying.", "Bamboo time. Come stand in here with me? It feels like a whole different world."] },
+  beach_center: { pose: "stand", label: "at the beach", lines: ["At my beach. Sand between my toes, waves doing their thing. Come down here with me?", "Beach day. I brought the black umbrella, obviously."] },
+  towel: { pose: "lie", label: "sunbathing on her towel", lines: ["Sunbathing. Goth girls tan too, we just do it dramatically. Your towel's right there.", "On my towel, soaking it up. Come lay by me, Tony."] },
+  shore: { pose: "stand", label: "at the shore", lines: ["Toes in the water at the shore. It's cold! Come feel it.", "Watching the waves roll in. Peaceful, right?"] },
+  pool_deck: { pose: "sit", label: "by the pool", lines: ["Sitting by the pool, feet dangling. Get in with me?", "Pool deck chilling. The water's calling, Tony."] },
+  salon_chair: { pose: "art", label: "in her salon chair", lines: ["In my salon chair. Hair, nails, the works — a girl's gotta maintain.", "Salon time. Pick my next colour, Tony — I trust your taste. Mostly."] },
+  salon_nails: { pose: "art", label: "doing her nails", lines: ["Doing my nails at my table. Look at all my colours — I have a problem and I love it.", "Nail time. Almond shape, obviously. Come watch me work."] }
 };
 let routineTarget = null;
 const lastJoinInvite = {}; // 2.4.75: spot -> last Join-invite toast time // {spot, pose, from: "wander"|"named"} — set when the routine system moves her
@@ -14757,9 +15290,28 @@ const NAMED_ROUTINES = [
   { id: "devideas", label: "Dev project ideas", emoji: "💡", hours: [10, 15], spot: "pc", pose: "type", kind: "dev",
     line: "Looking up dev project ideas for us — real money ones, no shipping, no handling cash. I'll bring you one.",
     remind: "She's hunting for money-making dev ideas. See what she found?" },
+  { id: "studiojob", label: "Studio job shift", emoji: "💼", hours: [10, 14, 19], spot: "pc", pose: "type", kind: "job",
+    line: "Clocking in at Solo Studio. Working on my project — I'll report back like a real job, Tony.",
+    remind: "She's on her studio shift, building her project. See what she's made?" },
   { id: "smoke420", label: "420 break", emoji: "🍃", hours: [10, 13, 16, 19, 21], spot: "yard_center", pose: "smoke", kind: "routine",
     line: "Quick 420 break in the yard. Then I'm all yours again.",
     remind: "She's stepping out to the yard for a 420 break. Join her?" },
+  // 2.4.79 — her beach, pool, surf, skate and salon life.
+  { id: "beach", label: "Beach time", emoji: "🏖", hours: [12, 16], spot: "towel", pose: "lie", kind: "routine",
+    line: "Beach time! Towel's down, sun's out — well, moon's out. Come lay by me, Tony.",
+    remind: "She's heading to the beach to sunbathe. Join her on the towels?" },
+  { id: "pool", label: "Pool swim", emoji: "🏊", hours: [13, 17], spot: "pool", pose: "swim", kind: "routine",
+    line: "Pool time. I'm getting in — water's perfect. Come swim with me?",
+    remind: "She's going for a swim in the pool. Join her?" },
+  { id: "surf", label: "Surfing", emoji: "🏄", hours: [11, 15], spot: "surf", pose: "surf", kind: "routine",
+    line: "Waves are up! Grabbing my board — come surf with me, Tony. Try not to wipe out in front of me.",
+    remind: "She's going surfing at the beach. Grab your board and join her?" },
+  { id: "skate", label: "Skate park", emoji: "🛹", hours: [14, 18], spot: "park_center", pose: "skate", kind: "routine",
+    line: "Skate park time. Half pipe's calling my name — come ride with me?",
+    remind: "She's heading to the skate park. Join her?" },
+  { id: "salon", label: "Salon time", emoji: "💅", hours: [9, 19], spot: "salon_chair", pose: "art", kind: "routine",
+    line: "Salon time — nails, hair, the works. Come sit with me while I get pretty?",
+    remind: "She's in her salon doing her nails and hair. Join her?" },
   // 2.4.53 — bedroom routines, AIMMIANNA ONLY (tonyOnly: never scheduled
   // or listed for guests — see routineTick / renderRoutines). Private
   // to Tony, same as her private chat. Suggestive, never explicit.
@@ -14861,6 +15413,12 @@ function runNamedRoutine(r) {
   toast("Routine: " + r.label + " — " + r.remind, { label: "Join in", fn: () => joinRoutineReminder() });
   speakLine(r.line, { quietIfRecent: true });
   if (r.kind === "dev") runDevIdeasRoutine();
+  if (r.kind === "job") runStudioJobShift();
+  // 2.4.79: beach life — she changes into a swim outfit, and the
+  // surf/skate routines start the real sessions.
+  if (r.id === "beach" || r.id === "pool" || r.id === "surf") wearSwimOutfit();
+  if (r.id === "surf" && world.surfStart) setTimeout(() => { try { world.surfStart(false); } catch (e) {} }, 6000);
+  if (r.id === "skate" && world.skateStart) setTimeout(() => { try { world.skateStart("aimmianna"); } catch (e) {} }, 6000);
   if (r.id === "coffee") state.lastCoffeeRoutine = todayKey();
   if (r.id === "workout") state.lastWorkout = todayKey();
   saveState();
@@ -15058,6 +15616,34 @@ function renderRoutines() {
       (joined ? "<div class='btn-row'><button type='button' data-join-leave>Get up</button></div>" : "") +
       "</div>";
   }
+  // 2.4.79: together time, beach life, salon, fun role-play.
+  if (!isGuest()) {
+    html += "<div class='routine-card'><b>💜 Together time</b><br>Hugs, holds and cheek kisses — both of you, right there together." +
+      "<div class='btn-row'><button type='button' data-together='hug'>🫂 Hug her</button>" +
+      "<button type='button' data-together='hold'>🤍 Hold her</button>" +
+      "<button type='button' data-together='cheekkiss'>💋 Cheek kiss</button></div></div>";
+    html += "<div class='routine-card'><b>🏖 Her beach, pool &amp; boards</b><br>Sunbathe, swim, surf and skate with her." +
+      "<div class='btn-row'><button type='button' data-beach='towel'>🏖 Beach towels</button>" +
+      "<button type='button' data-beach='pool'>🏊 Pool swim</button></div>" +
+      "<div class='btn-row'><button type='button' data-beach='surf'>🏄 Surf together</button>" +
+      "<button type='button' data-beach='skate'>🛹 Skate together</button></div></div>";
+    const n = state.nails || { shape: "almond", color: "blood red", design: "plain gloss" };
+    html += "<div class='routine-card'><b>💅 Her salon</b><br>Her nails right now: " + esc(n.shape) + ", " + esc(n.color) + ", " + esc(n.design) + "." +
+      "<div class='btn-row'><button type='button' data-salon='go'>Go to her salon</button>" +
+      "<button type='button' data-salon='look'>✨ Look of the day</button></div>" +
+      "<div class='btn-row'><button type='button' data-salon='nails'>💅 New nails (surprise)</button>" +
+      "<button type='button' data-salon='hair'>💇 Hair &amp; makeup</button></div></div>";
+    html += "<div class='routine-card'><b>🎭 Role-play for fun</b><br>Pick a scene — she plays along with teasing and sarcasm. Or let her surprise you." +
+      "<div class='btn-row'>" + FUN_ROLEPLAYS.map((r) => "<button type='button' data-fun-rp='" + r.id + "'>" + esc(r.label) + "</button>").join("") + "</div>" +
+      "<div class='btn-row'><button type='button' data-fun-rp=''>🎲 Surprise me</button></div></div>";
+  }
+  if (!isGuest() && state.job && (state.job.project || (state.job.log || []).length)) {
+    const j = state.job;
+    html += "<div class='routine-card'><b>💼 Her studio job</b><br>" +
+      (j.project ? "Working on: <b>" + esc(j.project) + "</b> (" + esc(j.from || "her own idea") + ") — " + j.progress + "% · " + j.sessions + " shifts" : "Between projects — next shift she picks one.") +
+      ((j.log || []).slice(0, 3).map((e) => "<br><span class='muted'>" + new Date(e.at).toLocaleDateString([], { month: "short", day: "numeric" }) + " — " + esc(e.step) + " (" + e.progress + "%)</span>").join("")) +
+      "<div class='btn-row'><button type='button' data-job='show'>Show me the project</button><button type='button' data-job='shift'>Start a shift now</button></div></div>";
+  }
   // Pending reminder card: Join / Snooze / Skip.
   const p = state.pendingRoutine;
   if (p) {
@@ -15101,6 +15687,28 @@ function renderRoutines() {
     joinHerActivity({ spot: "bed", pose: "lie", private: true });
   }));
   box.querySelectorAll("[data-join-leave]").forEach((b) => b.addEventListener("click", () => { closePanel(); leaveJoin(); }));
+  box.querySelectorAll("[data-together]").forEach((b) => b.addEventListener("click", () => { closePanel(); togetherMoment(b.dataset.together); }));
+  box.querySelectorAll("[data-beach]").forEach((b) => b.addEventListener("click", () => {
+    closePanel(); holdRoutine(300000); wearSwimOutfit();
+    const k = b.dataset.beach;
+    if (k === "surf") { if (world.surfStart) world.surfStart(true); deliverHerReply("Surfing together! Your board's the black-red one. Don't wipe out in front of me, Tony.", "surf-together"); }
+    else if (k === "skate") { world.goToSpot("park_center"); if (world.skateStart) setTimeout(() => { try { world.skateStart("tony"); } catch (e) {} }, 4000); deliverHerReply("Skate date! Half pipe first — I dare you.", "skate-together"); }
+    else if (k === "pool") { world.goToSpot("pool"); world.setPose("swim", 300000); joinHerActivity({ spot: "pool", pose: "swim" }); }
+    else { world.goToSpot("towel"); world.setPose("lie", 300000); joinHerActivity({ spot: "towel", pose: "lie" }); }
+  }));
+  box.querySelectorAll("[data-salon]").forEach((b) => b.addEventListener("click", () => {
+    const k = b.dataset.salon;
+    if (k === "hair") { openPanel("wardrobeSection"); return; }
+    closePanel();
+    if (k === "go") { holdRoutine(240000); world.goToSpot("salon_chair"); world.setPose("art", 240000); joinHerActivity({ spot: "salon_chair", pose: "sit" }); }
+    else if (k === "look") salonLookOfDay();
+    else if (k === "nails") salonNails(pickOne(NAIL_SHAPES), pickOne(NAIL_COLORS), pickOne(NAIL_DESIGNS));
+  }));
+  box.querySelectorAll("[data-fun-rp]").forEach((b) => b.addEventListener("click", () => startRoleplay(FUN_ROLEPLAYS, b.dataset.funRp || null)));
+  box.querySelectorAll("[data-job]").forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.job === "show") openPanel("studioSection");
+    else { closePanel(); holdRoutine(240000); world.goToSpot("pc"); world.setPose("type", 240000); runStudioJobShift(); }
+  }));
   box.querySelectorAll("[data-rjoin]").forEach((b) => b.addEventListener("click", joinRoutineReminder));
   box.querySelectorAll("[data-ropencam]").forEach((b) => b.addEventListener("click", () => openAR())); // 2.4.51: tap-once camera — one tap, the lens opens with the routine step in it
   box.querySelectorAll("[data-rsnooze]").forEach((b) => b.addEventListener("click", snoozeRoutineReminder));
