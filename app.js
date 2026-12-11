@@ -56,7 +56,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.76";
+const VERSION = "Aimmianna 3D v2.4.77";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -1364,7 +1364,6 @@ const OUTFITS = [
   // v2.1 — new looks made from her own outfits
   { id: "violet_velvet_dress", label: "Violet Velvet Dress", desc: "Her velvet dress dyed deep violet, lace thigh-highs", file: "outfits/outfit11_violet_velvet_dress.webp" },
   { id: "crimson_emo_hoodie", label: "Crimson Emo Hoodie", desc: "Blood-red oversized hoodie, emo to the bone", file: "outfits/outfit12_crimson_emo_hoodie.webp" },
-  { id: "scene_kid_hoodie", label: "Scene Kid Hoodie", desc: "Hot magenta hoodie — 2007 scene queen energy", file: "outfits/outfit13_scene_kid_hoodie.webp" },
   { id: "purple_grunge_flannel", label: "Purple Grunge Flannel", desc: "Purple-and-black flannel, ripped black jeans", file: "outfits/outfit14_purple_grunge_flannel.webp" },
   { id: "violet_corset_gown", label: "Violet Corset Gown", desc: "Black corset gown with violet underlayers", file: "outfits/outfit15_violet_corset_gown.webp" },
   { id: "lilac_pastel_goth", label: "Lilac Pastel Goth", desc: "Lilac cardigan, black bow dress, striped stockings", file: "outfits/outfit16_lilac_pastel_goth.webp" },
@@ -1435,12 +1434,48 @@ const OUTFITS = [
   { id: "mint_sheer_bow", label: "Mint Sheer Bow Set", desc: "Mint sheer set with pink bows", file: "outfits/outfit94_mint_sheer_bow.webp", isNew: true },
   { id: "black_floral_sheer", label: "Black Floral Sheer Set", desc: "Black floral sheer bra and thong, thigh-high boots", file: "outfits/outfit95_black_floral_sheer.webp", isNew: true },
   { id: "black_floral_pearl", label: "Black Floral Pearl Set", desc: "Black floral sheer set with a pearl choker, thigh-high boots", file: "outfits/outfit96_black_floral_pearl.webp", isNew: true },
-  { id: "halloween_halter_shorts", label: "Halloween Halter Shorts", desc: "Orange and black Halloween halter top with black shorts", file: "outfits/outfit97_halloween_halter_shorts.webp", isNew: true }
+  { id: "halloween_halter_shorts", label: "Halloween Halter Shorts", desc: "Orange and black Halloween halter top with black shorts", file: "outfits/outfit97_halloween_halter_shorts.webp", isNew: true },
+  // 2.4.77 — Tony's twenty saved outfit pictures (flat-lay / collage /
+  // mannequin shots; cropped legs/hands in collage corners, nobody
+  // modeling). Seven filled reserved specs (outfit28/31/40/43/44/45/
+  // 46), eighteen are new (outfit98-115; six tops cropped from his
+  // tops-grid picture). Cleanup at Tony's word: the 23 reserved specs
+  // that never got a picture were removed from outfits3d.js as dead
+  // weight, and scene_kid_hoodie was removed (its picture is dark
+  // plum, its spec/desc said hot magenta — it did not look like its
+  // picture, and near-duplicated crimson_emo_hoodie). Every outfit
+  // left is pickable and looks like its picture. See
+  // BUILD_NOTE_2.4.77.md.
+  { id: "mini_plaid_goth", label: "Lace Top Plaid Mini", desc: "Black lace lace-up top, black plaid pleated mini, striped knee socks, buckle platform boots", file: "outfits/outfit28_mini_plaid_goth.webp", isNew: true },
+  { id: "mini_chain_goth", label: "Corset D-Ring Mini", desc: "Black lace-up corset top, black D-ring mini skirt, chunky platform sneakers", file: "outfits/outfit31_mini_chain_goth.webp", isNew: true },
+  { id: "shorts_denim_cutoff", label: "Skull Tank Denim Cutoffs", desc: "White skull tank, denim micro shorts, chunky platform boots", file: "outfits/outfit40_shorts_denim_cutoff.webp", isNew: true },
+  { id: "top_crop_goth", label: "Tube Top Double Belt", desc: "Black ribbed tube top, faded denim shorts, double studded belts, lace stockings", file: "outfits/outfit43_top_crop_goth.webp", isNew: true },
+  { id: "top_offshoulder", label: "Off-Shoulder Band Tee", desc: "Black off-shoulder band tee with a black mini skirt", file: "outfits/outfit44_top_offshoulder.webp", isNew: true },
+  { id: "top_mesh_goth", label: "Sheer Star Plaid Skirt", desc: "Black sheer star top, asymmetric plaid mini skirt, platform Mary Janes", file: "outfits/outfit45_top_mesh_goth.webp", isNew: true },
+  { id: "dress_goth_mini", label: "Burgundy Corset Ruffle Mini", desc: "Burgundy brocade corset, black ruffle mini skirt, spiderweb thigh-highs, red platform boots", file: "outfits/outfit46_dress_goth_mini.webp", isNew: true },
+  { id: "striped_hoodie_shorts", label: "Striped Hoodie Shorts", desc: "Black and grey striped zip hoodie, black denim shorts, lace thigh-highs, chunky platform boots", file: "outfits/outfit98_striped_hoodie_shorts.webp", isNew: true },
+  { id: "ripped_tights_band_tee", label: "Band Tee Ripped Tights", desc: "Black band tee, black shorts, ripped tights, spiked choker, chunky platform shoes", file: "outfits/outfit99_ripped_tights_band_tee.webp", isNew: true },
+  { id: "skull_cami_red", label: "Red Skull Cami", desc: "Black cami with a red skull and red lace trim, black shorts", file: "outfits/outfit100_skull_cami_red.webp", isNew: true },
+  { id: "wings_lace_cami", label: "Wings Lace Cami", desc: "Grey lace-trim cami with silver wings, black lace mini skirt", file: "outfits/outfit101_wings_lace_cami.webp", isNew: true },
+  { id: "cross_wings_cami", label: "Cross Wings Cami", desc: "Black lace cami with a winged cross, black lace mini skirt", file: "outfits/outfit102_cross_wings_cami.webp", isNew: true },
+  { id: "red_skull_tank", label: "Red Skull Tank", desc: "Red ribbed tank with a black skull, black shorts", file: "outfits/outfit103_red_skull_tank.webp", isNew: true },
+  { id: "pentagram_stripe_cami", label: "Pentagram Stripe Cami", desc: "Red and black striped lace cami with a pentagram, black mini skirt", file: "outfits/outfit104_pentagram_stripe_cami.webp", isNew: true },
+  { id: "paisley_cami_mini", label: "Paisley Cami Polka Mini", desc: "Black paisley cami, black polka-dot mini skirt, knee-high lace-up boots", file: "outfits/outfit105_paisley_cami_mini.webp", isNew: true },
+  { id: "distressed_sweater_cargo", label: "Distressed Sweater Cargo", desc: "Black distressed graphic sweater, black lace cami, black cargo pants, platform boots", file: "outfits/outfit106_distressed_sweater_cargo.webp", isNew: true },
+  { id: "white_tank_laceup_shorts", label: "White Tank Lace-Up Shorts", desc: "White graphic tank, black lace-up micro shorts, white fishnet thigh-highs, knee-high buckle boots", file: "outfits/outfit107_white_tank_laceup_shorts.webp", isNew: true },
+  { id: "graphic_tee_laceup_shorts", label: "Graphic Tee Lace-Up Shorts", desc: "Black graphic tee, black lace-up shorts, lace thigh-highs, rosary cross", file: "outfits/outfit108_graphic_tee_laceup_shorts.webp", isNew: true },
+  { id: "burgundy_corset_shredded", label: "Burgundy Corset Shredded Mini", desc: "Burgundy lace-up corset top, black and red shredded mini skirt, platform boots", file: "outfits/outfit109_burgundy_corset_shredded.webp", isNew: true },
+  { id: "band_tee_ripped_jeans", label: "Band Tee Ripped Jeans", desc: "Black band tee, ripped black jeans with a wallet chain, platform combat boots", file: "outfits/outfit110_band_tee_ripped_jeans.webp", isNew: true },
+  { id: "spiderweb_skull_mini", label: "Spiderweb Skull Mini", desc: "Black cami, acid-wash spiderweb skull mini skirt with chains", file: "outfits/outfit111_spiderweb_skull_mini.webp", isNew: true },
+  { id: "plaid_skirt_ripped_jeans", label: "Plaid Skirt Ripped Jeans", desc: "Black band tee, ripped wide jeans, red plaid asymmetric skirt, chain arm warmers", file: "outfits/outfit112_plaid_skirt_ripped_jeans.webp", isNew: true },
+  { id: "distressed_knit_mini", label: "Distressed Knit Mini", desc: "Black distressed knit sweater, black pleated mini skirt, chunky platform shoes", file: "outfits/outfit113_distressed_knit_mini.webp", isNew: true },
+  { id: "smiley_shorts_set", label: "Smiley Shorts Set", desc: "Black halter crop top, black lace set, smiley-face denim shorts, black sneakers", file: "outfits/outfit114_smiley_shorts_set.webp", isNew: true },
+  { id: "gray_knit_crop_shorts", label: "Grey Knit Crop Shorts", desc: "Grey distressed knit crop sweater, black shorts, platform ankle boots", file: "outfits/outfit115_gray_knit_crop_shorts.webp", isNew: true }
 ];
 const OUTFIT_STYLE = {
   goth_velvet_dress: "goth", grunge_flannel: "grunge", pastel_goth: "alt", dark_hoodie: "emo", burgundy_dress: "goth",
   cozy_knit: "cozy", streetwear: "alt", goth_corset: "goth", lounge_satin: "lounge",
-  violet_velvet_dress: "goth", crimson_emo_hoodie: "emo", scene_kid_hoodie: "emo", purple_grunge_flannel: "grunge",
+  violet_velvet_dress: "goth", crimson_emo_hoodie: "emo", purple_grunge_flannel: "grunge",
   violet_corset_gown: "goth", lilac_pastel_goth: "alt", midnight_plum_dress: "goth", oxblood_knit: "grunge",
   violet_rose_streetwear: "alt", gold_trim_satin: "lounge",
   witch_moon: "witchy", vampire_gown: "vampire", goth_beach: "beach", ghost_hunter: "hunter",
@@ -1458,10 +1493,32 @@ const OUTFIT_STYLE = {
   bedroom_plum_lace: "lounge", lingerie_black_sheer: "lounge", pink_mint_lace: "lounge",
   black_red_floral_corset: "goth", pink_butterfly_lace: "lounge", black_white_floral_lace: "lounge",
   black_patent_waspie: "goth", mint_sheer_bow: "lounge", black_floral_sheer: "lounge",
-  black_floral_pearl: "lounge", halloween_halter_shorts: "goth"
+  black_floral_pearl: "lounge", halloween_halter_shorts: "goth",
+  mini_plaid_goth: "goth", mini_chain_goth: "goth", shorts_denim_cutoff: "grunge",
+  top_crop_goth: "goth", top_offshoulder: "grunge", top_mesh_goth: "goth", dress_goth_mini: "goth",
+  striped_hoodie_shorts: "emo", ripped_tights_band_tee: "grunge", skull_cami_red: "grunge",
+  wings_lace_cami: "goth", cross_wings_cami: "goth", red_skull_tank: "grunge",
+  pentagram_stripe_cami: "goth", paisley_cami_mini: "goth", distressed_sweater_cargo: "grunge",
+  white_tank_laceup_shorts: "grunge", graphic_tee_laceup_shorts: "grunge",
+  burgundy_corset_shredded: "goth", band_tee_ripped_jeans: "grunge", spiderweb_skull_mini: "goth",
+  plaid_skirt_ripped_jeans: "grunge", distressed_knit_mini: "emo", smiley_shorts_set: "alt",
+  gray_knit_crop_shorts: "emo"
 };
 const STYLE_NAMES = { goth: "Goth", grunge: "Grunge", alt: "Alt", emo: "Emo", cozy: "Cozy", lounge: "Lounge", witchy: "Witchy", vampire: "Vampire", beach: "Beach", hunter: "Ghost Hunter" };
 OUTFITS.forEach((o) => { o.style = OUTFIT_STYLE[o.id] || "alt"; o.desc = STYLE_NAMES[o.style] + " — " + o.desc + (o.isNew ? " (new)" : ""); });
+// 2.4.77 wardrobe cleanup guard: outfits removed in the cleanup (the
+// unpickable reserved specs, scene_kid_hoodie) may still be named in a
+// saved pick — her worn outfit, the manual pick, or a saved look. Land
+// her safely on her base set instead of a missing outfit. Her memory
+// and everything else in the save are untouched.
+try {
+  const outfitStillExists = (id) => !id || id === BASE_OUTFIT || OUTFITS.some((o) => o.id === id);
+  if (state.wardrobe && !outfitStillExists(state.wardrobe.outfit)) state.wardrobe.outfit = BASE_OUTFIT;
+  if (!outfitStillExists(state.manualOutfit)) state.manualOutfit = BASE_OUTFIT;
+  if (state.closet && Array.isArray(state.closet.looks)) {
+    for (const l of state.closet.looks) if (l && l.w && !outfitStillExists(l.w.outfit)) l.w.outfit = BASE_OUTFIT;
+  }
+} catch (e) { /* guard only — a bad save still loads exactly as before */ }
 const HAIR_MASK = { purple_balayage: "hair01", solid_crimson: "hair03", pastel_pink: "hair04", teal_dipdye: "hair05", red_streaks: "hair06", solid_violet: "hair07", caramel_balayage: "hair08", split_black_white: "hair09", bob_black_red: "hair10" };
 const HAIRS = [
   { id: "purple_balayage", label: "Purple Balayage", desc: "Dark roots fading to purple — long and wavy", file: "hair/hair01_purple_balayage.png" },
@@ -2411,7 +2468,7 @@ const RARITY = {
 const ITEM_RARITY = {
   // outfits
   grunge_flannel: "common", dark_hoodie: "common", cozy_knit: "common", streetwear: "common", lounge_satin: "common", pastel_goth: "common",
-  crimson_emo_hoodie: "rare", scene_kid_hoodie: "rare", purple_grunge_flannel: "rare", lilac_pastel_goth: "rare", oxblood_knit: "rare", violet_rose_streetwear: "rare", goth_beach: "rare",
+  crimson_emo_hoodie: "rare", purple_grunge_flannel: "rare", lilac_pastel_goth: "rare", oxblood_knit: "rare", violet_rose_streetwear: "rare", goth_beach: "rare",
   goth_velvet_dress: "epic", burgundy_dress: "epic", violet_velvet_dress: "epic", midnight_plum_dress: "epic", gold_trim_satin: "epic", ghost_hunter: "epic",
   goth_corset: "legendary", violet_corset_gown: "legendary", witch_moon: "legendary", vampire_gown: "legendary",
   // hair
@@ -2745,7 +2802,7 @@ const WEEKDAY_LOOKS = [
     { outfit: "violet_corset_gown", hair: "purple_balayage", lipstick: "glam" },
     { outfit: "burgundy_dress", hair: "", eyeshadow: "gold_glitter", lipstick: "dark_red" } ] },
   { day: "Saturday", theme: "Scene Saturday", looks: [
-    { outfit: "scene_kid_hoodie", hair: "pastel_pink", eyeshadow: "winged_liner", lipstick: "hot_pink" },
+    { outfit: "lil_peep_hoodie_pink", hair: "pastel_pink", eyeshadow: "winged_liner", lipstick: "hot_pink" },
     { outfit: "lilac_pastel_goth", hair: "solid_violet", lipstick: "hot_pink", blush: "rosy" },
     { outfit: "streetwear", hair: "bob_black_red", eyeshadow: "winged_liner", lipstick: "black" } ] }
 ];
