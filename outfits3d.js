@@ -44,71 +44,71 @@ const C = (h) => new THREE.Color(h);
 // paint: [color, pattern, color2, shine]
 export const OUTFIT_3D = {
   original: null,
-  "black-top": { top: ["#121014"] },
-  goth_velvet_dress:   { top: ["#17101a", "velvet"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#0d0b0f"], skirt: { len: "mini", color: "#17101a", folds: 9, trim: "#0d0b0f" } },
-  grunge_flannel:      { top: ["#7a1620", "plaid", "#121012"], bottom: ["#527aae", "ripped"], shoes: ["#121014"] },
-  pastel_goth:         { top: ["#c878aa", "cardigan", "#121014"], bottom: ["#e6a8c8", "stripes", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 14 } },
-  dark_hoodie:         { top: ["#141216", "knit"], bottom: ["#478a5c"], shoes: ["#121014"] },
-  burgundy_dress:      { top: ["#5c1022", "velvet"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "knee", color: "#5c1022", folds: 10 } },
-  cozy_knit:           { top: ["#3a3a40", "knit"], bottom: ["#8e8c98"], shoes: ["#121014", "fuzzy"], skirt: { len: "mini", color: "#8e8c98", folds: 9 } },
-  streetwear:          { top: ["#141416", "chestRose", "#a01226"], bottom: ["#7a8a4a", "cargo"], shoes: ["#a01226"] },
-  goth_corset:         { top: ["#0f0d10", "corset", "#8c1020"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "gown", color: "#0f0d10", folds: 12, under: "#8c1020" } },
-  lounge_satin:        { top: ["#121014", "piping", "#a01226"], bottom: ["#c98f9c", "satin"], shoes: ["#121014", "fuzzy"] },
-  violet_velvet_dress: { top: ["#3d1a5c", "velvet"], bottom: ["#3d1a5c", "lace", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#3d1a5c", folds: 9, trim: "#121014" } },
-  crimson_emo_hoodie:  { top: ["#7a1620", "knit"], bottom: ["#7a1620"], shoes: ["#d8d8d8"] },
-  scene_kid_hoodie:    { top: ["#d41c8c", "knit"], bottom: ["#a03fa0"], shoes: ["#121014"] },
-  purple_grunge_flannel: { top: ["#4c1f73", "plaid", "#111014"], bottom: ["#4a2a8a", "ripped"], shoes: ["#121014"] },
-  violet_corset_gown:  { top: ["#0f0d10", "corset", "#5d2a8f"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "gown", color: "#0f0d10", folds: 12, under: "#7a3fa0" } },
-  lilac_pastel_goth:   { top: ["#aa7dcd", "cardigan", "#121014"], bottom: ["#c3a6e6", "stripes", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 12 } },
-  midnight_plum_dress: { top: ["#3b1235", "velvet"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "knee", color: "#3b1235", folds: 11 } },
-  oxblood_knit:        { top: ["#5a1414", "knit"], bottom: ["#7a3a2e", "lace", "#7a3a3a"], shoes: ["#121014", "fuzzy"], skirt: { len: "mini", color: "#7a3a2e", folds: 9 } },
-  violet_rose_streetwear: { top: ["#121014", "chestRose", "#7a3fb4"], bottom: ["#8270d6", "cargo"], shoes: ["#7a3fb4"] },
-  gold_trim_satin:     { top: ["#121014", "piping", "#c9a24a"], bottom: ["#c0a03a", "piping", "#c9a24a"], shoes: ["#121014", "fuzzy"] },
-  witch_moon:          { top: ["#110f14", "moons", "#bfc6d8"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "gown", color: "#121014", folds: 13, under: "#5d2a8f", ragged: true } },
-  vampire_gown:        { top: ["#7a0a14", "velvet"], bottom: ["#6a0f2a"], shoes: ["#b01a28"], skirt: { len: "gown", color: "#6a0f2a", folds: 12, trim: "#1a0b0e" }, collar: "#120a0c" },
+  "black-top": { top: ["#121014", "graphicMoon", "#8a7fd0"], boots: { style: "chunky", color: "#121014", accent: "#8c1020" } },
+  goth_velvet_dress:   { top: ["#17101a", "velvet"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#0d0b0f"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#17101a", folds: 9, trim: "#0d0b0f", laceTrim: "#2a2030" } },
+  grunge_flannel:      { top: ["#7a1620", "plaid", "#121012"], bottom: ["#527aae", "ripped"], shoes: ["#121014"], boots: { style: "chunky" } },
+  pastel_goth:         { top: ["#c878aa", "cardigan", "#121014"], bottom: ["#e6a8c8", "stripes", "#121014"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 14 } },
+  dark_hoodie:         { top: ["#141216", "graphicMoon", "#8a7fd0"], bottom: ["#478a5c"], shoes: ["#121014"], boots: { style: "chunky" } },
+  burgundy_dress:      { top: ["#5c1022", "velvet"], bottom: ["#121014"], shoes: ["#121014"], boots: { style: "knee" }, skirt: { len: "knee", color: "#5c1022", folds: 10, laceTrim: "#1a0b0e" } },
+  cozy_knit:           { top: ["#3a3a40", "knit"], bottom: ["#8e8c98"], shoes: ["#121014", "fuzzy"], boots: { style: "fuzzy" }, skirt: { len: "mini", color: "#8e8c98", folds: 9 } },
+  streetwear:          { top: ["#141416", "graphicRose", "#a01226"], bottom: ["#7a8a4a", "cargo"], shoes: ["#a01226"], boots: { style: "sneaker" } },
+  goth_corset:         { top: ["#0f0d10", "corset", "#8c1020"], bottom: ["#121014"], shoes: ["#121014"], boots: { style: "heel" }, skirt: { len: "gown", color: "#0f0d10", folds: 12, under: "#8c1020" } },
+  lounge_satin:        { top: ["#121014", "piping", "#a01226"], bottom: ["#c98f9c", "satin"], shoes: ["#121014", "fuzzy"], boots: { style: "fuzzy" } },
+  violet_velvet_dress: { top: ["#3d1a5c", "velvet"], bottom: ["#3d1a5c", "lace", "#121014"], shoes: ["#121014"], boots: { style: "knee" }, skirt: { len: "mini", color: "#3d1a5c", folds: 9, trim: "#121014", laceTrim: "#121014" } },
+  crimson_emo_hoodie:  { top: ["#7a1620", "knit"], bottom: ["#7a1620"], shoes: ["#d8d8d8"], boots: { style: "sneaker" } },
+  scene_kid_hoodie:    { top: ["#d41c8c", "knit"], bottom: ["#a03fa0"], shoes: ["#121014"], boots: { style: "sneaker" } },
+  purple_grunge_flannel: { top: ["#4c1f73", "plaid", "#111014"], bottom: ["#4a2a8a", "ripped"], shoes: ["#121014"], boots: { style: "chunky" } },
+  violet_corset_gown:  { top: ["#0f0d10", "corset", "#5d2a8f"], bottom: ["#121014"], shoes: ["#121014"], boots: { style: "heel" }, skirt: { len: "gown", color: "#0f0d10", folds: 12, under: "#7a3fa0" } },
+  lilac_pastel_goth:   { top: ["#aa7dcd", "cardigan", "#121014"], bottom: ["#c3a6e6", "stripes", "#121014"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 12 } },
+  midnight_plum_dress: { top: ["#3b1235", "velvet"], bottom: ["#121014"], shoes: ["#121014"], boots: { style: "knee" }, skirt: { len: "knee", color: "#3b1235", folds: 11 } },
+  oxblood_knit:        { top: ["#5a1414", "knit"], bottom: ["#7a3a2e", "lace", "#7a3a3a"], shoes: ["#121014", "fuzzy"], boots: { style: "fuzzy" }, skirt: { len: "mini", color: "#7a3a2e", folds: 9 } },
+  violet_rose_streetwear: { top: ["#121014", "graphicRose", "#7a3fb4"], bottom: ["#8270d6", "cargo"], shoes: ["#7a3fb4"], boots: { style: "sneaker" } },
+  gold_trim_satin:     { top: ["#121014", "piping", "#c9a24a"], bottom: ["#c0a03a", "piping", "#c9a24a"], shoes: ["#121014", "fuzzy"], boots: { style: "fuzzy" } },
+  witch_moon:          { top: ["#110f14", "tattered", "#5d2a8f"], bottom: ["#121014"], shoes: ["#121014"], boots: { style: "knee" }, skirt: { len: "gown", color: "#121014", folds: 13, under: "#5d2a8f", ragged: true, pattern: "tattered", patternAlt: "#5d2a8f", laceTrim: "#3a2a4a" } },
+  vampire_gown:        { top: ["#7a0a14", "velvet"], bottom: ["#6a0f2a"], shoes: ["#b01a28"], boots: { style: "heel" }, skirt: { len: "gown", color: "#6a0f2a", folds: 12, trim: "#1a0b0e" }, collar: "#120a0c" },
   // 2.4.49: a real one-piece — bottom is a swimsuit kind (hip coverage
   // from the overlay), so the black suit covers the hips and the waist
   // instead of bare skin; sarong is a sheer mid-thigh wrap, not a long
   // opaque drape. Shoes stay the baked boots: a platform-sandal shape
   // needs a new shoe model, which this build does not have.
-  goth_beach:          { top: ["#0d0c0f", "corset", "#0d0c0f"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], skirt: { len: "sarong", color: "#121014", folds: 10, sheer: 0.55 } },
-  ghost_hunter:        { top: ["#121014", "leather"], bottom: ["#5a6a3a", "cargo"], shoes: ["#121014"], flashlight: true },
+  goth_beach:          { top: ["#0d0c0f", "corset", "#0d0c0f"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" }, skirt: { len: "sarong", color: "#121014", folds: 10, sheer: 0.55 } },
+  ghost_hunter:        { top: ["#121014", "leather"], bottom: ["#5a6a3a", "cargo"], shoes: ["#121014"], boots: { style: "chunky" }, flashlight: true },
   // ---- 2.4.49 new (code-ready; NOT in the app.js OUTFITS catalogue yet
   // because each catalogue entry needs a wardrobe picture file, and the
   // picture route is blocked for this build — see BUILD_NOTE_2.4.49.md.
   // The specs below are complete and harness-verified on the 3D side, so
   // they catalogue the moment pictures exist. Suggestive, never explicit.)
   // Bedroom (adult 18+): satin slip, camisole + shorts, robe over slip.
-  bedroom_satin_slip:  { top: ["#0d0c0f", "satin"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#0d0c0f", folds: 8, sheer: 0.5, trim: "#1a1512" } },
-  bedroom_crimson_cami:{ top: ["#7a1620", "satin"], bottom: ["#7a1620", "shorts", "#121014"], shoes: ["#121014"], choker: true },
-  bedroom_violet_robe: { top: ["#3d1a5c", "velvet"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], skirt: { len: "knee", color: "#3d1a5c", folds: 10, sheer: 0.6 } },
+  bedroom_satin_slip:  { top: ["#0d0c0f", "satin"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "fuzzy" }, skirt: { len: "mini", color: "#0d0c0f", folds: 8, sheer: 0.5, trim: "#1a1512" } },
+  bedroom_crimson_cami:{ top: ["#7a1620", "satin"], bottom: ["#7a1620", "shorts", "#121014"], shoes: ["#121014"], boots: { style: "fuzzy" }, choker: true },
+  bedroom_violet_robe: { top: ["#3d1a5c", "velvet"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "fuzzy" }, skirt: { len: "knee", color: "#3d1a5c", folds: 10, sheer: 0.6 } },
   // Goth mini skirts: plaid, leather + studs, lace-trim, chain waist.
-  mini_plaid_goth:     { top: ["#121014", "velvet"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#7a1620", folds: 9, pattern: "plaid", patternAlt: "#121012" } },
-  mini_leather_stud:   { top: ["#0d0c0f", "leather"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 8, pattern: "studs" } },
-  mini_lace_trim:      { top: ["#0d0c0f", "lace", "#1a1512"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#0d0c0f", folds: 9, pattern: "lace", patternAlt: "#1a1512", trim: "#1a1512" } },
-  mini_chain_goth:     { top: ["#121014", "corset", "#8c1020"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 9, chain: true } },
+  mini_plaid_goth:     { top: ["#121014", "velvet"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#7a1620", folds: 9, pattern: "plaid", patternAlt: "#121012" } },
+  mini_leather_stud:   { top: ["#0d0c0f", "leather"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#121014", folds: 8, pattern: "studs" } },
+  mini_lace_trim:      { top: ["#0d0c0f", "lace", "#1a1512"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#0d0c0f", folds: 9, pattern: "lace", patternAlt: "#1a1512", trim: "#1a1512", laceTrim: "#1a1512" } },
+  mini_chain_goth:     { top: ["#121014", "corset", "#8c1020"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#121014", folds: 9, chain: true } },
   // Swim one-pieces in the goth_beach cut (lace-up corset top + swimsuit bottom).
-  swim_crimson_lace:   { top: ["#7a1620", "corset", "#7a1620"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"] },
-  swim_violet_chain:   { top: ["#3d1a5c", "corset", "#3d1a5c"], bottom: ["#3d1a5c", "swimsuit", "#1a1512"], shoes: ["#121014"], bellychain: true },
-  swim_black_mesh:     { top: ["#0d0c0f", "fishnet", "#121014"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"] },
+  swim_crimson_lace:   { top: ["#7a1620", "corset", "#7a1620"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" } },
+  swim_violet_chain:   { top: ["#3d1a5c", "corset", "#3d1a5c"], bottom: ["#3d1a5c", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" }, bellychain: true },
+  swim_black_mesh:     { top: ["#0d0c0f", "fishnet", "#121014"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" } },
   // Bikinis: contrasting top and bottom read as a two-piece (the waistband trim marks the split).
-  bikini_black_lace:   { top: ["#0d0c0f", "lace", "#1a1512"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"] },
-  bikini_crimson_chain:{ top: ["#7a1620", "satin"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], bellychain: true },
+  bikini_black_lace:   { top: ["#0d0c0f", "lace", "#1a1512"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" } },
+  bikini_crimson_chain:{ top: ["#7a1620", "satin"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" }, bellychain: true },
   // Lingerie: bra + panties (corset/lace top + swimsuit bottom).
-  lingerie_black_lace: { top: ["#0d0c0f", "corset", "#0d0c0f"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], choker: true },
-  lingerie_crimson:    { top: ["#7a1620", "lace", "#1a1512"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"] },
-  lingerie_violet:     { top: ["#3d1a5c", "corset", "#3d1a5c"], bottom: ["#3d1a5c", "swimsuit", "#1a1512"], shoes: ["#121014"], choker: true },
+  lingerie_black_lace: { top: ["#0d0c0f", "corset", "#0d0c0f"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#0d0c0f", accent: "#8c1020" }, choker: true },
+  lingerie_crimson:    { top: ["#7a1620", "lace", "#1a1512"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "thighhigh" } },
+  lingerie_violet:     { top: ["#3d1a5c", "corset", "#3d1a5c"], bottom: ["#3d1a5c", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "thighhigh" }, choker: true },
   // Short shorts: denim cutoffs, leather, plaid (shorts kind = hot-pants coverage).
-  shorts_denim_cutoff: { top: ["#121014", "knit"], bottom: ["#527aae", "shorts", "#e8e8e8"], shoes: ["#121014"] },
-  shorts_leather:      { top: ["#0d0c0f", "leather"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"] },
-  shorts_plaid:        { top: ["#121014", "velvet"], bottom: ["#7a1620", "shorts", "#121012"], shoes: ["#121014"] },
+  shorts_denim_cutoff: { top: ["#121014", "knit"], bottom: ["#527aae", "shorts", "#e8e8e8"], shoes: ["#121014"], boots: { style: "chunky" } },
+  shorts_leather:      { top: ["#0d0c0f", "leather"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "chunky" } },
+  shorts_plaid:        { top: ["#121014", "velvet"], bottom: ["#7a1620", "shorts", "#121012"], shoes: ["#121014"], boots: { style: "chunky" } },
   // Revealing tops: crop, off-shoulder, mesh.
-  top_crop_goth:       { top: ["#0d0c0f", "velvet"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"] },
-  top_offshoulder:     { top: ["#3d1a5c", "velvet"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 9 } },
-  top_mesh_goth:       { top: ["#0d0c0f", "fishnet", "#121014"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"] },
+  top_crop_goth:       { top: ["#0d0c0f", "velvet"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "chunky" } },
+  top_offshoulder:     { top: ["#3d1a5c", "velvet"], bottom: ["#121014"], shoes: ["#121014"], boots: { style: "chunky" }, skirt: { len: "mini", color: "#121014", folds: 9 } },
+  top_mesh_goth:       { top: ["#0d0c0f", "fishnet", "#121014"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "chunky" } },
   // Goth mini dresses.
-  dress_goth_mini:     { top: ["#0d0c0f", "corset", "#8c1020"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#0d0c0f", folds: 10, trim: "#8c1020" }, choker: true },
-  dress_violet_mini:   { top: ["#3d1a5c", "velvet"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#3d1a5c", folds: 10, trim: "#121014" } },
+  dress_goth_mini:     { top: ["#0d0c0f", "corset", "#8c1020"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#0d0c0f", folds: 10, trim: "#8c1020", laceTrim: "#8c1020" }, choker: true },
+  dress_violet_mini:   { top: ["#3d1a5c", "velvet"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "knee" }, skirt: { len: "mini", color: "#3d1a5c", folds: 10, trim: "#121014" } },
   // ---- 2.4.53 new (code-ready; NOT in the app.js OUTFITS catalogue yet —
   // same picture rule as 2.4.49: each catalogue entry needs a wardrobe
   // picture file, and the image tool declined every wardrobe-picture
@@ -118,21 +118,21 @@ export const OUTFIT_3D = {
   // the moment pictures exist — Tony supplies them, or the picture route
   // is retried as a new request. AIMMIANNA ONLY. Suggestive, never explicit.)
   // More bedroom (adult 18+): long silk slips, lace camisole set, robe, violet silk slip.
-  bedroom_black_silk:  { top: ["#0d0c0f", "satin"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "knee", color: "#0d0c0f", folds: 10, sheer: 0.55, trim: "#1a1512" } },
-  bedroom_crimson_silk:{ top: ["#7a1620", "satin"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "knee", color: "#7a1620", folds: 10, sheer: 0.55, trim: "#121014" } },
-  bedroom_plum_lace:   { top: ["#3d1a5c", "lace", "#1a1512"], bottom: ["#3d1a5c", "shorts", "#121014"], shoes: ["#121014"], choker: true },
-  bedroom_black_robe:  { top: ["#0d0c0f", "velvet"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], skirt: { len: "knee", color: "#0d0c0f", folds: 10, sheer: 0.6 }, choker: true },
-  bedroom_violet_silk: { top: ["#3d1a5c", "satin"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#3d1a5c", folds: 8, sheer: 0.6, trim: "#121014" }, bellychain: true },
+  bedroom_black_silk:  { top: ["#0d0c0f", "satin"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "fuzzy" }, skirt: { len: "knee", color: "#0d0c0f", folds: 10, sheer: 0.55, trim: "#1a1512" } },
+  bedroom_crimson_silk:{ top: ["#7a1620", "satin"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "fuzzy" }, skirt: { len: "knee", color: "#7a1620", folds: 10, sheer: 0.55, trim: "#121014" } },
+  bedroom_plum_lace:   { top: ["#3d1a5c", "lace", "#1a1512"], bottom: ["#3d1a5c", "shorts", "#121014"], shoes: ["#121014"], boots: { style: "fuzzy" }, choker: true },
+  bedroom_black_robe:  { top: ["#0d0c0f", "velvet"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "fuzzy" }, skirt: { len: "knee", color: "#0d0c0f", folds: 10, sheer: 0.6 }, choker: true },
+  bedroom_violet_silk: { top: ["#3d1a5c", "satin"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "fuzzy" }, skirt: { len: "mini", color: "#3d1a5c", folds: 8, sheer: 0.6, trim: "#121014" }, bellychain: true },
   // More lingerie: bra + panties (corset/lace/fishnet top + swimsuit bottom).
-  lingerie_plum_lace:  { top: ["#3d1a5c", "lace", "#1a1512"], bottom: ["#3d1a5c", "swimsuit", "#1a1512"], shoes: ["#121014"], choker: true },
-  lingerie_crimson_silk:{ top: ["#7a1620", "satin"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"] },
-  lingerie_black_sheer:{ top: ["#0d0c0f", "fishnet", "#121014"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], bellychain: true },
+  lingerie_plum_lace:  { top: ["#3d1a5c", "lace", "#1a1512"], bottom: ["#3d1a5c", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "thighhigh" }, choker: true },
+  lingerie_crimson_silk:{ top: ["#7a1620", "satin"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "thighhigh" } },
+  lingerie_black_sheer:{ top: ["#0d0c0f", "fishnet", "#121014"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "thighhigh" }, bellychain: true },
   // More swim one-pieces in the goth_beach cut.
-  swim_plum_lace:      { top: ["#3d1a5c", "corset", "#3d1a5c"], bottom: ["#3d1a5c", "swimsuit", "#1a1512"], shoes: ["#121014"] },
-  swim_crimson_mesh:   { top: ["#7a1620", "fishnet", "#121014"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], choker: true },
+  swim_plum_lace:      { top: ["#3d1a5c", "corset", "#3d1a5c"], bottom: ["#3d1a5c", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" } },
+  swim_crimson_mesh:   { top: ["#7a1620", "fishnet", "#121014"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" }, choker: true },
   // More bikinis: contrasting top and bottom read as a two-piece.
-  bikini_violet_lace:  { top: ["#3d1a5c", "lace", "#1a1512"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], bellychain: true },
-  bikini_black_chain:  { top: ["#0d0c0f", "satin"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], bellychain: true },
+  bikini_violet_lace:  { top: ["#3d1a5c", "lace", "#1a1512"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" }, bellychain: true },
+  bikini_black_chain:  { top: ["#0d0c0f", "satin"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" }, bellychain: true },
   // ---- 2.4.54 new (Tony-supplied pictures; catalogue entries in app.js
   // OUTFITS as outfit60-74). The 35 specs from 2.4.49 (outfit25-47) and
   // 2.4.53 (outfit48-59) are STILL code-ready and NOT pickable — none of
@@ -149,58 +149,58 @@ export const OUTFIT_3D = {
   // option (bedroom slips). Thigh straps + bare midriff + white/red
   // boots do NOT render (no strap piece; top paints the whole torso;
   // shoes are a single-colour repaint, white reads light grey).
-  catalina_goth:       { top: ["#0d0c0f", "velvet"], bottom: ["skin"], shoes: ["#d8d8d8"], skirt: { len: "gown", color: "#0d0c0f", folds: 12, sheer: 0.55, trim: "#1a1512" }, choker: true },
+  catalina_goth:       { top: ["#0d0c0f", "velvet"], bottom: ["skin"], shoes: ["#d8d8d8"], boots: { style: "thighhigh" }, skirt: { len: "gown", color: "#0d0c0f", folds: 12, sheer: 0.55, trim: "#1a1512" }, choker: true },
   // Yuna (20): lavender cardigan + black mini + black boots.
-  yuna_cardigan:       { top: ["#9a7fd0", "cardigan", "#121014"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 9 } },
+  yuna_cardigan:       { top: ["#9a7fd0", "cardigan", "#121014"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 9 } },
   // Ayaka Kurogami (19): black sleeveless top + black pleated mini,
   // red trim + black boots.
-  ayaka_mini:          { top: ["#0d0c0f", "velvet"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#0d0c0f", folds: 10, pattern: "lace", patternAlt: "#1a1512", trim: "#8c1020" } },
+  ayaka_mini:          { top: ["#0d0c0f", "velvet"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#0d0c0f", folds: 10, pattern: "lace", patternAlt: "#1a1512", trim: "#8c1020", laceTrim: "#8c1020" } },
   // Wednesday Addams flat lay: black pinstripe corset + white collar +
   // black pleated mini skirt. The white collar DOES render (the collar
   // piece, as on vampire_gown). Picture is the text-free window over
   // the central costume; the platform shoes + left sleeve sit outside
   // that window (text block overlaps them) — spec shoes stay plain
   // black boots, as on most specs.
-  wednesday_addams:    { top: ["#0d0c0f", "corset", "#121014"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 10, trim: "#1a1512" }, collar: "#e8e8e8" },
+  wednesday_addams:    { top: ["#0d0c0f", "corset", "#121014"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#121014", folds: 10, trim: "#1a1512" }, collar: "#e8e8e8" },
   // Lil Peep hoodies (product shots, hoodie only): hoodie top speccs
   // exactly like outfit04 dark_hoodie — knit top + pants bottom +
   // shoes. Prints are not renderable on the 3D figure (same as the
   // existing hoodies); the picture carries the print.
-  lil_peep_hoodie_pink:{ top: ["#e6a8c8", "knit"], bottom: ["#121014"], shoes: ["#121014"] },
-  lil_peep_hoodie_black:{ top: ["#141216", "knit"], bottom: ["#121014"], shoes: ["#121014"] },
-  lil_peep_hoodie_wings:{ top: ["#141216", "knit"], bottom: ["#121014"], shoes: ["#121014"] },
+  lil_peep_hoodie_pink:{ top: ["#e6a8c8", "graphicWings", "#121014"], bottom: ["#121014"], shoes: ["#121014"], boots: { style: "sneaker" } },
+  lil_peep_hoodie_black:{ top: ["#141216", "graphicRose", "#e6a8c8"], bottom: ["#121014"], shoes: ["#121014"], boots: { style: "sneaker" } },
+  lil_peep_hoodie_wings:{ top: ["#141216", "graphicWings", "#e8e8e8"], bottom: ["#121014"], shoes: ["#121014"], boots: { style: "sneaker" } },
   // Nu-Goth lineup figures 1, 2, 6, 7 (figure 5 skipped — the
   // "Nu-Goth" text runs across her plaid skirt, no clean window).
   // f1: black ruffle mini dress + cardigan + black thigh-highs.
-  nugoth_f1_ruffle_mini:{ top: ["#121014", "cardigan", "#121014"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 10 }, choker: true },
+  nugoth_f1_ruffle_mini:{ top: ["#121014", "cardigan", "#121014"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#121014", folds: 10 }, choker: true },
   // f2: black band tee + black shorts. Fishnet thigh-highs cannot
   // render together with shorts (one bottom kind only); shorts are
   // the bottom garment, so they win.
-  nugoth_f2_band_tee:  { top: ["#121014", "knit"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"] },
+  nugoth_f2_band_tee:  { top: ["#121014", "graphicSkull", "#d8d8d8"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "sneaker" } },
   // f6: WITCHCRAFT tee + black shorts + fishnets. Same 3D spec as f2
   // (tee prints are not renderable); the pictures differ.
-  nugoth_f6_witchcraft_tee:{ top: ["#121014", "knit"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"] },
+  nugoth_f6_witchcraft_tee:{ top: ["#121014", "graphicMoon", "#bfc6d8"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "sneaker" } },
   // f7: black lace corset + ruffle mini + fishnet thigh-highs
   // (thighhigh kind is solid black — the fishnet weave itself does
   // not render on legs).
-  nugoth_f7_lace_corset:{ top: ["#0d0c0f", "corset", "#0d0c0f"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#0d0c0f", folds: 10, pattern: "lace", patternAlt: "#1a1512" }, choker: true },
+  nugoth_f7_lace_corset:{ top: ["#0d0c0f", "corset", "#0d0c0f"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#0d0c0f", folds: 10, pattern: "lace", patternAlt: "#1a1512", laceTrim: "#1a1512" }, choker: true },
   // Gothic Bottom Wear grid skirts (waist-down panels; top is the
   // black crop/velvet from the grid's black crop tops). Pants panels
   // are reference-only — no new pants specs.
   // Ruched Maxi Skirt: black ruched floor-length skirt (gown length).
-  skirt_ruched_maxi:   { top: ["#0d0c0f", "velvet"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "gown", color: "#0d0c0f", folds: 12 } },
+  skirt_ruched_maxi:   { top: ["#0d0c0f", "velvet"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "chunky" }, skirt: { len: "gown", color: "#0d0c0f", folds: 12 } },
   // Layered Tulle Skirt: black tiered tulle — opaque tiers end at the
   // knee, sheer tulle continues to mid-calf; knee is the closest
   // available length below gown, sheer carries the tulle read.
-  skirt_layered_tulle: { top: ["#0d0c0f", "velvet"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "knee", color: "#0d0c0f", folds: 12, sheer: 0.4 } },
+  skirt_layered_tulle: { top: ["#0d0c0f", "velvet"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "knee" }, skirt: { len: "knee", color: "#0d0c0f", folds: 12, sheer: 0.4 } },
   // Wrap Skirt: black wrap maxi with slit + fishnet underlayer — the
   // slit and fishnet do not render (slit exists only on sarong);
   // the floor-length wrap silhouette does.
-  skirt_wrap:          { top: ["#0d0c0f", "velvet"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "gown", color: "#0d0c0f", folds: 10 } },
+  skirt_wrap:          { top: ["#0d0c0f", "velvet"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "chunky" }, skirt: { len: "gown", color: "#0d0c0f", folds: 10 } },
   // Asymmetrical Skirt Pants: black layered skirt over black pants.
   // Asymmetry does not render (skirts are symmetric); a knee skirt
   // over a black pants bottom carries the layered look.
-  skirt_asym_pants:    { top: ["#0d0c0f", "velvet"], bottom: ["#121014"], shoes: ["#121014"], skirt: { len: "knee", color: "#121014", folds: 8 } },
+  skirt_asym_pants:    { top: ["#0d0c0f", "velvet"], bottom: ["#121014"], shoes: ["#121014"], boots: { style: "chunky" }, skirt: { len: "knee", color: "#121014", folds: 8 } },
   // v2.4.56 — Tony's second picture batch (Dec 7 ~23:45 EST), 8 new
   // specs only (outfit75-82). outfit25-59 stay RESERVED and empty: 0
   // of the 35 got a picture from this batch either — no slip,
@@ -210,23 +210,23 @@ export const OUTFIT_3D = {
   // Fishnets cannot render with shorts (one bottom kind only);
   // shorts are the bottom garment, so they win. Boots are not visible
   // in the seated shot — plain black boots. Studded choker renders.
-  leather_jacket_shorts:{ top: ["#121014", "leather"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], choker: true },
+  leather_jacket_shorts:{ top: ["#121014", "leather"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "chunky" }, choker: true },
   // Jack Skellington: pinstripe crop with the Jack face + black
   // ruffle mini + striped thigh-highs + platform boots. The face
   // print does not render (knit is a flat colour); the stripes kind
   // carries the striped thigh-highs. The source carries a very faint
   // diagonal stock watermark across the middle — it survives the
   // crop because it spans the whole figure.
-  jack_skellington:    { top: ["#121014", "knit"], bottom: ["#e8e8e8", "stripes", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 10 } },
+  jack_skellington:    { top: ["#121014", "graphicSkull", "#e8e8e8"], bottom: ["#e8e8e8", "stripes", "#121014"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 10 } },
   // Brocade corset (left panel only — right side is detail crops):
   // black/silver brocade corset + red ruffle mini + lace thigh-highs
   // + platform boots. Brocade does not render (corset is solid +
   // lacing); lace weave does not render (thighhigh is solid black).
-  brocade_corset_red:  { top: ["#0d0c0f", "corset", "#121014"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#8c1020", folds: 10 } },
+  brocade_corset_red:  { top: ["#0d0c0f", "corset", "#121014"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#8c1020", folds: 10 } },
   // Purple skull crop + purple plaid pleated mini + fishnet
   // thigh-highs. Skull print does not render; plaid renders on the
   // skirt (pattern plaid); fishnet weave does not render.
-  purple_skull_plaid: { top: ["#121014", "knit"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#5b2a86", folds: 9, pattern: "plaid", patternAlt: "#121014" } },
+  purple_skull_plaid: { top: ["#121014", "graphicSkull", "#a678e0"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#5b2a86", folds: 9, pattern: "plaid", patternAlt: "#121014" } },
   // Sally patchwork: cream/black patchwork off-shoulder crop +
   // patchwork shorts + striped socks. Patchwork does not render
   // (single cream); striped socks lose to shorts (one bottom kind);
@@ -234,11 +234,11 @@ export const OUTFIT_3D = {
   // cuts the "4/6" carousel badge and the "Lala" signature at the
   // right edge, and with them her left hand and the tip of her
   // left foot.
-  sally_patchwork:     { top: ["#d8cbb0", "knit"], bottom: ["#d8cbb0", "shorts", "#121014"], shoes: ["#121014"] },
+  sally_patchwork:     { top: ["#d8cbb0", "graphicStar", "#7a1620"], bottom: ["#d8cbb0", "shorts", "#121014"], shoes: ["#121014"], boots: { style: "chunky" } },
   // Misfits skull tee + grey plaid mini + striped knee socks + black
   // boots. Tee print does not render; stripes kind renders
   // thigh-high (the socks are knee-high — closest available).
-  misfits_plaid:       { top: ["#121014", "knit"], bottom: ["#e8e8e8", "stripes", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#6a6a72", folds: 9, pattern: "plaid", patternAlt: "#121014" } },
+  misfits_plaid:       { top: ["#121014", "graphicSkull", "#e8e8e8"], bottom: ["#e8e8e8", "stripes", "#121014"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#6a6a72", folds: 9, pattern: "plaid", patternAlt: "#121014" } },
   // Puppy paw set (left panel only): white paw-print crop + black
   // pleated mini + black/white varsity jacket + platform sneakers.
   // The jacket cannot render as a separate piece — the top is the
@@ -246,13 +246,13 @@ export const OUTFIT_3D = {
   // off-shoulder) and the picture carries the jacket and the paw
   // prints. Sneakers read as plain black boots (single-colour
   // repaint).
-  puppy_paw:           { top: ["#e8e2d8", "knit"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 9 } },
+  puppy_paw:           { top: ["#e8e2d8", "graphicPaw", "#121014"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "sneaker" }, skirt: { len: "mini", color: "#121014", folds: 9 } },
   // Red/black corset mannequin (product shot): red off-shoulder
   // corset top with black lace-up panel + red plaid asymmetrical
   // mini + fishnets + striped leg warmers + platform shoes.
   // Asymmetry does not render; fishnet weave does not render;
   // leg warmers do not render.
-  red_corset_plaid:    { top: ["#7a0f1e", "corset", "#121014"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], skirt: { len: "mini", color: "#8c1020", folds: 10, pattern: "plaid", patternAlt: "#121014" } },
+  red_corset_plaid:    { top: ["#7a0f1e", "corset", "#121014"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#8c1020", folds: 10, pattern: "plaid", patternAlt: "#121014" } },
   // v2.4.56 batch 2 — Tony's 10-image drop (first half of "20 more"),
   // 6 new specs only (outfit83-88). Still 0 of the 35: the flat-lay
   // star-chain halter + thong matches no revealing-top / shorts spec
@@ -263,31 +263,31 @@ export const OUTFIT_3D = {
   // knee boots (mannequin flat-lay, left panel). No fur kind — velvet
   // in burgundy carries the plush cropped jacket; the fur texture
   // itself does not render.
-  burgundy_fur_mini:   { top: ["#7a1620", "velvet"], bottom: ["skin"], shoes: ["#7a1620"], skirt: { len: "mini", color: "#1a2440", folds: 9 } },
+  burgundy_fur_mini:   { top: ["#7a1620", "velvet"], bottom: ["skin"], shoes: ["#7a1620"], boots: { style: "knee", color: "#7a1620", accent: "#3a0a12" }, skirt: { len: "mini", color: "#1a2440", folds: 9 } },
   // Black shearling jacket + white turtleneck crop + black pleated
   // skirt with white ruffle hem (flat-lay, main outfit only). The
   // jacket cannot render as a separate piece — the top is the white
   // knit crop (her torso shows the crop; the jacket is worn open)
   // and the picture carries the jacket. The white hem reads as skirt
   // trim.
-  shearling_turtleneck:{ top: ["#e8e2d8", "knit"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 10, trim: "#e8e2d8" } },
+  shearling_turtleneck:{ top: ["#e8e2d8", "knit"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 10, trim: "#e8e2d8" } },
   // Burgundy lace halter mini dress with a long lace train/sash
   // (flat-lay, dress panel only). Lace renders on the top and on the
   // skirt (pattern lace). The train/sash does not render.
-  burgundy_lace_halter:{ top: ["#7a1620", "lace", "#121014"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#7a1620", folds: 9, pattern: "lace", patternAlt: "#121014" } },
+  burgundy_lace_halter:{ top: ["#7a1620", "lace", "#121014"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#7a1620", folds: 9, pattern: "lace", patternAlt: "#121014", laceTrim: "#121014" } },
   // "Two Fold Dress" (product sheet, main dress panel only): black
   // halter top with ring detail + tiered black ruffle skirt. The
   // ring, criss-cross straps, and chain belt do not render.
-  two_fold_dress:      { top: ["#121014", "velvet"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 12 } },
+  two_fold_dress:      { top: ["#121014", "velvet"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 12 } },
   // Black halter sheer ruffle mini dress (mannequin, whole image).
   // The bare midriff / open sides do not render (the top paints the
   // whole torso); sheer carries the ruffle read.
-  black_halter_ruffle: { top: ["#121014", "velvet"], bottom: ["skin"], shoes: ["#121014"], skirt: { len: "mini", color: "#121014", folds: 12, sheer: 0.4 } },
+  black_halter_ruffle: { top: ["#121014", "velvet"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 12, sheer: 0.4 } },
   // Oversized brown off-shoulder knit sweater dress + thigh-high
   // brown boots (AI-art adult woman). Same pattern as cozy_knit /
   // oxblood_knit: knit top + mini skirt in the same brown carry the
   // sweater dress; boots are a single-colour repaint.
-  brown_knit_sweater_dress:{ top: ["#6b543a", "knit"], bottom: ["skin"], shoes: ["#6b543a"], skirt: { len: "mini", color: "#6b543a", folds: 8 } }
+  brown_knit_sweater_dress:{ top: ["#6b543a", "knit"], bottom: ["skin"], shoes: ["#6b543a"], boots: { style: "thighhigh", color: "#6b543a", accent: "#3a2a1a" }, skirt: { len: "mini", color: "#6b543a", folds: 8 } }
 };
 
 /* 2.4.39 — AUTUMN_BODY: Autumn's own radius profile, measured from HER
@@ -423,7 +423,18 @@ function pattern(kind, x, y, base, alt, out, ov) {
     case "fishnet": c = ((x + y) % 11 < 2 || (x - y + 4096) % 11 < 2) ? alt : base; break;
     case "stripes": c = ((y >> 3) & 1) ? alt : base; break;
     case "check": c = (((x >> 4) + (y >> 4)) & 1) ? alt : base; break;
-    case "lace": { const hole = ((x % 9) - 4) ** 2 + ((y % 9) - 4) ** 2 < 6; c = hole ? alt : base; break; }
+    case "lace": {
+      // 2.4.72: real lace, not dots — a diamond mesh with scalloped
+      // flowers and strong contrast so the lace reads at phone size.
+      const dx = ((x % 18) + 18) % 18, dy = ((y % 18) + 18) % 18;
+      const meshLine = Math.abs(dx - dy) < 2 || Math.abs(dx + dy - 18) < 2;
+      const flower = (dx - 9) ** 2 + (dy - 9) ** 2 < 14;
+      const hole = (dx - 9) ** 2 + (dy - 9) ** 2 < 4;
+      if (hole) { c = mix(base, [0, 0, 0], 0.55); shine = 0.7; }
+      else if (flower || meshLine) { c = alt; shine = 1.15; }
+      else { c = mix(base, alt, 0.22); shine = 0.9; }
+      break;
+    }
     case "knit": shine = 0.82 + 0.2 * Math.abs(Math.sin(x * 0.9)) + 0.15 * Math.abs(Math.sin(y * 1.3)); break;
     case "velvet": shine = 0.85 + 0.25 * hash(x >> 1, y >> 1); break;
     case "satin": shine = 1.15 + 0.25 * Math.sin((x + y) * 0.05); break;
@@ -545,7 +556,74 @@ function pattern(kind, x, y, base, alt, out, ov) {
       else c = SKIN;
       break;
     }
+    case "graphicSkull":
+    case "graphicRose":
+    case "graphicMoon":
+    case "graphicWings":
+    case "graphicPaw":
+    case "graphicStar": {
+      // 2.4.72: images printed on shirts. The overlay's chest disc
+      // (B>=200 petals / B 110-150 centre, off the lacing column) is
+      // the print area; fresh procedural art fills it — a pale skull
+      // with dark eyes, a rose, a moon, wings, a paw, a star — in the
+      // outfit's own alt colour, with a printed ring so it reads as a
+      // band-tee graphic, not a stain. Outside the disc: knit fabric.
+      const inPrint = ov[2] >= 110 && ov[0] < 50;
+      if (!inPrint) { c = base; shine = 0.82 + 0.2 * Math.abs(Math.sin(x * 0.9)) + 0.15 * Math.abs(Math.sin(y * 1.3)); break; }
+      const centre = ov[2] >= 110 && ov[2] < 150;
+      const cell = hash(x >> 3, y >> 3);
+      if (kind === "graphicSkull") {
+        // pale skull face, dark eye sockets + teeth lines
+        c = mix(alt, [240, 236, 228], 0.55); shine = 1.05;
+        if (centre && cell > 0.35) { c = mix(base, [0, 0, 0], 0.3); } // eye/nose dark
+        else if ((y % 7) === 0 && !centre) { c = mix(c, base, 0.45); } // teeth shading
+      } else if (kind === "graphicRose") {
+        c = alt; shine = 1.08;
+        if (centre) c = mix(alt, [0, 0, 0], 0.5);
+        else if (cell > 0.72) c = mix(alt, [255, 255, 255], 0.35); // petal highlights
+        else if (cell < 0.18) c = mix(alt, [20, 60, 30], 0.55); // leaf flecks
+      } else if (kind === "graphicMoon") {
+        c = mix(base, alt, 0.25); shine = 0.95; // night disc
+        if (!centre && ((x + y) % 13) < 6) { c = alt; shine = 1.25; } // crescent sweep
+        else if (cell > 0.9) { c = [240, 240, 250]; shine = 1.4; } // stars
+      } else if (kind === "graphicWings") {
+        c = base; shine = 0.95;
+        const feather = ((x - y) % 11 + 11) % 11;
+        if (!centre && feather < 5) { c = alt; shine = 1.15; } // feather bands
+        if (centre) { c = mix(alt, [255, 255, 255], 0.4); shine = 1.2; } // heart/body
+      } else if (kind === "graphicPaw") {
+        c = base; shine = 0.95;
+        if (centre || cell > 0.78) { c = alt; shine = 1.1; } // pad + toes
+      } else { // graphicStar
+        c = mix(base, alt, 0.2); shine = 0.95;
+        if (centre || ((x % 9) === 4 || (y % 9) === 4)) { c = alt; shine = 1.3; }
+      }
+      break;
+    }
+    case "tattered": {
+      // 2.4.72: worn, torn fabric — faded patches, dark worn spots,
+      // fray lines. The ragged hem geometry is in skirtGeometry.
+      const patch = hash(x >> 5, y >> 5), wear = hash(x >> 2, y >> 2);
+      c = base; shine = 0.8 + 0.25 * wear;
+      if (patch > 0.78) { c = mix(base, [200, 190, 175], 0.38); shine = 0.9; } // faded patch
+      else if (patch < 0.14) { c = mix(base, [0, 0, 0], 0.5); shine = 0.65; } // worn-through dark
+      if ((y % 23) === 0 || (x % 29) === 0) { c = mix(c, alt || base, 0.35); } // fray / seam lines
+      break;
+    }
     default: break;
+  }
+  // 2.4.72: fabric detail on EVERY outfit — weave, stitching and
+  // shading so nothing is a flat colour swap. Weave is a fine
+  // checker of light; stitch lines run in dashed rows; a soft
+  // vertical shading keeps folds reading. Applied after the pattern
+  // so prints/lace keep their shapes and gain cloth texture.
+  if (kind !== "skin") {
+    const weave = ((x + y) & 1) ? 1.045 : 0.955;
+    const thread = ((x % 3) === 0 || (y % 3) === 0) ? 0.97 : 1.0;
+    shine *= weave * thread;
+    if ((y % 42) < 2 && (x % 8) < 5) shine *= 0.78; // dashed stitch row
+    if ((x % 56) < 2 && (y % 8) < 5) shine *= 0.82; // dashed stitch column
+    shine *= 0.94 + 0.10 * Math.abs(Math.sin(x * 0.021)); // soft fold shading
   }
   out[0] = c[0]; out[1] = c[1]; out[2] = c[2]; out[3] = 0; out[4] = shine;
 }
@@ -629,6 +707,7 @@ export async function buildOutfitTexture(originalTexture, spec, maskUrl, overlay
           (tk === "corset" && (ov[0] > 0 || ov[1] > 0 || (ov[2] >= 200 && ov[0] > 0))) ||
           (tk === "cardigan" && ov[1] > 0) ||
           (tk === "chestRose" && ov[2] >= 200 && ov[0] < 50) ||
+          (tk.indexOf("graphic") === 0 && ov[2] >= 110 && ov[0] < 50) ||
           (tk === "velvetTrim" && ov[1] >= 200) ||
           (tk === "piping" && ov[2] >= 170 && ov[2] < 220);
         if (spill) p = parts[0];
@@ -710,9 +789,11 @@ export async function buildLookTexture(sourceTexture, look) {
   const blu = look.blush ? rgb(look.blush) : null;
   for (let y = 0; y < h; y++) {
     const my = Math.min(mask.h - 1, (y * sy) | 0) * mask.w;
-    const skx = Math.min(skin.w - 1, (x * (skin.w / w)) | 0);
     const sy2 = Math.min(skin.h - 1, (y * (skin.h / h)) | 0) * skin.w;
     for (let x = 0; x < w; x++) {
+      // 2.4.72: skx used x BEFORE the x loop existed (TDZ throw) —
+      // hair/makeup repaint could die on its first row. Moved inside.
+      const skx = Math.min(skin.w - 1, (x * (skin.w / w)) | 0);
       const mx = Math.min(mask.w - 1, (x * sx) | 0);
       const mi = (my + mx) * 4;
       const i = (y * w + x) * 4;
@@ -946,10 +1027,31 @@ function clothPatternMaterial(kind, base, alt) {
   } else if (kind === "check") {
     for (let y = 0; y < S; y += 32) for (let x = 0; x < S; x += 32) if (((x + y) / 32) % 2 === 0) g.fillRect(x, y, 32, 32);
   } else if (kind === "lace") {
-    // scalloped edge along the hem (v near 1) + a dotted band above it
-    for (let x = 0; x < S; x += 16) { g.beginPath(); g.arc(x + 8, S - 10, 7, 0, Math.PI * 2); g.fill(); }
-    g.fillStyle = base;
-    for (let x = 0; x < S; x += 16) { g.beginPath(); g.arc(x + 8, S - 34, 3, 0, Math.PI * 2); g.fill(); }
+    // 2.4.72: full lace cloth — diamond mesh + flowers over the whole
+    // skirt, scalloped hem band at the bottom (v near 1).
+    g.lineWidth = 3;
+    for (let p = -S; p < S * 2; p += 24) {
+      g.beginPath(); g.moveTo(p, 0); g.lineTo(p + S, S); g.stroke();
+      g.beginPath(); g.moveTo(p + S, 0); g.lineTo(p, S); g.stroke();
+    }
+    for (let y = 24; y < S; y += 48) for (let x = 24; x < S; x += 48) {
+      g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.fill();
+      g.fillStyle = base; g.beginPath(); g.arc(x, y, 4, 0, Math.PI * 2); g.fill(); g.fillStyle = alt;
+    }
+    for (let x = 0; x < S; x += 16) { g.beginPath(); g.arc(x + 8, S - 8, 8, 0, Math.PI * 2); g.fill(); }
+  } else if (kind === "tattered") {
+    // 2.4.72: worn patches, dark holes, fray streaks on the cloth.
+    for (let i = 0; i < 46; i++) {
+      const px = (hash(i, 7) * S) | 0, py = (hash(3, i) * S) | 0, pr = 8 + hash(i, i) * 30;
+      g.fillStyle = i % 3 ? "rgba(205,192,172,0.35)" : "rgba(0,0,0,0.55)";
+      g.beginPath(); g.ellipse(px, py, pr, pr * 0.6, hash(i, 1) * 3, 0, Math.PI * 2); g.fill();
+    }
+    g.strokeStyle = alt; g.lineWidth = 2;
+    for (let i = 0; i < 30; i++) {
+      const px = (hash(i, 11) * S) | 0;
+      g.beginPath(); g.moveTo(px, S - 40 - hash(i, 5) * 60); g.lineTo(px + 6, S); g.stroke();
+    }
+    g.fillStyle = alt;
   } else if (kind === "studs") {
     g.fillStyle = "#c8ccd4";
     for (let y = 16; y < S; y += 32) for (let x = 16; x < S; x += 32) { g.beginPath(); g.arc(x, y, 4, 0, Math.PI * 2); g.fill(); }
@@ -979,7 +1081,14 @@ function skirtGeometry(skeleton, opt) {
       let r = Math.max(fit, t * top + (1 - t) * fit) + 0.010 + 0.012 * (1 - t) + opt.flare * Math.pow(t, 1.4) + (opt.extra || 0);
       r += Math.sin(th * opt.folds) * 0.006 * (0.2 + t);           // soft folds
       let yy = y;
-      if (opt.ragged && row === R) yy += (Math.abs(Math.sin(th * 7)) - 0.5) * 0.05;
+      // 2.4.72: a truly tattered hem — torn points and strips of
+      // different lengths over the last rows, not one wavy row.
+      if (opt.ragged && row >= R - 2) {
+        const tear = Math.abs(Math.sin(th * 7 + 1.3)) * 0.6 + Math.abs(Math.sin(th * 13)) * 0.4;
+        const depth = row === R ? 1 : row === R - 1 ? 0.45 : 0.18;
+        yy += (tear - 0.45) * 0.11 * depth;
+        if (row === R && Math.sin(th * 17) > 0.82) yy -= 0.055; // hanging torn strip
+      }
       if (opt.slit && row > R * 0.4) { const s = Math.cos(th - 0.6); yy += Math.max(0, s - 0.6) * 0.25 * t; }
       r = r * shell + (shell > 1 ? 0.002 : 0);
       pos.push(cx + Math.cos(th) * r, yy, cz + Math.sin(th) * r);
@@ -1012,6 +1121,168 @@ function rigidGeometry(skeleton, boneName, geo) {
   return geo;
 }
 
+/* 2.4.72 — REAL BOOTS. Shoes used to be only a colour repaint of the
+   baked boot shape, so she "always stays same boots" (Tony). Now the
+   outfit spec carries boots { style, color, accent } and real skinned
+   geometry is built per leg: a shaped shaft (thigh-high / knee /
+   ankle), a foot, and a sole/heel/platform that changes with the
+   style, with a drawn leather texture (laces, stitching, straps,
+   buckles) so they read as boots, not tubes. Styles: thighhigh,
+   knee, platform, chunky, heel, sneaker, fuzzy, sandal. The shaft
+   rides Thigh/Calf/Foot bones by height so it bends when she walks.
+   Leg centres/radii are in BODY space (hip y~0.47, knee y~0.25,
+   ankle y~0.06); the wearer profile scales them for guests. */
+const BOOT_STYLES = {
+  thighhigh: { top: 0.405, sole: 0.030, heel: 0.035, toe: 0.115 },
+  knee:      { top: 0.285, sole: 0.026, heel: 0.026, toe: 0.110 },
+  platform:  { top: 0.150, sole: 0.045, heel: 0.045, toe: 0.112 },
+  chunky:    { top: 0.135, sole: 0.034, heel: 0.020, toe: 0.112 },
+  heel:      { top: 0.110, sole: 0.012, heel: 0.055, toe: 0.105 },
+  sneaker:   { top: 0.095, sole: 0.026, heel: 0.010, toe: 0.115 },
+  fuzzy:     { top: 0.120, sole: 0.022, heel: 0.008, toe: 0.108 },
+  sandal:    { top: 0.055, sole: 0.020, heel: 0.014, toe: 0.105 }
+};
+function bootMaterial(style, color, accent) {
+  const S = 256, cv = document.createElement("canvas");
+  cv.width = S; cv.height = S;
+  const g = cv.getContext("2d");
+  g.fillStyle = color; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 900; i++) {
+    g.fillStyle = i % 2 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.10)";
+    g.fillRect((hash(i, 3) * S) | 0, (hash(5, i) * S) | 0, 3, 2);
+  }
+  g.fillStyle = "rgba(255,255,255,0.10)"; g.fillRect(30, 0, 26, S);
+  g.fillStyle = "rgba(0,0,0,0.28)"; g.fillRect(190, 0, 40, S);
+  g.strokeStyle = accent; g.lineWidth = 3; g.setLineDash([8, 6]);
+  for (const px of [14, S - 14]) { g.beginPath(); g.moveTo(px, 0); g.lineTo(px, S); g.stroke(); }
+  g.setLineDash([]);
+  if (style === "thighhigh" || style === "knee" || style === "chunky" || style === "platform") {
+    g.strokeStyle = accent; g.lineWidth = 6;
+    for (let y = 18; y < S - 20; y += 30) {
+      g.beginPath(); g.moveTo(S / 2 - 26, y); g.lineTo(S / 2 + 26, y + 22); g.stroke();
+      g.beginPath(); g.moveTo(S / 2 + 26, y); g.lineTo(S / 2 - 26, y + 22); g.stroke();
+    }
+    g.fillStyle = "#c8ccd4";
+    for (let y = 18; y < S - 10; y += 30) for (const px of [S / 2 - 30, S / 2 + 30]) {
+      g.beginPath(); g.arc(px, y, 5, 0, Math.PI * 2); g.fill();
+    }
+    g.fillStyle = "rgba(0,0,0,0.45)"; g.fillRect(0, 0, S, 30);
+    g.strokeStyle = "#c9a24a"; g.lineWidth = 5; g.strokeRect(S / 2 - 22, 4, 44, 22);
+  }
+  if (style === "thighhigh") {
+    g.fillStyle = accent;
+    for (let x = 0; x < S; x += 18) { g.beginPath(); g.arc(x + 9, 6, 8, 0, Math.PI * 2); g.fill(); }
+  }
+  if (style === "sneaker") {
+    g.fillStyle = accent; g.fillRect(0, S - 46, S, 20);
+    g.strokeStyle = "#e8e8e8"; g.lineWidth = 6;
+    for (let y = 40; y < 150; y += 26) { g.beginPath(); g.moveTo(S / 2 - 30, y); g.lineTo(S / 2 + 30, y + 14); g.stroke(); }
+  }
+  if (style === "fuzzy") {
+    for (let i = 0; i < 500; i++) {
+      g.fillStyle = i % 2 ? "rgba(255,255,255,0.20)" : "rgba(0,0,0,0.12)";
+      g.fillRect((hash(i, 9) * S) | 0, (hash(9, i) * S) | 0, 5, 5);
+    }
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const c = C(color);
+  return new THREE.MeshStandardMaterial({
+    map: tex, roughness: style === "fuzzy" ? 0.95 : 0.42, metalness: 0.05,
+    side: THREE.DoubleSide, emissive: c.clone().multiplyScalar(0.5)
+  });
+}
+function bootLegGeometry(skeleton, sideSign, style, body) {
+  const st = BOOT_STYLES[style] || BOOT_STYLES.chunky;
+  const B = body || BODY;
+  const scale = Math.min(1.18, Math.max(0.92, ((B.r && B.r[8] && B.r[8][16]) || 0.088) / 0.088));
+  const cx = B.cx + sideSign * 0.046 * scale, cz = B.cz;
+  const thigh = boneIndex(skeleton, sideSign > 0 ? "L_Thigh" : "R_Thigh");
+  const calf = boneIndex(skeleton, sideSign > 0 ? "L_Calf" : "R_Calf");
+  const foot = boneIndex(skeleton, sideSign > 0 ? "L_Foot" : "R_Foot");
+  const pos = [], uv = [], si = [], sw = [], idx = [];
+  const A = 20;
+  const prof = [
+    [st.top, 0.047], [st.top - 0.05, 0.044], [0.30, 0.040], [0.25, 0.037],
+    [0.18, 0.036], [0.12, 0.032], [0.075, 0.028], [0.045, 0.027]
+  ].filter((p, i, arr) => p[0] <= st.top + 0.001 && (i === 0 || p[0] < arr[i - 1][0]));
+  if (prof[0][0] < st.top) prof.unshift([st.top, 0.047]);
+  const weightFor = (y) => {
+    const tW = Math.min(1, Math.max(0, (y - 0.24) / 0.10));
+    const fW = Math.min(1, Math.max(0, (0.11 - y) / 0.06));
+    const cW = Math.max(0, 1 - tW - fW);
+    return [thigh, calf, foot, tW, cW, fW];
+  };
+  prof.forEach(([y, r], row) => {
+    for (let a = 0; a <= A; a++) {
+      const th = -Math.PI + 2 * Math.PI * (a % A) / A;
+      const px = cx + Math.sin(th) * r * scale;
+      const pz = cz + Math.cos(th) * r * 1.08 * scale;
+      pos.push(px, y, pz);
+      uv.push(a / A, 1 - row / Math.max(1, prof.length - 1));
+      const w = weightFor(y);
+      si.push(w[0], w[1], w[2], 0); sw.push(w[3], w[4], w[5], 0);
+    }
+  });
+  for (let row = 0; row < prof.length - 1; row++) for (let a = 0; a < A; a++) {
+    const i = row * (A + 1) + a, j = i + A + 1;
+    idx.push(i, j, i + 1, i + 1, j, j + 1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(si, 4));
+  geo.setAttribute("skinWeight", new THREE.Float32BufferAttribute(sw, 4));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return { shaft: geo, cx, cz, scale, st };
+}
+function buildBoots(base, spec, body) {
+  const list = [];
+  const sk = base.skeleton;
+  const boots = spec.boots || {};
+  // Guests carry shoesId instead of boots — map their shoe pick to a
+  // real shape so their shoes change too (lace boots, heels, skates
+  // read as platforms, sneakers, fuzzy slippers...).
+  const byShoesId = { lace_boots: "knee", red_boots: "knee", boots: "chunky", black_boots: "chunky",
+    ankle_boots: "chunky", tan_boots: "chunky", crystal_heels: "heel", heels: "heel",
+    velvet_flats: "heel", flats: "heel", fuzzy_slippers: "fuzzy", sneakers: "sneaker",
+    skate_shoes: "sneaker", violet_kicks: "sneaker", red_skates: "platform", white_skates: "platform",
+    mary_janes: "platform", thigh_highs: "thighhigh", thighhigh_boots: "thighhigh" };
+  const style = BOOT_STYLES[boots.style] ? boots.style
+    : byShoesId[spec.shoesId] || (spec.shoes && spec.shoes[1] === "fuzzy" ? "fuzzy" : "chunky");
+  const color = boots.color || (spec.shoes && spec.shoes[0]) || "#121014";
+  const accent = boots.accent || (spec.top && spec.top[2]) || "#8c1020";
+  const mat = bootMaterial(style, color, accent);
+  const soleMat = clothMaterial(style === "sneaker" ? "#e8e8e8" : "#0a090c", { shine: true });
+  for (const sideSign of [1, -1]) {
+    const leg = bootLegGeometry(sk, sideSign, style, body);
+    const footBone = sideSign > 0 ? "L_Foot" : "R_Foot";
+    list.push(skinned(base, leg.shaft, mat));
+    const footGeo = new THREE.SphereGeometry(0.034 * leg.scale, 18, 12);
+    footGeo.scale(0.92, 0.72, 1.9);
+    footGeo.translate(leg.cx, 0.038, leg.cz + 0.038);
+    list.push(skinned(base, rigidGeometry(sk, footBone, footGeo), mat));
+    const sole = new THREE.BoxGeometry(0.062 * leg.scale, leg.st.sole, leg.st.toe + 0.03);
+    sole.translate(leg.cx, leg.st.sole / 2, leg.cz + 0.030);
+    list.push(skinned(base, rigidGeometry(sk, footBone, sole), soleMat));
+    if (leg.st.heel > 0.016) {
+      const heel = new THREE.BoxGeometry(0.040 * leg.scale, leg.st.heel, 0.034);
+      heel.translate(leg.cx, leg.st.heel / 2, leg.cz - 0.028);
+      list.push(skinned(base, rigidGeometry(sk, footBone, heel), soleMat));
+    }
+    if (style === "sandal") {
+      for (const dz of [0.055, 0.015]) {
+        const strap = new THREE.TorusGeometry(0.032 * leg.scale, 0.006, 6, 18, Math.PI);
+        strap.rotateY(Math.PI / 2); strap.translate(leg.cx, 0.045, leg.cz + dz);
+        list.push(skinned(base, rigidGeometry(sk, footBone, strap), mat));
+      }
+    }
+  }
+  return list;
+}
+
 export function buildGarments(base, spec, body) {
   // body: the WEARER's radius profile (BODY = Aimmianna's by default).
   // A guest with a different build needs her own profile or the skirt
@@ -1030,12 +1301,18 @@ export function buildGarments(base, spec, body) {
     const skirtMat = s.pattern ? clothPatternMaterial(s.pattern, s.color, s.patternAlt || "#e8e8e8") : clothMaterial(s.color, { opacity: s.sheer });
     list.push(skinned(base, skirtGeometry(sk, { yLow: s.under ? yLow + 0.06 : yLow, flare, folds: s.folds, legMax, ragged: s.ragged, slit: s.len === "sarong", rows: s.len === "gown" ? 20 : 12, body }), skirtMat));
     if (s.trim) list.push(skinned(base, skirtGeometry(sk, { ...mainOpt, from: s.len === "gown" ? 0.93 : 0.82, shell: 1.025, rows: 3 }), clothMaterial(s.trim)));
+    // 2.4.72: lace trim shell at the hem — real lace cloth, scalloped.
+    if (s.laceTrim) list.push(skinned(base, skirtGeometry(sk, { ...mainOpt, from: 0.86, shell: 1.03, rows: 3 }), clothPatternMaterial("lace", s.color, s.laceTrim)));
     if (s.chain) {
       const chain = new THREE.TorusGeometry(0.11, 0.006, 8, 40);
       chain.rotateX(Math.PI / 2); chain.translate(0.006, 0.53, 0.035);
       list.push(skinned(base, rigidGeometry(sk, "Hip", chain), metal("#c8ccd4")));
     }
   }
+  // 2.4.72: her boots/shoes are real geometry now and change with
+  // the outfit (thigh-highs, platforms, sneakers, heels...).
+  try { for (const m of buildBoots(base, spec, body)) list.push(m); }
+  catch (e) { console.warn("Boots unavailable; shoe repaint still shows.", e); }
   if (spec.hat) {
     const g = new THREE.Group();
     const brim = new THREE.CylinderGeometry(0.21, 0.215, 0.012, 40);
