@@ -11,9 +11,10 @@ function check(name, cond, extra) {
   if (cond) pass++;
   else { fail++; console.log("FAIL: " + name + (extra !== undefined ? " — " + JSON.stringify(extra) : "")); }
 }
-check("version.json 2.4.80/324", ver.webVersion === "2.4.80" && ver.webBuild === 324);
+check("beach barista bar + 420 section + stargazing", app.includes('id: "barista"') && app.includes('id: "beachchill"') && app.includes('id: "stargazing"') && world.includes("baristabar") && world.includes("smokesection") && world.includes("stargaze:"));
+check("version.json 2.4.80/325", ver.webVersion === "2.4.80" && ver.webBuild === 325);
 check("app version string", app.includes('const VERSION = "Aimmianna 3D v2.4.80"'));
-check("sw cache", sw.includes('const VERSION = "aimmianna-3d-v2.4.80"'));
+check("sw cache", sw.includes('const VERSION = "aimmianna-3d-v2.4.80b"'));
 check("APP_BUILD untouched", app.includes("const APP_BUILD = 297;"));
 check("base look unchanged", app.includes('const BASE_OUTFIT = "lingerie_black_lace";'));
 // garden world
