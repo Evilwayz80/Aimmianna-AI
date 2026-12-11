@@ -56,7 +56,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.75";
+const VERSION = "Aimmianna 3D v2.4.76";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -1415,7 +1415,27 @@ const OUTFITS = [
   { id: "burgundy_lace_halter", label: "Burgundy Lace Halter", desc: "Burgundy lace halter mini dress, sword-heel shoes", file: "outfits/outfit85_burgundy_lace_halter.webp", isNew: true },
   { id: "two_fold_dress", label: "Two Fold Dress", desc: "Black halter top, tiered black ruffle skirt", file: "outfits/outfit86_two_fold_dress.webp", isNew: true },
   { id: "black_halter_ruffle", label: "Black Halter Ruffle", desc: "Black halter top, sheer black ruffle mini dress", file: "outfits/outfit87_black_halter_ruffle.webp", isNew: true },
-  { id: "brown_knit_sweater_dress", label: "Brown Knit Sweater Dress", desc: "Oversized brown off-shoulder knit sweater dress, thigh-high boots", file: "outfits/outfit88_brown_knit_sweater_dress.webp", isNew: true }
+  { id: "brown_knit_sweater_dress", label: "Brown Knit Sweater Dress", desc: "Oversized brown off-shoulder knit sweater dress, thigh-high boots", file: "outfits/outfit88_brown_knit_sweater_dress.webp", isNew: true },
+  // 2.4.76 — Tony's wardrobe pictures (product/mannequin shots, no
+  // people). Five filled reserved specs (outfit35/37/38/50/55), nine
+  // are new (outfit89-97). 30 of the 35 reserved specs remain
+  // unpickable. Tony's rule: any picture with a person in it — real
+  // or AI-generated, anyone who is not Aimmianna — is removed
+  // entirely, no spec built from it. See BUILD_NOTE_2.4.76.md.
+  { id: "bikini_black_lace", label: "Black Lace Crisscross Set", desc: "Black lace crisscross-strap bra and panties", file: "outfits/outfit35_bikini_black_lace.webp", isNew: true },
+  { id: "lingerie_black_lace", label: "Black Lace Lingerie", desc: "Her black lace lingerie set with garter straps and thigh-high boots", file: "outfits/outfit37_lingerie_black_lace.webp", isNew: true },
+  { id: "lingerie_crimson", label: "Burgundy Rose Corset Set", desc: "Burgundy rose-lace corset, thong and garter, thigh-high boots", file: "outfits/outfit38_lingerie_crimson.webp", isNew: true },
+  { id: "bedroom_plum_lace", label: "Burgundy White Lace Set", desc: "Burgundy and white lace bralette with lace shorts", file: "outfits/outfit50_bedroom_plum_lace.webp", isNew: true },
+  { id: "lingerie_black_sheer", label: "Black Lace Harness Set", desc: "Black sheer lace harness set with silver rings, thigh-high boots", file: "outfits/outfit55_lingerie_black_sheer.webp", isNew: true },
+  { id: "pink_mint_lace", label: "Pink Mint Lace Set", desc: "Pink and mint lace bra and thong with little bows", file: "outfits/outfit89_pink_mint_lace.webp", isNew: true },
+  { id: "black_red_floral_corset", label: "Black Red Floral Corset Set", desc: "Black corset set with red roses and garter straps, thigh-high boots", file: "outfits/outfit90_black_red_floral_corset.webp", isNew: true },
+  { id: "pink_butterfly_lace", label: "Pink Butterfly Lace Set", desc: "Sheer set with pink butterflies and black straps", file: "outfits/outfit91_pink_butterfly_lace.webp", isNew: true },
+  { id: "black_white_floral_lace", label: "Black White Floral Lace Set", desc: "White set with black floral lace and little bows, thigh-high boots", file: "outfits/outfit92_black_white_floral_lace.webp", isNew: true },
+  { id: "black_patent_waspie", label: "Black Patent Waspie Set", desc: "Black lace and patent waspie garter set with a sheer lace flare, thigh-high boots", file: "outfits/outfit93_black_patent_waspie.webp", isNew: true },
+  { id: "mint_sheer_bow", label: "Mint Sheer Bow Set", desc: "Mint sheer set with pink bows", file: "outfits/outfit94_mint_sheer_bow.webp", isNew: true },
+  { id: "black_floral_sheer", label: "Black Floral Sheer Set", desc: "Black floral sheer bra and thong, thigh-high boots", file: "outfits/outfit95_black_floral_sheer.webp", isNew: true },
+  { id: "black_floral_pearl", label: "Black Floral Pearl Set", desc: "Black floral sheer set with a pearl choker, thigh-high boots", file: "outfits/outfit96_black_floral_pearl.webp", isNew: true },
+  { id: "halloween_halter_shorts", label: "Halloween Halter Shorts", desc: "Orange and black Halloween halter top with black shorts", file: "outfits/outfit97_halloween_halter_shorts.webp", isNew: true }
 ];
 const OUTFIT_STYLE = {
   goth_velvet_dress: "goth", grunge_flannel: "grunge", pastel_goth: "alt", dark_hoodie: "emo", burgundy_dress: "goth",
@@ -1433,7 +1453,12 @@ const OUTFIT_STYLE = {
   purple_skull_plaid: "grunge", sally_patchwork: "witchy", misfits_plaid: "grunge",
   puppy_paw: "alt", red_corset_plaid: "goth",
   burgundy_fur_mini: "goth", shearling_turtleneck: "cozy", burgundy_lace_halter: "goth",
-  two_fold_dress: "goth", black_halter_ruffle: "goth", brown_knit_sweater_dress: "cozy"
+  two_fold_dress: "goth", black_halter_ruffle: "goth", brown_knit_sweater_dress: "cozy",
+  bikini_black_lace: "lounge", lingerie_black_lace: "lounge", lingerie_crimson: "lounge",
+  bedroom_plum_lace: "lounge", lingerie_black_sheer: "lounge", pink_mint_lace: "lounge",
+  black_red_floral_corset: "goth", pink_butterfly_lace: "lounge", black_white_floral_lace: "lounge",
+  black_patent_waspie: "goth", mint_sheer_bow: "lounge", black_floral_sheer: "lounge",
+  black_floral_pearl: "lounge", halloween_halter_shorts: "goth"
 };
 const STYLE_NAMES = { goth: "Goth", grunge: "Grunge", alt: "Alt", emo: "Emo", cozy: "Cozy", lounge: "Lounge", witchy: "Witchy", vampire: "Vampire", beach: "Beach", hunter: "Ghost Hunter" };
 OUTFITS.forEach((o) => { o.style = OUTFIT_STYLE[o.id] || "alt"; o.desc = STYLE_NAMES[o.style] + " — " + o.desc + (o.isNew ? " (new)" : ""); });
