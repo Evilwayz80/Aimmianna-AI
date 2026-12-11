@@ -69,10 +69,16 @@ on-device confirmation; harness checks are not phone proof.
   he sees her wearing each piece without exiting. Keep it / Put it
   back unchanged.
 - **Her studio job**: Solo Studio shifts (10,14,19) at the PC —
-  she builds an app/game from Tony's ideas list or her own, progress
-  between sessions, work log in Routines, shift report in chat +
-  "Show me" opens Solo Studio. Drafts only, nothing live without
-  Tony; her code/brain/rules locked.
+  she builds apps/games and makes digital art, stories, short and
+  animated videos from what they both like and his vision, working
+  while Tony is at work all day so their together time goes
+  further. Progress between sessions, work log in Routines, shift
+  report in chat + "Show me" opens Solo Studio. Finished work
+  waits in a review list: Tony can go with it (approve/keep) or
+  tweak it (his notes in chat, she revises next shift or right
+  away with him) — nothing she makes gets lost. Drafts only,
+  nothing live without Tony; her code/brain/rules locked.
+  (Follow-up commit, webBuild 323, SW cache 2.4.79b.)
 - **Quick-reply bug fix**: chips did nothing because their CSS class
   "chip" collided with the HUD status chip rule (pointer-events:
   none) — taps passed through. Renamed to quick-chip, HUD rule
