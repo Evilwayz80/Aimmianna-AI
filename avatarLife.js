@@ -80,7 +80,32 @@ function modeWeights(mode) {
 // injected in tests for determinism. Angles are radians, all small.
 // The caller applies each turn after mixer.update() (bone.quaternion
 // .multiply(q)), so nothing accumulates across frames.
+/* 2.4.72 — head-spin hardening. Tony reported her head spinning all
+   the way around. The glance math here was already bounded (±0.26
+   rad), so a full spin cannot come from one frame of this file — it
+   comes from small turns ACCUMULATING frame after frame when the
+   animation mixer does not rewrite a bone (see the guard in
+   world3d.js update()). This file now also refuses to ever emit an
+   unbounded turn: state, targets, dt and every returned angle are
+   sanitized and clamped to natural human range, so no bad clock, no
+   NaN and no poisoned state can wind her head up. */
+const clampN = (v, lo, hi, fallback) => {
+  v = Number(v);
+  if (!Number.isFinite(v)) return fallback;
+  return v < lo ? lo : v > hi ? hi : v;
+};
+export const HEAD_LIMITS = { glanceYaw: 0.45, glancePitch: 0.30, turn: 0.50 };
 export function computeIdleLife(t, dt, state, opts) {
+  t = clampN(t, 0, 1e9, 0);
+  dt = clampN(dt, 0, 0.05, 0);
+  if (!state || typeof state !== "object") state = createLifeState();
+  state.glanceYaw = clampN(state.glanceYaw, -HEAD_LIMITS.glanceYaw, HEAD_LIMITS.glanceYaw, 0);
+  state.glancePitch = clampN(state.glancePitch, -HEAD_LIMITS.glancePitch, HEAD_LIMITS.glancePitch, 0);
+  state.glanceTargetYaw = clampN(state.glanceTargetYaw, -HEAD_LIMITS.glanceYaw, HEAD_LIMITS.glanceYaw, 0);
+  state.glanceTargetPitch = clampN(state.glanceTargetPitch, -HEAD_LIMITS.glancePitch, HEAD_LIMITS.glancePitch, 0);
+  state.glanceUntil = clampN(state.glanceUntil, 0, 1e9, 0);
+  state.talkWeight = clampN(state.talkWeight, 0, 1, 0);
+  state.talkPhase = clampN(state.talkPhase, 0, 1e7, 0) % (Math.PI * 200);
   const mode = opts.mode || "idle";
   const talking = !!opts.talking;
   const rand = opts.rand || Math.random;
@@ -96,6 +121,9 @@ export function computeIdleLife(t, dt, state, opts) {
 
   const turns = [];
   const push = (bone, axis, angle) => {
+    // Every single turn is clamped to natural range — her head and
+    // neck can never be handed a spin, whatever the inputs were.
+    angle = clampN(angle, -HEAD_LIMITS.turn, HEAD_LIMITS.turn, 0);
     if (angle !== 0) turns.push({ bone, axis, angle });
   };
 
