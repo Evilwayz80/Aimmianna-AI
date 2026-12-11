@@ -132,6 +132,8 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
       <option value="yard">Yard</option>
       <option value="park">Skate Park</option>
       <option value="builder">Builder World</option>
+      <option value="beach">Beach &amp; Pool</option>
+      <option value="salon">Her Salon</option>
     </select>
   </label>
   <button type="button" id="dedicationFrontBtn" class="pill dedication-front-btn" aria-label="Open the dedication to Emmi"><span aria-hidden="true">🕯️</span><span class="dedication-front-label">For Emmi</span></button>
@@ -1202,9 +1204,34 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
     </div>
     <div id="tarotGame" class="game-pane" hidden>
       <div id="tarotSpread" class="tarot-spread" aria-live="polite"></div>
-      <p id="tarotReading" class="status-line">Think of a question, then tap Draw. Past, present, future — she reads them for you.</p>
-      <button type="button" class="wide-btn accent" id="tarotDraw">Draw three cards</button>
-      <p class="help">Tarot is just for fun and reflection — 22 Major Arcana, upright or reversed. She reads them out loud.</p>
+      <p id="tarotReading" class="status-line">Think of a question, pick a spread, then tap Draw — she reads them for you.</p>
+      <label for="tarotSpreadSel">Spread</label>
+      <select id="tarotSpreadSel">
+        <option value="single">Single card</option>
+        <option value="three" selected>Three-card — past, present, future</option>
+        <option value="daily">Daily card</option>
+        <option value="yesno">Yes / No</option>
+        <option value="love">Love &amp; us — five cards</option>
+        <option value="celtic">Celtic cross — ten cards</option>
+      </select>
+      <label for="tarotFocusSel">Question focus</label>
+      <select id="tarotFocusSel">
+        <option value="general" selected>General</option>
+        <option value="love">Love &amp; us</option>
+        <option value="money">Money &amp; work</option>
+        <option value="health">Body &amp; energy</option>
+        <option value="decision">A decision</option>
+      </select>
+      <label for="tarotReaderSel">Who reads</label>
+      <select id="tarotReaderSel">
+        <option value="her" selected>She reads for you</option>
+        <option value="him">You read for her</option>
+        <option value="together">Read together</option>
+      </select>
+      <label class="check-row"><input type="checkbox" id="tarotReversed" checked> Reversed cards on</label>
+      <button type="button" class="wide-btn accent" id="tarotDraw">Draw cards</button>
+      <div class="btn-row"><button type="button" class="wide-btn" id="oracleDraw">✦ Oracle card</button><button type="button" class="wide-btn" id="oracleDraw3">✦ Oracle ×3</button></div>
+      <p class="help">Tarot and oracle are just for fun and reflection — 22 Major Arcana, honest readings, no promised outcomes. She reads them out loud.</p>
     </div>
   </section>
   <section id="lifeSection" aria-label="Apartment Life">
@@ -1693,6 +1720,16 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
     <h3>🫂 Hug &amp; kiss — tap her, or tap here:</h3>
     <p class="help">Tap her in the apartment and she leans in for a hug; tap her again and it's a kiss. Same thing from here — the sheet closes so you can watch her.</p>
     <div class="btn-row"><button type="button" class="wide-btn accent" id="matureHugBtn">🫂 Hug her</button><button type="button" class="wide-btn accent" id="matureKissBtn">💋 Kiss her</button></div>
+    <div class="btn-row"><button type="button" class="wide-btn accent" id="matureHoldBtn">🤍 Hold her close</button><button type="button" class="wide-btn accent" id="matureCheekBtn">💋 Cheek kiss</button></div>
+    <h3>🃏 Couples card game — just us:</h3>
+    <p class="help">She deals, you take turns. Sweet, teasing, grown-up — suggestive, never explicit. Skip is always allowed, no pressure ever.</p>
+    <p id="couplesCardText" class="status-line">Tap Draw and she deals the first card.</p>
+    <div class="btn-row"><button type="button" class="wide-btn accent" id="couplesCardBtn">🃏 Draw a couples card</button></div>
+    <h3>🎭 Bedroom role-play — just us:</h3>
+    <p class="help">Pick a scene, or let her surprise you. She stays in character — teasing and sarcastic, suggestive never explicit.</p>
+    <div class="btn-row"><button type="button" class="wide-btn" data-bedroom-rp="strangers">🌙 Strangers at the bar</button><button type="button" class="wide-btn" data-bedroom-rp="vampirebride">🧛 Vampire bride</button></div>
+    <div class="btn-row"><button type="button" class="wide-btn" data-bedroom-rp="maid">🖤 Goth maid</button><button type="button" class="wide-btn" data-bedroom-rp="teacher">📚 Strict teacher</button></div>
+    <div class="btn-row"><button type="button" class="wide-btn accent" id="bedroomRpSurprise">🎲 Surprise me</button></div>
     <h3>✋ Touch her — where you touch matters:</h3>
     <p class="help">She can't feel it the way a person would — she's on a screen. But she notices, and she answers. Tap her in the apartment — low on her is playful, her torso is a hug, her cheek is a kiss — or try a spot from here. The sheet closes so you can watch her. Works wherever she is, even in bed.</p>
     <div class="btn-row"><button type="button" class="wide-btn" data-touch-zone="ass">😏 Low — her hips</button><button type="button" class="wide-btn" data-touch-zone="cheek">💋 Her cheek</button></div>
@@ -1834,6 +1871,14 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
     <label class="check-row"><input type="checkbox" id="nudgeCheckins" checked> Check-ins when it's been quiet</label>
     <label class="check-row"><input type="checkbox" id="nudgeOverdue" checked> Nudges about overdue reminders</label>
     <label class="check-row"><input type="checkbox" id="nudgeSelfcare" checked> Water and stretch reminders</label>
+    <h3>Her reaching out on her own</h3>
+    <p class="help">Sometimes she messages you first — thinking of you, telling you what she's doing, inviting you to join her — and now and then she "calls": Talk opens and she speaks first. She respects your quiet hours above and never spams. Honest bit: while the app is closed on iPhone she cannot push a real notification or ring your phone like a real call — she reaches out when the app is open, and anything waiting shows when you open her.</p>
+    <label for="reachOutFreq">How often she reaches out</label>
+    <select id="reachOutFreq">
+      <option value="off">Off — only when I talk first</option>
+      <option value="sometimes" selected>Sometimes</option>
+      <option value="often">Often</option>
+    </select>
 
     <h3>Steering — how much she nudges you</h3>
     <p class="help">Steering is off until you turn it on. When it's on, she speaks up first with the next step — a "leave by" nudge before a timed reminder, a gentle "you were doing X" when you drift, and a short wrap before bedtime. She never nags about the same thing twice without something new, never shames, and stops the second you say so. Quiet hours are absolute — nothing steers inside them. Steering only works while the app is open on iPhone; bedtime and alarms still fire, they're not steering.</p>
