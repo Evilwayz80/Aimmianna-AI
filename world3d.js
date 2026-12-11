@@ -1352,8 +1352,55 @@ class BuiltInAvatar extends BillboardAvatar {
       const walking = mode === "walk";
       this.playMotion(walking ? "walk" : "idle");
       this.mixer.update(dt);
+      /* 2.4.72 — HEAD SPIN FIX (the cause, not a mask). Pose + idle
+         turns are multiplied onto bone quaternions AFTER
+         mixer.update(), which is only safe if the mixer rewrote
+         those bones this frame. If an action is stopped, faded to
+         zero, missing a track, or the clip is not driving a bone,
+         the mixer leaves last frame's quaternion in place — and
+         multiplying a small glance turn onto it every frame winds
+         her head around and around, a full 360° spin, exactly what
+         Tony saw. (Same accumulation class that once spun Summer's
+         arms.) Guard: remember each procedural bone's pre-turn
+         (clip) quaternion and post-turn quaternion. Next frame, if
+         a bone still holds last frame's POST-turn value, the mixer
+         did not rewrite it, so restore the stored clip value before
+         applying this frame's turns. Turns can then never compound.
+         On top of that, her head/neck deviation from the clip pose
+         is clamped to natural human range every frame. */
+      const procBones = this._procBones || (this._procBones = (() => {
+        const map = new Map();
+        for (const src of [this.poseBones, this.lifeBones]) {
+          if (!src) continue;
+          for (const [name, bone] of Object.entries(src)) if (bone && !map.has(name)) map.set(name, bone);
+        }
+        return map;
+      })());
+      this._procPrev = this._procPrev || new Map();
+      for (const [name, bone] of procBones) {
+        const prev = this._procPrev.get(name);
+        if (prev && bone.quaternion.equals(prev.post)) bone.quaternion.copy(prev.base);
+        if (!prev) this._procPrev.set(name, { base: bone.quaternion.clone(), post: bone.quaternion.clone() });
+        else prev.base.copy(bone.quaternion);
+      }
       this.applyPoseBones(mode, dt, t);
       this.applyIdleLife(mode, dt, t, !!pose.talking);
+      // Natural-range clamp: head/neck may turn like a person's,
+      // never swivel. Deviation from this frame's clip pose is
+      // capped (head ~52°, neck ~34° each) by slerping back.
+      for (const [name, maxAngle] of [["Head", 0.9], ["NeckTwist01", 0.6], ["NeckTwist02", 0.6]]) {
+        const bone = procBones.get(name), prev = this._procPrev.get(name);
+        if (!bone || !prev) continue;
+        const q = bone.quaternion;
+        if (!Number.isFinite(q.x + q.y + q.z + q.w)) { q.copy(prev.base); continue; }
+        const angle = prev.base.angleTo(q);
+        if (angle > maxAngle) q.slerpQuaternions(prev.base, q, maxAngle / angle);
+        q.normalize();
+      }
+      for (const [name, bone] of procBones) {
+        const prev = this._procPrev.get(name);
+        if (prev) prev.post.copy(bone.quaternion);
+      }
       if (mode !== "lie") {
         const target = walking ? pose.heading : this.yaw;
         if (!Number.isFinite(this.modelYaw)) this.modelYaw = this.yaw;
@@ -3733,7 +3780,7 @@ export function createWorld(opts) {
       // A dress pick puts a real skirt on the figure; any other pick
       // (or a restore to usual) takes it back off.
       clearGuestGarments(av);
-      if (spec && spec.skirt && mesh.isSkinnedMesh) {
+      if (spec && mesh.isSkinnedMesh) { // 2.4.72: garments include her boots/shoes now, so build even without a skirt
         // opts.body is the WEARER's radius profile (Autumn's own, measured
         // from her mesh — a skirt on Aimmianna's profile sat forward of
         // her legs and her thighs poked out). Aimmianna keeps the default.
