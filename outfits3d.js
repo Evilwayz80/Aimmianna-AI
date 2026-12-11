@@ -92,11 +92,11 @@ export const OUTFIT_3D = {
   swim_violet_chain:   { top: ["#3d1a5c", "corset", "#3d1a5c"], bottom: ["#3d1a5c", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" }, bellychain: true },
   swim_black_mesh:     { top: ["#0d0c0f", "fishnet", "#121014"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" } },
   // Bikinis: contrasting top and bottom read as a two-piece (the waistband trim marks the split).
-  bikini_black_lace:   { top: ["#0d0c0f", "lace", "#1a1512"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" } },
+  bikini_black_lace:   { top: ["#0d0c0f", "lace", "#3a3a42"], bottom: ["#0d0c0f", "swimsuit", "#3a3a42"], shoes: ["#121014"], boots: { style: "heel", color: "#0d0c0f", accent: "#3a3a42" } }, // 2.4.76: Tony picture (black lace crisscross set) fills outfit35
   bikini_crimson_chain:{ top: ["#7a1620", "satin"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" }, bellychain: true },
   // Lingerie: bra + panties (corset/lace top + swimsuit bottom).
   lingerie_black_lace: { top: ["#0d0c0f", "corset", "#0d0c0f"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#0d0c0f", accent: "#8c1020" }, choker: true },
-  lingerie_crimson:    { top: ["#7a1620", "lace", "#1a1512"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "thighhigh" } },
+  lingerie_crimson:    { top: ["#5e1224", "lace", "#c06080"], bottom: ["#5e1224", "swimsuit", "#c06080"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#5e1224", accent: "#c06080" } }, // 2.4.76: Tony picture (burgundy rose corset set) fills outfit38
   lingerie_violet:     { top: ["#3d1a5c", "corset", "#3d1a5c"], bottom: ["#3d1a5c", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "thighhigh" }, choker: true },
   // Short shorts: denim cutoffs, leather, plaid (shorts kind = hot-pants coverage).
   shorts_denim_cutoff: { top: ["#121014", "knit"], bottom: ["#527aae", "shorts", "#e8e8e8"], shoes: ["#121014"], boots: { style: "chunky" } },
@@ -120,13 +120,13 @@ export const OUTFIT_3D = {
   // More bedroom (adult 18+): long silk slips, lace camisole set, robe, violet silk slip.
   bedroom_black_silk:  { top: ["#0d0c0f", "satin"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "fuzzy" }, skirt: { len: "knee", color: "#0d0c0f", folds: 10, sheer: 0.55, trim: "#1a1512" } },
   bedroom_crimson_silk:{ top: ["#7a1620", "satin"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "fuzzy" }, skirt: { len: "knee", color: "#7a1620", folds: 10, sheer: 0.55, trim: "#121014" } },
-  bedroom_plum_lace:   { top: ["#3d1a5c", "lace", "#1a1512"], bottom: ["#3d1a5c", "shorts", "#121014"], shoes: ["#121014"], boots: { style: "fuzzy" }, choker: true },
+  bedroom_plum_lace:   { top: ["#6e1a2e", "lace", "#f0e6da"], bottom: ["#6e1a2e", "shorts", "#f0e6da"], shoes: ["#121014"], boots: { style: "fuzzy", color: "#6e1a2e", accent: "#f0e6da" } }, // 2.4.76: Tony picture (burgundy/white lace bralette + shorts) fills outfit50
   bedroom_black_robe:  { top: ["#0d0c0f", "velvet"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "fuzzy" }, skirt: { len: "knee", color: "#0d0c0f", folds: 10, sheer: 0.6 }, choker: true },
   bedroom_violet_silk: { top: ["#3d1a5c", "satin"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "fuzzy" }, skirt: { len: "mini", color: "#3d1a5c", folds: 8, sheer: 0.6, trim: "#121014" }, bellychain: true },
   // More lingerie: bra + panties (corset/lace/fishnet top + swimsuit bottom).
   lingerie_plum_lace:  { top: ["#3d1a5c", "lace", "#1a1512"], bottom: ["#3d1a5c", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "thighhigh" }, choker: true },
   lingerie_crimson_silk:{ top: ["#7a1620", "satin"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "thighhigh" } },
-  lingerie_black_sheer:{ top: ["#0d0c0f", "fishnet", "#121014"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "thighhigh" }, bellychain: true },
+  lingerie_black_sheer:{ top: ["#0d0c0f", "fishnet", "#3a3a42"], bottom: ["#0d0c0f", "swimsuit", "#3a3a42"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#0d0c0f", accent: "#c0c0c8" }, bellychain: true }, // 2.4.76: Tony picture (black lace harness ring set) fills outfit55; rings/straps read via bellychain + silver accents
   // More swim one-pieces in the goth_beach cut.
   swim_plum_lace:      { top: ["#3d1a5c", "corset", "#3d1a5c"], bottom: ["#3d1a5c", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" } },
   swim_crimson_mesh:   { top: ["#7a1620", "fishnet", "#121014"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" }, choker: true },
@@ -287,7 +287,28 @@ export const OUTFIT_3D = {
   // brown boots (AI-art adult woman). Same pattern as cozy_knit /
   // oxblood_knit: knit top + mini skirt in the same brown carry the
   // sweater dress; boots are a single-colour repaint.
-  brown_knit_sweater_dress:{ top: ["#6b543a", "knit"], bottom: ["skin"], shoes: ["#6b543a"], boots: { style: "thighhigh", color: "#6b543a", accent: "#3a2a1a" }, skirt: { len: "mini", color: "#6b543a", folds: 8 } }
+  brown_knit_sweater_dress:{ top: ["#6b543a", "knit"], bottom: ["skin"], shoes: ["#6b543a"], boots: { style: "thighhigh", color: "#6b543a", accent: "#3a2a1a" }, skirt: { len: "mini", color: "#6b543a", folds: 8 } },
+  // ---- 2.4.76 new (Tony's product/mannequin pictures, outfit89-97).
+  // Five reserved specs were filled by matching pictures (outfit35
+  // bikini_black_lace, outfit37 lingerie_black_lace — spec untouched,
+  // it is her base look — outfit38 lingerie_crimson, outfit50
+  // bedroom_plum_lace, outfit55 lingerie_black_sheer); 30 of the 35
+  // remain unpickable. These nine matched no reserved spec, so they
+  // are new outfits. Colours/lace/graphics follow each picture;
+  // garter straps, bows and rings that have no 3D piece are carried
+  // by the picture and the closest accent, never faked as geometry.
+  // Tony's rule for this drop: any picture with a person in it —
+  // real or AI-generated, anyone who is not Aimmianna — is removed
+  // entirely, no spec built from it. Only product/mannequin shots.
+  pink_mint_lace:      { top: ["#f7a8c4", "lace", "#7fd8c8"], bottom: ["#f78fb8", "swimsuit", "#7fd8c8"], shoes: ["#f78fb8"], boots: { style: "heel", color: "#f78fb8", accent: "#7fd8c8" } },
+  black_red_floral_corset:{ top: ["#1a1216", "roses", "#b01a30"], bottom: ["#1a1216", "swimsuit", "#b01a30"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#121014", accent: "#b01a30" } },
+  pink_butterfly_lace: { top: ["#f2e8e4", "butterfly", "#e87aa0"], bottom: ["#f2e8e4", "swimsuit", "#1a1518"], shoes: ["#121014"], boots: { style: "heel", color: "#1a1518", accent: "#e87aa0" } },
+  black_white_floral_lace:{ top: ["#efe6da", "lace", "#1a1518"], bottom: ["#efe6da", "swimsuit", "#1a1518"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#1a1518", accent: "#efe6da" } },
+  black_patent_waspie:{ top: ["#121014", "lace", "#3a3a42"], bottom: ["#121014", "swimsuit", "#3a3a42"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#0d0c0f", accent: "#c9a24a" }, skirt: { len: "mini", color: "#121014", folds: 10, sheer: 0.45, pattern: "lace", patternAlt: "#3a3a42", laceTrim: "#3a3a42" } },
+  mint_sheer_bow:      { top: ["#bfe8e2", "bows", "#f06aa8"], bottom: ["#bfe8e2", "swimsuit", "#f06aa8"], shoes: ["#bfe8e2"], boots: { style: "heel", color: "#9fd8d2", accent: "#f06aa8" } },
+  black_floral_sheer:  { top: ["#1a1518", "roses", "#4a3a42"], bottom: ["#1a1518", "swimsuit", "#4a3a42"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#121014", accent: "#4a3a42" } },
+  black_floral_pearl:  { top: ["#1a1518", "roses", "#5a4a52"], bottom: ["#1a1518", "swimsuit", "#e8e0d8"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#121014", accent: "#e8e0d8" }, choker: true },
+  halloween_halter_shorts:{ top: ["#e86a10", "check", "#1a1518"], bottom: ["#1a1518", "shorts", "#e86a10"], shoes: ["#121014"], boots: { style: "chunky", color: "#121014", accent: "#e86a10" } }
 };
 
 /* 2.4.39 — AUTUMN_BODY: Autumn's own radius profile, measured from HER
@@ -598,6 +619,27 @@ function pattern(kind, x, y, base, alt, out, ov) {
         c = mix(base, alt, 0.2); shine = 0.95;
         if (centre || ((x % 9) === 4 || (y % 9) === 4)) { c = alt; shine = 1.3; }
       }
+      break;
+    }
+    case "butterfly": {
+      // 2.4.76: pink butterfly print (pink_butterfly_lace) — paired
+      // wing shapes in alt on a pale sheer base, dark body line.
+      const bx = ((x % 56) + 56) % 56 - 28, by = ((y % 56) + 56) % 56 - 28;
+      const wing = (Math.abs(bx) > 3 && Math.abs(bx) < 24 && Math.abs(by + Math.abs(bx) * 0.35) < 13) ||
+                   (Math.abs(bx) > 3 && Math.abs(bx) < 18 && Math.abs(by - 14) < 9);
+      if (Math.abs(bx) <= 2 && Math.abs(by) < 18) { c = mix(base, [20, 16, 20], 0.8); shine = 0.9; }
+      else if (wing) { c = alt; shine = 1.1; if (hash(x >> 2, y >> 2) > 0.82) c = mix(alt, [255, 255, 255], 0.45); }
+      else { c = base; shine = 1.05 + 0.15 * Math.sin((x + y) * 0.05); }
+      break;
+    }
+    case "bows": {
+      // 2.4.76: pink bow print on mint sheer (mint_sheer_bow) — two
+      // loops and a knot in alt, scattered on the sheer base.
+      const bx = ((x % 48) + 48) % 48 - 24, by = ((y % 48) + 48) % 48 - 24;
+      const loop = (Math.abs(Math.abs(bx) - 10) < 7 && Math.abs(by) < 6);
+      if (Math.abs(bx) <= 3 && Math.abs(by) <= 4) { c = mix(alt, [0, 0, 0], 0.25); shine = 1.15; }
+      else if (loop) { c = alt; shine = 1.12; }
+      else { c = base; shine = 1.1 + 0.18 * Math.sin((x + y) * 0.05); }
       break;
     }
     case "tattered": {
