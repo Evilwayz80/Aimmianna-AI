@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.72",
-  "webBuild": 313,
+  "webVersion": "2.4.73",
+  "webBuild": 314,
   "release": "beta",
-  "webNotes": "2.4.72 \u2014 Wardrobe detail, real boots, head-spin fix, memory warning fix, free voice. Her outfits get fabric weave, stitching, shading, real lace, shirt graphics (skulls, roses, moons, wings, paw), and a tattered witch dress with torn hem. Boots/shoes are real 3D pieces that change with the outfit \u2014 thigh-highs, knee boots, platforms, sneakers, heels, fuzzy, sandals. Her head can no longer spin around: procedural turns can never accumulate and head/neck are clamped to natural range. The 'last save damaged' warning on every load is fixed at the cause (a load-time throw was misread as a corrupt save; her memory was never wiped) and a truly damaged save now repairs itself once. Free voice: best female phone voice, enhanced/neural preferred, tuned to her with natural pauses and pacing, unlimited and free; Settings choice 'Her Gemini voice when it lasts' / 'Free voice always'; repeated Gemini lines are saved so they never burn free quota twice. See BUILD_NOTE_2.4.72.md.",
+  "webNotes": "2.4.73 \u2014 Her brain loop fixed, honest brain status, free voice always. A broken tool declaration (draftCode required a code field it never declared) could make Google reject every chat request while the connection test still passed, silently dropping her to programmed lines; fixed, and she now retries once plain if tools ever break a request. Settings shows her brain in plain words (connected / no key / quota spent / no connection / key refused / Google error); she says plainly once per outage why she can't think live, fallback lines vary and use what Tony just said (never the same line twice, no loop), a spent quota is not hammered, and she reconnects on her own and says so. Tony chose Free voice always: the tuned free phone voice is now her default, Settings can switch back anytime, and his choice persists. See BUILD_NOTE_2.4.73.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
