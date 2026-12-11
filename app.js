@@ -6147,30 +6147,58 @@ let deviceVoice = null;
    so plainly. Scoring: known young-female voice names first, then
    premium/enhanced/natural/neural voices, en-US, on-device; male
    voices are pushed right down so she never drops into one. */
-const FREE_VOICE_FEMALE = /samantha|ava|allison|susan|zira|aria|jenny|sonia|serena|karen|moira|fiona|tessa|veena|catherine|joana|luciana|emma|michelle|ana|zira|hazel|libby|maisie|natasha|clara|elsa|female|woman/;
+const FREE_VOICE_FEMALE = /samantha|ava|allison|susan|zira|aria|jenny|sonia|serena|karen|moira|fiona|tessa|veena|catherine|emma|michelle|ana|hazel|libby|maisie|natasha|female|woman/;
 const FREE_VOICE_MALE = /\bmale\b|daniel|fred|tom|david|mark|james|george|arthur|brian|christopher|eric|guy|roger|steffan|reed|rocko|grandpa|ralph|albert|bruce|junior/;
+/* 2.4.73 — English only, no exceptions. Tony's free voice came out in
+   Spanish because the old picker merely PENALISED a non-English voice
+   by 30 points: a Spanish female/enhanced voice could still outscore
+   every English voice on the phone. Language is now a hard filter
+   before scoring — en-US first, then any other English — and a
+   Spanish (or any non-English) voice can never be picked. */
+function freeVoiceLang(v) {
+  return String((v && v.lang) || "").trim().toLowerCase().replace(/_/g, "-");
+}
+function isEnglishFreeVoice(v) {
+  const lang = freeVoiceLang(v);
+  return lang === "en" || lang.indexOf("en-") === 0;
+}
 function scoreFreeVoice(v) {
+  if (!isEnglishFreeVoice(v)) return -Infinity;
   const name = (v.name || "").toLowerCase();
+  const lang = freeVoiceLang(v);
   let score = 0;
   if (FREE_VOICE_FEMALE.test(name)) score += 40;
   if (/premium|enhanced|natural|neural/.test(name)) score += 45; // 2.4.72: enhanced/neural voices sound real — prefer them strongly
-  if (v.lang === "en-US") score += 12;
-  else if (v.lang && v.lang.indexOf("en") === 0) score += 8;
-  else score -= 30; // she speaks English; a non-English voice is a last resort
+  if (lang === "en-us") score += 24; // US English first
+  else score += 12; // then any other English voice
   if (v.localService) score += 4; // on the phone: works offline, never runs out
-  if (name.indexOf("google") !== -1 && name.indexOf("en-us") !== -1) score += 6;
+  if (name.indexOf("google") !== -1 && (name.indexOf("en-us") !== -1 || name.indexOf("english") !== -1)) score += 6;
   if (name.indexOf("compact") !== -1 || name.indexOf("eloquence") !== -1) score -= 15; // the robot-y ones
   if (FREE_VOICE_MALE.test(name)) score -= 60;
   if (v.default) score += 1;
   return score;
 }
+function setFreeVoiceStatus(text) {
+  if (els.voiceStatus) els.voiceStatus.textContent = text;
+  const settingsStatus = document.getElementById("freeVoiceStatus");
+  if (settingsStatus) settingsStatus.textContent = text;
+}
 function pickDeviceVoice() {
-  if (!("speechSynthesis" in window)) { if (els.voiceStatus) els.voiceStatus.textContent = "Free voice: not available in this browser."; return null; }
+  if (!("speechSynthesis" in window)) { deviceVoice = null; setFreeVoiceStatus("Free voice: not available in this browser."); return null; }
   const voices = window.speechSynthesis.getVoices() || [];
+  const englishVoices = voices.filter(isEnglishFreeVoice);
   let best = null, bestScore = -Infinity;
-  voices.forEach((v) => { const sc = scoreFreeVoice(v); if (sc > bestScore) { bestScore = sc; best = v; } });
+  englishVoices.forEach((v) => { const sc = scoreFreeVoice(v); if (sc > bestScore) { bestScore = sc; best = v; } });
   deviceVoice = best || null;
-  if (els.voiceStatus && best) els.voiceStatus.textContent = "Free voice (phone voice, tuned to her): " + best.name + " — unlimited, no paying.";
+  if (best) {
+    setFreeVoiceStatus("Free voice (English phone voice, tuned to her): " + best.name + " (" + best.lang + ") — unlimited, no paying.");
+  } else if (voices.length) {
+    // Plain words in Settings, and she stays silent rather than
+    // speaking Spanish/non-English in the free voice.
+    setFreeVoiceStatus("Free voice: this phone has no English voice available, so she won't use a Spanish or other non-English voice. Add or download an English voice in the phone's speech settings, then reopen her.");
+  } else {
+    setFreeVoiceStatus("Free voice: waiting for this phone's English voice list…");
+  }
   return deviceVoice;
 }
 function freeVoiceMode() { return state.voiceMode === "free"; }
@@ -6240,10 +6268,13 @@ function speakDevice(text) {
     const finish = (ok) => { if (done) return; done = true; if (watch) clearInterval(watch); resolve(ok); };
     try {
       window.speechSynthesis.cancel();
-      // Voices often load late (iPhone especially) — re-pick at speak
-      // time so she never falls into the robot default just because
-      // the list was empty at boot.
-      if (!deviceVoice) pickDeviceVoice();
+      // Voices often load late (iPhone especially), and the list can
+      // change — re-pick at EVERY speak time. 2.4.73: the fresh pick
+      // is English-only; if no English voice exists, do not hand the
+      // line to the phone default, because that default is exactly
+      // how she ended up speaking Spanish.
+      pickDeviceVoice();
+      if (!deviceVoice || !isEnglishFreeVoice(deviceVoice)) { finish(false); return; }
       const chunks = speechChunks(text);
       if (!chunks.length) { finish(false); return; }
       const baseRate = (state.voiceRate || 1) * 0.98;
@@ -6253,7 +6284,8 @@ function speakDevice(text) {
         if (idx >= chunks.length) { finish(spokeAny); return; }
         const chunk = chunks[idx++];
         const u = new SpeechSynthesisUtterance(chunk.text);
-        if (deviceVoice) { u.voice = deviceVoice; if (deviceVoice.lang) u.lang = deviceVoice.lang; }
+        u.voice = deviceVoice;
+        u.lang = deviceVoice.lang || "en-US"; // verified English above
         // Natural variation, tuned to her: warm base pitch, questions
         // lift, excitement brightens, long clauses ease the pace.
         const vary = ((idx * 37) % 5 - 2) * 0.012; // tiny deterministic drift, never monotone
@@ -8937,7 +8969,12 @@ async function saveSharedFile(file, opts) {
   if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return null; }
   if (!permOn("photos")) { askPerm("photos", "Photos & Files are off — turn on Photos & Files in Permissions if you want to send me files."); return null; }
   if (!file) return null;
-  if (file.size > FILES_MAX_BYTES) { toast("That file is over 50 MB — too big for Our Files. Send it to Muse in chat instead and he'll handle it."); return null; }
+  /* 2.4.73: ANY file type goes in whole — the picker accepts every
+     type, so Android never greys a zip (or anything else) out by MIME or
+     extension. The only size/type rule left is enforced here, in
+     plain words: over 50 MB is refused, everything else is stored
+     as the exact original bytes and downloads back byte-for-byte. */
+  if (file.size > FILES_MAX_BYTES) { toast("That file is " + filesSize(file.size) + " — over the 50 MB limit, too big for Our Files. Send it to Muse in chat instead and he'll handle it."); return null; }
   const id = uid();
   const meta = { id, name: file.name || "file", type: filesTypeFor(file.name, file.type), size: file.size || 0, at: Date.now(), cloud: false, thumb: null };
   if (/^image\//.test(file.type)) { meta.thumb = await new Promise((res) => downscaleImage(file, 240, (d) => res(d || null))); }
@@ -12657,7 +12694,7 @@ function refreshVoiceModeUI() {
   if (g) g.checked = !freeVoiceMode();
   if (f) f.checked = freeVoiceMode();
   if (st) st.textContent = freeVoiceMode()
-    ? "Free voice always: she talks in the best female voice this phone offers, tuned to her. Unlimited and free — it is the phone's voice, not her Gemini voice."
+    ? "Free voice always: she talks in the best female English voice this phone offers, tuned to her. Unlimited and free — it is the phone's voice, not her Gemini voice."
     : "Her Gemini voice when it lasts: repeated lines are saved so they never use the free voice twice, and when the free Gemini voice runs out she keeps talking in her free phone voice, tuned to her. She never goes silent.";
 }
 for (const [id, mode] of [["voiceModeGemini", "gemini"], ["voiceModeFree", "free"]]) {
