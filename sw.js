@@ -10,7 +10,7 @@
    goes into the version cache either.
    2.4.24 — models are Draco-compressed; the Draco decoder (vendor/draco/)
    is precached with the shell so the first model load never waits on it. */
-const VERSION = "aimmianna-3d-v2.4.73b";
+const VERSION = "aimmianna-3d-v2.4.73c";
 const MODELS_CACHE = "aimmianna-models";
 const MAX_VERSION_CACHE_BYTES = 5 * 1024 * 1024;
 const SHELL = [
@@ -42,8 +42,108 @@ function cacheableInVersion(res) {
   const len = Number(res.headers.get("content-length") || 0);
   return !len || len <= MAX_VERSION_CACHE_BYTES; // unknown length: allow (small shell files); known big files: never
 }
+/* 2.4.73 — Share to Aimmianna (Android Web Share Target).
+   Tony's Samsung picker browses INTO a zip like a folder instead of
+   sending it whole, so she now appears in the Android share sheet:
+   Share -> Aimmianna sends the file here as a multipart POST. The
+   file is stored WHOLE in the same Our Files IndexedDB store the
+   picker uses ("aimmianna-files-v1"), with the same 50 MB limit and
+   a plain-words refusal over it. A small receipt in a separate
+   share database tells the app what landed, so it can open Our
+   Files and confirm plainly. Shared text/links ride in the receipt
+   and become a note. Guests never see Our Files: the app mirrors
+   the device role into the share database, and a guest device's
+   share is refused here before anything is stored. This works from
+   the installed app on Android; iPhone Safari offers no share
+   target, and the app says so plainly. */
+const SHARE_FILES_DB = "aimmianna-files-v1";
+const SHARE_DB = "aimmianna-share-v1";
+const SHARE_MAX_BYTES = 50 * 1024 * 1024;
+function shareId() {
+  try { if (self.crypto && self.crypto.randomUUID) return self.crypto.randomUUID(); } catch (e) {}
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+}
+function shareDbOpen(name, stores) {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(name, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      for (const store of stores) {
+        if (!db.objectStoreNames.contains(store)) db.createObjectStore(store, { keyPath: "id" });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("share-idb-open"));
+  });
+}
+function shareIdbRequest(dbName, stores, store, mode, run) {
+  return shareDbOpen(dbName, stores).then((db) => new Promise((resolve, reject) => {
+    const req = run(db.transaction(store, mode).objectStore(store));
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("share-idb"));
+  }));
+}
+function shareFileType(name, type) {
+  const m = String(name || "").toLowerCase().match(/\.([a-z0-9]+)$/);
+  const ext = m ? m[1] : "";
+  if (ext === "zip") return "application/zip";
+  if (ext === "json") return "application/json";
+  if (["java", "kt", "xml", "py", "js", "html", "css", "gradle", "sh", "properties", "yml", "yaml"].indexOf(ext) !== -1) return "text/plain";
+  return type || "";
+}
+async function handleShareTarget(request) {
+  const receipt = {
+    id: shareId(), at: Date.now(), status: "ok",
+    saved: [], refused: [], title: "", text: "", url: ""
+  };
+  try {
+    const roleRec = await shareIdbRequest(SHARE_DB, ["receipts", "meta"], "meta", "readonly", (s) => s.get("role")).catch(() => null);
+    const form = await request.formData();
+    receipt.title = String(form.get("title") || "").slice(0, 300);
+    receipt.text = String(form.get("text") || "").slice(0, 2000);
+    receipt.url = String(form.get("url") || "").slice(0, 2000);
+    const files = form.getAll("files").filter((f) => f && typeof f === "object" && typeof f.size === "number" && f.name);
+    if (roleRec && roleRec.role === "guest") {
+      receipt.status = "guest";
+      receipt.saved = [];
+      receipt.refused = files.map((f) => ({ name: f.name || "file", size: f.size || 0, reason: "guest" }));
+      receipt.title = ""; receipt.text = ""; receipt.url = "";
+    } else {
+      for (const file of files) {
+        if (file.size > SHARE_MAX_BYTES) {
+          receipt.refused.push({ name: file.name || "file", size: file.size || 0, reason: "too-big" });
+          continue;
+        }
+        const meta = {
+          id: shareId(), name: file.name || "file",
+          type: shareFileType(file.name, file.type), size: file.size || 0,
+          at: Date.now(), cloud: false, thumb: null
+        };
+        try {
+          await shareIdbRequest(SHARE_FILES_DB, ["files"], "files", "readwrite", (s) => s.put({ ...meta, blob: file }));
+          receipt.saved.push(meta);
+        } catch (e) {
+          receipt.refused.push({ name: meta.name, size: meta.size, reason: "storage" });
+        }
+      }
+    }
+  } catch (e) {
+    receipt.status = "error";
+  }
+  try {
+    await shareIdbRequest(SHARE_DB, ["receipts", "meta"], "receipts", "readwrite", (s) => s.put(receipt));
+  } catch (e) { /* the file itself is already in Our Files; only the confirmation receipt is lost */ }
+  const landing = new URL("./index.html?shared=" + encodeURIComponent(receipt.id), self.registration.scope);
+  return Response.redirect(landing.href, 303);
+}
 self.addEventListener("fetch", (e) => {
-  const req = e.request; if (req.method !== "GET") return;
+  const req = e.request;
+  const reqUrl = new URL(req.url);
+  if (req.method === "POST" && reqUrl.origin === location.origin && reqUrl.pathname.endsWith("/share-target")) {
+    e.respondWith(handleShareTarget(req));
+    return;
+  }
+  if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== location.origin || url.pathname.indexOf("/api/") !== -1 || url.pathname.endsWith("version.json")) return;
   // Model chunks: their own persistent cache, keyed by full URL (?v= included).
