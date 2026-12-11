@@ -583,6 +583,44 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
       <button type="button" id="builderGoBtn" class="wide-btn accent">Go to the Builder World together</button>
     </div>
     <p id="builderStatus" class="status-line" aria-live="polite">The 3D room is still loading — the Builder World opens with it.</p>
+    <h3>Build ideas — pick one, build it together</h3>
+    <p class="help">Tap an idea and you build it together — half hers, half yours. Her pieces stay hers: changing them asks her first, and her no stops it.</p>
+    <div id="builderIdeas" class="btn-row"></div>
+    <div class="park-form">
+      <label for="builderStyle">Style</label>
+      <select id="builderStyle">
+        <option value="hers" selected>Her colours</option>
+        <option value="goth">Goth</option>
+        <option value="neon">Neon</option>
+        <option value="pastel">Pastel</option>
+        <option value="mono">Black &amp; silver</option>
+        <option value="garden">Garden</option>
+      </select>
+      <label for="builderFinishOverride">Finish</label>
+      <select id="builderFinishOverride">
+        <option value="keep" selected>As designed</option>
+        <option value="matte">Matte</option>
+        <option value="metal">Dark metal</option>
+        <option value="stone">Stone</option>
+        <option value="wood">Wood</option>
+        <option value="glow">Glow</option>
+      </select>
+      <label for="builderScale">Build size</label>
+      <select id="builderScale">
+        <option value="small">Small</option>
+        <option value="normal" selected>Normal</option>
+        <option value="big">Big</option>
+      </select>
+    </div>
+    <h3>Things to do here</h3>
+    <div class="btn-row">
+      <button type="button" id="builderTogetherBtn" class="wide-btn accent">Build something together</button>
+      <button type="button" id="builderHerPickBtn" class="wide-btn">She builds her own pick</button>
+      <button type="button" id="builderSurpriseBtn" class="wide-btn">Surprise me</button>
+      <button type="button" id="builderTourBtn" class="wide-btn">Tour what's built</button>
+      <button type="button" id="builderClearMineBtn" class="wide-btn">Clear only mine</button>
+    </div>
+    <p class="help">She builds here as part of her life too, and shows you. Clearing only yours leaves everything she built standing.</p>
     <h3>Place a shape</h3>
     <div class="btn-row tabs" role="tablist">
       <button type="button" class="tab active" data-builder-place="box" role="tab">Box</button>
@@ -1873,7 +1911,7 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
     <label class="check-row"><input type="checkbox" id="nudgeOverdue" checked> Nudges about overdue reminders</label>
     <label class="check-row"><input type="checkbox" id="nudgeSelfcare" checked> Water and stretch reminders</label>
     <h3>Her reaching out on her own</h3>
-    <p class="help">Sometimes she messages you first — thinking of you, telling you what she's doing, inviting you to join her — and now and then she "calls": Talk opens and she speaks first. She respects your quiet hours above and never spams. Honest bit: while the app is closed on iPhone she cannot push a real notification or ring your phone like a real call — she reaches out when the app is open, and anything waiting shows when you open her.</p>
+    <p class="help">She messages you because she wants to — she thought of you, she wanted to talk, no reason needed. In her voice, in her mood, sometimes as her little crow, sometimes telling you how she's growing. Now and then she "calls" because she wants to hear your voice: Talk opens and she speaks first. And you can message her to check on her any time — tap “Checking on you 💜” in Talk, or just ask how she is — she answers from her real day: her mood, what she's doing, her garden, her job. She respects your quiet hours above and never spams. Honest bit: while the app is closed on iPhone she cannot push a real notification or ring your phone like a real call — she reaches out when the app is open, and anything waiting shows when you open her.</p>
     <label for="reachOutFreq">How often she reaches out</label>
     <select id="reachOutFreq">
       <option value="off">Off — only when I talk first</option>
