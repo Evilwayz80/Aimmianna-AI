@@ -726,7 +726,7 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
       <button type="button" id="sendBtn">Send</button>
       <button type="button" id="micBtn" aria-label="Voice chat — tap to talk">🎙</button>
       <input type="file" id="imgPicker" accept="image/*" hidden>
-      <input type="file" id="filePicker" accept="image/*,video/*,.pdf,.txt,.md,.doc,.docx,.zip,.java,.kt,.xml,.json,.py,.js,.html,.css,.gradle,.sh,.properties,.yml,.yaml" hidden>
+      <input type="file" id="filePicker" accept="*/*" hidden>
     </div>
     <p id="voiceNote" class="status-line" hidden>Voice listening doesn't work in this browser on iPhone — type to me instead and I'll still talk back.</p>
     <details id="pickupPanel" class="memory-box" hidden>
@@ -1396,7 +1396,7 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
     <div id="thingsList"></div>
   </section>
   <section id="filesSection" aria-label="Our Files">
-    <p class="help">Our Files — photos, videos and files you send her, including zip and code files, kept in one place you both can open. Tony only: guests never see this. Files live on this phone first, and in her private cloud store too when the cloud is on, so your other phone sees the same files.</p>
+    <p class="help">Our Files — any file you send her, including a whole zip and code files, kept in one place you both can open. Nothing is greyed out by type. Tony only: guests never see this. Files live on this phone first, and in her private cloud store too when the cloud is on, so your other phone sees the same files.</p>
     <div class="btn-row"><button type="button" id="filesUploadBtn" class="wide-btn accent">📎 Send her a photo, video or file</button></div>
     <p id="filesStatus" class="status-line"></p>
     <div id="filesList" class="files-list"></div>
@@ -1939,7 +1939,8 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
     <label class="check-row"><input type="radio" name="voiceMode" id="voiceModeGemini" value="gemini"> Her Gemini voice when it lasts</label>
     <label class="check-row"><input type="radio" name="voiceMode" id="voiceModeFree" value="free"> Free voice always</label>
     <p id="voiceModeStatus" class="status-line" aria-live="polite"></p>
-    <p class="help">The free voice is this phone's own voice, picked as the best female voice the phone offers and tuned to sound as close to her as the phone allows. It is not her Gemini voice — nobody is faking that — but it is unlimited and free, forever. Repeated lines in her Gemini voice are saved, so the same line never uses the free Gemini voice twice.</p>
+    <p id="freeVoiceStatus" class="status-line" aria-live="polite">Free voice: checking this phone's English voices…</p>
+    <p class="help">The free voice is this phone's own English voice — US English first, then other English, never Spanish or another language — picked as the best female English voice the phone offers and tuned to sound as close to her as the phone allows. It is not her Gemini voice — nobody is faking that — but it is unlimited and free, forever. Repeated lines in her Gemini voice are saved, so the same line never uses the free Gemini voice twice.</p>
     <label class="check-row"><input type="checkbox" id="geminiVoiceOn"> Use Gemini voice for Gemini chat replies</label>
     <label for="geminiVoice">Gemini voice style</label>
     <select id="geminiVoice">
