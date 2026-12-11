@@ -169,7 +169,19 @@ label { display: block; font-size: 14px; color: var(--muted); margin-top: 10px; 
    as a narrow strip in a full-width panel with dark bars left and right.
    The image keeps its fixed 380px height (same as before) and width auto,
    so both the default figure and every outfit picture keep their aspect. */
-.preview-wrap { width: fit-content; max-width: 100%; margin: 0 auto; text-align: center; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; }
+.preview-wrap { width: fit-content; max-width: 100%; margin: 0 auto; text-align: center; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; position: sticky; top: 0; z-index: 6; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+.preview-wrap img { height: min(380px, 42vh) !important; }
+/* 2.4.79 rotating try-on closet carousel */
+.closet-carousel { display: flex; align-items: center; gap: 6px; margin: 10px 0 4px; }
+.closet-carousel .car-nav { flex: 0 0 auto; width: 44px; height: 64px; font-size: 26px; border-radius: 14px; background: var(--panel2); border: 1px solid var(--border); color: var(--text); cursor: pointer; }
+.closet-carousel .car-track { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 8px; overflow: hidden; perspective: 700px; min-height: 168px; touch-action: pan-y; }
+.closet-carousel .car-card { flex: 0 0 auto; width: 104px; padding: 6px; border-radius: 14px; background: var(--panel2); border: 1px solid var(--border); color: var(--text); text-align: center; cursor: pointer; transition: transform .35s ease, opacity .35s ease; }
+.closet-carousel .car-card img { width: 100%; height: 104px; object-fit: contain; display: block; border-radius: 10px; }
+.closet-carousel .car-card .car-name { display: block; font-size: 11px; margin-top: 4px; line-height: 1.25; }
+.closet-carousel .car-card.side { transform: rotateY(38deg) scale(.82); opacity: .55; }
+.closet-carousel .car-card.side.r { transform: rotateY(-38deg) scale(.82); }
+.closet-carousel .car-card.center { transform: scale(1.06); border-color: var(--gold, #d4af37); box-shadow: 0 10px 28px rgba(0,0,0,.5); }
+.closet-carousel .car-count { text-align: center; font-size: 12px; color: var(--muted); margin: 2px 0 8px; }
 .preview-wrap img { display: block; height: 380px; width: auto; max-width: 100%; object-fit: contain; }
 .pick-list { display: flex; flex-direction: column; gap: 8px; }
 .pick-list button { text-align: left; }
@@ -335,7 +347,8 @@ video, audio { width: 100%; margin: 8px 0; border-radius: 10px; }
 #menuVoiceBtn, #savedOpenBtn { text-align: left; }
 .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
 .quick-chips:empty { display: none; }
-.chip { font-size: 13px; min-height: 30px; padding: 4px 12px; border-radius: 15px; background: var(--panel2); border: 1px solid var(--border); color: var(--text); }
+.quick-chip { font-size: 13px; min-height: 34px; padding: 6px 14px; border-radius: 17px; background: var(--panel2); border: 1px solid var(--border); color: var(--text); pointer-events: auto; cursor: pointer; }
+.quick-chip:active { background: var(--accent, #7b2fbe); color: #fff; }
 .chip-wrap { display: inline-flex; align-items: center; gap: 2px; }
 .chip-x { font-size: 11px; min-height: 24px; width: 24px; padding: 0; border-radius: 50%; background: transparent; border: 1px solid var(--border); color: var(--muted); }
 #attachBtn { min-height: 38px; width: 38px; padding: 0; border-radius: 50%; font-size: 18px; line-height: 1; flex: none; align-self: center; }
@@ -443,7 +456,7 @@ body.sheet-open .hud.chip { opacity: 0; pointer-events: none; }
 }
 #roomSelect.active { border-color: var(--gold); color: var(--gold); }
 #roomSelect option { background: #18121e; color: var(--text); }
-.chip {
+.hud.chip {
   top: calc(var(--safe-t) + 56px); left: 50%; transform: translateX(-50%);
   font-size: 12px; color: var(--muted); padding: 4px 12px; border-radius: 999px;
   background: rgba(10, 8, 14, .55); border: 1px solid rgba(58, 43, 69, .7);
