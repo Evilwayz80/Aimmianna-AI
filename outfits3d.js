@@ -1197,28 +1197,76 @@ function bootLegGeometry(skeleton, sideSign, style, body) {
   const st = BOOT_STYLES[style] || BOOT_STYLES.chunky;
   const B = body || BODY;
   const scale = Math.min(1.18, Math.max(0.92, ((B.r && B.r[8] && B.r[8][16]) || 0.088) / 0.088));
-  const cx = B.cx + sideSign * 0.046 * scale, cz = B.cz;
   const thigh = boneIndex(skeleton, sideSign > 0 ? "L_Thigh" : "R_Thigh");
   const calf = boneIndex(skeleton, sideSign > 0 ? "L_Calf" : "R_Calf");
   const foot = boneIndex(skeleton, sideSign > 0 ? "L_Foot" : "R_Foot");
   const pos = [], uv = [], si = [], sw = [], idx = [];
-  const A = 20;
-  const prof = [
-    [st.top, 0.047], [st.top - 0.05, 0.044], [0.30, 0.040], [0.25, 0.037],
-    [0.18, 0.036], [0.12, 0.032], [0.075, 0.028], [0.045, 0.027]
-  ].filter((p, i, arr) => p[0] <= st.top + 0.001 && (i === 0 || p[0] < arr[i - 1][0]));
-  if (prof[0][0] < st.top) prof.unshift([st.top, 0.047]);
+  const A = 28;
+  /* 2.4.73 — boots wrap the WHOLE leg, front and back. The 2.4.72
+     shaft was a full tube, but every row was centred on the hip axis
+     (B.cz). Her leg centre moves backwards as it goes down: measured
+     on her morphed model it sits about 0.008 behind that axis at
+     thigh height, 0.020 behind at the knee, and 0.032-0.037 behind
+     through the calf and ankle. The old tube therefore poked out of
+     the FRONT of her calf/ankle while its back half stayed buried
+     inside the leg — exactly Tony's report: from behind, bare leg,
+     not boot. Every boot style shared the same centre, so every
+     style had the same front-only fault below the knee.
+     These rows are the measured leg cross-sections (centre offsets
+     from the wearer profile axis, then leg radii), with about
+     0.009 clearance added all the way round. The shaft is centred
+     on the leg at EACH height and sized wider/deeper than the leg
+     at that height, so the closed tube encloses her front, sides,
+     and back while the existing thigh/calf/foot skin weights carry
+     it through turns and walking. */
+  const measured = [
+    // y, |centre x offset|, centre z offset, radius x, radius z
+    [0.405, 0.045, -0.008, 0.049, 0.053],
+    [0.355, 0.041, -0.007, 0.045, 0.049],
+    [0.300, 0.037, -0.012, 0.039, 0.040],
+    [0.250, 0.036, -0.020, 0.037, 0.043],
+    [0.180, 0.037, -0.037, 0.037, 0.033],
+    [0.150, 0.035, -0.035, 0.033, 0.031],
+    [0.120, 0.034, -0.036, 0.033, 0.035],
+    [0.095, 0.038, -0.032, 0.031, 0.038],
+    [0.075, 0.036, -0.032, 0.032, 0.038],
+    [0.055, 0.036, -0.025, 0.034, 0.045],
+    [0.045, 0.036, -0.020, 0.035, 0.047]
+  ];
+  const atY = (y) => {
+    if (y >= measured[0][0]) return measured[0].slice(1);
+    for (let i = 0; i < measured.length - 1; i++) {
+      const hi = measured[i], lo = measured[i + 1];
+      if (y <= hi[0] && y >= lo[0]) {
+        const t = (hi[0] - y) / Math.max(0.0001, hi[0] - lo[0]);
+        return hi.slice(1).map((v, k) => v + (lo[k + 1] - v) * t);
+      }
+    }
+    return measured[measured.length - 1].slice(1);
+  };
+  const rowYs = [st.top, ...measured.map((p) => p[0]).filter((y) => y < st.top - 0.004 && y > 0.045), 0.045]
+    .filter((y, i, arr) => i === 0 || y < arr[i - 1] - 0.002);
+  const prof = rowYs.map((y) => [y, ...atY(y)]);
+  // The foot, sole, heel, and sandal straps use the ANKLE centre, not
+  // the hip axis. That also moves them back onto her real foot: the
+  // measured foot runs z -0.017..0.130 in BODY space, and the old
+  // hip-axis placement put the sole/heel about 0.032 too far forward.
+  const ankle = atY(0.075);
+  const cx = B.cx + sideSign * ankle[0] * scale;
+  const cz = B.cz + ankle[1] * scale;
   const weightFor = (y) => {
     const tW = Math.min(1, Math.max(0, (y - 0.24) / 0.10));
     const fW = Math.min(1, Math.max(0, (0.11 - y) / 0.06));
     const cW = Math.max(0, 1 - tW - fW);
     return [thigh, calf, foot, tW, cW, fW];
   };
-  prof.forEach(([y, r], row) => {
+  prof.forEach(([y, centreX, centreZ, radiusX, radiusZ], row) => {
+    const rowCx = B.cx + sideSign * centreX * scale;
+    const rowCz = B.cz + centreZ * scale;
     for (let a = 0; a <= A; a++) {
       const th = -Math.PI + 2 * Math.PI * (a % A) / A;
-      const px = cx + Math.sin(th) * r * scale;
-      const pz = cz + Math.cos(th) * r * 1.08 * scale;
+      const px = rowCx + Math.sin(th) * radiusX * scale;
+      const pz = rowCz + Math.cos(th) * radiusZ * scale;
       pos.push(px, y, pz);
       uv.push(a / A, 1 - row / Math.max(1, prof.length - 1));
       const w = weightFor(y);
