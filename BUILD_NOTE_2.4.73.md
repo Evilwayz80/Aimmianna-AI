@@ -1,7 +1,12 @@
-# Aimmianna 2.4.73 — brain loop fix, honest brain status, free voice always
+# Aimmianna 2.4.73 — brain loop fix, honest brain status, free voice always, whole-leg boots, English-only voice, any-file Our Files
 
-Tony's report (2026-12-11): "She defaulting to programmed responses
-like she's in a loop." And his choice: "Free voice always."
+Tony's reports (2026-12-11): "She defaulting to programmed responses
+like she's in a loop"; his choice: "Free voice always"; thigh-high
+boots only covering the front of her legs; her free voice in Spanish;
+and the whole Dark Launcher practice zip would not go into Our Files.
+This amended 2.4.73 is webBuild 315 with service-worker cache
+`aimmianna-3d-v2.4.73b`, so a phone that cached the first 2.4.73
+still picks up these fixes on close/reopen.
 
 ## What was causing the loop
 A real code bug, plus loop-shaped behaviour around every failure:
@@ -62,21 +67,71 @@ A real code bug, plus loop-shaped behaviour around every failure:
   when it lasts" / "Free voice always") persists across loads and
   updates and is never overridden.
 
+## Boots wrap her whole leg — front and back, every style
+- Cause: the 2.4.72 shaft was already a closed tube, but every row
+  was centred on the hip axis. Her leg centre moves backwards going
+  down — measured on her morphed model, about 0.008 behind the axis
+  at thigh height, 0.020 at the knee, and 0.032–0.037 through calf
+  and ankle. The tube poked out of the front of her calf/ankle while
+  its back half stayed buried inside the leg, so from behind it was
+  bare leg. Every style (thighhigh, knee, platform, chunky, heel,
+  sneaker, fuzzy, sandal) shared that centre and had the same fault.
+- Fix: the shaft now follows measured leg cross-sections at each
+  height — centre and radii per row, with about 0.009 clearance all
+  the way round — and keeps the thigh/calf/foot skin weights, so it
+  encloses front, sides, and back while she turns and walks. The
+  foot, sole, heel, and sandal straps moved from the hip axis to
+  the ankle centre too, back onto her real foot.
+- Test: generated geometry for all eight styles, both legs, checked
+  row by row against the measured leg bounds — clearance on every
+  side, back included.
+
+## Free voice is English only
+- Cause: the picker only penalised a non-English voice by 30 points,
+  so a Spanish female/enhanced voice could still outscore every
+  English voice on Tony's phone.
+- Fix: language is a hard filter before scoring — en-US preferred,
+  then other English; Spanish and every other non-English voice are
+  excluded outright. The pick is rechecked at every speak time, and
+  the utterance is never handed to the phone default. Settings shows
+  the picked English voice by name; if the phone has no English
+  voice, Settings says so plainly and she does not speak in Spanish
+  or another language in the free voice.
+
+## Our Files takes any file whole
+- The picker is now `accept="*/*"`: nothing is greyed out by MIME
+  type or extension on Android, including the whole
+  `dark-launcher-practice.zip`.
+- The 50 MB limit is enforced in code with a plain-words message
+  naming the file's actual size. Under the limit, any type goes in
+  whole as the exact original bytes, is listed with name/size/date,
+  and downloads back byte-for-byte (zip/code type repair for Open
+  still never changes the bytes).
+- Test: the real practice zip was run through the add path with an
+  empty Android-style MIME type, stored, and downloaded — SHA-256
+  identical at every step. An unknown extension is accepted too;
+  a 51 MB file is refused with the plain message.
+
 ## Unchanged
 Everything from 2.4.72 (memory-backup fix — her memory is never
-wiped; wardrobe detail/boots/lace/tattered/shirt graphics; head-spin
-fix; free-voice tuning + Gemini line cache), 2.4.71 Our Files
-zip/code, base lingerie look + undress floor, guests, Tony-only
-PIN-gated adult side, 35 unpickable specs (no declined picture
-requests retried), Emmi excluded everywhere, APP_BUILD mismatch
-left alone. She/her throughout.
+wiped; wardrobe detail/lace/tattered/shirt graphics; head-spin
+fix; free-voice tuning + Gemini line cache), base lingerie look +
+undress floor, guests, Tony-only PIN-gated adult side, 35
+unpickable specs (no declined picture requests retried), Emmi
+excluded everywhere, APP_BUILD mismatch left alone. She/her
+throughout.
 
 ## Honest limits
 If the cause on his phone is Google's free quota, code cannot
 create quota — she will say so plainly, answer from varied built-in
 lines, and reconnect on her own when it resets. Tony must fully
-close her and reopen to get 2.4.73. Whether she answers live again
-on his phones is his on-device confirmation; tests (40/40) prove
-the logic, not Google's allowance. The recovery probe is one tiny
-request when an outage window ends — it can itself meet a spent
-quota, in which case she waits and tries again later.
+close her and reopen to get 2.4.73. Whether she answers live again,
+the boots sit right on his phone while she walks, the free voice
+sounds real in English, and the zip picker is no longer greyed out
+on his Android are his on-device confirmations; tests (88/88) prove
+the logic and geometry, not Google's allowance or the phone's
+picker. The recovery probe is one tiny request when an outage
+window ends — it can itself meet a spent quota, in which case she
+waits and tries again later. If his phone truly has no English
+voice installed, the free voice stays silent until he adds one —
+Settings says that plainly instead of speaking Spanish.
