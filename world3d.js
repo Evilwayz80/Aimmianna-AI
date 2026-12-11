@@ -396,9 +396,15 @@ export const ROOMS = {
   park:     { id: "park",     label: "Skate Park",  x0: 3,   x1: 11 },
   // Builder World (2.4.22): the open field south of the park — build
   // anything from shapes, then walk around in it.
-  builder:  { id: "builder",  label: "Builder World", x0: 2, x1: 12 }
+  builder:  { id: "builder",  label: "Builder World", x0: 2, x1: 12 },
+  // Beach & Pool (2.4.79): south of the Builder World, through the gate
+  // in its south fence — sand, a pool, the ocean and waves to surf.
+  beach:    { id: "beach",    label: "Beach & Pool", x0: 2, x1: 12 },
+  // Her nail & hair salon (2.4.79): a real room east of the ritual
+  // room — chair, mirror, nail table, shelves of stock and supplies.
+  salon:    { id: "salon",    label: "Her Salon",   x0: 20.5, x1: 26 }
 };
-const ROOM_ORDER = ["bedroom", "living", "kitchen", "bathroom", "ritual"];
+const ROOM_ORDER = ["bedroom", "living", "kitchen", "bathroom", "ritual", "salon"]; // 2.4.79: + her salon
 const Z_BACK = -4, Z_FRONT = 3.4, WALL_H = 3.4, HALL_Z = 1.9;
 
 export const SPOTS = {
@@ -440,7 +446,18 @@ export const SPOTS = {
   rail:           { room: "park",     x: 6.0,   z: 13.2 },
   bowl:           { room: "park",     x: 9.3,   z: 15.0 },
   ramp:           { room: "park",     x: 9.0,   z: 10.6 },
-  builder_center: { room: "builder",  x: 7.0,   z: 22.0 }
+  builder_center: { room: "builder",  x: 7.0,   z: 22.0 },
+  // Beach & Pool spots (2.4.79) — sand z 26.5..32.6, ocean z 32.6..36.
+  beach_center:   { room: "beach",    x: 7.0,   z: 29.6 },
+  towel:          { room: "beach",    x: 5.7,   z: 30.7, pose: "lie" },
+  shore:          { room: "beach",    x: 8.4,   z: 32.1 },
+  surf:           { room: "beach",    x: 7.6,   z: 34.1 },
+  pool:           { room: "beach",    x: 3.9,   z: 29.9, pose: "swim" },
+  pool_deck:      { room: "beach",    x: 3.9,   z: 28.1 },
+  // Salon spots (2.4.79).
+  salon_chair:    { room: "salon",    x: 23.2,  z: -2.45, pose: "art" },
+  salon_nails:    { room: "salon",    x: 21.7,  z: -2.45, pose: "art" },
+  salon_center:   { room: "salon",    x: 23.2,  z: 0.7 }
 };
 export const ROOM_SPOTS = {
   bedroom: ["bedside", "vanity", "nightstand", "bedroom_center", "bed", "window"],
@@ -450,11 +467,15 @@ export const ROOM_SPOTS = {
   yard: ["yard_center", "pond", "flowers", "bench", "sakura", "hammock", "bamboo"],
   ritual: ["ritual_center", "altar", "ritual_rug", "ritual_mirror", "staff"],
   park: ["park_center", "halfpipe", "rail", "bowl", "ramp"],
-  builder: ["builder_center"]
+  builder: ["builder_center"],
+  beach: ["beach_center", "towel", "shore", "surf", "pool", "pool_deck"],
+  salon: ["salon_chair", "salon_nails", "salon_center"]
 };
 export function roomAt(x, z) {
   // Builder World (2.4.22) sits south of the park (z > 17.5, x 2..12) —
   // check it before the park, which shares the same x range further north.
+  // The beach (2.4.79) sits south of the Builder World (z > 26.5).
+  if (z != null && z > 26.5 && x >= 2 && x <= 12) return "beach";
   if (z != null && z > 17.5 && x >= 2 && x <= 12) return "builder";
   // The park sits south of the yard fence (z > 8.2, x 3..11) — check it
   // before the yard, which shares the same x range closer to the house.
@@ -548,10 +569,107 @@ function posterTex(kind) {
       g.fillStyle = grd; g.beginPath(); g.arc(128, 130, 64, 0, Math.PI * 2); g.fill();
       g.fillStyle = "#120a14"; g.beginPath(); g.arc(156, 112, 54, 0, Math.PI * 2); g.fill();
       g.fillStyle = "#f5d7e8"; g.font = "800 38px sans-serif"; g.fillText("LIL PEEP", 128, 262);
-    } else {
+    } else if (kind === "sober") {
       g.font = "800 34px sans-serif";
       ["COME OVER", "WHEN YOU'RE", "SOBER"].forEach((l, i) => g.fillText(l, 128, 120 + i * 48));
       g.fillStyle = "#e74c3c"; g.beginPath(); g.arc(128, 270, 10, 0, Math.PI * 2); g.fill();
+    } else if (kind === "leaf420") {
+      // 2.4.79: her 420 leaf poster — a green leaf fan on black.
+      g.fillStyle = "#0a120a"; g.fillRect(0, 0, w, h);
+      g.strokeStyle = "rgba(120,255,150,0.4)"; g.strokeRect(6, 6, w - 12, h - 12);
+      g.fillStyle = "#3fae4a";
+      for (let i = -3; i <= 3; i++) {
+        g.save(); g.translate(128, 190); g.rotate(i * 0.34);
+        g.beginPath(); g.ellipse(0, -62, 13, 62 - Math.abs(i) * 9, 0, 0, Math.PI * 2); g.fill(); g.restore();
+      }
+      g.fillStyle = "#b8ffc4"; g.font = "800 44px sans-serif"; g.fillText("420", 128, 282);
+    } else if (kind === "southpark") {
+      // 2.4.79: snowy cartoon bus-stop poster, original art in the
+      // flat cut-paper style she likes — no copied characters.
+      g.fillStyle = "#7ec8e8"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#ffffff";
+      g.beginPath(); g.moveTo(0, 150); g.lineTo(70, 60); g.lineTo(140, 150); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(110, 150); g.lineTo(190, 45); g.lineTo(256, 150); g.closePath(); g.fill();
+      g.fillRect(0, 150, w, h - 150);
+      const kids = [["#e23b3b", 52], ["#3b6fe2", 108], ["#f2c14e", 164], ["#3fae4a", 216]];
+      for (const [col, x] of kids) {
+        g.fillStyle = col; g.beginPath(); g.arc(x, 205, 24, 0, Math.PI * 2); g.fill();
+        g.fillRect(x - 18, 224, 36, 34);
+        g.fillStyle = "#fff"; g.beginPath(); g.arc(x - 8, 200, 7, 0, Math.PI * 2); g.arc(x + 8, 200, 7, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#111"; g.beginPath(); g.arc(x - 8, 201, 3, 0, Math.PI * 2); g.arc(x + 8, 201, 3, 0, Math.PI * 2); g.fill();
+      }
+      g.fillStyle = "#123"; g.font = "800 30px sans-serif"; g.fillText("SOUTH PARK", 128, 302);
+    } else if (kind === "peep2") {
+      // 2.4.79: another Peep poster — pink heart + stars.
+      g.fillStyle = "#160a14"; g.fillRect(0, 0, w, h);
+      g.strokeStyle = "rgba(255,120,190,0.45)"; g.strokeRect(6, 6, w - 12, h - 12);
+      g.fillStyle = "#ff4fa8";
+      g.beginPath(); g.moveTo(128, 210);
+      g.bezierCurveTo(40, 140, 62, 62, 128, 108); g.bezierCurveTo(194, 62, 216, 140, 128, 210); g.fill();
+      g.fillStyle = "#ffd7ec"; g.font = "800 30px sans-serif";
+      g.fillText("STAR", 128, 252); g.fillText("SHOPPING", 128, 288);
+    } else if (kind === "skate") {
+      // 2.4.79: skateboard poster — board + skull.
+      g.fillStyle = "#101018"; g.fillRect(0, 0, w, h);
+      g.strokeStyle = "rgba(255,255,255,0.3)"; g.strokeRect(6, 6, w - 12, h - 12);
+      g.save(); g.translate(128, 150); g.rotate(-0.5);
+      g.fillStyle = "#c01535"; g.beginPath(); g.ellipse(0, 0, 105, 26, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#f5d7e8"; g.beginPath(); g.arc(0, 0, 17, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#101018"; g.beginPath(); g.arc(-6, -3, 4, 0, Math.PI * 2); g.arc(6, -3, 4, 0, Math.PI * 2); g.fill();
+      g.restore();
+      g.fillStyle = "#f5d7e8"; g.font = "800 32px sans-serif"; g.fillText("SKATE OR DIE", 128, 272);
+    } else if (kind === "mushroom") {
+      // 2.4.79: goth mushroom art — red caps, moon, sparkles.
+      g.fillStyle = "#0e0a16"; g.fillRect(0, 0, w, h);
+      g.strokeStyle = "rgba(200,160,255,0.4)"; g.strokeRect(6, 6, w - 12, h - 12);
+      g.fillStyle = "#fdf6d8"; g.beginPath(); g.arc(205, 55, 24, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#0e0a16"; g.beginPath(); g.arc(218, 46, 20, 0, Math.PI * 2); g.fill();
+      const shroom = (x, y, sc, col) => {
+        g.fillStyle = "#e8dcc8"; g.fillRect(x - 7 * sc, y, 14 * sc, 34 * sc);
+        g.fillStyle = col; g.beginPath(); g.arc(x, y, 30 * sc, Math.PI, 0); g.closePath(); g.fill();
+        g.fillStyle = "#fff";
+        [[-14, -12], [8, -20], [16, -6]].forEach(([dx, dy]) => { g.beginPath(); g.arc(x + dx * sc, y + dy * sc, 4.5 * sc, 0, Math.PI * 2); g.fill(); });
+      };
+      shroom(128, 185, 1.5, "#c01535"); shroom(58, 225, 0.9, "#7a3fb4"); shroom(198, 232, 0.8, "#ff4fa8");
+      g.fillStyle = "#e8d7ff"; g.font = "800 28px sans-serif"; g.fillText("MAGIC HOURS", 128, 298);
+    } else if (kind === "alien") {
+      // 2.4.79: trippy alien poster — green head, swirl sky.
+      const grd = g.createRadialGradient(128, 140, 10, 128, 160, 190);
+      grd.addColorStop(0, "#2a1052"); grd.addColorStop(0.6, "#120a2e"); grd.addColorStop(1, "#05030f");
+      g.fillStyle = grd; g.fillRect(0, 0, w, h);
+      g.strokeStyle = "rgba(120,255,170,0.5)"; g.strokeRect(6, 6, w - 12, h - 12);
+      g.strokeStyle = "rgba(255,79,168,0.55)"; g.lineWidth = 5;
+      g.beginPath(); g.arc(128, 140, 92, 0.4, 4.6); g.stroke();
+      g.strokeStyle = "rgba(63,216,200,0.55)";
+      g.beginPath(); g.arc(128, 140, 74, 2.4, 6.4); g.stroke();
+      g.fillStyle = "#57e389";
+      g.beginPath(); g.ellipse(128, 145, 52, 66, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "#0a2012";
+      g.save(); g.translate(104, 138); g.rotate(0.5); g.beginPath(); g.ellipse(0, 0, 16, 9, 0, 0, Math.PI * 2); g.fill(); g.restore();
+      g.save(); g.translate(152, 138); g.rotate(-0.5); g.beginPath(); g.ellipse(0, 0, 16, 9, 0, 0, Math.PI * 2); g.fill(); g.restore();
+      g.strokeStyle = "#0a2012"; g.lineWidth = 4;
+      g.beginPath(); g.arc(128, 178, 12, 0.3, Math.PI - 0.3); g.stroke();
+      g.fillStyle = "#b8ffc4"; g.font = "800 30px sans-serif"; g.fillText("TAKE ME HOME", 128, 292);
+    } else if (kind === "girly") {
+      // 2.4.79: girly goth — bows, hearts, crosses on pink-black.
+      g.fillStyle = "#1a0d16"; g.fillRect(0, 0, w, h);
+      g.strokeStyle = "rgba(255,120,190,0.5)"; g.strokeRect(6, 6, w - 12, h - 12);
+      const bow = (x, y, sc) => {
+        g.fillStyle = "#ff4fa8";
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x - 34 * sc, y - 18 * sc); g.lineTo(x - 34 * sc, y + 18 * sc); g.closePath(); g.fill();
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + 34 * sc, y - 18 * sc); g.lineTo(x + 34 * sc, y + 18 * sc); g.closePath(); g.fill();
+        g.fillStyle = "#ffd7ec"; g.beginPath(); g.arc(x, y, 8 * sc, 0, Math.PI * 2); g.fill();
+      };
+      bow(128, 105, 1.4); bow(62, 195, 0.9); bow(194, 195, 0.9);
+      g.fillStyle = "#f5d7e8"; g.font = "800 30px sans-serif"; g.fillText("GOTH PRINCESS", 128, 282);
+    } else {
+      // grunge: ripped stripes + guitar pick heart.
+      g.fillStyle = "#141210"; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 7; i++) { g.fillStyle = i % 2 ? "#3a3430" : "#241f1c"; g.fillRect(0, i * 46, w, 23); }
+      g.strokeStyle = "rgba(255,255,255,0.25)"; g.strokeRect(6, 6, w - 12, h - 12);
+      g.fillStyle = "#c01535";
+      g.beginPath(); g.moveTo(128, 215); g.bezierCurveTo(52, 150, 72, 78, 128, 118); g.bezierCurveTo(184, 78, 204, 150, 128, 215); g.fill();
+      g.fillStyle = "#e8e0d0"; g.font = "800 30px sans-serif"; g.fillText("GRUNGE HEART", 128, 278);
     }
   });
 }
@@ -854,6 +972,39 @@ const POSE_BONES = {
     // hands just across the midline. 0.15 keeps them apart.
     R_Forearm: [{ axis: [0, 0, -1], angle: 0.15 }],
     L_Forearm: [{ axis: [0, 0, -1], angle: 0.15 }]
+  },
+  // 2.4.79 — her life poses: swimming (alternating strokes), surfing
+  // (balance stance on the board), holding Tony (arms around him, head
+  // resting in), and a cheek/forehead kiss lean. Procedural, same layer.
+  swim: {
+    Spine02: [{ axis: [0, 0, -1], angle: 0.18 }],
+    Head: [{ axis: [-0.5, 0, -0.87], angle: -0.15 }],
+    R_Upperarm: [{ axis: [0, 0, -1], angle: 1.1, osc: { amp: 0.55, speed: 3.4 } }],
+    L_Upperarm: [{ axis: [0, 0, -1], angle: 1.1, osc: { amp: -0.55, speed: 3.4 } }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.5 }],
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.5 }]
+  },
+  surf: {
+    Spine02: [{ axis: [0, 0, -1], angle: 0.22 }],
+    Head: [{ axis: [-0.5, 0, -0.87], angle: -0.12 }],
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.05, osc: { amp: 0.14, speed: 2.1 } }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.05, osc: { amp: -0.14, speed: 2.1 } }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.2 }],
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.2 }]
+  },
+  hold: {
+    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.55 }, { axis: [0, 0, -1], angle: 0.95 }],
+    L_Upperarm: [{ axis: [-1, 0, 0], angle: 0.55 }, { axis: [0, 0, -1], angle: 0.95 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.55 }],
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.55 }],
+    Spine02: [{ axis: [0, 0, -1], angle: 0.14 }],
+    Head: [{ axis: [-0.5, 0, -0.87], angle: 0.28 }]
+  },
+  cheekkiss: {
+    R_Upperarm: [{ axis: [0, 0, -1], angle: 0.55 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.7 }],
+    Spine02: [{ axis: [0, 0, -1], angle: 0.3 }],
+    Head: [{ axis: [-0.5, 0, -0.87], angle: 0.42 }]
   }
 };
 const POSE_BONE_NAMES = [...new Set(Object.values(POSE_BONES).flatMap((m) => Object.keys(m)))];
@@ -943,6 +1094,40 @@ const TONY_POSES = {
     R_Forearm: [{ axis: [0, 0, -1], angle: 0.45 }] } },
   window: { yOff: 0, bones: {
     Head: [{ axis: [-0.5, 0, -0.87], angle: -0.25 }], Spine02: [{ axis: [0, 0, -1], angle: -0.08 }] } },
+  // 2.4.79 — together poses: swimming beside her, surfing his own
+  // board, holding her / hugging her / cheek kiss with both avatars
+  // physically together, and a skate stance for park sessions.
+  swim: { yOff: -0.52, bob: 0.03, bones: {
+    Spine02: [{ axis: [0, 0, -1], angle: 0.18 }], Head: [{ axis: [-0.5, 0, -0.87], angle: -0.15 }],
+    R_Upperarm: [{ axis: [0, 0, -1], angle: 1.1, osc: { amp: 0.55, speed: 3.4 } }],
+    L_Upperarm: [{ axis: [0, 0, -1], angle: 1.1, osc: { amp: -0.55, speed: 3.4 } }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.5 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.5 }] } },
+  surf: { yOff: 0, bones: {
+    L_Thigh: [{ axis: [0, 0, -1], angle: 0.32 }], R_Thigh: [{ axis: [0, 0, -1], angle: 0.32 }],
+    L_Calf: [{ axis: [0, 0, 1], angle: 0.4 }], R_Calf: [{ axis: [0, 0, 1], angle: 0.4 }],
+    Spine02: [{ axis: [0, 0, -1], angle: 0.22 }], Head: [{ axis: [-0.5, 0, -0.87], angle: -0.12 }],
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.05, osc: { amp: 0.14, speed: 2.1 } }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.05, osc: { amp: -0.14, speed: 2.1 } }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.2 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.2 }] } },
+  hold: { yOff: 0, bones: {
+    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.55 }, { axis: [0, 0, -1], angle: 0.95 }],
+    L_Upperarm: [{ axis: [-1, 0, 0], angle: 0.55 }, { axis: [0, 0, -1], angle: 0.95 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.55 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.55 }],
+    Spine02: [{ axis: [0, 0, -1], angle: 0.14 }], Head: [{ axis: [-0.5, 0, -0.87], angle: 0.28 }] } },
+  hug: { yOff: 0, bones: {
+    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.8 }, { axis: [0, 0, -1], angle: 1.0 }],
+    L_Upperarm: [{ axis: [-1, 0, 0], angle: 0.8 }, { axis: [0, 0, -1], angle: 1.0 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.35 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.35 }],
+    Spine02: [{ axis: [0, 0, -1], angle: 0.12 }] } },
+  cheekkiss: { yOff: 0, bones: {
+    R_Upperarm: [{ axis: [0, 0, -1], angle: 0.55 }], R_Forearm: [{ axis: [0, 0, -1], angle: 0.7 }],
+    Spine02: [{ axis: [0, 0, -1], angle: 0.3 }], Head: [{ axis: [-0.5, 0, -0.87], angle: 0.42 }] } },
+  skate: { yOff: 0, bones: {
+    L_Thigh: [{ axis: [0, 0, -1], angle: 0.3 }], R_Thigh: [{ axis: [0, 0, -1], angle: 0.3 }],
+    L_Calf: [{ axis: [0, 0, 1], angle: 0.38 }], R_Calf: [{ axis: [0, 0, 1], angle: 0.38 }],
+    Spine02: [{ axis: [0, 0, -1], angle: 0.3 }], Head: [{ axis: [-0.5, 0, -0.87], angle: -0.1 }],
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 0.9 }], L_Upperarm: [{ axis: [1, 0, 0], angle: 0.9 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.15 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.15 }] } },
   stand: { yOff: 0, bones: {} }
 };
 const TONY_POSE_BONE_NAMES = [...new Set(Object.values(TONY_POSES).flatMap((p) => Object.keys(p.bones)))];
@@ -1588,7 +1773,8 @@ export function createWorld(opts) {
     living:   { pos: [-1.2, 2.7, -1.0], base: 18, def: 1 },
     kitchen:  { pos: [6.8, 2.5, -1.2], base: 15, def: 1 },
     bathroom: { pos: [12.6, 2.5, -1.5], base: 13, def: 2 },
-    ritual:   { pos: [17.75, 2.5, -1.2], base: 14, def: 2 }
+    ritual:   { pos: [17.75, 2.5, -1.2], base: 14, def: 2 },
+    salon:    { pos: [23.2, 2.5, -1.2], base: 15, def: 1 }
   };
   for (const id of ROOM_ORDER) {
     const d = lampDefs[id];
@@ -1614,21 +1800,28 @@ export function createWorld(opts) {
   builderLamp.position.set(7, 3.6, 22);
   scene.add(builderLamp);
   roomLights.builder = { light: builderLamp, mode: 1, base: 14, shades: [], glows: [] };
+  // Beach & Pool (2.4.79) gets the same treatment: its own moon lamp.
+  const beachLamp = new THREE.PointLight(0xbfd8ff, 15, 15, 1.25);
+  beachLamp.position.set(7, 3.8, 31);
+  scene.add(beachLamp);
+  roomLights.beach = { light: beachLamp, mode: 1, base: 15, shades: [], glows: [] };
 
   /* ------------ shell: floors, walls, partitions */
   const floorTex = {
     bedroom: carpet(), living: planks("#2b1a14", "#24150f"),
     kitchen: checker("#1b1418", "#4a1420", 8), bathroom: checker("#d6d0da", "#26222c", 10),
-    ritual: damask("#140a1e", "rgba(150,80,190,0.22)")
+    ritual: damask("#140a1e", "rgba(150,80,190,0.22)"),
+    salon: checker("#1c1018", "#5a1430", 10)
   };
   const wallTex = {
     bedroom: damask("#1e0f26", "rgba(150,80,190,0.18)"), living: damask("#1a0f15", "rgba(212,175,55,0.12)"),
     kitchen: damask("#17121c", "rgba(192,57,43,0.12)"), bathroom: damask("#131620", "rgba(160,140,220,0.16)"),
-    ritual: damask("#160b22", "rgba(165,94,234,0.22)")
+    ritual: damask("#160b22", "rgba(165,94,234,0.22)"),
+    salon: damask("#1e0f1c", "rgba(255,120,190,0.16)")
   };
   // dollhouse base slab with a gold lip along the front edge
-  box(34.9, 0.3, 7.8, mat.trim, 3.25, -0.15, (Z_BACK + Z_FRONT) / 2);
-  box(34.9, 0.04, 0.05, mat.gold, 3.25, 0.0, Z_FRONT + 0.0);
+  box(40.4, 0.3, 7.8, mat.trim, 6.0, -0.15, (Z_BACK + Z_FRONT) / 2); // 2.4.79: widened for her salon
+  box(40.4, 0.04, 0.05, mat.gold, 6.0, 0.0, Z_FRONT + 0.0);
   for (const id of ROOM_ORDER) {
     const r = ROOMS[id], w = r.x1 - r.x0, cx = (r.x0 + r.x1) / 2;
     const fm = new THREE.MeshLambertMaterial({ map: floorTex[id] });
@@ -1647,11 +1840,11 @@ export function createWorld(opts) {
   const sideL = new THREE.Mesh(new THREE.PlaneGeometry(Z_FRONT - Z_BACK, WALL_H), new THREE.MeshLambertMaterial({ map: wallTex.bedroom }));
   sideL.rotation.y = Math.PI / 2; sideL.position.set(-14, WALL_H / 2, (Z_BACK + Z_FRONT) / 2); scene.add(sideL);
   const sideR = new THREE.Mesh(new THREE.PlaneGeometry(Z_FRONT - Z_BACK, WALL_H), new THREE.MeshLambertMaterial({ map: wallTex.ritual }));
-  sideR.rotation.y = -Math.PI / 2; sideR.position.set(20.5, WALL_H / 2, (Z_BACK + Z_FRONT) / 2); scene.add(sideR);
+  sideR.rotation.y = -Math.PI / 2; sideR.position.set(26, WALL_H / 2, (Z_BACK + Z_FRONT) / 2); scene.add(sideR); // 2.4.79: salon east wall
   box(0.06, 0.9, Z_FRONT - Z_BACK, mat.trim, -13.97, 0.45, (Z_BACK + Z_FRONT) / 2);
-  box(0.06, 0.9, Z_FRONT - Z_BACK, mat.trim, 20.47, 0.45, (Z_BACK + Z_FRONT) / 2);
+  box(0.06, 0.9, Z_FRONT - Z_BACK, mat.trim, 25.97, 0.45, (Z_BACK + Z_FRONT) / 2);
   // partition stubs with gothic arch tops (pointed cap)
-  for (const x of [-6, 4, 10, 15]) {
+  for (const x of [-6, 4, 10, 15, 20.5]) { // 2.4.79: + salon partition
     const len = 3.4;
     box(0.16, WALL_H, len, mat.black, x, WALL_H / 2, Z_BACK + len / 2);
     box(0.2, 0.08, len, mat.gold, x, WALL_H - 0.04, Z_BACK + len / 2);
@@ -1937,8 +2130,9 @@ export function createWorld(opts) {
   for (let z = 18.0; z <= 26.2; z += 1.15) { fencePost(2.2, z); fencePost(11.8, z); }
   fenceRailZ(2.2, 17.6, 26.4, 0.35); fenceRailZ(2.2, 17.6, 26.4, 0.65);
   fenceRailZ(11.8, 17.6, 26.4, 0.35); fenceRailZ(11.8, 17.6, 26.4, 0.65);
-  for (let x = 2.5; x <= 11.6; x += 1.15) fencePost(x, 26.4);
-  fenceRail(2.2, 11.8, 26.4, 0.35); fenceRail(2.2, 11.8, 26.4, 0.65);
+  for (let x = 2.5; x <= 11.6; x += 1.15) { if (x < 6.2 || x > 7.8) fencePost(x, 26.4); } // 2.4.79: gap = beach gate
+  fenceRail(2.2, 6.3, 26.4, 0.35); fenceRail(2.2, 6.3, 26.4, 0.65);
+  fenceRail(7.7, 11.8, 26.4, 0.35); fenceRail(7.7, 11.8, 26.4, 0.65);
   // The builder gate: two tall posts with pointed caps + an arched top
   // rail in the park's south fence, lined up with the park gate.
   const builderGateG = new THREE.Group(); scene.add(builderGateG);
@@ -1976,6 +2170,115 @@ export function createWorld(opts) {
     eye.position.set(3.0 + ex, 1.14, 25.65); builderSkullG.add(eye);
   }
   tagged(builderSkullG, "builderskull");
+
+  /* ------------ Beach & Pool (2.4.79): her place to swim, sunbathe
+     and surf — sand, a pool, the ocean with rolling foam waves, a
+     black umbrella, towels, surfboards and a sign, south of the
+     Builder World through the gate in its fence. Same 3D style. */
+  const beachGateG = new THREE.Group(); scene.add(beachGateG);
+  for (const px of [6.3, 7.7]) {
+    box(0.12, 1.3, 0.12, mat.darkWood, px, 0.65, 26.4, beachGateG);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.25, 4), mat.gold);
+    cap.position.set(px, 1.42, 26.4); beachGateG.add(cap);
+  }
+  const beachGateArch = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.05, 8, 20, Math.PI), mat.gold);
+  beachGateArch.position.set(7.0, 1.3, 26.4); beachGateG.add(beachGateArch);
+  tagged(beachGateG, "beachgate");
+  const sandTex = canvasTex(256, 256, (g, w) => {
+    g.fillStyle = "#c9b18c"; g.fillRect(0, 0, w, w);
+    for (let i = 0; i < 900; i++) {
+      g.fillStyle = Math.random() < 0.5 ? "rgba(255,240,210,0.25)" : "rgba(120,90,50,0.18)";
+      g.fillRect(Math.random() * w, Math.random() * w, 2, 2);
+    }
+  }, [4, 4]);
+  const sandSlab = new THREE.Mesh(new THREE.PlaneGeometry(10, 6.4), new THREE.MeshLambertMaterial({ map: sandTex }));
+  sandSlab.rotation.x = -Math.PI / 2; sandSlab.position.set(7, 0.004, 29.6); scene.add(sandSlab);
+  sandSlab.userData.tap = "floor"; tappables.push(sandSlab);
+  // The ocean: deep teal plane + three foam wave strips that roll in
+  // toward the shore in the tick (beachFx below).
+  const ocean = new THREE.Mesh(new THREE.PlaneGeometry(10, 3.6),
+    new THREE.MeshLambertMaterial({ color: 0x14586e, transparent: true, opacity: 0.92 }));
+  ocean.rotation.x = -Math.PI / 2; ocean.position.set(7, 0.03, 34.4); scene.add(ocean);
+  ocean.userData.tap = "floor"; tappables.push(ocean);
+  tagged(ocean, "ocean");
+  const beachFx = { foam: [], poolWater: null };
+  for (let i = 0; i < 3; i++) {
+    const foam = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 0.22),
+      new THREE.MeshBasicMaterial({ color: 0xeaf6ff, transparent: true, opacity: 0.55, depthWrite: false }));
+    foam.rotation.x = -Math.PI / 2; foam.position.set(7, 0.045, 33 + i * 1.1); scene.add(foam);
+    beachFx.foam.push({ mesh: foam, phase: i / 3 });
+  }
+  // The pool: stone deck, tiled basin, water, ladder rails.
+  const poolG = new THREE.Group(); scene.add(poolG);
+  box(3.0, 0.18, 3.4, new THREE.MeshLambertMaterial({ color: 0x8a8296 }), 3.9, 0.09, 29.9, poolG);
+  box(2.5, 0.2, 2.9, new THREE.MeshLambertMaterial({ color: 0x2a6a8a }), 3.9, 0.12, 29.9, poolG);
+  const poolWater = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.8),
+    new THREE.MeshLambertMaterial({ color: 0x3aa8c8, transparent: true, opacity: 0.85 }));
+  poolWater.rotation.x = -Math.PI / 2; poolWater.position.set(3.9, 0.24, 29.9); poolG.add(poolWater);
+  beachFx.poolWater = poolWater;
+  for (const lx of [3.15, 3.45]) {
+    const rail = cyl(0.025, 0.025, 0.7, mat.steel, lx, 0.45, 28.55, 8, poolG);
+    rail.rotation.x = 0.25;
+  }
+  tagged(poolG, "pool");
+  // Black beach umbrella + two towels (hers pink-black, his black).
+  const umbG = new THREE.Group(); scene.add(umbG);
+  const umbPole = cyl(0.03, 0.03, 1.9, mat.darkWood, 6.6, 0.95, 30.2, 8, umbG);
+  umbPole.rotation.z = 0.12;
+  const umbTop = new THREE.Mesh(new THREE.ConeGeometry(1.15, 0.42, 10),
+    new THREE.MeshLambertMaterial({ color: 0x16121c, side: THREE.DoubleSide }));
+  umbTop.position.set(6.48, 1.95, 30.2); umbTop.rotation.z = 0.12; umbG.add(umbTop);
+  const umbTrim = new THREE.Mesh(new THREE.TorusGeometry(1.13, 0.025, 6, 24),
+    new THREE.MeshLambertMaterial({ color: 0xff4fa8 }));
+  umbTrim.rotation.x = Math.PI / 2; umbTrim.position.set(6.48, 1.76, 30.2); umbG.add(umbTrim);
+  tagged(umbG, "umbrella");
+  const towelHers = box(0.85, 0.03, 1.9, new THREE.MeshLambertMaterial({ color: 0x8a0f2e }), 5.7, 0.03, 30.7);
+  tagged(towelHers, "towel");
+  const towelHis = box(0.85, 0.03, 1.9, new THREE.MeshLambertMaterial({ color: 0x1a1a22 }), 6.75, 0.03, 30.7);
+  tagged(towelHis, "towel");
+  // Surfboards leaning by the sign — hers pink-black, his black-red.
+  function surfboardMesh(color, accent) {
+    const g = new THREE.Group();
+    const board = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10),
+      new THREE.MeshLambertMaterial({ color }));
+    board.scale.set(0.42, 2.1, 0.09); g.add(board);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.7, 0.02),
+      new THREE.MeshLambertMaterial({ color: accent }));
+    stripe.position.z = 0.045; g.add(stripe);
+    return g;
+  }
+  const boardHers = surfboardMesh(0xff4fa8, 0x16121c);
+  boardHers.position.set(8.9, 1.0, 27.3); boardHers.rotation.z = 0.16; scene.add(boardHers);
+  tagged(boardHers, "surfboard");
+  const boardHis = surfboardMesh(0x16121c, 0xc01535);
+  boardHis.position.set(9.45, 1.0, 27.3); boardHis.rotation.z = -0.13; scene.add(boardHis);
+  tagged(boardHis, "surfboard");
+  // The sign over the gate — beach teal on black, like the others.
+  const beachSignTex = canvasTex(512, 128, (g, w, h) => {
+    g.fillStyle = "#0d0a10"; g.fillRect(0, 0, w, h);
+    g.strokeStyle = "#b8902e"; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10);
+    g.fillStyle = "#3fd8c8"; g.font = "bold 56px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText("BEACH & POOL", w / 2, h / 2 + 2);
+  });
+  const beachSign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), new THREE.MeshLambertMaterial({ map: beachSignTex }));
+  beachSign.position.set(7.0, 2.1, 26.55); scene.add(beachSign);
+  for (const sx of [5.8, 8.2]) box(0.08, 2.1, 0.08, mat.darkWood, sx, 1.05, 26.55);
+  tagged(beachSign, "beachsign");
+  // Palm-ish goth trees + a skull on a post, so it reads as her beach.
+  for (const [tx, tz] of [[2.7, 31.8], [11.3, 31.8], [11.3, 27.6]]) {
+    const trunk = cyl(0.07, 0.1, 2.2, mat.darkWood, tx, 1.1, tz, 8);
+    trunk.rotation.z = tx < 7 ? 0.14 : -0.14;
+    for (let i = 0; i < 5; i++) {
+      const frond = box(1.15, 0.03, 0.22, new THREE.MeshLambertMaterial({ color: 0x1e4a34 }),
+        tx + Math.cos(i / 5 * Math.PI * 2) * 0.5, 2.3, tz + Math.sin(i / 5 * Math.PI * 2) * 0.5);
+      frond.rotation.y = -i / 5 * Math.PI * 2; frond.rotation.z = 0.35;
+    }
+  }
+  const beachSkullG = new THREE.Group(); scene.add(beachSkullG);
+  cyl(0.05, 0.06, 1.0, mat.darkWood, 2.8, 0.5, 27.4, 8, beachSkullG);
+  const beachSkull = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), mat.skull);
+  beachSkull.position.set(2.8, 1.12, 27.4); beachSkullG.add(beachSkull);
+  tagged(beachSkullG, "beachskull");
 
   /* ------------ ritual room (2.4.7): altar, candles, crystal ball ------ */
   // Pentagram rug in the middle of the room.
@@ -2276,6 +2579,151 @@ export function createWorld(opts) {
   p1.position.set(-9.05, 2.05, -3.97); scene.add(p1); tagged(p1, "poster:peep");
   const p2 = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.18), new THREE.MeshLambertMaterial({ map: posterTex("sober") }));
   p2.rotation.y = Math.PI / 2; p2.position.set(-13.96, 1.9, -1.4); scene.add(p2); tagged(p2, "poster:sober");
+  /* ---- 2.4.79 decorations: more of what she likes, all through her
+     place — 420 leaf, South Park-style, more Lil Peep, skateboarding,
+     mushrooms, trippy aliens, girly goth/emo/grunge posters, plus
+     knickknacks. Original procedural art, tap lines in app.js. */
+  const decorPoster = (kind, x, y, z, ry, wdt) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(wdt || 0.72, (wdt || 0.72) * 1.25),
+      new THREE.MeshLambertMaterial({ map: posterTex(kind) }));
+    m.position.set(x, y, z); if (ry) m.rotation.y = ry; scene.add(m);
+    tagged(m, "poster:" + kind); return m;
+  };
+  decorPoster("leaf420", -10.75, 2.1, -3.97);            // bedroom, by the Peep poster
+  decorPoster("mushroom", -12.1, 2.15, -3.97);           // bedroom over the bed side
+  decorPoster("alien", -7.55, 2.25, -3.97, 0, 0.6);     // bedroom near the vanity
+  decorPoster("peep2", -13.96, 1.95, 0.6, Math.PI / 2);  // bedroom west wall, more Peep
+  decorPoster("girly", -13.96, 1.9, 2.2, Math.PI / 2, 0.62);
+  decorPoster("skate", -5.55, 2.05, -3.97);              // living room
+  decorPoster("alien", 0.55, 2.15, -3.97, 0, 0.66);      // living room trippy alien
+  decorPoster("grunge", 3.35, 2.1, -3.97, 0, 0.62);      // living room grunge heart
+  decorPoster("southpark", 5.05, 2.2, -3.97, 0, 0.7);    // kitchen
+  decorPoster("leaf420", 8.15, 2.25, -3.97, 0, 0.55);    // kitchen small leaf
+  decorPoster("girly", 13.1, 2.2, -3.97, 0, 0.6);        // bathroom
+  decorPoster("mushroom", 17.6, 2.2, -3.97, 0, 0.66);    // ritual room mushrooms
+  decorPoster("alien", 19.6, 2.1, -3.97, 0, 0.58);       // ritual room alien
+  // Knickknacks: mushroom lamp on the nightstand, alien plush on the
+  // bed, skateboard leaning on her wall, leaf pillow on the couch,
+  // glow stars over the bed, mushroom plush by the vanity.
+  const mushLampG = new THREE.Group(); scene.add(mushLampG);
+  cyl(0.05, 0.07, 0.22, new THREE.MeshLambertMaterial({ color: 0xe8dcc8 }), -9.9, 0.72, -2.55, 10, mushLampG);
+  const mushCap = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshLambertMaterial({ color: 0xc01535, emissive: 0x5a0a18 }));
+  mushCap.position.set(-9.9, 0.83, -2.55); mushLampG.add(mushCap);
+  for (const [dx, dz] of [[-0.07, 0.05], [0.06, -0.04], [0.02, 0.1]]) {
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6), mat.skull);
+    dot.position.set(-9.9 + dx, 0.95, -2.55 + dz); mushLampG.add(dot);
+  }
+  tagged(mushLampG, "mushroomlamp");
+  const alienPlushG = new THREE.Group(); scene.add(alienPlushG);
+  const alienHead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12),
+    new THREE.MeshLambertMaterial({ color: 0x57e389, emissive: 0x14401f }));
+  alienHead.scale.set(0.9, 1.15, 0.85); alienHead.position.set(-11.35, 0.86, -2.5); alienPlushG.add(alienHead);
+  for (const ex of [-11.42, -11.28]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), mat.black);
+    eye.scale.set(1.4, 0.7, 0.5); eye.position.set(ex, 0.9, -2.36); alienPlushG.add(eye);
+  }
+  const alienBody = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10),
+    new THREE.MeshLambertMaterial({ color: 0x3fae6a }));
+  alienBody.scale.set(1, 1.2, 0.8); alienBody.position.set(-11.35, 0.6, -2.5); alienPlushG.add(alienBody);
+  tagged(alienPlushG, "alienplush");
+  const wallBoard = new THREE.Group(); scene.add(wallBoard);
+  const wbDeck = box(0.24, 0.85, 0.035, new THREE.MeshLambertMaterial({ color: 0x7a3fb4 }), -6.35, 0.48, -3.8, wallBoard);
+  wbDeck.rotation.x = -0.18;
+  for (const wy of [0.22, 0.72]) for (const wx of [-6.44, -6.26]) {
+    const wheel = cyl(0.035, 0.035, 0.03, mat.skull, wx, wy, -3.86, 10, wallBoard);
+    wheel.rotation.z = Math.PI / 2;
+  }
+  tagged(wallBoard, "wallboard");
+  const leafPillow = box(0.42, 0.14, 0.42, new THREE.MeshLambertMaterial({ color: 0x2e7a3a }), -2.2, 0.78, -2.75);
+  leafPillow.rotation.y = 0.4; tagged(leafPillow, "leafpillow");
+  const mushPlushG = new THREE.Group(); scene.add(mushPlushG);
+  cyl(0.09, 0.11, 0.2, new THREE.MeshLambertMaterial({ color: 0xe8dcc8 }), -6.7, 0.1, -3.3, 10, mushPlushG);
+  const mushPlushCap = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshLambertMaterial({ color: 0x7a3fb4 }));
+  mushPlushCap.position.set(-6.7, 0.2, -3.3); mushPlushG.add(mushPlushCap);
+  tagged(mushPlushG, "mushroomplush");
+  // Glow-in-the-dark stars + a little alien over her bed.
+  const glowStars = new THREE.Group(); scene.add(glowStars);
+  for (let i = 0; i < 26; i++) {
+    const st = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.07),
+      new THREE.MeshBasicMaterial({ color: i % 3 ? 0xb8ffc4 : 0xffb8dd, transparent: true, opacity: 0.85 }));
+    st.position.set(-13.4 + Math.random() * 4.6, 2.9 + Math.random() * 0.45, -3.95);
+    st.rotation.z = Math.random() * Math.PI; glowStars.add(st);
+  }
+  tagged(glowStars, "glowstars");
+
+  /* ---- 2.4.79: her nail & hair salon — sign, mirror with bulbs,
+     styling chair, nail table, and shelves stocked with polish,
+     dye boxes and supplies. All procedural, same style. */
+  const salonSignTex = canvasTex(640, 128, (g, w, h) => {
+    g.fillStyle = "#160a14"; g.fillRect(0, 0, w, h);
+    g.strokeStyle = "#ff4fa8"; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10);
+    g.fillStyle = "#ffd7ec"; g.font = "bold 52px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText("AIMMIANNA'S SALON", w / 2, h / 2 + 2);
+  });
+  const salonSign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.68), new THREE.MeshLambertMaterial({ map: salonSignTex }));
+  salonSign.position.set(23.25, 2.95, -3.95); scene.add(salonSign);
+  tagged(salonSign, "salonsign");
+  // Mirror with bulb frame over the styling chair.
+  const salonMirrorG = new THREE.Group(); scene.add(salonMirrorG);
+  box(1.3, 1.7, 0.06, mat.gold, 23.2, 1.75, -3.93, salonMirrorG);
+  const salonGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.14, 1.54),
+    new THREE.MeshLambertMaterial({ color: 0xbfd4e0, emissive: 0x2a3640 }));
+  salonGlass.position.set(23.2, 1.75, -3.89); salonMirrorG.add(salonGlass);
+  for (let i = 0; i < 5; i++) for (const bx of [22.62, 23.78]) {
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffe8b8 }));
+    bulb.position.set(bx, 1.05 + i * 0.35, -3.88); salonMirrorG.add(bulb);
+  }
+  tagged(salonMirrorG, "salonmirror");
+  // Styling chair + counter with dryer, brushes, bottles.
+  const salonChairG = new THREE.Group(); scene.add(salonChairG);
+  box(0.62, 0.12, 0.58, new THREE.MeshLambertMaterial({ color: 0x8a0f2e }), 23.2, 0.62, -2.45, salonChairG);
+  box(0.62, 0.85, 0.1, new THREE.MeshLambertMaterial({ color: 0x8a0f2e }), 23.2, 1.05, -2.12, salonChairG);
+  cyl(0.05, 0.05, 0.55, mat.steel, 23.2, 0.3, -2.45, 10, salonChairG);
+  cyl(0.3, 0.34, 0.05, mat.blackGloss, 23.2, 0.03, -2.45, 16, salonChairG);
+  tagged(salonChairG, "salonchair");
+  const salonCounter = box(1.7, 0.08, 0.5, mat.darkWood, 23.2, 0.92, -3.65);
+  tagged(salonCounter, "saloncounter");
+  const dryer = new THREE.Group(); scene.add(dryer);
+  const dryerBody = cyl(0.055, 0.07, 0.24, new THREE.MeshLambertMaterial({ color: 0xff4fa8 }), 22.75, 1.05, -3.65, 10, dryer);
+  dryerBody.rotation.z = Math.PI / 2.4;
+  box(0.05, 0.16, 0.05, mat.black, 22.66, 0.98, -3.65, dryer);
+  tagged(dryer, "salondryer");
+  // Nail table with lamp + polish bottles.
+  const nailTableG = new THREE.Group(); scene.add(nailTableG);
+  box(1.15, 0.07, 0.55, mat.blackGloss, 21.7, 0.78, -3.55, nailTableG);
+  for (const [lx, lz] of [[21.2, -3.75], [22.2, -3.75], [21.2, -3.35], [22.2, -3.35]])
+    box(0.06, 0.78, 0.06, mat.darkWood, lx, 0.39, lz, nailTableG);
+  const nailLampArm = cyl(0.02, 0.02, 0.5, mat.steel, 22.1, 1.05, -3.7, 8, nailTableG);
+  nailLampArm.rotation.z = 0.5;
+  const nailLampHead = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.16, 12),
+    new THREE.MeshLambertMaterial({ color: 0xff4fa8, emissive: 0x4a0f2a }));
+  nailLampHead.position.set(21.95, 1.28, -3.7); nailTableG.add(nailLampHead);
+  tagged(nailTableG, "nailtable");
+  // Stock shelves: polish rows, dye boxes, spray bottles, towels.
+  const polishCols = [0xc01535, 0xff4fa8, 0x7a3fb4, 0x121014, 0x3fd8c8, 0xf2c14e, 0x57e389, 0xe8e0d0, 0x3a5ac9, 0xff7a2a];
+  const salonStockG = new THREE.Group(); scene.add(salonStockG);
+  for (let shelf = 0; shelf < 3; shelf++) {
+    const sy = 1.15 + shelf * 0.55;
+    box(1.7, 0.05, 0.3, mat.darkWood, 25.0, sy, -3.8, salonStockG);
+    for (let i = 0; i < 8; i++) {
+      const bx = 24.3 + i * 0.2;
+      if (shelf === 1 && i % 2 === 0) { // dye boxes on the middle shelf
+        box(0.14, 0.34, 0.1, new THREE.MeshLambertMaterial({ color: polishCols[(i + shelf) % polishCols.length] }), bx, sy + 0.2, -3.8, salonStockG);
+      } else { // polish / spray bottles
+        cyl(0.045, 0.045, 0.16, new THREE.MeshLambertMaterial({ color: polishCols[(i * 3 + shelf) % polishCols.length] }), bx, sy + 0.11, -3.8, 8, salonStockG);
+        cyl(0.025, 0.025, 0.07, mat.black, bx, sy + 0.22, -3.8, 8, salonStockG);
+      }
+    }
+  }
+  // Folded towels + a plant on the counter end.
+  for (let i = 0; i < 3; i++)
+    box(0.34, 0.07, 0.26, new THREE.MeshLambertMaterial({ color: [0xffd7ec, 0x2a2a33, 0x8a0f2e][i] }), 24.75, 0.45 + i * 0.08, -3.6, salonStockG);
+  box(0.8, 0.42, 0.45, mat.darkWood, 24.75, 0.21, -3.6, salonStockG);
+  tagged(salonStockG, "salonstock");
+  decorPoster("girly", 21.35, 2.2, -3.97, 0, 0.6);
   // gothic arched window with moonlight
   const win = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.4), new THREE.MeshBasicMaterial({ map: canvasTex(128, 200, (g, w, h) => {
     g.fillStyle = "#07060c"; g.fillRect(0, 0, w, h);
@@ -3421,7 +3869,18 @@ export function createWorld(opts) {
     altar:         { x: 17.05, z: -2.05, heading: Math.PI, pose: "art" },
     ritual_rug:    { x: 17.05, z: -0.4, heading: Math.PI, pose: "crossleg" },
     tub:           { x: 10.95, z: -2.55, heading: 1.1, pose: "stand" },
-    sink:          { x: 13.65, z: -2.4, heading: Math.PI, pose: "stand" }
+    sink:          { x: 13.65, z: -2.4, heading: Math.PI, pose: "stand" },
+    // 2.4.79: beach, pool and skate park join places.
+    beach_center:  { x: 7.7, z: 29.9, heading: 0, pose: "stand" },
+    towel:         { x: 6.75, z: 30.7, y: 0.12, heading: 0, pose: "lie" },
+    shore:         { x: 7.7, z: 32.1, heading: 0, pose: "stand" },
+    surf:          { x: 8.7, z: 34.1, heading: Math.PI, pose: "surf" },
+    pool:          { x: 4.55, z: 29.9, y: 0.24, heading: -Math.PI / 2, pose: "swim" },
+    pool_deck:     { x: 4.7, z: 28.1, heading: Math.PI, pose: "sit" },
+    park_center:   { x: 7.7, z: 12.6, heading: 0, pose: "skate" },
+    salon_chair:   { x: 24.1, z: -2.45, heading: Math.PI, pose: "sit" },
+    salon_nails:   { x: 22.5, z: -2.45, heading: Math.PI, pose: "sit" },
+    halfpipe:      { x: 5.3, z: 15.2, heading: 0, pose: "skate" }
   };
   let tonyJoin = null; // {spot, pose, place, phase:"walking"|"joined", private}
   function tonyJoinClear() {
@@ -3431,11 +3890,11 @@ export function createWorld(opts) {
   // Join her at a spot (or wherever she is, spot null) in a pose. The
   // pose defaults to the place's own; an explicit pose wins (workout vs
   // stretch on the same rug). Returns plain {ok} / {ok:false,error}.
-  function tonyJoinAt(spot, pose) {
+  function tonyJoinAt(spot, pose, placeOverride) {
     if (!tonyAvatar || !tonyAvatar.model) return { ok: false, error: "not-here" };
     if (remoteTargets.tony) return { ok: false, error: "remote" }; // he's on another phone — that phone drives him
     if (skate.riders.has("tony")) return { ok: false, error: "skating" };
-    let place = spot && JOIN_PLACES[spot] ? { ...JOIN_PLACES[spot] } : null;
+    let place = placeOverride ? { ...placeOverride } : spot && JOIN_PLACES[spot] ? { ...JOIN_PLACES[spot] } : null;
     if (!place) {
       // Wherever she is: beside her, facing the way she faces the room.
       const s = spot && SPOTS[spot] ? SPOTS[spot] : null;
@@ -3458,6 +3917,25 @@ export function createWorld(opts) {
       if (arrived && tonyJoin && tonyJoin.place === place) tonyJoin.phase = "joined";
     };
     return { ok: true, spot: tonyJoin.spot, pose: usePose, private: tonyJoin.private };
+  }
+  // 2.4.79 — together holds: his avatar comes right to her, facing
+  // her, and they hug / hold / cheek-kiss with both bodies in it.
+  // kind: "hug" | "hold" | "cheekkiss". private=true (bed/cuddle
+  // holds) is never sent to the live room, same as the bed join.
+  function togetherPose(kind, opts) {
+    opts = opts || {};
+    if (!TONY_POSES[kind]) return { ok: false, error: "unknown" };
+    const fx = Math.sin(her.heading), fz = Math.cos(her.heading);
+    const dist = kind === "cheekkiss" ? 0.42 : 0.48;
+    const place = {
+      x: her.pos.x + fx * dist, z: her.pos.z + fz * dist,
+      heading: Math.atan2(her.pos.x - (her.pos.x + fx * dist), her.pos.z - (her.pos.z + fz * dist)),
+      pose: kind, private: !!opts.private
+    };
+    if (her.pose === "lie") { place.y = 0.7; }
+    const r = tonyJoinAt(her.spot || null, kind, place);
+    if (r.ok) setPose(kind, opts.ms || 30000);
+    return r;
   }
   function tonyLeaveJoin() {
     if (!tonyJoin) return false;
@@ -3586,6 +4064,7 @@ export function createWorld(opts) {
   }
   function skateStart(rider) {
     if (!skateFigure(rider)) return { ok: false, error: "unknown rider" };
+    if (surf.on) surfStop(); // 2.4.79: riding and surfing can't both own her
     if (cart && cart.driving) builderDrive("out"); // driving and riding can't both own her position
     skate.picked = rider;
     if (rider === "tony") tonyJoinClear(); // 2.4.75: riding ends a join
@@ -3645,6 +4124,80 @@ export function createWorld(opts) {
       skateParts: Object.fromEntries(["aimmianna", "autumn", "summer", "tony"].map((r) => [r, skate.skatesMesh[r] ? skate.skatesMesh[r].children.length : 0]))
     };
   }
+  /* ------------ surfing (2.4.79) ----------------------------------
+     A session like skating: she surfs the ocean south of the beach
+     on her pink-black board, riding side to side on the waves; Tony
+     joins on his own board beside her when asked. Boards are scene
+     meshes placed under the figures each tick; the surf pose is the
+     balance stance. Stopping puts them back on the shore. */
+  const surf = { on: false, withTony: false, boards: {} };
+  function surfStart(withTony) {
+    if (skate.riders.size) skateStop();
+    if (cart && cart.driving) builderDrive("out");
+    surf.on = true; surf.withTony = !!withTony;
+    her.path = []; her.spot = "surf"; her.pose = null;
+    if (!surf.boards.her) {
+      surf.boards.her = surfboardMesh(0xff4fa8, 0x16121c);
+      surf.boards.her.rotation.x = Math.PI / 2; scene.add(surf.boards.her);
+      surf.boards.tony = surfboardMesh(0x16121c, 0xc01535);
+      surf.boards.tony.rotation.x = Math.PI / 2; scene.add(surf.boards.tony);
+    }
+    surf.boards.her.visible = true;
+    surf.boards.tony.visible = surf.withTony;
+    setPose("surf", 300000);
+    if (surf.withTony && tonyAvatar && tonyAvatar.model && !remoteTargets.tony) {
+      tonyJoinClear();
+      tonyAvatar.setJoinPose("surf");
+      tony.path = [];
+    }
+    return { ok: true, withTony: surf.withTony };
+  }
+  function surfStop() {
+    if (!surf.on) return { ok: true };
+    surf.on = false;
+    if (surf.boards.her) surf.boards.her.visible = false;
+    if (surf.boards.tony) surf.boards.tony.visible = false;
+    setPose(null);
+    if (tonyAvatar) tonyAvatar.setJoinPose(null);
+    her.pos.set(SPOTS.shore.x, 0, SPOTS.shore.z); her.spot = "shore"; her.heading = 0;
+    if (surf.withTony) { tony.pos.set(SPOTS.shore.x - 0.8, 0, SPOTS.shore.z); tony.heading = 0; }
+    surf.withTony = false;
+    return { ok: true };
+  }
+  function getSurf() { return { on: surf.on, withTony: surf.withTony }; }
+  // Runs at the END of the tick with updateSkate, so the waves own
+  // the surfers' positions while the session runs.
+  function updateSurf(t) {
+    // Foam waves roll toward the shore whether or not anyone surfs.
+    for (const f of beachFx.foam) {
+      const p = (t * 0.07 + f.phase) % 1;
+      f.mesh.position.z = 35.4 - p * 2.9;
+      f.mesh.material.opacity = 0.6 * Math.sin(p * Math.PI);
+    }
+    if (beachFx.poolWater) beachFx.poolWater.position.y = 0.24 + Math.sin(t * 1.7) * 0.008;
+    if (!surf.on) return;
+    const ride = (fig, board, cx, phase) => {
+      const x = cx + Math.sin(t * 0.55 + phase) * 1.5;
+      const z = 34.1 + Math.sin(t * 0.9 + phase) * 0.45;
+      const y = 0.16 + Math.abs(Math.sin(t * 1.8 + phase)) * 0.14;
+      fig.pos.set(x, y, z);
+      fig.heading = Math.PI + Math.cos(t * 0.55 + phase) * 0.5;
+      if (board) {
+        board.position.set(x, y - 0.04, z);
+        board.rotation.set(Math.PI / 2 + Math.sin(t * 1.8 + phase) * 0.12, 0, Math.cos(t * 0.55 + phase) * 0.35);
+      }
+      return { x, y, z };
+    };
+    const hp = ride(her, surf.boards.her, 7.0, 0);
+    avatar.object3d.position.set(hp.x, hp.y, hp.z);
+    if (surf.withTony && tonyAvatar && tonyAvatar.model) {
+      const tp = ride(tony, surf.boards.tony, 8.6, 1.7);
+      tonyAvatar.group.position.set(tp.x, tp.y, tp.z);
+      tonyAvatar.group.rotation.y = tony.heading;
+      tonyAvatar.joinWeight = Math.min(1, (tonyAvatar.joinWeight || 0) + 0.05);
+    }
+  }
+
   // Sparks that flash under the board during a grind.
   const grindSparks = glowSprite(0xffb13a, 0.55, 0, 0.6, 0, null, 0);
   grindSparks.visible = false;
@@ -4247,11 +4800,11 @@ export function createWorld(opts) {
   }
 
   function clampWalkPoint(x, z) {
-    x = Math.max(-13.5, Math.min(20.0, x));
+    x = Math.max(-13.5, Math.min(25.5, x)); // 2.4.79: salon floor included
     // The park floor runs to z 17 and the builder field to z 26.5 — but
     // only inside their x ranges; anywhere else the floor ends at the
     // yard (z 8.0), as before.
-    const zMax = (x >= 2 && x <= 12) ? 26.5 : 8.0;
+    const zMax = (x >= 2 && x <= 12) ? 35.6 : 8.0; // 2.4.79: through to the beach + ocean
     z = Math.max(-2.9, Math.min(zMax, z));
     return { x, z };
   }
@@ -4308,6 +4861,7 @@ export function createWorld(opts) {
     // fighting the stream. The caller gets a plain false, not a hang.
     if (herRemote) return Promise.resolve(false);
     const s = SPOTS[name]; if (!s) return Promise.resolve(false);
+    if (surf.on) surfStop(); // 2.4.79: walking somewhere ends the surf session
     return new Promise((resolve) => {
       if (her.arriveCb) her.arriveCb(false);
       her.path = planPath(s.x, s.z);
@@ -4326,7 +4880,7 @@ export function createWorld(opts) {
   }
   function goToRoom(room) {
     const list = ROOM_SPOTS[room]; if (!list) return Promise.resolve(false);
-    const main = { bedroom: "bedroom_center", living: "living_center", kitchen: "counter", bathroom: "bath_center", ritual: "ritual_center", yard: "yard_center", park: "park_center", builder: "builder_center" }[room]; // 2.4.22: builder was missing — goToRoom("builder") silently resolved false and she stayed put (hub + panel "Go to the Builder World" both call it).
+    const main = { bedroom: "bedroom_center", living: "living_center", kitchen: "counter", bathroom: "bath_center", ritual: "ritual_center", yard: "yard_center", park: "park_center", builder: "builder_center", beach: "beach_center", salon: "salon_center" }[room]; // 2.4.22: builder was missing — goToRoom("builder") silently resolved false and she stayed put (hub + panel "Go to the Builder World" both call it).
     return goToSpot(main);
   }
   function placeAt(name) {
@@ -4682,6 +5236,7 @@ export function createWorld(opts) {
     // she is riding. A pose override (hug, heart, ...) still wins.
     if (her.path.length) mode = skate.riders.has("aimmianna") ? "skate" : "walk";
     else if (poseOverride && Date.now() < poseOverrideUntil) mode = poseOverride;
+    else if (surf.on) mode = "surf";
     else if (skate.riders.has("aimmianna")) mode = "skate";
     else if (her.pose === "lie" || her.pose === "bath" || her.pose === "sit") mode = her.pose;
     else if (stereoState.on) mode = "dance";
@@ -5019,6 +5574,7 @@ export function createWorld(opts) {
     // Skate tricks (2.4.20) run last, after walking and following, so a
     // trick owns the rider's position for its duration.
     updateSkate();
+    updateSurf(t); // 2.4.79: waves + surfing own the surfers
 
     renderer.render(scene, camera);
     placeAnchors();
@@ -5139,7 +5695,10 @@ export function createWorld(opts) {
       mode: tonyJoin && tonyJoin.phase === "joined" && !tonyJoin.private ? tonyJoin.pose : ((tonyAvatar && tonyAvatar.motion) || null),
       moving: tony.moving, pos: { x: +tony.pos.x.toFixed(2), z: +tony.pos.z.toFixed(2) }, heading: +tony.heading.toFixed(2),
       join: getTonyJoin() }),
-    tonyJoinAt, tonyLeaveJoin, getTonyJoin,
+    tonyJoinAt, tonyLeaveJoin, getTonyJoin, togetherPose,
+    // 2.4.79: surfing session at the beach (she always surfs; Tony
+    // joins on his own board when withTony).
+    surfStart, surfStop, getSurf,
     // Skate park (2.4.20): skateStart rides (Aimmianna always rides
     // along), skateTrick pops ollie / kickflip / grind / air, skateSetGear
     // applies the saved board or skates design, getSkate reports the
