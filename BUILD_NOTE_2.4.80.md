@@ -1,4 +1,4 @@
-# Aimmianna 2.4.80 — her garden, her recipes, her mood (webBuild 324)
+# Aimmianna 2.4.80 — her garden, her recipes, her mood (webBuild 325 (324 first deploy, then beach-chill follow-up))
 
 Tony must close her fully and reopen to get 2.4.80. Update over the
 top, never uninstall — keys, codes and memories survive. Her memory
@@ -75,3 +75,16 @@ the normal version bump; no generated pictures of her.
   the recipes are fictional in-app cooking in her world.
 - Closed-iPhone-app limit on reaching out/flirting still stands:
   she reaches out when the app is open.
+
+## Beach chill follow-up (same version, webBuild 325)
+
+Tony added: "Barrista bar on beach and 420 smoking section for
+chill relax listen to ocean together peaceful time watch stars."
+East side of her beach now has her little barista bar (counter,
+espresso machine, cups, pastry dome, syrup bottles, menu board —
+midnight latte, vampire mocha — stools, string lights), the 420
+smoking section (two lounge chairs, side table, ashtray, "420
+CHILL" sign), and stargazing towels by the shore with glow stars.
+Routines: Barista bar (10/15), 420 chill section (16/19),
+Stargazing (21/22); panel buttons, taps, chat join activities
+(barista/chill/stars), and Tony's avatar joins her at all three.
