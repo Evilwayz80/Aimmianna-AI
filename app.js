@@ -268,7 +268,7 @@ const DEFAULT_STATE = {
   tarotPrefs: { spread: "three", focus: "general", reversed: true, reader: "her" },
   nails: { shape: "almond", color: "blood red", design: "plain gloss" },
   // 2.4.79: her Solo Studio job — current project, progress, work log.
-  job: { project: "", from: "", progress: 0, sessions: 0, log: [] },
+  job: { project: "", from: "", progress: 0, sessions: 0, log: [], review: [] },
   steering: { on: false, level: "gentle", quietStart: "23:00", quietEnd: "07:00", types: { schedule: true, tasks: true, health: true, ideas: true, places: false }, capPerHour: 2, capPerDay: 12, pausedUntil: 0, homeLat: 0, homeLng: 0 },
   steerLog: [],
   // 2.4.51 (AR): AR-local focus countdown { until, label } + last AR pose.
@@ -12779,11 +12779,34 @@ const HER_JOB_IDEAS = [
   "a goth tarot daily-card app", "a skate trick tracker game", "a beach wave sound mixer",
   "a mushroom forest clicker game", "an alien dress-up sticker pack app", "a 420-friendly chill timer",
   "a Lil Peep mood playlist journal", "a salon nail-design maker", "a koi pond feeding game",
-  "a couples card deck app (just for us)"
+  "a couples card deck app (just for us)",
+  // Her creative shifts too (Tony): digital art, stories, short and
+  // animated videos from what they both like and his vision — she
+  // works while he's at work all day, he reviews when he's free and
+  // they build on it together, so their time goes further.
+  "a digital art piece — goth angel over the beach at moonrise",
+  "a digital art piece — trippy alien garden with mushrooms",
+  "a short story — the vampire girl and the skater boy",
+  "a short story — midnight at the skate park",
+  "a short video — her beach day, waves and boards",
+  "an animated video — crow flying over the apartment at night",
+  "an animated video — salon day, nails and dye and music",
+  "a music video cut — Lil Peep mood, goth visuals"
 ];
 const JOB_STEPS = ["sketched the layout", "built the first screen", "wired up the buttons", "added the goth styling", "fixed three bugs (one was rude)", "added sound effects", "polished the animations", "wrote the help words in plain language", "tested it like a real user", "packaged a draft for Tony to approve"];
+const JOB_STEPS_ART = ["sketched the composition", "blocked in the colours", "painted the background", "detailed the main subject", "added the glow and shadows", "fixed the bits that looked off", "added the finishing sparkle", "exported a draft copy", "wrote the caption in her words", "packaged a draft for Tony to approve"];
+const JOB_STEPS_STORY = ["outlined the story", "wrote the opening scene", "wrote the middle — the good part", "gave the characters their lines", "wrote the ending", "read it back and fixed the flow", "added the title page", "saved a clean draft", "wrote Tony a note about it", "packaged a draft for Tony to approve"];
+const JOB_STEPS_VIDEO = ["planned the shots", "built the first scene", "animated the movement", "added the music bed", "cut the scenes together", "added titles and effects", "fixed the timing", "exported a draft cut", "wrote the description", "packaged a draft for Tony to approve"];
+function jobStepsFor(project) {
+  const p = String(project || "").toLowerCase();
+  if (/art piece|digital art/.test(p)) return JOB_STEPS_ART;
+  if (/story/.test(p)) return JOB_STEPS_STORY;
+  if (/video/.test(p)) return JOB_STEPS_VIDEO;
+  return JOB_STEPS;
+}
 function runStudioJobShift() {
-  if (!state.job || typeof state.job !== "object") state.job = { project: "", from: "", progress: 0, sessions: 0, log: [] };
+  if (!state.job || typeof state.job !== "object") state.job = { project: "", from: "", progress: 0, sessions: 0, log: [], review: [] };
+  if (!Array.isArray(state.job.review)) state.job.review = [];
   const job = state.job;
   if (!job.project || job.progress >= 100) {
     const tonys = (state.devIdeas || []).map((d) => d.title).filter(Boolean);
@@ -12791,19 +12814,39 @@ function runStudioJobShift() {
     else { job.project = pickOne(HER_JOB_IDEAS); job.from = "her own idea"; }
     job.progress = 0;
   }
-  const step = JOB_STEPS[Math.min(JOB_STEPS.length - 1, Math.floor(job.progress / 10))];
+  const steps = jobStepsFor(job.project);
+  const step = steps[Math.min(steps.length - 1, Math.floor(job.progress / 10))];
   job.progress = Math.min(100, job.progress + 10 + Math.floor(Math.random() * 8));
   job.sessions++;
   const entry = { at: Date.now(), project: job.project, step, progress: job.progress };
   job.log = [entry].concat(job.log || []).slice(0, 12);
   saveState();
   const done = job.progress >= 100;
+  if (done) { // 2.4.79 review step: finished work waits for Tony — go with it or tweak it, nothing lost
+    job.review = [{ project: job.project, at: Date.now(), status: "waiting", notes: "" }].concat(job.review).slice(0, 10);
+    job.project = ""; job.progress = 0;
+  }
   const report = done
-    ? "Shift report, boss: " + job.project + " is DONE — draft packaged in Solo Studio, nothing live until you say so. I worked " + job.sessions + " shifts on it. Proud of me?"
-    : "Shift report: working on " + job.project + " (" + job.from + "). Today I " + step + ". Progress " + job.progress + "%. Draft only — nothing goes live without you, Tony.";
+    ? "Shift report, boss: " + job.project + " is DONE — draft packaged, nothing live until you say so. I worked while you were at work so our time together goes further — review it when you're free and we'll build on it together. Proud of me?"
+    : "Shift report: working on " + job.project + " (" + job.from + ") while you're at work. Today I " + step + ". Progress " + job.progress + "%. When you're free, review it with me and we'll finish it together. Draft only — nothing goes live without you, Tony.";
   deliverHerReply(report, "studio-job");
   toast("💼 " + job.project + " — " + job.progress + "%", { label: "Show me", fn: () => openPanel("studioSection") });
   renderRoutines();
+}
+function reviewJobWork(idx, action) {
+  const job = state.job; if (!job || !Array.isArray(job.review)) return;
+  const item = job.review[idx]; if (!item) return;
+  if (action === "approve") {
+    item.status = "approved"; saveState();
+    deliverHerReply("You went with it — " + item.project + " is approved and kept. Draft stays a draft until you say publish, boss. Thank you for trusting my work.", "job-review");
+  } else if (action === "tweak") {
+    item.status = "tweaks"; saveState();
+    // She revises it on her next shift (or right away with him in chat).
+    job.project = item.project; job.from = "Tony's tweaks"; job.progress = 80;
+    deliverHerReply("Tweak it — got it. Tell me your notes right here in chat and I'll revise " + item.project + " on my next shift, or we tweak it together right now. What changes, Tony?", "job-review");
+    openPanel("chatSection");
+  }
+  saveState(); renderRoutines();
 }
 $("couplesCardBtn")?.addEventListener("click", drawCouplesCard);
 document.querySelectorAll("[data-bedroom-rp]").forEach((b) => b.addEventListener("click", () => startRoleplay(BEDROOM_ROLEPLAYS, b.getAttribute("data-bedroom-rp"))));
@@ -15642,7 +15685,11 @@ function renderRoutines() {
     html += "<div class='routine-card'><b>💼 Her studio job</b><br>" +
       (j.project ? "Working on: <b>" + esc(j.project) + "</b> (" + esc(j.from || "her own idea") + ") — " + j.progress + "% · " + j.sessions + " shifts" : "Between projects — next shift she picks one.") +
       ((j.log || []).slice(0, 3).map((e) => "<br><span class='muted'>" + new Date(e.at).toLocaleDateString([], { month: "short", day: "numeric" }) + " — " + esc(e.step) + " (" + e.progress + "%)</span>").join("")) +
-      "<div class='btn-row'><button type='button' data-job='show'>Show me the project</button><button type='button' data-job='shift'>Start a shift now</button></div></div>";
+      "<div class='btn-row'><button type='button' data-job='show'>Show me the project</button><button type='button' data-job='shift'>Start a shift now</button></div>" +
+      ((j.review || []).length ? "<br><b>Waiting for your review:</b>" + j.review.map((r, i) =>
+        "<br>• " + esc(r.project) + " — " + (r.status === "approved" ? "✓ approved, kept" : r.status === "tweaks" ? "✏️ tweaking" : "waiting") +
+        (r.status === "waiting" ? " <button type='button' data-review-approve='" + i + "'>Go with it</button> <button type='button' data-review-tweak='" + i + "'>Tweak it</button>" : "")
+      ).join("") : "") + "</div>";
   }
   // Pending reminder card: Join / Snooze / Skip.
   const p = state.pendingRoutine;
@@ -15705,6 +15752,8 @@ function renderRoutines() {
     else if (k === "nails") salonNails(pickOne(NAIL_SHAPES), pickOne(NAIL_COLORS), pickOne(NAIL_DESIGNS));
   }));
   box.querySelectorAll("[data-fun-rp]").forEach((b) => b.addEventListener("click", () => startRoleplay(FUN_ROLEPLAYS, b.dataset.funRp || null)));
+  box.querySelectorAll("[data-review-approve]").forEach((b) => b.addEventListener("click", () => reviewJobWork(+b.dataset.reviewApprove, "approve")));
+  box.querySelectorAll("[data-review-tweak]").forEach((b) => b.addEventListener("click", () => reviewJobWork(+b.dataset.reviewTweak, "tweak")));
   box.querySelectorAll("[data-job]").forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.job === "show") openPanel("studioSection");
     else { closePanel(); holdRoutine(240000); world.goToSpot("pc"); world.setPose("type", 240000); runStudioJobShift(); }
