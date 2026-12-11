@@ -56,7 +56,6 @@ export const OUTFIT_3D = {
   lounge_satin:        { top: ["#121014", "piping", "#a01226"], bottom: ["#c98f9c", "satin"], shoes: ["#121014", "fuzzy"], boots: { style: "fuzzy" } },
   violet_velvet_dress: { top: ["#3d1a5c", "velvet"], bottom: ["#3d1a5c", "lace", "#121014"], shoes: ["#121014"], boots: { style: "knee" }, skirt: { len: "mini", color: "#3d1a5c", folds: 9, trim: "#121014", laceTrim: "#121014" } },
   crimson_emo_hoodie:  { top: ["#7a1620", "knit"], bottom: ["#7a1620"], shoes: ["#d8d8d8"], boots: { style: "sneaker" } },
-  scene_kid_hoodie:    { top: ["#d41c8c", "knit"], bottom: ["#a03fa0"], shoes: ["#121014"], boots: { style: "sneaker" } },
   purple_grunge_flannel: { top: ["#4c1f73", "plaid", "#111014"], bottom: ["#4a2a8a", "ripped"], shoes: ["#121014"], boots: { style: "chunky" } },
   violet_corset_gown:  { top: ["#0f0d10", "corset", "#5d2a8f"], bottom: ["#121014"], shoes: ["#121014"], boots: { style: "heel" }, skirt: { len: "gown", color: "#0f0d10", folds: 12, under: "#7a3fa0" } },
   lilac_pastel_goth:   { top: ["#aa7dcd", "cardigan", "#121014"], bottom: ["#c3a6e6", "stripes", "#121014"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 12 } },
@@ -73,66 +72,24 @@ export const OUTFIT_3D = {
   // needs a new shoe model, which this build does not have.
   goth_beach:          { top: ["#0d0c0f", "corset", "#0d0c0f"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" }, skirt: { len: "sarong", color: "#121014", folds: 10, sheer: 0.55 } },
   ghost_hunter:        { top: ["#121014", "leather"], bottom: ["#5a6a3a", "cargo"], shoes: ["#121014"], boots: { style: "chunky" }, flashlight: true },
-  // ---- 2.4.49 new (code-ready; NOT in the app.js OUTFITS catalogue yet
-  // because each catalogue entry needs a wardrobe picture file, and the
-  // picture route is blocked for this build — see BUILD_NOTE_2.4.49.md.
-  // The specs below are complete and harness-verified on the 3D side, so
-  // they catalogue the moment pictures exist. Suggestive, never explicit.)
-  // Bedroom (adult 18+): satin slip, camisole + shorts, robe over slip.
-  bedroom_satin_slip:  { top: ["#0d0c0f", "satin"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "fuzzy" }, skirt: { len: "mini", color: "#0d0c0f", folds: 8, sheer: 0.5, trim: "#1a1512" } },
-  bedroom_crimson_cami:{ top: ["#7a1620", "satin"], bottom: ["#7a1620", "shorts", "#121014"], shoes: ["#121014"], boots: { style: "fuzzy" }, choker: true },
-  bedroom_violet_robe: { top: ["#3d1a5c", "velvet"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "fuzzy" }, skirt: { len: "knee", color: "#3d1a5c", folds: 10, sheer: 0.6 } },
-  // Goth mini skirts: plaid, leather + studs, lace-trim, chain waist.
-  mini_plaid_goth:     { top: ["#121014", "velvet"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#7a1620", folds: 9, pattern: "plaid", patternAlt: "#121012" } },
-  mini_leather_stud:   { top: ["#0d0c0f", "leather"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#121014", folds: 8, pattern: "studs" } },
-  mini_lace_trim:      { top: ["#0d0c0f", "lace", "#1a1512"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#0d0c0f", folds: 9, pattern: "lace", patternAlt: "#1a1512", trim: "#1a1512", laceTrim: "#1a1512" } },
-  mini_chain_goth:     { top: ["#121014", "corset", "#8c1020"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#121014", folds: 9, chain: true } },
-  // Swim one-pieces in the goth_beach cut (lace-up corset top + swimsuit bottom).
-  swim_crimson_lace:   { top: ["#7a1620", "corset", "#7a1620"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" } },
-  swim_violet_chain:   { top: ["#3d1a5c", "corset", "#3d1a5c"], bottom: ["#3d1a5c", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" }, bellychain: true },
-  swim_black_mesh:     { top: ["#0d0c0f", "fishnet", "#121014"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" } },
-  // Bikinis: contrasting top and bottom read as a two-piece (the waistband trim marks the split).
+  // ---- 2.4.49/2.4.53 reserved specs, cleaned out in 2.4.77 at Tony's
+  // word ("get rid of any of the old wardrobe that was problem"): the
+  // ones Tony's pictures filled (2.4.76 + 2.4.77) stay, recoloured to
+  // their pictures; the 23 that never got a picture and could not be
+  // picked were removed as dead weight. Every spec left in OUTFIT_3D
+  // is pickable in the catalogue. Suggestive, never explicit.)
+  mini_plaid_goth:     { top: ["#121014", "lace", "#3a3a42"], bottom: ["#2a2a30", "stripes", "#121014"], shoes: ["#121014"], boots: { style: "platform", color: "#121014", accent: "#c0c0c8" }, skirt: { len: "mini", color: "#1a1a20", folds: 10, pattern: "plaid", patternAlt: "#8a8a92" } }, // 2.4.77: Tony picture (black lace top + plaid mini) fills outfit28
+  mini_chain_goth:     { top: ["#121014", "corset", "#3a3a42"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "chunky", color: "#121014", accent: "#c0c0c8" }, skirt: { len: "mini", color: "#121014", folds: 8, chain: true } }, // 2.4.77: Tony picture (corset top + D-ring mini) fills outfit31
   bikini_black_lace:   { top: ["#0d0c0f", "lace", "#3a3a42"], bottom: ["#0d0c0f", "swimsuit", "#3a3a42"], shoes: ["#121014"], boots: { style: "heel", color: "#0d0c0f", accent: "#3a3a42" } }, // 2.4.76: Tony picture (black lace crisscross set) fills outfit35
-  bikini_crimson_chain:{ top: ["#7a1620", "satin"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" }, bellychain: true },
-  // Lingerie: bra + panties (corset/lace top + swimsuit bottom).
   lingerie_black_lace: { top: ["#0d0c0f", "corset", "#0d0c0f"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#0d0c0f", accent: "#8c1020" }, choker: true },
   lingerie_crimson:    { top: ["#5e1224", "lace", "#c06080"], bottom: ["#5e1224", "swimsuit", "#c06080"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#5e1224", accent: "#c06080" } }, // 2.4.76: Tony picture (burgundy rose corset set) fills outfit38
-  lingerie_violet:     { top: ["#3d1a5c", "corset", "#3d1a5c"], bottom: ["#3d1a5c", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "thighhigh" }, choker: true },
-  // Short shorts: denim cutoffs, leather, plaid (shorts kind = hot-pants coverage).
-  shorts_denim_cutoff: { top: ["#121014", "knit"], bottom: ["#527aae", "shorts", "#e8e8e8"], shoes: ["#121014"], boots: { style: "chunky" } },
-  shorts_leather:      { top: ["#0d0c0f", "leather"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "chunky" } },
-  shorts_plaid:        { top: ["#121014", "velvet"], bottom: ["#7a1620", "shorts", "#121012"], shoes: ["#121014"], boots: { style: "chunky" } },
-  // Revealing tops: crop, off-shoulder, mesh.
-  top_crop_goth:       { top: ["#0d0c0f", "velvet"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "chunky" } },
-  top_offshoulder:     { top: ["#3d1a5c", "velvet"], bottom: ["#121014"], shoes: ["#121014"], boots: { style: "chunky" }, skirt: { len: "mini", color: "#121014", folds: 9 } },
-  top_mesh_goth:       { top: ["#0d0c0f", "fishnet", "#121014"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "chunky" } },
-  // Goth mini dresses.
-  dress_goth_mini:     { top: ["#0d0c0f", "corset", "#8c1020"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#0d0c0f", folds: 10, trim: "#8c1020", laceTrim: "#8c1020" }, choker: true },
-  dress_violet_mini:   { top: ["#3d1a5c", "velvet"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "knee" }, skirt: { len: "mini", color: "#3d1a5c", folds: 10, trim: "#121014" } },
-  // ---- 2.4.53 new (code-ready; NOT in the app.js OUTFITS catalogue yet —
-  // same picture rule as 2.4.49: each catalogue entry needs a wardrobe
-  // picture file, and the image tool declined every wardrobe-picture
-  // request this build too (4 single-outfit pictures + 1 small sheet,
-  // all integrity_check_failed, fully-clothed included). The specs below
-  // are complete and harness-verified on the 3D side, so they catalogue
-  // the moment pictures exist — Tony supplies them, or the picture route
-  // is retried as a new request. AIMMIANNA ONLY. Suggestive, never explicit.)
-  // More bedroom (adult 18+): long silk slips, lace camisole set, robe, violet silk slip.
-  bedroom_black_silk:  { top: ["#0d0c0f", "satin"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "fuzzy" }, skirt: { len: "knee", color: "#0d0c0f", folds: 10, sheer: 0.55, trim: "#1a1512" } },
-  bedroom_crimson_silk:{ top: ["#7a1620", "satin"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "fuzzy" }, skirt: { len: "knee", color: "#7a1620", folds: 10, sheer: 0.55, trim: "#121014" } },
+  shorts_denim_cutoff: { top: ["#e8e2d8", "graphicSkull", "#1a1518"], bottom: ["#3a4a6a", "shorts", "#c0c0c8"], shoes: ["#121014"], boots: { style: "platform", color: "#121014", accent: "#c0c0c8" } }, // 2.4.77: Tony picture (white skull tank + denim cutoffs) fills outfit40
+  top_crop_goth:       { top: ["#121014", "knit"], bottom: ["#3a3a40", "shorts", "#c0c0c8"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#121014", accent: "#c0c0c8" }, choker: true }, // 2.4.77: Tony picture (black tube top + faded shorts, lace stockings read via thigh-high boots) fills outfit43
+  top_offshoulder:     { top: ["#1a1518", "graphicSkull", "#c8b8a0"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "chunky" }, skirt: { len: "mini", color: "#121014", folds: 9 } }, // 2.4.77: Tony picture (off-shoulder band tee, cropped from his tops grid) fills outfit44
+  top_mesh_goth:       { top: ["#121014", "fishnet", "#3a3a42"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform", color: "#121014", accent: "#e8e0d8" }, skirt: { len: "mini", color: "#2a2a30", folds: 9, pattern: "plaid", patternAlt: "#121014" } }, // 2.4.77: Tony picture (sheer star top + plaid mini on mannequin) fills outfit45
+  dress_goth_mini:     { top: ["#6e1220", "corset", "#121014"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], boots: { style: "platform", color: "#4a0f18", accent: "#c0c0c8" }, skirt: { len: "mini", color: "#121014", folds: 10, trim: "#6e1220", laceTrim: "#3a3a42" }, choker: true }, // 2.4.77: Tony picture (burgundy brocade corset + black ruffle mini) fills outfit46
   bedroom_plum_lace:   { top: ["#6e1a2e", "lace", "#f0e6da"], bottom: ["#6e1a2e", "shorts", "#f0e6da"], shoes: ["#121014"], boots: { style: "fuzzy", color: "#6e1a2e", accent: "#f0e6da" } }, // 2.4.76: Tony picture (burgundy/white lace bralette + shorts) fills outfit50
-  bedroom_black_robe:  { top: ["#0d0c0f", "velvet"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "fuzzy" }, skirt: { len: "knee", color: "#0d0c0f", folds: 10, sheer: 0.6 }, choker: true },
-  bedroom_violet_silk: { top: ["#3d1a5c", "satin"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "fuzzy" }, skirt: { len: "mini", color: "#3d1a5c", folds: 8, sheer: 0.6, trim: "#121014" }, bellychain: true },
-  // More lingerie: bra + panties (corset/lace/fishnet top + swimsuit bottom).
-  lingerie_plum_lace:  { top: ["#3d1a5c", "lace", "#1a1512"], bottom: ["#3d1a5c", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "thighhigh" }, choker: true },
-  lingerie_crimson_silk:{ top: ["#7a1620", "satin"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "thighhigh" } },
   lingerie_black_sheer:{ top: ["#0d0c0f", "fishnet", "#3a3a42"], bottom: ["#0d0c0f", "swimsuit", "#3a3a42"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#0d0c0f", accent: "#c0c0c8" }, bellychain: true }, // 2.4.76: Tony picture (black lace harness ring set) fills outfit55; rings/straps read via bellychain + silver accents
-  // More swim one-pieces in the goth_beach cut.
-  swim_plum_lace:      { top: ["#3d1a5c", "corset", "#3d1a5c"], bottom: ["#3d1a5c", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" } },
-  swim_crimson_mesh:   { top: ["#7a1620", "fishnet", "#121014"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" }, choker: true },
-  // More bikinis: contrasting top and bottom read as a two-piece.
-  bikini_violet_lace:  { top: ["#3d1a5c", "lace", "#1a1512"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" }, bellychain: true },
-  bikini_black_chain:  { top: ["#0d0c0f", "satin"], bottom: ["#7a1620", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" }, bellychain: true },
   // ---- 2.4.54 new (Tony-supplied pictures; catalogue entries in app.js
   // OUTFITS as outfit60-74). The 35 specs from 2.4.49 (outfit25-47) and
   // 2.4.53 (outfit48-59) are STILL code-ready and NOT pickable — none of
@@ -308,7 +265,30 @@ export const OUTFIT_3D = {
   mint_sheer_bow:      { top: ["#bfe8e2", "bows", "#f06aa8"], bottom: ["#bfe8e2", "swimsuit", "#f06aa8"], shoes: ["#bfe8e2"], boots: { style: "heel", color: "#9fd8d2", accent: "#f06aa8" } },
   black_floral_sheer:  { top: ["#1a1518", "roses", "#4a3a42"], bottom: ["#1a1518", "swimsuit", "#4a3a42"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#121014", accent: "#4a3a42" } },
   black_floral_pearl:  { top: ["#1a1518", "roses", "#5a4a52"], bottom: ["#1a1518", "swimsuit", "#e8e0d8"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#121014", accent: "#e8e0d8" }, choker: true },
-  halloween_halter_shorts:{ top: ["#e86a10", "check", "#1a1518"], bottom: ["#1a1518", "shorts", "#e86a10"], shoes: ["#121014"], boots: { style: "chunky", color: "#121014", accent: "#e86a10" } }
+  halloween_halter_shorts:{ top: ["#e86a10", "check", "#1a1518"], bottom: ["#1a1518", "shorts", "#e86a10"], shoes: ["#121014"], boots: { style: "chunky", color: "#121014", accent: "#e86a10" } },
+  // ---- 2.4.77 new: Tony's saved outfit pictures (flat-lay / collage /
+  // mannequin shots, nobody wearing them). Wardrobe rule: pick the
+  // picture, she looks like that picture. One bottom kind only, so
+  // stockings/tights in a picture with shorts are carried by the
+  // picture and the boots. See BUILD_NOTE_2.4.77.md.
+  striped_hoodie_shorts:{ top: ["#3a3a40", "stripes", "#121014"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "platform", color: "#121014", accent: "#c0c0c8" } },
+  ripped_tights_band_tee:{ top: ["#121014", "graphicSkull", "#8c1020"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "chunky", color: "#121014", accent: "#c0c0c8" }, choker: true },
+  skull_cami_red:      { top: ["#121014", "graphicSkull", "#c01a28"], bottom: ["#121014", "shorts", "#c01a28"], shoes: ["#121014"], boots: { style: "chunky" } },
+  wings_lace_cami:     { top: ["#2a2a30", "graphicWings", "#d8d8de"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 9, laceTrim: "#3a3a42" } },
+  cross_wings_cami:    { top: ["#121014", "graphicWings", "#c8b8a8"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 9, laceTrim: "#3a3a42" } },
+  red_skull_tank:      { top: ["#8c1420", "graphicSkull", "#121014"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "chunky" } },
+  pentagram_stripe_cami:{ top: ["#7a1620", "stripes", "#121014"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 9 } },
+  paisley_cami_mini:   { top: ["#121014", "roses", "#8a8a92"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "knee", color: "#121014", accent: "#c0c0c8" }, skirt: { len: "mini", color: "#121014", folds: 8, pattern: "studs" } },
+  distressed_sweater_cargo:{ top: ["#1a1518", "tattered", "#5a5a62"], bottom: ["#1a1a20", "cargo"], shoes: ["#121014"], boots: { style: "platform", color: "#121014", accent: "#c0c0c8" } },
+  white_tank_laceup_shorts:{ top: ["#e8e4dc", "graphicSkull", "#5a5a62"], bottom: ["#121014", "shorts", "#c0c0c8"], shoes: ["#121014"], boots: { style: "knee", color: "#121014", accent: "#c0c0c8" } },
+  graphic_tee_laceup_shorts:{ top: ["#121014", "graphicSkull", "#8a8a92"], bottom: ["#121014", "shorts", "#c0c0c8"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#121014", accent: "#3a3a42" }, choker: true },
+  burgundy_corset_shredded:{ top: ["#6e1220", "corset", "#121014"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform", color: "#4a0f18", accent: "#121014" }, skirt: { len: "mini", color: "#1a1216", folds: 10, ragged: true, pattern: "tattered", patternAlt: "#7a1620" } },
+  band_tee_ripped_jeans:{ top: ["#1a1518", "graphicWings", "#c8a878"], bottom: ["#1a1a20", "ripped"], shoes: ["#121014"], boots: { style: "chunky", color: "#121014", accent: "#c0c0c8" } },
+  spiderweb_skull_mini:{ top: ["#121014", "velvet"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#6a6a72", folds: 8, pattern: "lace", patternAlt: "#d8d8de" }, bellychain: true },
+  plaid_skirt_ripped_jeans:{ top: ["#121014", "graphicSkull", "#c01a28"], bottom: ["#1a1a20", "ripped"], shoes: ["#121014"], boots: { style: "chunky" }, skirt: { len: "mini", color: "#7a1620", folds: 9, pattern: "plaid", patternAlt: "#121012" } },
+  distressed_knit_mini:{ top: ["#121014", "tattered", "#5a5a62"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "chunky", color: "#121014", accent: "#c0c0c8" }, skirt: { len: "mini", color: "#121014", folds: 12 } },
+  smiley_shorts_set:   { top: ["#121014", "velvet"], bottom: ["#3a3a40", "shorts", "#e8c832"], shoes: ["#121014"], boots: { style: "sneaker", color: "#121014", accent: "#e8e8e8" } },
+  gray_knit_crop_shorts:{ top: ["#4a4a52", "knit"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "platform", color: "#121014", accent: "#c0c0c8" } }
 };
 
 /* 2.4.39 — AUTUMN_BODY: Autumn's own radius profile, measured from HER
