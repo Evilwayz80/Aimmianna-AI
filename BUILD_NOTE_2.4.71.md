@@ -51,7 +51,7 @@
 - **Logic/path test** (`test-2.4.71.js`): **91 passed, 0 failed** — version markers; every old and new picker type; extension/type/icon handling for zip and every code type; save permission/guest/size gates; IndexedDB byte storage; metadata-only chat record; list name/size/icon/actions; guest refusals; byte-for-byte typed zip round trip; code text round trip; light regression checks for 2.4.65–2.4.70.
 - **Harness** `harness-2.4.56.py`: **158 passed, 2 failed** — identical to the established baseline (the same two pre-existing texture failures: `corset strands dark, not red` and `sum midnight_swim: legs skin`). Zero regressions.
 - **Tree-vs-live check before deploy:** local `git hash-object` matched the live Contents API SHA for `app.js`, `index.html`, `sw.js`, and `version.json` before editing.
-- **Deploy:** Contents API through `custom.github/bin/github.py put-file` to `Evilwayz80/Aimmianna-AI` on `main`. The returned GitHub SHA equalled the local `git hash-object` for `index.html`, `app.js`, `sw.js`, and `version.json`; a follow-up Contents API read confirmed the same four SHAs.
+- **Deploy:** Contents API through `custom.github/bin/github.py put-file` to `Evilwayz80/Aimmianna-AI` on `main`. The returned GitHub SHA equalled the local `git hash-object` for `index.html`, `app.js`, `sw.js`, and `version.json`; a follow-up Contents API read confirmed the same four SHAs. Live GitHub Pages `version.json` was then verified reading **2.4.71 / 312** after the Pages lag.
 
 ## What Tony should see
 
