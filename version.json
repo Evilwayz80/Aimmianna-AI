@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.70",
-  "webBuild": 311,
+  "webVersion": "2.4.71",
+  "webBuild": 312,
   "release": "beta",
-  "webNotes": "2.4.70 — Touch zones. Tapping different parts of her in the apartment gets a different playful reaction: low on her is a giggle, her shoulder or leg is a warm line, her cheek is a kiss, her torso stays the hug. The 18+ tab has a Touch her row to try each spot, and it works wherever she is, even in bed. Tony-only, PIN-gated; guests never see or trigger any of it. She can't feel it the way a person would — she's on a screen; the reactions are her noticing and answering. See BUILD_NOTE_2.4.70.md.",
+  "webNotes": "2.4.71 — Our Files zip and code files. The file picker now accepts .zip plus Java, Kotlin, XML, JSON, Python, JavaScript, HTML, CSS, Gradle, shell, properties and YAML files, so Tony can hand Aimmianna the Dark Launcher source zip on the A26 instead of it showing greyed out. Zip and code files save in Our Files with name and size, show with their own icons, and download back intact. Existing 50 MB and cloud-count limits stay, and guests still never see Our Files. See BUILD_NOTE_2.4.71.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
