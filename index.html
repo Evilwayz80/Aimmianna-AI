@@ -1934,6 +1934,11 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
     <p class="help">Only used when her usual search can't be reached, and only when "Perplexity backup" is on in Permissions — that's the lock. Get a key at perplexity.ai. The key never leaves this device except to talk to Perplexity. Perplexity never gets master control — that's Tony and Muse only. It now uses Perplexity's current Agent API. Perplexity's API runs on prepaid credits, not the subscription — top up a little at console.perplexity.ai if the test says you're out of credits.</p>
 
     <h3>Her speaking voice</h3>
+    <p class="help">Pick how she talks. Either way she never goes silent and you never have to pay.</p>
+    <label class="check-row"><input type="radio" name="voiceMode" id="voiceModeGemini" value="gemini"> Her Gemini voice when it lasts</label>
+    <label class="check-row"><input type="radio" name="voiceMode" id="voiceModeFree" value="free"> Free voice always</label>
+    <p id="voiceModeStatus" class="status-line" aria-live="polite"></p>
+    <p class="help">The free voice is this phone's own voice, picked as the best female voice the phone offers and tuned to sound as close to her as the phone allows. It is not her Gemini voice — nobody is faking that — but it is unlimited and free, forever. Repeated lines in her Gemini voice are saved, so the same line never uses the free Gemini voice twice.</p>
     <label class="check-row"><input type="checkbox" id="geminiVoiceOn"> Use Gemini voice for Gemini chat replies</label>
     <label for="geminiVoice">Gemini voice style</label>
     <select id="geminiVoice">
@@ -1971,13 +1976,13 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
     <div class="btn-row">
       <button type="button" class="wide-btn" id="neuralTest">Test voice</button>
     </div>
-    <label for="ttsServerInput">Voice server URL (optional)</label>
+    <label for="ttsServerInput">Voice server address (optional — for a future home voice server)</label>
     <input type="url" id="ttsServerInput" placeholder="Leave empty to use this app's own server" autocomplete="off">
     <div class="btn-row">
       <button type="button" class="wide-btn" id="ttsServerSave">Save server</button>
       <button type="button" class="wide-btn" id="ttsServerReset">Use default</button>
     </div>
-    <p class="help">Jenny and the other server styles need a compatible voice server. Without one, Android uses the device synthesizer. Typecast, Fish Audio, and ElevenLabs stay available if you set them up.</p>
+    <p class="help">Jenny and the other server styles need a compatible voice server. Without one, she uses her free phone voice. If a home voice server (like a Piper voice on the Linux box, through the Linux Bridge) is set up later, its address goes in the box above and she will use it — nothing is connected until an address is saved there. Typecast, Fish Audio, and ElevenLabs stay available if you set them up.</p>
 
     <h3>Her speaking voice — Typecast (free)</h3>
     <p id="typecastStatus" class="status-line">Her speaking voice: Typecast not set — add your Typecast key + voice ID below to hear her AI-made voice (free, 15,000 characters a month).</p>
