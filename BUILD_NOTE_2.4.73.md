@@ -1,11 +1,13 @@
-# Aimmianna 2.4.73 — brain loop fix, honest brain status, free voice always, whole-leg boots, English-only voice, any-file Our Files
+# Aimmianna 2.4.73 — brain loop fix, honest brain status, free voice always, whole-leg boots, English-only voice, any-file Our Files, Share to Aimmianna
 
 Tony's reports (2026-12-11): "She defaulting to programmed responses
 like she's in a loop"; his choice: "Free voice always"; thigh-high
 boots only covering the front of her legs; her free voice in Spanish;
-and the whole Dark Launcher practice zip would not go into Our Files.
-This amended 2.4.73 is webBuild 315 with service-worker cache
-`aimmianna-3d-v2.4.73b`, so a phone that cached the first 2.4.73
+the whole Dark Launcher practice zip would not go into Our Files,
+and then: "can we add a share to link" — Samsung My Files browses
+into the zip like a folder instead of sending it whole.
+This amended 2.4.73 is webBuild 316 with service-worker cache
+`aimmianna-3d-v2.4.73c`, so a phone that cached an earlier 2.4.73
 still picks up these fixes on close/reopen.
 
 ## What was causing the loop
@@ -112,6 +114,27 @@ A real code bug, plus loop-shaped behaviour around every failure:
   identical at every step. An unknown extension is accepted too;
   a 51 MB file is refused with the plain message.
 
+## Share to Aimmianna (Android share sheet)
+- The manifest declares a Web Share Target: POST,
+  multipart/form-data, any file type. On Android's installed app
+  she appears in the share sheet — Share → Aimmianna — so Tony
+  never has to fight Samsung My Files browsing into the zip.
+- The service worker receives the shared file(s) and stores them
+  WHOLE in the same Our Files IndexedDB store, same 50 MB limit,
+  plain-words refusal over it, then lands him in the app at Our
+  Files with a plain confirmation ("Got it — ... is in Our Files
+  now, whole") and the file in chat like a picker send. Shared
+  words/links become a note.
+- Guests never see Our Files: the app mirrors the device role
+  where the service worker can check it, and a guest device's
+  share is refused before anything is stored.
+- Honest words in Our Files: share-to works from the installed
+  app on Android; iPhone Safari does not offer it.
+- Test: simulated share POSTs — the real practice zip stored
+  byte-for-byte with text/link receipt, a 51 MB share refused
+  with nothing stored, and a guest share refused with nothing
+  stored and no text kept.
+
 ## Unchanged
 Everything from 2.4.72 (memory-backup fix — her memory is never
 wiped; wardrobe detail/lace/tattered/shirt graphics; head-spin
@@ -128,7 +151,8 @@ lines, and reconnect on her own when it resets. Tony must fully
 close her and reopen to get 2.4.73. Whether she answers live again,
 the boots sit right on his phone while she walks, the free voice
 sounds real in English, and the zip picker is no longer greyed out
-on his Android are his on-device confirmations; tests (88/88) prove
+on his Android, and Aimmianna appearing in his share sheet after
+the installed app updates, are his on-device confirmations; tests (97/97) prove
 the logic and geometry, not Google's allowance or the phone's
 picker. The recovery probe is one tiny request when an outage
 window ends — it can itself meet a spent quota, in which case she
