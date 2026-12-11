@@ -7571,6 +7571,7 @@ const GUEST_ID_KEY = "aimmianna_guest_id"; // sessionStorage: the id of the gues
 function roleGet() { try { return localStorage.getItem(ROLE_KEY) || ""; } catch (e) { return ""; } }
 function roleSet(v) {
   try { if (v) localStorage.setItem(ROLE_KEY, v); else localStorage.removeItem(ROLE_KEY); } catch (e) {}
+  try { mirrorShareRole(v); } catch (e) {} // 2.4.73: share target checks the role in the service worker
   // 2.4.22: the logged-in guest goes with the role — a new role means a new login.
   if (v !== "guest") { try { sessionStorage.removeItem(GUEST_ID_KEY); } catch (e) {} }
 }
@@ -9026,6 +9027,104 @@ async function filesDelete(id) {
   state.chat = (state.chat || []).filter((m) => !(m.file && m.file.id === id));
   saveState(); renderChat(); renderFiles();
   toast("Deleted from Our Files.");
+}
+/* 2.4.73 — Share to Aimmianna. On Android's installed app she is in
+   the share sheet (manifest share_target): Share -> Aimmianna sends
+   the whole file to the service worker, which stores it in Our
+   Files above and lands here with ?shared=<receipt>. This reads the
+   receipt once, puts the file in chat like a picker send, saves any
+   shared text/link as a note, opens Our Files, and confirms plainly.
+   Guests never see Our Files: a guest device's share is refused in
+   the service worker, and anything that somehow landed is removed
+   here before it is shown. iPhone Safari offers no share target. */
+const SHARE_DB = "aimmianna-share-v1";
+function shareDb() {
+  return new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) { reject(new Error("no-idb")); return; }
+    const req = indexedDB.open(SHARE_DB, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains("receipts")) db.createObjectStore("receipts", { keyPath: "id" });
+      if (!db.objectStoreNames.contains("meta")) db.createObjectStore("meta", { keyPath: "id" });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("share-idb-open"));
+  });
+}
+function shareIdb(store, mode, run) {
+  return shareDb().then((db) => new Promise((resolve, reject) => {
+    const req = run(db.transaction(store, mode).objectStore(store));
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("share-idb"));
+  }));
+}
+function mirrorShareRole(role) {
+  // The service worker cannot read localStorage, so the device role
+  // is mirrored where it can check it before storing a shared file.
+  try { shareIdb("meta", "readwrite", (s) => s.put({ id: "role", role: role || "" })).catch(() => {}); } catch (e) {}
+}
+async function handleShareReceipt() {
+  const id = PARAMS.get("shared");
+  if (!id || IS_WALLPAPER) return false;
+  try {
+    const u = new URL(location.href);
+    u.searchParams.delete("shared");
+    history.replaceState(null, "", u.pathname + u.search + u.hash);
+  } catch (e) {}
+  let receipt = null;
+  try {
+    receipt = await shareIdb("receipts", "readonly", (s) => s.get(id));
+    if (receipt) await shareIdb("receipts", "readwrite", (s) => s.delete(id));
+  } catch (e) { receipt = null; }
+  enterHome(false);
+  if (!receipt) {
+    toast("That share didn't land — try Share → Aimmianna again, or send the file from Our Files.");
+    openPanel("filesSection");
+    return true;
+  }
+  if (isGuest() || receipt.status === "guest") {
+    for (const meta of receipt.saved || []) { try { await filesIdbDel(meta.id); } catch (e) {} }
+    toast("That's Tony's private side — guests stay in the shared side.");
+    return true;
+  }
+  const saved = [];
+  for (const meta of receipt.saved || []) {
+    let rec = null;
+    try { rec = await filesIdbGet(meta.id); } catch (e) { rec = null; }
+    if (!rec || !rec.blob) continue;
+    saved.push(meta);
+    const fmeta = { id: meta.id, name: meta.name, type: meta.type, size: meta.size, at: meta.at };
+    state.chat.push({ who: "you", text: "", file: fmeta, name: meta.name });
+    addBubble("you", "", { file: fmeta, name: meta.name, idx: state.chat.length - 1 });
+    filesCloudUpload(rec).then(async (ok) => {
+      if (!ok) return;
+      try { const fresh = await filesIdbGet(meta.id); if (fresh) { fresh.cloud = true; await filesIdbPut(fresh); } } catch (e) {}
+      renderFiles();
+    });
+  }
+  const sharedNote = [receipt.title, receipt.text, receipt.url].filter(Boolean).join("\n").trim();
+  if (sharedNote) addNote(sharedNote);
+  saveState(); renderFiles();
+  const refused = receipt.refused || [];
+  const tooBig = refused.filter((r) => r.reason === "too-big");
+  let confirmation = "";
+  if (saved.length === 1) confirmation = "Got it — \"" + saved[0].name + "\" is in Our Files now, whole.";
+  else if (saved.length > 1) confirmation = "Got it — " + saved.length + " files are in Our Files now, whole.";
+  if (sharedNote) confirmation = (confirmation ? confirmation + " " : "") + "I saved what you shared as a note too.";
+  if (tooBig.length) {
+    confirmation = (confirmation ? confirmation + " " : "") +
+      tooBig.map((r) => "\"" + r.name + "\" is " + filesSize(r.size) + " — over the 50 MB limit, too big for Our Files.").join(" ");
+  }
+  const otherRefused = refused.filter((r) => r.reason !== "too-big");
+  if (otherRefused.length) {
+    confirmation = (confirmation ? confirmation + " " : "") +
+      otherRefused.map((r) => "I couldn't keep \"" + r.name + "\" on this phone — storage might be full.").join(" ");
+  }
+  if (!confirmation) confirmation = "That share didn't bring anything I could keep — try Share → Aimmianna again.";
+  deliverHerReply(confirmation, "");
+  toast(confirmation);
+  openPanel(saved.length || !sharedNote ? "filesSection" : "notesSection");
+  return true;
 }
 async function renderFiles() {
   const list = els.filesList; if (!list) return;
@@ -14661,12 +14760,16 @@ async function init() {
   else if (PARAMS.get("enter") === "1" || IS_ANDROID_APP && PARAMS.get("skipIntro") === "1") enterHome(false);
   if (PARAMS.get("panel") && $(PARAMS.get("panel"))) setTimeout(() => openPanel(PARAMS.get("panel")), 600);
   registerSW();
+  mirrorShareRole(roleGet()); // 2.4.73: keep the share target's guest check current
   checkTimers();
+  // 2.4.73: a Share -> Aimmianna landing wins over other deep links:
+  // the file is already in Our Files, she confirms it plainly there.
+  const sharedLanding = await handleShareReceipt();
   // 2.4.9 push-to-talk deep links: ?voice=1 / ?chat=1 (or #voice / #chat).
   // A home-screen shortcut opens straight into a chat-first view; ?voice=1
   // also starts the mic listening. Runs last so it wins over ?panel=.
   const deep = chatDeepLinkMode();
-  if (deep && !IS_WALLPAPER) enterChatFirst(deep === "voice");
+  if (deep && !sharedLanding && !IS_WALLPAPER) enterChatFirst(deep === "voice");
   // 2.4.10: two doors, two keys. First launch asks who is opening the
   // app — Tony's path gets the PIN prompt (2.4.9), the guest path gets
   // the guest-code prompt, never any PIN screen. The choice is remembered
