@@ -458,6 +458,23 @@ export const SUMMER_BODY = {
 };
 export const hasOutfit3D = (name) => Object.prototype.hasOwnProperty.call(OUTFIT_3D, name);
 
+/* 2.4.84: piece-by-piece undress. Stage 0 = dressed as picked.
+   Stage 1 = her top is off — she is in her black lace lingerie top
+   with the outfit's own bottom still on. Stage 2 = the floor: the
+   full black lace lingerie set, exactly the base look. The floor
+   never goes below the lingerie set. Bikini flag drops at stage 1+
+   (the lingerie top is not a bikini top); a skirt stays with the
+   bottom at stage 1 and goes at stage 2. */
+export function undressSpec(spec, stage) {
+  if (!spec || !stage) return spec;
+  const base = OUTFIT_3D.lingerie_black_lace;
+  if (!base) return spec;
+  if (stage >= 2) return base;
+  const merged = Object.assign({}, spec, { top: base.top });
+  delete merged.bikini;
+  return merged;
+}
+
 /* -------------------------------------------------------------- texture */
 let maskCache = new Map();
 async function loadMask(url) {
@@ -842,7 +859,13 @@ export async function buildOutfitTexture(originalTexture, spec, maskUrl, overlay
       if (hipClaim || briefClaim) k = 1;
       if (k < 0 || !parts[k]) continue;
       const i = (y * w + x) * 4, r = d[i], gg = d[i + 1], b = d[i + 2];
-      if (isSkin(r, gg, b) && !hipClaim && !briefClaim) continue;
+      // 2.4.84: cup claim — bikini cup/band texels paint even where
+      // the baked source is skin-toned (the projected chest image),
+      // so the top can never drop out on a skin-toned source patch.
+      const cupClaim = spec.bikini && k === 0 &&
+        ((ov[2] >= 96 && ov[2] <= 104) || (ov[2] >= 56 && ov[2] <= 64) || ov[2] === 160 ||
+          (spec.bikini === "bandeau" && ov[2] >= 76 && ov[2] <= 84));
+      if (isSkin(r, gg, b) && !hipClaim && !briefClaim && !cupClaim) continue;
       let p = parts[k];
       // 2.4.45: the mask's top/bottom boundary sits at y~0.12 on the
       // figure, but the bodice designs (corset lacing, cardigan panel,
@@ -888,10 +911,18 @@ export async function buildOutfitTexture(originalTexture, spec, maskUrl, overlay
       // hip box. Only with an overlay loaded: without one there
       // are no marks and shaping would erase the top.
       if (spec.bikini && overlay && k === 0) {
-        const cupMark = (ov[2] >= 96 && ov[2] <= 104) || (ov[2] >= 56 && ov[2] <= 64) ||
+        const cupMark = (ov[2] >= 96 && ov[2] <= 104) || (ov[2] >= 56 && ov[2] <= 64) || ov[2] === 160 ||
           (spec.bikini === "bandeau" && ov[2] >= 76 && ov[2] <= 84) ||
           ((ov[2] >= 250 || (ov[2] >= 124 && ov[2] <= 132)) && ov[0] === 0);
-        if (!cupMark) { d[i] = SKIN[0]; d[i + 1] = SKIN[1]; d[i + 2] = SKIN[2]; continue; }
+        if (!cupMark) {
+          // 2.4.84: form shading on the skin around the top — a soft
+          // shadow under the band (B=88 deep, B=90 soft) and a gentle
+          // centre shadow (B=165), so her chest reads real and the
+          // top sits on her instead of floating flat. Everywhere
+          // else stays clean bare skin.
+          const sf = ov[2] === 88 ? 0.80 : ov[2] === 90 ? 0.88 : ov[2] === 165 ? 0.90 : 1;
+          d[i] = SKIN[0] * sf; d[i + 1] = SKIN[1] * sf; d[i + 2] = SKIN[2] * sf; continue;
+        }
       }
       if (spec.bikini && overlay && k === 1 && p.kind === "swimsuit") {
         p = { base: p.base, kind: "bikiniBrief", alt: p.alt };
@@ -899,6 +930,18 @@ export async function buildOutfitTexture(originalTexture, spec, maskUrl, overlay
       pattern(p.kind, x, y, p.base, p.alt || p.base, out, ov);
       if (out[3]) { d[i] = SKIN[0] * 0.95; d[i + 1] = SKIN[1] * 0.95; d[i + 2] = SKIN[2] * 0.95; continue; }
       shade *= out[4];
+      // 2.4.84: chest contour — the cup marks carry form shading so
+      // tops sit on her like they would on a real woman: a highlight
+      // on the upper cup (B=160), a touch of lift on the cup body
+      // (B=100), the band/straps a shade deeper so they read as
+      // straps. Bikini tops get the full treatment; every other top
+      // (lingerie, regular) gets a gentle version — same colours,
+      // just real form under them.
+      if (overlay && k === 0) {
+        if (ov[2] === 160) shade *= spec.bikini ? 1.16 : 1.08;
+        else if (ov[2] >= 96 && ov[2] <= 104) shade *= spec.bikini ? 1.03 : 1.04;
+        else if (spec.bikini && ov[2] >= 56 && ov[2] <= 64) shade *= 0.96;
+      }
       // dark colours still need a little lift so seams and folds read
       d[i] = Math.min(255, out[0] * shade + 6 * shade);
       d[i + 1] = Math.min(255, out[1] * shade + 6 * shade);
