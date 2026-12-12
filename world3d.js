@@ -3396,7 +3396,7 @@ export function createWorld(opts) {
     R_Forearm: [{ axis: [-0.403, -0.875, -0.267], angle: 0.3282 }],
   };
   class GuestAvatar {
-    constructor(modelFile, partCount, height, groupName, tapTag, relaxedIdle = false, version = "1") {
+    constructor(modelFile, partCount, height, groupName, tapTag, relaxedIdle = false, version = "1", headMorphScale = null) {
       this.modelFile = modelFile;
       this.partCount = partCount;
       this.version = version; // 2.4.22: per-model ?v= query for the chunk URLs
@@ -3413,6 +3413,10 @@ export function createWorld(opts) {
       this.suppressVisible = false;
       // 2.4.15: relaxed-idle arms (Summer only — her file has no idle clip).
       this.relaxedIdle = relaxedIdle;
+      // 2.4.82: optional per-axis scale for a baked head_match morph
+      // delta (Tony only — see makeTonyAvatar). Null for everyone else,
+      // so Aimmianna, Summer and Autumn load exactly as before.
+      this.headMorphScale = headMorphScale;
       this.idleArmBones = {};
       this._idleArmWeight = 0;
       this._idleArmQ = new THREE.Quaternion();
@@ -3463,6 +3467,38 @@ export function createWorld(opts) {
         // carry slim_petite AND head_match (Tony carries head_match alone),
         // and pinning [0] only would silently drop head_match.
         model.traverse((mesh) => { if (mesh.isSkinnedMesh && mesh.morphTargetInfluences?.length) for (let i = 0; i < mesh.morphTargetInfluences.length; i++) mesh.morphTargetInfluences[i] = 1; });
+        /* 2.4.82 — Tony: "reduce the front of my face or the whole head
+           if need be ... the face sticks out to far." His GLB carries a
+           baked head_match morph that uniformly enlarges his head
+           x2.781 about the Head joint (tapered at the neck), so the
+           face front sits far ahead of his chest. Reshape that morph
+           delta per axis before it renders: depth (model +Z, the way
+           his face points) cut hardest to 0.35 of the baked delta,
+           width/height to 0.58, so the whole head also comes down to
+           a natural size on his body while staying recognisably him.
+           This edits only the in-memory morph attribute of Tony's own
+           loaded model — the GLB file, his 1.92 (5'10") height, body,
+           skeleton, animations and join poses are untouched, and no
+           other figure gets this option. The guard keeps a reload of
+           the same geometry from scaling the delta twice. */
+        if (this.headMorphScale) {
+          const hs = this.headMorphScale;
+          model.traverse((mesh) => {
+            if (!mesh.isSkinnedMesh || !mesh.geometry?.morphAttributes?.position) return;
+            const dict = mesh.morphTargetDictionary || {};
+            const idx = Number.isInteger(dict.head_match) ? dict.head_match : 0;
+            const attr = mesh.geometry.morphAttributes.position[idx];
+            if (!attr || mesh.geometry.userData.tonyHeadReshaped2482) return;
+            const arr = attr.array;
+            for (let i = 0; i + 2 < arr.length; i += 3) {
+              arr[i] *= hs.x;
+              arr[i + 1] *= hs.y;
+              arr[i + 2] *= hs.z;
+            }
+            attr.needsUpdate = true;
+            mesh.geometry.userData.tonyHeadReshaped2482 = true;
+          });
+        }
         const bounds = new THREE.Box3().setFromObject(model);
         const center = bounds.getCenter(new THREE.Vector3());
         const scale = this.height / (bounds.max.y - bounds.min.y);
@@ -3959,7 +3995,7 @@ export function createWorld(opts) {
     return a;
   }
   function makeTonyAvatar() {
-    const a = new GuestAvatar(TONY_MODEL, TONY_PARTS, TONY_HEIGHT, "Tony3D", "guestTony", false, TONY_VERSION);
+    const a = new GuestAvatar(TONY_MODEL, TONY_PARTS, TONY_HEIGHT, "Tony3D", "guestTony", false, TONY_VERSION, { x: 0.58, y: 0.58, z: 0.35 }); // 2.4.82: face depth back, whole head down (see load())
     scene.add(a.group);
     a.group.position.copy(tony.pos);
     a.group.add(tonyAura);
