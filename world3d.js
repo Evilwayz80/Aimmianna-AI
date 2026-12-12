@@ -8,7 +8,7 @@
    The shared avatar starts with the wardrobe portrait and can swap to the
    bundled 3D model without changing navigation, camera or wallpaper input. */
 import * as THREE from "./vendor/three.module.min.js";
-import { OUTFIT_3D, hasOutfit3D, buildOutfitTexture, buildOutfitTextureDownscaled, buildLookTexture, buildGarments, buildWeapon, hasWeapon3D, captureBindSkin, AUTUMN_BODY, SUMMER_BODY } from "./outfits3d.js";
+import { OUTFIT_3D, hasOutfit3D, buildOutfitTexture, buildOutfitTextureDownscaled, buildLookTexture, buildGarments, buildWeapon, hasWeapon3D, captureBindSkin, undressSpec, AUTUMN_BODY, SUMMER_BODY } from "./outfits3d.js";
 import { remoteLookahead } from "./live.js"; // 2.4.23: network target smoothing for remote figures
 import { createLifeState, computeIdleLife, pickWanderTarget, nextWanderDwell, LIFE_BONE_NAMES } from "./avatarLife.js"; // 2.4.58: idle life + wandering (pure math; FK-verified on the real GLB)
 
@@ -1322,8 +1322,12 @@ class BuiltInAvatar extends BillboardAvatar {
     }
   }
 
-  setOutfit(name) {
+  setOutfit(name, stage) {
     const next = hasOutfit3D(name) ? name : "original";
+    // 2.4.84: piece-by-piece undress stage (0 dressed, 1 top off,
+    // 2 lingerie floor). A stage change is a fresh attempt like a
+    // re-pick, so the failure caps below reset the same way.
+    this.outfitStage = next === "original" ? 0 : (stage | 0);
     // 2.4.44: every setOutfit call is a fresh attempt at this outfit —
     // a pick, a re-pick, a load — so it gets 3 fresh tries. The
     // 3-failure cap used to be permanent for that outfit+look key for
@@ -1466,10 +1470,11 @@ class BuiltInAvatar extends BillboardAvatar {
     if (!this.rigged) { this.retryAnimatedModel(); this.notifyOutfitState(); return; }
     this.refreshWeapon();
     const name = this.model.visible ? this.outfitWanted || "original" : "original";
+    const stage = name === "original" ? 0 : (this.outfitStage | 0);
     const lookKey = this.lookKey || "";
-    const cacheKey = name + "|" + lookKey;
-    if ((name === this.outfitApplied && lookKey === (this.lookApplied || "")) || this.outfitLoad === cacheKey) return;
-    const spec = OUTFIT_3D[name];
+    const cacheKey = name + "|" + stage + "|" + lookKey;
+    if ((name === this.outfitApplied && stage === (this.outfitStageApplied | 0) && lookKey === (this.lookApplied || "")) || this.outfitLoad === cacheKey) return;
+    const spec = undressSpec(OUTFIT_3D[name], stage);
     this.outfitLoad = cacheKey;
     pickCrumb("outfit-texture", name);
     try {
@@ -1519,7 +1524,7 @@ class BuiltInAvatar extends BillboardAvatar {
           while (this.outfitCache.size > 2) {
             const [oldKey, oldTex] = this.outfitCache.entries().next().value;
             this.outfitCache.delete(oldKey);
-            if (oldKey !== this.outfitApplied + "|" + (this.lookApplied || "")) oldTex.dispose();
+            if (oldKey !== this.outfitApplied + "|" + (this.outfitStageApplied | 0) + "|" + (this.lookApplied || "")) oldTex.dispose();
           }
         }
       }
@@ -1527,6 +1532,7 @@ class BuiltInAvatar extends BillboardAvatar {
       const current = this.model.visible ? this.outfitWanted || "original" : "original";
       if (current !== name) return;
       this.applyOutfitMap(texture, name);
+      this.outfitStageApplied = stage;
       this.lookApplied = lookKey;
       if (this.outfitFail) delete this.outfitFail[cacheKey];
       // 2.4.44: the outfit landed, so any recorded failure is stale —
@@ -6031,7 +6037,7 @@ export function createWorld(opts) {
     },
     setLook: (cv) => avatar.setLook(cv),
     setModelEnabled: (enabled) => avatar.setModelEnabled?.(enabled),
-    setModelOutfit: (name) => avatar.setOutfit?.(name),
+    setModelOutfit: (name, stage) => avatar.setOutfit?.(name, stage),
     setModelLook: (look) => avatar.setLook?.(look),
     setModelWeapon: (name) => avatar.setWeapon?.(name),
     get modelLook() { return { outfit: avatar.outfitApplied || "original", weapon: avatar.weaponApplied || "none", pieces: (avatar.garmentMeshes || []).length + (avatar.weaponMeshes || []).length, shown: avatar.representation }; },
