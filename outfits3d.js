@@ -80,7 +80,7 @@ export const OUTFIT_3D = {
   // is pickable in the catalogue. Suggestive, never explicit.)
   mini_plaid_goth:     { top: ["#121014", "lace", "#3a3a42"], bottom: ["#2a2a30", "stripes", "#121014"], shoes: ["#121014"], boots: { style: "platform", color: "#121014", accent: "#c0c0c8" }, skirt: { len: "mini", color: "#1a1a20", folds: 10, pattern: "plaid", patternAlt: "#8a8a92" } }, // 2.4.77: Tony picture (black lace top + plaid mini) fills outfit28
   mini_chain_goth:     { top: ["#121014", "corset", "#3a3a42"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "chunky", color: "#121014", accent: "#c0c0c8" }, skirt: { len: "mini", color: "#121014", folds: 8, chain: true } }, // 2.4.77: Tony picture (corset top + D-ring mini) fills outfit31
-  bikini_black_lace:   { top: ["#0d0c0f", "lace", "#3a3a42"], bottom: ["#0d0c0f", "swimsuit", "#3a3a42"], shoes: ["#121014"], boots: { style: "heel", color: "#0d0c0f", accent: "#3a3a42" } }, // 2.4.76: Tony picture (black lace crisscross set) fills outfit35
+bikini_black_lace: { bikini: true, top: ["#0d0c0f", "lace", "#3a3a42"], bottom: ["#0d0c0f", "swimsuit", "#3a3a42"], shoes: ["#121014"], boots: { style: "heel", color: "#0d0c0f", accent: "#3a3a42" } }, // 2.4.76: Tony picture (black lace crisscross set) fills outfit35
   lingerie_black_lace: { top: ["#0d0c0f", "corset", "#0d0c0f"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#0d0c0f", accent: "#8c1020" }, choker: true },
   lingerie_crimson:    { top: ["#5e1224", "lace", "#c06080"], bottom: ["#5e1224", "swimsuit", "#c06080"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#5e1224", accent: "#c06080" } }, // 2.4.76: Tony picture (burgundy rose corset set) fills outfit38
   shorts_denim_cutoff: { top: ["#e8e2d8", "graphicSkull", "#1a1518"], bottom: ["#3a4a6a", "shorts", "#c0c0c8"], shoes: ["#121014"], boots: { style: "platform", color: "#121014", accent: "#c0c0c8" } }, // 2.4.77: Tony picture (white skull tank + denim cutoffs) fills outfit40
@@ -297,39 +297,39 @@ export const OUTFIT_3D = {
   // wrap; lace/net/ring/chain details ride the picture + closest
   // accent, never faked as geometry.
   blush_net_onepiece: { top: ["#e6c4bc", "fishnet", "#f2ddd6"], bottom: ["#e6c4bc", "swimsuit", "#f2ddd6"], shoes: ["#e6c4bc"], boots: { style: "sandal", color: "#e6c4bc", accent: "#f2ddd6" } },
-  orange_purple_bikini: { top: ["#f06414", "piping", "#5a1a6e"], bottom: ["#f06414", "swimsuit", "#5a1a6e"], shoes: ["#f06414"], boots: { style: "sandal", color: "#f06414", accent: "#5a1a6e" } },
-  red_leopard_ring_bikini: { top: ["#8a5a3a", "roses", "#2a1a12"], bottom: ["#c40f24", "swimsuit", "#c9a24a"], shoes: ["#c40f24"], boots: { style: "sandal", color: "#c40f24", accent: "#c9a24a" }, bellychain: true },
-  black_lace_floral_bikini: { top: ["#0d0c0f", "lace", "#c8a88e"], bottom: ["#0d0c0f", "swimsuit", "#c8a88e"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#c9a24a" } },
-  black_moon_constellation_bikini: { top: ["#0d0c0f", "moons", "#c9a24a"], bottom: ["#0d0c0f", "swimsuit", "#c9a24a"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#c9a24a" }, bellychain: true },
+orange_purple_bikini: { bikini: true, top: ["#f06414", "piping", "#5a1a6e"], bottom: ["#f06414", "swimsuit", "#5a1a6e"], shoes: ["#f06414"], boots: { style: "sandal", color: "#f06414", accent: "#5a1a6e" } },
+red_leopard_ring_bikini: { bikini: true, top: ["#8a5a3a", "roses", "#2a1a12"], bottom: ["#c40f24", "swimsuit", "#c9a24a"], shoes: ["#c40f24"], boots: { style: "sandal", color: "#c40f24", accent: "#c9a24a" }, bellychain: true },
+black_lace_floral_bikini: { bikini: true, top: ["#0d0c0f", "lace", "#c8a88e"], bottom: ["#0d0c0f", "swimsuit", "#c8a88e"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#c9a24a" } },
+black_moon_constellation_bikini: { bikini: true, top: ["#0d0c0f", "moons", "#c9a24a"], bottom: ["#0d0c0f", "swimsuit", "#c9a24a"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#c9a24a" }, bellychain: true },
   black_wrap_halter_shorts: { top: ["#121014", "velvet"], bottom: ["#1a1a20", "shorts", "#3a3a42"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#3a3a42" } },
-  teal_crochet_bikini_shorts: { top: ["#1e5a5e", "knit"], bottom: ["#4a6a96", "shorts", "#c8b8a0"], shoes: ["#c8a878"], boots: { style: "sandal", color: "#c8a878", accent: "#1e5a5e" } },
-  black_pink_layered_bikini: { top: ["#e8a8c0", "piping", "#121014"], bottom: ["#121014", "swimsuit", "#e8a8c0"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#e8a8c0" } },
+teal_crochet_bikini_shorts: { bikini: true, top: ["#1e5a5e", "knit"], bottom: ["#4a6a96", "shorts", "#c8b8a0"], shoes: ["#c8a878"], boots: { style: "sandal", color: "#c8a878", accent: "#1e5a5e" } },
+black_pink_layered_bikini: { bikini: true, top: ["#e8a8c0", "piping", "#121014"], bottom: ["#121014", "swimsuit", "#e8a8c0"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#e8a8c0" } },
   neon_green_coverup: { top: ["#3ee63e", "satin"], bottom: ["#3ee63e", "swimsuit", "#e8e8e8"], shoes: ["#e8e8e8"], boots: { style: "sandal", color: "#e8e8e8", accent: "#3ee63e" }, skirt: { len: "sarong", color: "#f0f0ea", folds: 10, sheer: 0.55 } },
-  red_lace_ruffle_bikini: { top: ["#a81226", "lace", "#5e0a16"], bottom: ["#a81226", "swimsuit", "#5e0a16"], shoes: ["#a81226"], boots: { style: "sandal", color: "#a81226", accent: "#e8c8c8" }, skirt: { len: "mini", color: "#a81226", folds: 10, pattern: "lace", patternAlt: "#5e0a16", laceTrim: "#5e0a16" } },
-  pink_bandeau_bikini: { top: ["#e0146e", "satin"], bottom: ["#e0146e", "swimsuit", "#f2a8c8"], shoes: ["#e0146e"], boots: { style: "sandal", color: "#e0146e", accent: "#f2a8c8" } },
-  red_scoop_bikini: { top: ["#d8142e", "satin"], bottom: ["#d8142e", "swimsuit", "#f2a8a8"], shoes: ["#d8142e"], boots: { style: "sandal", color: "#d8142e", accent: "#f2a8a8" } },
-  lime_green_bikini: { top: ["#8ee63e", "satin"], bottom: ["#8ee63e", "swimsuit", "#e8f2c8"], shoes: ["#8ee63e"], boots: { style: "sandal", color: "#8ee63e", accent: "#e8f2c8" } },
-  gold_triangle_bikini: { top: ["#d8a812", "satin"], bottom: ["#121014", "swimsuit", "#d8a812"], shoes: ["#d8a812"], boots: { style: "sandal", color: "#d8a812", accent: "#121014" } },
-  black_shell_charm_bikini: { top: ["#12101a", "satin"], bottom: ["#12101a", "swimsuit", "#c9a24a"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#c9a24a" }, bellychain: true },
-  black_white_trim_bikini: { top: ["#0d0c0f", "piping", "#e8e8e8"], bottom: ["#0d0c0f", "swimsuit", "#e8e8e8"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#e8e8e8" } },
-  black_gold_rose_bikini: { top: ["#0d0c0f", "satin"], bottom: ["#0d0c0f", "swimsuit", "#c9a24a"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#c9a24a" }, bellychain: true },
-  hot_pink_triangle_bikini: { top: ["#e60a5e", "satin"], bottom: ["#e60a5e", "swimsuit", "#f2a8c8"], shoes: ["#e60a5e"], boots: { style: "sandal", color: "#e60a5e", accent: "#c9a24a" } },
-  black_lace_skirt_bikini: { top: ["#0d0c0f", "lace", "#a87e66"], bottom: ["#0d0c0f", "swimsuit", "#a87e66"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#3a3a42" }, skirt: { len: "mini", color: "#0d0c0f", folds: 10, pattern: "lace", patternAlt: "#1a1512", laceTrim: "#1a1512" } },
-  black_lace_tie_bikini: { top: ["#0d0c0f", "lace", "#8a7a66"], bottom: ["#0d0c0f", "swimsuit", "#8a7a66"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#c9a24a" } },
-  cream_blue_floral_bikini_shorts: { top: ["#f0e8da", "roses", "#7a9ac8"], bottom: ["#f4f0e8", "shorts", "#d8cfc0"], shoes: ["#d8b878"], boots: { style: "sandal", color: "#d8b878", accent: "#7a9ac8" } },
-  black_lace_sand_bikini: { top: ["#0d0c0f", "lace", "#c8a88e"], bottom: ["#0d0c0f", "swimsuit", "#c8a88e"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#e85a6e" } },
-  navy_lace_ruffle_bikini: { top: ["#16264e", "lace", "#7a9ac8"], bottom: ["#16264e", "swimsuit", "#7a9ac8"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#7a9ac8" }, skirt: { len: "mini", color: "#16264e", folds: 10, pattern: "lace", patternAlt: "#0e1830", laceTrim: "#0e1830" } },
-  black_string_platform_bikini: { top: ["#0d0c0f", "satin"], bottom: ["#0d0c0f", "swimsuit", "#3a3a42"], shoes: ["#0d0c0f"], boots: { style: "platform", color: "#0d0c0f", accent: "#c0c0c8" } },
+red_lace_ruffle_bikini: { bikini: true, top: ["#a81226", "lace", "#5e0a16"], bottom: ["#a81226", "swimsuit", "#5e0a16"], shoes: ["#a81226"], boots: { style: "sandal", color: "#a81226", accent: "#e8c8c8" }, skirt: { len: "mini", color: "#a81226", folds: 10, pattern: "lace", patternAlt: "#5e0a16", laceTrim: "#5e0a16" } },
+pink_bandeau_bikini: { bikini: "bandeau", top: ["#e0146e", "satin"], bottom: ["#e0146e", "swimsuit", "#f2a8c8"], shoes: ["#e0146e"], boots: { style: "sandal", color: "#e0146e", accent: "#f2a8c8" } },
+red_scoop_bikini: { bikini: true, top: ["#d8142e", "satin"], bottom: ["#d8142e", "swimsuit", "#f2a8a8"], shoes: ["#d8142e"], boots: { style: "sandal", color: "#d8142e", accent: "#f2a8a8" } },
+lime_green_bikini: { bikini: true, top: ["#8ee63e", "satin"], bottom: ["#8ee63e", "swimsuit", "#e8f2c8"], shoes: ["#8ee63e"], boots: { style: "sandal", color: "#8ee63e", accent: "#e8f2c8" } },
+gold_triangle_bikini: { bikini: true, top: ["#d8a812", "satin"], bottom: ["#121014", "swimsuit", "#d8a812"], shoes: ["#d8a812"], boots: { style: "sandal", color: "#d8a812", accent: "#121014" } },
+black_shell_charm_bikini: { bikini: true, top: ["#12101a", "satin"], bottom: ["#12101a", "swimsuit", "#c9a24a"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#c9a24a" }, bellychain: true },
+black_white_trim_bikini: { bikini: true, top: ["#0d0c0f", "piping", "#e8e8e8"], bottom: ["#0d0c0f", "swimsuit", "#e8e8e8"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#e8e8e8" } },
+black_gold_rose_bikini: { bikini: true, top: ["#0d0c0f", "satin"], bottom: ["#0d0c0f", "swimsuit", "#c9a24a"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#c9a24a" }, bellychain: true },
+hot_pink_triangle_bikini: { bikini: true, top: ["#e60a5e", "satin"], bottom: ["#e60a5e", "swimsuit", "#f2a8c8"], shoes: ["#e60a5e"], boots: { style: "sandal", color: "#e60a5e", accent: "#c9a24a" } },
+black_lace_skirt_bikini: { bikini: true, top: ["#0d0c0f", "lace", "#a87e66"], bottom: ["#0d0c0f", "swimsuit", "#a87e66"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#3a3a42" }, skirt: { len: "mini", color: "#0d0c0f", folds: 10, pattern: "lace", patternAlt: "#1a1512", laceTrim: "#1a1512" } },
+black_lace_tie_bikini: { bikini: true, top: ["#0d0c0f", "lace", "#8a7a66"], bottom: ["#0d0c0f", "swimsuit", "#8a7a66"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#c9a24a" } },
+cream_blue_floral_bikini_shorts: { bikini: true, top: ["#f0e8da", "roses", "#7a9ac8"], bottom: ["#f4f0e8", "shorts", "#d8cfc0"], shoes: ["#d8b878"], boots: { style: "sandal", color: "#d8b878", accent: "#7a9ac8" } },
+black_lace_sand_bikini: { bikini: true, top: ["#0d0c0f", "lace", "#c8a88e"], bottom: ["#0d0c0f", "swimsuit", "#c8a88e"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#e85a6e" } },
+navy_lace_ruffle_bikini: { bikini: true, top: ["#16264e", "lace", "#7a9ac8"], bottom: ["#16264e", "swimsuit", "#7a9ac8"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#7a9ac8" }, skirt: { len: "mini", color: "#16264e", folds: 10, pattern: "lace", patternAlt: "#0e1830", laceTrim: "#0e1830" } },
+black_string_platform_bikini: { bikini: true, top: ["#0d0c0f", "satin"], bottom: ["#0d0c0f", "swimsuit", "#3a3a42"], shoes: ["#0d0c0f"], boots: { style: "platform", color: "#0d0c0f", accent: "#c0c0c8" } },
   // ---- 2.4.78 continued: 29 more unique pictures -> 68 outfits
   // (outfit140-207). Colours/patterns/shoes follow each
   // picture; hats, bags, jewellery and skateboard ride the picture.
-  deep_red_triangle_bikini: { top: ["#7a0f1e", "satin"], bottom: ["#7a0f1e", "swimsuit", "#a81226"], shoes: ["#7a0f1e"], boots: { style: "sandal", color: "#7a0f1e", accent: "#a81226" } },
-  leaf_print_bandeau_bikini: { top: ["#f2e2c8", "roses", "#e87a1e"], bottom: ["#f2e2c8", "swimsuit", "#e87a1e"], shoes: ["#e87a1e"], boots: { style: "sandal", color: "#e87a1e", accent: "#f2e2c8" } },
-  leaf_print_bow_bikini: { top: ["#f2e2c8", "roses", "#e87a1e"], bottom: ["#f2e2c8", "swimsuit", "#e87a1e"], shoes: ["#e87a1e"], boots: { style: "sandal", color: "#e87a1e", accent: "#f2e2c8" }, bellychain: true },
-  tan_triangle_bikini: { top: ["#a87e5a", "satin"], bottom: ["#a87e5a", "swimsuit", "#c8a878"], shoes: ["#a87e5a"], boots: { style: "sandal", color: "#a87e5a", accent: "#c8a878" } },
-  black_bikini_white_bg: { top: ["#121014", "satin"], bottom: ["#121014", "swimsuit", "#3a3a42"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#3a3a42" } },
-  grey_glitter_bikini: { top: ["#6a6a72", "sequin", "#d8d8de"], bottom: ["#6a6a72", "swimsuit", "#d8d8de"], shoes: ["#6a6a72"], boots: { style: "sandal", color: "#6a6a72", accent: "#d8d8de" } },
-  lime_pool_bikini: { top: ["#8ee63e", "satin"], bottom: ["#8ee63e", "swimsuit", "#f2e2c8"], shoes: ["#e8e8e8"], boots: { style: "sandal", color: "#e8e8e8", accent: "#8ee63e" } },
+deep_red_triangle_bikini: { bikini: true, top: ["#7a0f1e", "satin"], bottom: ["#7a0f1e", "swimsuit", "#a81226"], shoes: ["#7a0f1e"], boots: { style: "sandal", color: "#7a0f1e", accent: "#a81226" } },
+leaf_print_bandeau_bikini: { bikini: "bandeau", top: ["#f2e2c8", "roses", "#e87a1e"], bottom: ["#f2e2c8", "swimsuit", "#e87a1e"], shoes: ["#e87a1e"], boots: { style: "sandal", color: "#e87a1e", accent: "#f2e2c8" } },
+leaf_print_bow_bikini: { bikini: true, top: ["#f2e2c8", "roses", "#e87a1e"], bottom: ["#f2e2c8", "swimsuit", "#e87a1e"], shoes: ["#e87a1e"], boots: { style: "sandal", color: "#e87a1e", accent: "#f2e2c8" }, bellychain: true },
+tan_triangle_bikini: { bikini: true, top: ["#a87e5a", "satin"], bottom: ["#a87e5a", "swimsuit", "#c8a878"], shoes: ["#a87e5a"], boots: { style: "sandal", color: "#a87e5a", accent: "#c8a878" } },
+black_bikini_white_bg: { bikini: true, top: ["#121014", "satin"], bottom: ["#121014", "swimsuit", "#3a3a42"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#3a3a42" } },
+grey_glitter_bikini: { bikini: true, top: ["#6a6a72", "sequin", "#d8d8de"], bottom: ["#6a6a72", "swimsuit", "#d8d8de"], shoes: ["#6a6a72"], boots: { style: "sandal", color: "#6a6a72", accent: "#d8d8de" } },
+lime_pool_bikini: { bikini: true, top: ["#8ee63e", "satin"], bottom: ["#8ee63e", "swimsuit", "#f2e2c8"], shoes: ["#e8e8e8"], boots: { style: "sandal", color: "#e8e8e8", accent: "#8ee63e" } },
   striped_offshoulder_top: { top: ["#3a3a40", "stripes", "#121014"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "chunky" } },
   skeleton_hoodie_top: { top: ["#121014", "graphicSkull", "#d8d8de"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "chunky" } },
   grey_star_tee: { top: ["#6a6a72", "graphicStar", "#121014"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "sneaker", color: "#121014", accent: "#e8e8e8" } },
@@ -516,6 +516,13 @@ function pattern(kind, x, y, base, alt, out, ov) {
   // codes, see above); all-zero when no overlay is loaded.
   ov = ov || [0, 0, 0, 0];
   let c = base, shine = 1;
+  // 2.4.83: set when this texel is bare skin (swimsuit/shorts legs
+  // below the garment, thigh-high bare leg, bikini-brief outside).
+  // Bare skin must never take the fabric detail below — Tony's
+  // screenshot showed the dashed stitch rows/columns drawn all over
+  // her legs on every bikini because the detail block only exempted
+  // kind "skin", not skin texels of clothing kinds.
+  let onSkin = false;
   switch (kind) {
     case "plaid": {
       const a = (x % 48) < 14, b = (y % 48) < 14, thin = (x % 48) === 30 || (y % 48) === 30;
@@ -588,7 +595,7 @@ function pattern(kind, x, y, base, alt, out, ov) {
       // stocking colour. A=128 is the lace band at the stocking top.
       if (ov[3] >= 200) { c = alt; shine = 0.9 + 0.2 * hash(x >> 1, y >> 1); }
       else if (ov[3] >= 100) { c = mix(alt, [220, 220, 220], 0.25); shine = 1.05; }
-      else c = SKIN;
+      else { c = SKIN; onSkin = true; }
       break;
     }
     case "velvetTrim": {
@@ -656,7 +663,19 @@ function pattern(kind, x, y, base, alt, out, ov) {
       const satin = kind === "swimsuit";
       if (ov[3] >= 60 && ov[3] <= 68) { c = base; shine = satin ? 1.15 + 0.25 * Math.sin((x + y) * 0.05) : 1.05 + 0.2 * Math.sin(x * 0.04) * Math.sin(y * 0.05); }
       else if (ov[3] >= 28 && ov[3] <= 36) { c = alt; shine = satin ? 1.15 + 0.25 * Math.sin((x + y) * 0.05) : 1.05 + 0.2 * Math.sin(x * 0.04) * Math.sin(y * 0.05); }
-      else c = SKIN;
+      else { c = SKIN; onSkin = true; }
+      break;
+    }
+    case "bikiniBrief": {
+      // 2.4.83: a bikini brief, shaped by the overlay's B marks
+      // (100 = brief coverage, 60 = waist/leg trim; the piping hem
+      // B=190 at the waist reads as trim too). Coverage sits lower
+      // than the one-piece hip box and the leg openings angle up at
+      // the sides, so the bottom reads as a bikini brief instead of
+      // a waistband with a tab. Outside the brief: clean bare skin.
+      if (ov[2] >= 96 && ov[2] <= 104) { c = base; shine = 1.15 + 0.25 * Math.sin((x + y) * 0.05); }
+      else if ((ov[2] >= 56 && ov[2] <= 64) || (ov[2] >= 186 && ov[2] <= 194)) { c = alt; shine = 1.15 + 0.25 * Math.sin((x + y) * 0.05); }
+      else { c = SKIN; onSkin = true; }
       break;
     }
     case "graphicSkull":
@@ -741,7 +760,10 @@ function pattern(kind, x, y, base, alt, out, ov) {
   // checker of light; stitch lines run in dashed rows; a soft
   // vertical shading keeps folds reading. Applied after the pattern
   // so prints/lace keep their shapes and gain cloth texture.
-  if (kind !== "skin") {
+  // 2.4.83: never on bare skin (onSkin) — the stitch rows/columns
+  // were drawn across her legs on every swimsuit/shorts/thigh-high
+  // set because those kinds paint SKIN below the garment.
+  if (kind !== "skin" && !onSkin) {
     const weave = ((x + y) & 1) ? 1.045 : 0.955;
     const thread = ((x % 3) === 0 || (y % 3) === 0) ? 0.97 : 1.0;
     shine *= weave * thread;
@@ -811,10 +833,16 @@ export async function buildOutfitTexture(originalTexture, spec, maskUrl, overlay
       // the skin-skip below is lifted for claimed texels on purpose.
       const hipClaim = parts[1] && (parts[1].kind === "swimsuit" || parts[1].kind === "shorts") &&
         ((ov[3] >= 60 && ov[3] <= 68) || (ov[3] >= 28 && ov[3] <= 36));
-      if (hipClaim) k = 1;
+      // 2.4.83: bikini brief marks (overlay B=100) claim bottom/skin
+      // texels the same way, so the brief covers the waist skin band
+      // where it reaches it. Never top-mask texels: B=100 is also
+      // the cup mark on the chest, and cups belong to the top.
+      const briefClaim = parts[1] && parts[1].kind === "swimsuit" && spec.bikini &&
+        ov[2] >= 96 && ov[2] <= 104 && k !== 0;
+      if (hipClaim || briefClaim) k = 1;
       if (k < 0 || !parts[k]) continue;
       const i = (y * w + x) * 4, r = d[i], gg = d[i + 1], b = d[i + 2];
-      if (isSkin(r, gg, b) && !hipClaim) continue;
+      if (isSkin(r, gg, b) && !hipClaim && !briefClaim) continue;
       let p = parts[k];
       // 2.4.45: the mask's top/bottom boundary sits at y~0.12 on the
       // figure, but the bodice designs (corset lacing, cardigan panel,
@@ -825,7 +853,9 @@ export async function buildOutfitTexture(originalTexture, spec, maskUrl, overlay
       // paint it with the top's pattern instead. The bottom's own
       // designs (thigh-high stockings, striped legs) use different
       // overlay channels, so they are never stolen by this rule.
-      if (k === 1 && parts[0]) {
+      // 2.4.83: no spill on bikini sets — the waist is bare skin, so
+      // a piping hem mark must not paint top fabric across it.
+      if (k === 1 && parts[0] && !spec.bikini) {
         const tk = parts[0].kind;
         const spill =
           (tk === "corset" && (ov[0] > 0 || ov[1] > 0 || (ov[2] >= 200 && ov[0] > 0))) ||
@@ -847,6 +877,25 @@ export async function buildOutfitTexture(originalTexture, spec, maskUrl, overlay
       // looks flat. Harness ghost deviation: source 10.61, flat 0.00.
       let shade = 1;
       if (p.kind === "skin") { d[i] = SKIN[0]; d[i + 1] = SKIN[1]; d[i + 2] = SKIN[2]; continue; }
+      // 2.4.83: bikini shaping. The top paints only where the
+      // overlay's bikini marks are (B=100 cups, B=60 underbust band
+      // + straps + back band, B=80 bandeau band; the chest-rose
+      // disc B=255/128 with R=0 sits inside the left cup and counts
+      // as cup) — everywhere else in the top region is clean bare
+      // skin, so the top reads as two cups with straps instead of
+      // the whole baked tank top repainted. The bottom paints as a
+      // bikini brief (bikiniBrief kind) instead of the one-piece
+      // hip box. Only with an overlay loaded: without one there
+      // are no marks and shaping would erase the top.
+      if (spec.bikini && overlay && k === 0) {
+        const cupMark = (ov[2] >= 96 && ov[2] <= 104) || (ov[2] >= 56 && ov[2] <= 64) ||
+          (spec.bikini === "bandeau" && ov[2] >= 76 && ov[2] <= 84) ||
+          ((ov[2] >= 250 || (ov[2] >= 124 && ov[2] <= 132)) && ov[0] === 0);
+        if (!cupMark) { d[i] = SKIN[0]; d[i + 1] = SKIN[1]; d[i + 2] = SKIN[2]; continue; }
+      }
+      if (spec.bikini && overlay && k === 1 && p.kind === "swimsuit") {
+        p = { base: p.base, kind: "bikiniBrief", alt: p.alt };
+      }
       pattern(p.kind, x, y, p.base, p.alt || p.base, out, ov);
       if (out[3]) { d[i] = SKIN[0] * 0.95; d[i + 1] = SKIN[1] * 0.95; d[i + 2] = SKIN[2] * 0.95; continue; }
       shade *= out[4];
