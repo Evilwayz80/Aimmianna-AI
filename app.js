@@ -56,7 +56,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.84";
+const VERSION = "Aimmianna 3D v2.4.85";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -6547,6 +6547,19 @@ function deliverNoKeySearchReply(text) {
 }
 els.sendBtn.addEventListener("click", sendChat);
 els.chatInput.addEventListener("keydown", (e) => { if (e.key === "Enter") sendChat(); });
+/* 2.4.85: caret guard for the Android reversed-typing bug. If a text
+   field takes focus with its caret stuck at position 0 while it already
+   holds text, move the caret to the end so new characters append in
+   order. Covers Talk, notes, search, and settings fields alike. */
+document.addEventListener("focusin", (e) => {
+  const el = e.target;
+  if (!el || (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA")) return;
+  if (el.tagName === "INPUT" && !/^(text|search|email|url|tel|password|number|)$/.test(el.type || "text")) return;
+  const n = (el.value || "").length;
+  if (n > 0 && el.selectionStart === 0 && el.selectionEnd === 0) {
+    try { el.setSelectionRange(n, n); } catch (err) {}
+  }
+});
 function setTalking(on) {
   talkingOn = on;
   if (world) world.setTalking(on);
@@ -12996,33 +13009,56 @@ function jobStepsFor(project) {
   if (/video/.test(p)) return JOB_STEPS_VIDEO;
   return JOB_STEPS;
 }
+/* 2.4.85: her job shifts do REAL developer work. She plans the project,
+   builds it step by step in Solo Studio, tests it, fixes what breaks, and
+   finishes a working build Tony can open and play — not a draft. With her
+   brain off she can only plan, and she says so plainly. */
 function runStudioJobShift() {
   if (!state.job || typeof state.job !== "object") state.job = { project: "", from: "", progress: 0, sessions: 0, log: [], review: [] };
   if (!Array.isArray(state.job.review)) state.job.review = [];
   const job = state.job;
+  if (job.running) return; // one real shift at a time
   if (!job.project || job.progress >= 100) {
     const tonys = (state.devIdeas || []).map((d) => d.title).filter(Boolean);
     if (tonys.length && Math.random() < 0.6) { job.project = pickOne(tonys); job.from = "Tony's ideas list"; }
     else { job.project = pickOne(HER_JOB_IDEAS); job.from = "her own idea"; }
     job.progress = 0;
   }
-  const steps = jobStepsFor(job.project);
-  const step = steps[Math.min(steps.length - 1, Math.floor(job.progress / 10))];
-  job.progress = Math.min(100, job.progress + 10 + Math.floor(Math.random() * 8));
+  const project = job.project;
   job.sessions++;
-  const entry = { at: Date.now(), project: job.project, step, progress: job.progress };
-  job.log = [entry].concat(job.log || []).slice(0, 12);
-  saveState();
-  const done = job.progress >= 100;
-  if (done) { // 2.4.79 review step: finished work waits for Tony — go with it or tweak it, nothing lost
-    job.review = [{ project: job.project, at: Date.now(), status: "waiting", notes: "" }].concat(job.review).slice(0, 10);
-    job.project = ""; job.progress = 0;
+  const brainOn = !!(state.geminiKey || "").trim();
+  if (brainOn && studio && typeof studio.devShift === "function") {
+    job.running = true; saveState();
+    toast("💼 " + project + " — she's building for real…");
+    studio.devShift(project, project).then((r) => {
+      job.running = false;
+      const pct = r.stepsTotal ? Math.round((r.stepsDone / r.stepsTotal) * 100) : job.progress;
+      job.progress = r.finished ? 100 : Math.max(job.progress, pct);
+      job.log = [{ at: Date.now(), project, step: r.finished ? "finished build v" + r.version : "built " + r.stepsDone + " of " + r.stepsTotal + " plan steps", progress: job.progress }].concat(job.log || []).slice(0, 12);
+      if (r.finished) {
+        job.review = [{ project, at: Date.now(), status: "waiting", notes: "Finished build v" + r.version + " — tested and working. Play it in Solo Studio." }].concat(job.review).slice(0, 10);
+        job.project = ""; job.progress = 0;
+      }
+      saveState();
+      deliverHerReply("Shift report: " + r.report, "studio-job");
+      toast("💼 " + project + (r.finished ? " — finished build v" + r.version : " — " + job.progress + "%"), { label: "Show me", fn: () => openPanel("studioSection") });
+      renderRoutines();
+    }).catch(() => {
+      job.running = false; saveState();
+      deliverHerReply("Shift report: I hit a snag building " + project + " and stopped so nothing broke. The work so far is saved in Solo Studio.", "studio-job");
+      renderRoutines();
+    });
+    renderRoutines();
+    return;
   }
-  const report = done
-    ? "Shift report, boss: " + job.project + " is DONE — draft packaged, nothing live until you say so. I worked while you were at work so our time together goes further — review it when you're free and we'll build on it together. Proud of me?"
-    : "Shift report: working on " + job.project + " (" + job.from + ") while you're at work. Today I " + step + ". Progress " + job.progress + "%. When you're free, review it with me and we'll finish it together. Draft only — nothing goes live without you, Tony.";
-  deliverHerReply(report, "studio-job");
-  toast("💼 " + job.project + " — " + job.progress + "%", { label: "Show me", fn: () => openPanel("studioSection") });
+  // Brain off: she can plan the work but cannot write code. Say so plainly.
+  const steps = jobStepsFor(project);
+  const step = steps[Math.min(steps.length - 1, Math.floor(job.progress / 10))];
+  job.progress = Math.min(90, job.progress + 10 + Math.floor(Math.random() * 8));
+  job.log = [{ at: Date.now(), project, step, progress: job.progress }].concat(job.log || []).slice(0, 12);
+  saveState();
+  deliverHerReply("Shift report: working on " + project + " (" + job.from + ") while you're at work. My brain is off on this phone, so today I " + step + " — planning only. Turn my brain on and I'll build it for real: plan, code, test, fix, finished build you can play.", "studio-job");
+  toast("💼 " + project + " — " + job.progress + "%", { label: "Show me", fn: () => openPanel("studioSection") });
   renderRoutines();
 }
 function reviewJobWork(idx, action) {
@@ -13030,12 +13066,12 @@ function reviewJobWork(idx, action) {
   const item = job.review[idx]; if (!item) return;
   if (action === "approve") {
     item.status = "approved"; saveState();
-    deliverHerReply("You went with it — " + item.project + " is approved and kept. Draft stays a draft until you say publish, boss. Thank you for trusting my work.", "job-review");
+    deliverHerReply("You went with it — " + item.project + " is a finished build, kept and ready to play any time in Solo Studio. Say the word if you ever want it released to a store. Thank you for trusting my work.", "job-review");
   } else if (action === "tweak") {
     item.status = "tweaks"; saveState();
     // She revises it on her next shift (or right away with him in chat).
     job.project = item.project; job.from = "Tony's tweaks"; job.progress = 80;
-    deliverHerReply("Tweak it — got it. Tell me your notes right here in chat and I'll revise " + item.project + " on my next shift, or we tweak it together right now. What changes, Tony?", "job-review");
+    deliverHerReply("Tweak it — got it. Tell me your notes right here in chat and I'll revise the finished build of " + item.project + " into a new version on my next shift, or we tweak it together right now. What changes, Tony?", "job-review");
     openPanel("chatSection");
   }
   saveState(); renderRoutines();
