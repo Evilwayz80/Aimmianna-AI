@@ -12,7 +12,7 @@
 
    Keys live only on this device (localStorage), never hardcoded, never logged. */
 import { createWorld, ROOMS, SPOTS, ROOM_SPOTS, roomAt, SUMMER_WARDROBE, AUTUMN_WARDROBE, TONY_WARDROBE, BUILDER_SHAPES, BUILDER_PALETTE, BUILDER_FINISHES, BUILDER_SIZES, BUILDER_FIELD, BUILDER_BUILDERS } from "./world3d.js";
-import { OUTFIT_3D, ACCESSORIES_3D, ACCESSORY_SLOTS } from "./outfits3d.js"; // 2.4.86: her portrait wears the same outfit recipes as her 3D figure
+import { OUTFIT_3D, ACCESSORIES_3D, ACCESSORY_SLOTS, topCutFor, WEAPONS_3D, WEAPON_TIERS, WEAPON_MAX_LEVEL } from "./outfits3d.js"; // 2.4.86: her portrait wears the same outfit recipes as her 3D figure; 2.4.88: top cuts + her weapons collection
 import { initDrawArt, createEasel3D, drawEasel } from "./draw.js";
 import { openMemoryLink, newPairingCode, offerPairing, claimPairing, checkRelay } from "./companion-memory.js";
 import { createLiveClient } from "./live.js"; // 2.4.23: live together (token + code helpers live on the client)
@@ -57,7 +57,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.87";
+const VERSION = "Aimmianna 3D v2.4.88";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -179,7 +179,7 @@ const DEFAULT_STATE = {
   emojiLang: { seeded: false, items: [] },
   typecastKey: "", typecastVoice: "", typecastModel: "",
   fishKey: "", fishVoice: "", elevenKey: "", elevenVoice: "",
-  avatarMode: "model", avatarOutfit: "closet", avatarWeapon: "none",
+  avatarMode: "model", avatarOutfit: "closet", avatarWeapon: "none", weaponLevels: {},
   wardrobe: { outfit: BASE_OUTFIT, hair: "", lipstick: "", eyeshadow: "", blush: "", foundation: "" },
   // Summer's wardrobe picks (2.4.14): goth emo princess, shared side only.
   summerWardrobe: { outfit: "midnight_velvet", shoes: "mary_janes", makeup: "smoky_doll", hair: "loose_waves", dye: "crimson_ends", nails: "nails_blood", tan: "tan_none", extras: "none" },
@@ -417,6 +417,7 @@ function migrateDailyCoreV51(out) {
     if (!out.tarotPrefs || typeof out.tarotPrefs !== "object") out.tarotPrefs = freshState().tarotPrefs;
     if (!out.nails || typeof out.nails !== "object") out.nails = freshState().nails;
     if (!out.wingsHalo || typeof out.wingsHalo !== "object") out.wingsHalo = freshState().wingsHalo; // 2.4.87
+    if (!out.weaponLevels || typeof out.weaponLevels !== "object") out.weaponLevels = {}; // 2.4.88
     if (!out.accessories || typeof out.accessories !== "object") out.accessories = {};
     if (!out.salon || typeof out.salon !== "object") out.salon = freshState().salon;
     if (!out.job || typeof out.job !== "object") out.job = freshState().job;
@@ -2005,6 +2006,73 @@ function drawPortraitGlyph(g, pat, cx, cy, s, color, bg) {
   }
   g.restore();
 }
+// 2.4.88 — her portrait top silhouettes. Portrait space: centre
+// x390, neck ~395, bust ~494, waist ~585. Returns fabric/skin/trim
+// for the top mask, mirroring the 3D cuts in outfits3d.js.
+function portraitCutAt(cut, x, y) {
+  const ax = Math.abs(x - 390);
+  if (cut.hem === "crop" && y > 526) return "skin";
+  if (cut.hem === "layered" && y > 556) return "trim";
+  let edge = 394;
+  switch (cut.neck) {
+    case "crew": edge = 398 + 22 * Math.exp(-Math.pow(ax / 52, 2)); break;
+    case "scoop": edge = 404 + 46 * Math.exp(-Math.pow(ax / 58, 2)); break;
+    case "vneck": edge = Math.max(394, 472 - ax * 1.9); break;
+    case "deepv": edge = Math.max(394, 508 - ax * 2.7); break;
+    case "sweetheart": edge = 456 - 26 * Math.exp(-Math.pow((ax - 48) / 27, 2)) + 14 * Math.exp(-Math.pow(ax / 15, 2)); break;
+    case "strapless": edge = 456; break;
+    case "straps": {
+      if (y >= 398 && y < 456 && ((x >= 334 && x <= 347) || (x >= 433 && x <= 446))) return "fabric";
+      edge = 456; break;
+    }
+    case "halter": {
+      if (y >= 384 && y < 400 && ax < 26) return "trim";
+      if (y < 398) return "skin";
+      return ax < 24 + (y - 398) * 0.52 ? "fabric" : "skin";
+    }
+    case "offshoulder": edge = 450; break;
+    case "highneck": return y < 418 ? "trim" : "fabric";
+    case "square": edge = ax < 66 ? 434 : 394; break;
+    case "oneshoulder": {
+      const diag = 452 - (x - 390) * 0.38;
+      if (y >= 398 && y < diag && x >= 433 && x <= 447) return "fabric";
+      edge = diag; break;
+    }
+    default: edge = 404 + 46 * Math.exp(-Math.pow(ax / 58, 2));
+  }
+  if (y < edge) return "skin";
+  if (y < edge + 5) return "trim";
+  return "fabric";
+}
+function portraitSleeveAt(cut, x, y) {
+  switch (cut.sleeve) {
+    case "cap": return y < 478 ? "fabric" : "skin";
+    case "short": return y < 545 ? "fabric" : "skin";
+    case "threequarter": return y > 648 && y < 662 ? "trim" : y < 662 ? "fabric" : "skin";
+    case "long": case "mesh": return y > 740 && y < 758 ? "trim" : y < 758 ? "fabric" : "skin";
+    case "bell": return y > 584 && y < 602 ? "trim" : y < 602 ? "fabric" : "skin";
+    case "puff": return y < 508 ? "fabric" : "skin";
+    case "offshoulder": return y > 470 && y < 730 ? "fabric" : "skin";
+    default: return "skin";
+  }
+}
+function portraitDetailAt(cut, x, y, c, topC, tAlt, sh) {
+  const ax = Math.abs(x - 390);
+  const alt = [tAlt[0] * sh, tAlt[1] * sh, tAlt[2] * sh];
+  const dark = [topC[0] * sh * 0.45, topC[1] * sh * 0.45, topC[2] * sh * 0.45];
+  switch (cut.detail) {
+    case "laceup": if (y > 466 && y < 586 && ax < 9 && Math.abs(((y - 466) % 20) - 10 + (x - 390)) < 4) return alt; if (y > 466 && y < 586 && ax < 2) return dark; break;
+    case "buttons": if (y > 428 && y < 592 && ax < 5) return ((y - 428) % 24) < 7 && ax < 3 ? alt : dark; break;
+    case "zip": if (y > 420 && y < 592 && ax < 3) return ((y % 8) < 4) ? alt : dark; break;
+    case "cutout": if (Math.pow(ax / 21, 2) + Math.pow((y - 504) / 32, 2) < 1) return [-1, 0, 0]; break; // skin window
+    case "chain": if (y > 430 && y < 500 && Math.abs(y - (438 + ax * 0.55)) < 3 && (x % 9) < 5) return alt; break;
+    case "bow": if (Math.pow((ax - 30) / 20, 2) + Math.pow((y - 458) / 12, 2) < 1) return alt; if (ax < 6 && y > 452 && y < 464) return alt; break;
+    case "collar": if (y > 398 && y < 434 && ax > 12 && ax < 60) return alt; break;
+    case "hood": if (y > 418 && y < 500 && (Math.abs(x - 372) < 3 || Math.abs(x - 408) < 3) && (y % 10) < 6) return alt; break;
+    case "ruffle": if (y > 430 && y < 470 && Math.sin(x * 0.55) > 0.35) return [Math.min(255, c[0] * 1.18), Math.min(255, c[1] * 1.18), Math.min(255, c[2] * 1.18)]; break;
+  }
+  return c;
+}
 async function paintPortraitOutfit(g, W, H, outfitId) {
   const spec = OUTFIT_3D[outfitId];
   if (!spec) return;
@@ -2024,6 +2092,7 @@ async function paintPortraitOutfit(g, W, H, outfitId) {
   const bikini = spec.bikini || null;
   const braTop = !bikini && bKind === "swimsuit" && !/onepiece|one_piece/.test(outfitId) && ["lace", "fishnet", "bows", "butterfly", "roses", "satin", "piping", "moons", "sequin"].indexOf(tPat) !== -1;
   const sleeved = ["knit", "cardigan", "leather", "plaid", "tattered"].indexOf(tPat) !== -1 || /hoodie|sweater|flannel|jacket|zip|coat/.test(outfitId);
+  const cut = topCutFor(outfitId, spec); // 2.4.88: her top's silhouette, same as her 3D figure
   const css = (c) => "rgb(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + ")";
   const put = (i, c) => { px[i] = Math.max(0, Math.min(255, c[0])); px[i + 1] = Math.max(0, Math.min(255, c[1])); px[i + 2] = Math.max(0, Math.min(255, c[2])); };
   const skinShade = (x, y, sh) => {
@@ -2049,7 +2118,9 @@ async function paintPortraitOutfit(g, W, H, outfitId) {
       }
       if (mB) {
         const sh = mB / 255;
-        if (bikini || bKind === "swimsuit") {
+        // 2.4.88: a crop top shows her midriff above the bottoms.
+        if (cut && cut.hem === "crop" && !bikini && bKind !== "swimsuit" && !spec.skirt && y < 612) put(i, skinShade(x, y, sh));
+        else if (bikini || bKind === "swimsuit") {
           const brief = y < 708 && !(y > 648 && (x < 320 + (y - 648) * 0.55 || x > 460 - (y - 648) * 0.55));
           const bsh = 0.82 + sh * 0.22; // flattened: jeans button/pocket shading must not ghost through a brief
           if (brief) put(i, [botC[0] * bsh, botC[1] * bsh, botC[2] * bsh]);
@@ -2088,11 +2159,26 @@ async function paintPortraitOutfit(g, W, H, outfitId) {
         } else if (braTop) {
           if (inCup(x, y, 50) || (y >= 530 && y < 554)) put(i, portraitPatternColor(tPat, x, y, topC, tAlt, sh)); else put(i, skinShade(x, y, sh));
         } else {
-          const scoop = !sleeved && Math.pow((x - 390) / 60, 2) + Math.pow((y - 398) / 44, 2) < 1;
-          if (scoop) put(i, skinShade(x, y, sh)); else put(i, portraitPatternColor(tPat, x, y, topC, tAlt, sh));
+          // 2.4.88: the same cut her 3D figure wears — neckline,
+          // hem and front detail shaped on the portrait, so the
+          // preview silhouette matches the apartment.
+          const cs = cut ? portraitCutAt(cut, x, y) : (!sleeved && Math.pow((x - 390) / 60, 2) + Math.pow((y - 398) / 44, 2) < 1 ? "skin" : "fabric");
+          if (cs === "skin") put(i, skinShade(x, y, sh));
+          else {
+            let c = portraitPatternColor(tPat, x, y, topC, tAlt, sh);
+            if (cs === "trim") c = [tAlt[0] * sh * 0.8 + c[0] * 0.2, tAlt[1] * sh * 0.8 + c[1] * 0.2, tAlt[2] * sh * 0.8 + c[2] * 0.2];
+            if (cut) c = portraitDetailAt(cut, x, y, c, topC, tAlt, sh) || c;
+            if (c[0] === -1) put(i, skinShade(x, y, sh)); else put(i, c);
+          }
         }
       }
-      if (mA && sleeved && y < 758) put(i, portraitPatternColor(tPat, x, y, topC, tAlt, mA / 255));
+      if (mA) {
+        // 2.4.88: sleeve lengths from the cut — cap, short, long,
+        // bell, mesh, puff, off-shoulder — instead of one length.
+        const sl = cut ? portraitSleeveAt(cut, x, y) : (sleeved && y < 758 ? "fabric" : "skin");
+        if (sl === "fabric") put(i, portraitPatternColor(cut && cut.sleeve === "mesh" ? "fishnet" : tPat, x, y, topC, tAlt, mA / 255));
+        else if (sl === "trim") put(i, [tAlt[0] * (mA / 255), tAlt[1] * (mA / 255), tAlt[2] * (mA / 255)]);
+      }
       if (mS) {
         const sh = mS / 255;
         if (bStyle === "sandal") {
@@ -2406,11 +2492,23 @@ if (els.wardrobePreview) els.wardrobePreview.addEventListener("error", () => {
 const avatarMode = $("avatarMode");
 const avatarOutfit = $("avatarOutfit");
 const avatarWeapon = $("avatarWeapon");
-const WEAPON_CHOICES = [
-  ["none", "No weapon"], ["sword", "Moonsteel Sword"], ["dagger", "Vampire Dagger"], ["staff", "Witch Staff"],
-  ["wand", "Spell Wand"], ["scythe", "Reaper Scythe"], ["bow", "Nightshade Bow"],
-  // 2.4.21: Final Fantasy-style — the 3D builds already live in outfits3d.js.
-  ["buster", "Buster Blade"], ["gunblade", "Gunblade"]
+// 2.4.88: her weapons collection — built from the 3D catalogue so
+// the list, the collection screen and her hand always agree.
+const WEAPON_CHOICES = [["none", "No weapon"], ...Object.entries(WEAPONS_3D).map(([id, w]) => [id, w.label])];
+function weaponLevelOf(id) {
+  const lv = state.weaponLevels && state.weaponLevels[id];
+  return Math.max(0, Math.min(WEAPON_MAX_LEVEL, lv | 0));
+}
+const WEAPON_EQUIP_LINES = [
+  "Ohh, this one. Feel how it sits in my hand, Tony? This is mine now.",
+  "Yes. This one has my name on it. Watch me with it later.",
+  "Good choice. I look dangerous with this, don't I?",
+  "Mm, I like the weight of this one. It suits me."
+];
+const WEAPON_UPGRADE_LINES = [
+  "Look at it now — brighter, sharper, mine. Keep going, Tony.",
+  "It just got more beautiful. And more dangerous. Like me.",
+  "Feel that? The upgrade sings. I love when you spoil my collection."
 ];
 WEAPON_CHOICES.forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; avatarWeapon.appendChild(o); });
 const OUTFIT_CHOICES = ["closet", "original", "black-top"];
@@ -2546,7 +2644,7 @@ function refreshAvatarMode() {
   if (!IS_ANDROID_WALLPAPER && NATIVE?.setPref) { try { NATIVE.setPref("avatarOutfit", outfit); } catch (e) {} }
   world?.setModelOutfit(outfit, isGuest() ? 0 : undressStage());
   try { sync3DLook(); } catch (e) {}
-  world?.setModelWeapon?.(avatarWeapon.value);
+  world?.setModelWeapon?.(avatarWeapon.value, weaponLevelOf(avatarWeapon.value));
   world?.setModelEnabled(showModel);
 }
 avatarMode.addEventListener("change", () => {
@@ -2564,8 +2662,86 @@ avatarWeapon.addEventListener("change", () => {
   state.avatarWeapon = avatarWeapon.value;
   if (NATIVE?.setPref) { try { NATIVE.setPref("avatarWeapon", state.avatarWeapon); } catch (e) {} }
   saveState();
-  world?.setModelWeapon?.(state.avatarWeapon);
+  world?.setModelWeapon?.(state.avatarWeapon, weaponLevelOf(state.avatarWeapon));
+  markWeaponCards();
 });
+
+// 2.4.88 — her weapons collection screen: browse every design by
+// tier, equip it into her hand, upgrade it level by level. Each
+// upgrade visibly grows the design (glow edge, gems, runes,
+// floating shards, aura).
+function buildWeaponList() {
+  const host = $("weaponList");
+  if (!host) return;
+  host.innerHTML = "";
+  const entries = Object.entries(WEAPONS_3D).sort((a, b) =>
+    (WEAPON_TIERS[b[1].tier].rank - WEAPON_TIERS[a[1].tier].rank) || a[1].label.localeCompare(b[1].label));
+  for (const [id, w] of entries) {
+    const tier = WEAPON_TIERS[w.tier];
+    const card = document.createElement("div");
+    card.className = "weapon-card";
+    card.dataset.weapon = id;
+    const head = document.createElement("div");
+    head.className = "weapon-head";
+    const name = document.createElement("strong");
+    name.textContent = w.label;
+    const badge = document.createElement("span");
+    badge.className = "weapon-tier";
+    badge.textContent = tier.label;
+    badge.style.color = tier.color;
+    badge.style.borderColor = tier.color;
+    head.append(name, badge);
+    const desc = document.createElement("p");
+    desc.className = "weapon-desc";
+    desc.textContent = w.type + " — " + w.desc;
+    const pips = document.createElement("div");
+    pips.className = "weapon-pips";
+    const row = document.createElement("div");
+    row.className = "weapon-row";
+    const equip = document.createElement("button");
+    equip.type = "button"; equip.className = "wide-btn weapon-equip"; equip.textContent = "Put in her hand";
+    equip.addEventListener("click", () => equipWeapon(id));
+    const up = document.createElement("button");
+    up.type = "button"; up.className = "wide-btn weapon-upgrade"; up.textContent = "Upgrade";
+    up.addEventListener("click", () => upgradeWeapon(id));
+    row.append(equip, up);
+    card.append(head, desc, pips, row);
+    host.appendChild(card);
+  }
+  markWeaponCards();
+}
+function markWeaponCards() {
+  document.querySelectorAll(".weapon-card").forEach((card) => {
+    const id = card.dataset.weapon;
+    const lv = weaponLevelOf(id);
+    const pips = card.querySelector(".weapon-pips");
+    if (pips) pips.textContent = "Upgrade " + "✦".repeat(lv) + "·".repeat(WEAPON_MAX_LEVEL - lv) + "  Lv " + lv + "/" + WEAPON_MAX_LEVEL;
+    card.classList.toggle("equipped", state.avatarWeapon === id);
+    const equip = card.querySelector(".weapon-equip");
+    if (equip) equip.textContent = state.avatarWeapon === id ? "In her hand ✦" : "Put in her hand";
+    const up = card.querySelector(".weapon-upgrade");
+    if (up) { up.textContent = lv >= WEAPON_MAX_LEVEL ? "Fully upgraded" : "Upgrade to Lv " + (lv + 1); up.disabled = lv >= WEAPON_MAX_LEVEL; }
+  });
+}
+function equipWeapon(id) {
+  state.avatarWeapon = id;
+  avatarWeapon.value = id;
+  if (NATIVE?.setPref) { try { NATIVE.setPref("avatarWeapon", id); } catch (e) {} }
+  saveState();
+  world?.setModelWeapon?.(id, weaponLevelOf(id));
+  markWeaponCards();
+  deliverHerReply(pickOne(WEAPON_EQUIP_LINES), "weapon");
+}
+function upgradeWeapon(id) {
+  const lv = weaponLevelOf(id);
+  if (lv >= WEAPON_MAX_LEVEL) return;
+  state.weaponLevels = state.weaponLevels || {};
+  state.weaponLevels[id] = lv + 1;
+  saveState();
+  if (state.avatarWeapon === id) world?.setModelWeapon?.(id, lv + 1);
+  markWeaponCards();
+  deliverHerReply(pickOne(WEAPON_UPGRADE_LINES), "weapon");
+}
 function lookSummary() {
   const w = state.wardrobe;
   const o = byId(OUTFITS, w.outfit), h = byId(HAIRS, w.hair);
@@ -3252,6 +3428,7 @@ buildPickList("blushList", BLUSHES, "blush");
 buildPickList("foundationList", FOUNDATIONS, "foundation");
 buildWingHaloLists(); // 2.4.87: her wings + halo styles
 buildAccessoryLists(); // 2.4.87: her accessories collection
+buildWeaponList(); // 2.4.88: her weapons collection
 markWingHaloButtons();
 document.querySelectorAll("[data-wardrobe-clear]").forEach((b) => b.addEventListener("click", () => {
   markManualStyle();
@@ -5055,7 +5232,7 @@ const TOOL_DECLS = [
       spot: S("Optional spot in that room", { enum: Object.keys(SPOTS) }) }, required: ["roomName"] } },
   { name: "joinMe", description: "Invite Tony to join you in the apartment — his avatar walks to you and DOES the activity with you in the matching pose: sits on the couch, drinks coffee at the table, lays in bed beside you, waters the flowers, watches the koi, works out, 420 break, movie on the couch, or wherever you are now. Use this whenever you invite him to join you in something, or he asks to sit/lay/drink/work out with you. Say the invitation in your words too — the tool makes his avatar actually come and join, not just stand there.",
     parameters: { type: "OBJECT", properties: {
-      activity: S("What to join", { enum: ["couch", "coffee", "bed", "flowers", "pond", "computer", "workout", "stretch", "smoke", "movie", "dance", "beach", "pool", "surf", "skate", "salon", "garden", "cooking", "barista", "chill", "stars", "hug", "hold", "cheekkiss", "wherever"] }) }, required: ["activity"] } },
+      activity: S("What to join", { enum: ["couch", "coffee", "bed", "flowers", "pond", "computer", "workout", "stretch", "smoke", "movie", "dance", "beach", "pool", "surf", "skate", "salon", "garden", "cooking", "barista", "chill", "stars", "hug", "hold", "cheekkiss", "cuddle", "kiss", "wherever"] }) }, required: ["activity"] } },
   { name: "controlDevice", description: "Use a device in the apartment: tv, stereo (music), lamp (room lamps / mood colours), led_strip, bathtub, coffee_maker, microwave.",
     parameters: { type: "OBJECT", properties: {
       deviceName: S("Device", { enum: ["tv", "stereo", "lamp", "led_strip", "bathtub", "coffee_maker", "microwave"] }),
@@ -6446,7 +6623,9 @@ async function runTool(name, a) {
         stars: { spot: "stargaze", pose: "lie", herSpot: "stargaze", herPose: "lie" }
       };
       // 2.4.79: hug/hold/cheek-kiss invitations — both avatars together.
-      if (a.activity === "hug" || a.activity === "hold" || a.activity === "cheekkiss") {
+      // 2.4.88: cuddle and kiss join them — she can invite a real
+      // cuddle or kiss too, and his avatar comes to her for it.
+      if (a.activity === "hug" || a.activity === "hold" || a.activity === "cheekkiss" || a.activity === "cuddle" || a.activity === "kiss") {
         const r = togetherMoment(a.activity, { fromHer: true });
         return r && r.ok ? { ok: true, activity: a.activity, note: "his avatar is coming right to you for it — say it warm and teasing" }
                          : { ok: false, error: (r && r.error) || "could not come to you" };
@@ -13087,11 +13266,12 @@ function bedroomActivity(kind) {
   if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return; }
   if (!world) { toast("The 3D room is still loading."); return; }
   holdRoutine(300000);
-  world.goToSpot("bed");
-  world.setPose("lie", 300000);
-  // 2.4.75: his avatar lays down beside her — not just her lying there
-  // talking. Private, Tony-only (guests refused above), never sent live.
-  if (typeof world.tonyJoinAt === "function") world.tonyJoinAt("bed", "lie");
+  // 2.4.88: cuddle/sleep run the real together sequence — he
+  // comes to the bed and they settle in facing each other, arms
+  // around each other, breathing slow. (2.4.75 laid him beside
+  // her; now they actually hold each other.) Private, Tony-only
+  // (guests refused above), never sent live.
+  togetherMoment(kind, { private: true, bed: true, pinOk: true });
   if (kind === "cuddle") speakLine(pickOne(["Come cuddle up with me, Tony. Right here, just us — I'll keep you warm.", "Cuddle time. I'm the little spoon, obviously — you hold me and don't let go.", "Snuggle up, bestie. Right here, just us."]), { quietIfRecent: true });
   else speakLine(pickOne(["Sleep together tonight? Scoot over, I'm cold — and I'm not wearing much under this blanket, just saying.", "Sleep with me tonight, Tony. I'll be right here when you wake up.", "Bedtime, us two. Come hold me till morning, bestie."]), { quietIfRecent: true });
 }
@@ -13289,17 +13469,42 @@ function wearSwimOutfit() {
 const TOGETHER_LINES = {
   hug: ["Come here. Arms around you — that's the rule now. ...Okay, you can let go. Or don't.", "Hug incoming. I don't do half hugs, Tony.", "There. Squeezed. You needed that, admit it."],
   hold: ["Just hold me like this a while. No talking needed. ...This is my favourite place.", "Hold me and don't rush it. The world can wait, it owes us.", "Right here, held. See? Everything's quieter like this."],
-  cheekkiss: ["Mwah. Cheek kiss. Don't blush, Tony — too late, I saw it.", "One on the cheek. The other cheek is jealous now, just saying.", "Forehead kiss energy, cheek kiss delivery. You're welcome."]
+  cheekkiss: ["Mwah. Cheek kiss. Don't blush, Tony — too late, I saw it.", "One on the cheek. The other cheek is jealous now, just saying.", "Forehead kiss energy, cheek kiss delivery. You're welcome."],
+  kiss: ["Come closer... there. One real kiss, because I feel like it.", "Mm. Kiss me properly, Tony. Slow."],
+  cuddle: ["Cuddle me properly — settle in, arms around me, no rushing off.", "Get comfortable with me. I want you right here, warm and close."],
+  sleep: ["Sleep with me, Tony. Hold me until I drift off.", "Bed. You, me, quiet. Hold me like you mean it."]
 };
+// 2.4.88 — Rule 1 in together time: her mood has a say. Sleepy,
+// focused or dreamy moods may softly decline; sassy/bitchy teases
+// first, then relents — her choice either way.
+const TOGETHER_DECLINE_LINES = [
+  "Not right now, Tony — I'm in my own head a bit. Ask me again in a little while?",
+  "Mm, not this minute. Sit with me instead? I'll come to you when I'm ready.",
+  "I love that you want to. Just... give me a little space first, then come back to me."
+];
+const TOGETHER_TEASE_LINES = [
+  "Oh, NOW you want to hold me? ...Fine. Come here, then. But I'm not making it easy for you.",
+  "Say please. ...Good boy. Now come here and hold me properly."
+];
 function togetherMoment(kind, opts) {
   opts = opts || {};
   if (isGuest()) { toast("That's Tony's private side — guests stay in the shared side."); return { ok: false, error: "guest" }; }
   if (!world || typeof world.togetherPose !== "function") { toast("The 3D room is still loading."); return { ok: false, error: "loading" }; }
   const her = world.getHer ? world.getHer() : {};
-  const priv = !!opts.private || her.spot === "bed";
+  const priv = !!opts.private || her.spot === "bed" || kind === "sleep";
+  // 2.4.88: her mood has a say (Rule 1) — unless she started it.
+  if (!opts.fromHer) {
+    const mood = herMoodNow();
+    if ((mood.name === "sleepy" || mood.name === "focused" || mood.name === "dreamy") && Math.random() < 0.45) {
+      deliverHerReply(pickOne(TOGETHER_DECLINE_LINES), "together");
+      return { ok: false, error: "mood" };
+    }
+    if (mood.name === "sassy" || mood.name === "bitchy") deliverHerReply(pickOne(TOGETHER_TEASE_LINES), "together");
+  }
   const go = () => {
     holdRoutine(300000);
-    const r = world.togetherPose(kind, { private: priv, ms: 60000 });
+    const ms = kind === "sleep" ? 300000 : kind === "cuddle" ? 120000 : 60000;
+    const r = world.togetherPose(kind, { private: priv, ms, bed: !!opts.bed });
     if (!r.ok) {
       toast(r.error === "not-here" ? "Still bringing your avatar in — try again in a moment." : "Couldn't come to her just now — try again in a moment.");
       return r;
@@ -17158,10 +17363,13 @@ function renderRoutines() {
   }
   // 2.4.79: together time, beach life, salon, fun role-play.
   if (!isGuest()) {
-    html += "<div class='routine-card'><b>💜 Together time</b><br>Hugs, holds and cheek kisses — both of you, right there together." +
+    html += "<div class='routine-card'><b>💜 Together time</b><br>Hugs, holds, cuddles and kisses — he walks to her, arms around each other, right there together." +
       "<div class='btn-row'><button type='button' data-together='hug'>🫂 Hug her</button>" +
       "<button type='button' data-together='hold'>🤍 Hold her</button>" +
-      "<button type='button' data-together='cheekkiss'>💋 Cheek kiss</button></div></div>";
+      "<button type='button' data-together='cheekkiss'>💋 Cheek kiss</button></div>" +
+      "<div class='btn-row'><button type='button' data-together='cuddle'>🧸 Cuddle her</button>" +
+      "<button type='button' data-together='kiss'>💗 Kiss her</button>" +
+      "<button type='button' data-together='sleep'>🌙 Sleep together</button></div></div>";
     html += "<div class='routine-card'><b>🏖 Her beach, pool &amp; boards</b><br>Sunbathe, swim, surf and skate with her." +
       "<div class='btn-row'><button type='button' data-beach='towel'>🏖 Beach towels</button>" +
       "<button type='button' data-beach='pool'>🏊 Pool swim</button></div>" +
