@@ -553,13 +553,26 @@ function pattern(kind, x, y, base, alt, out, ov) {
     case "lace": {
       // 2.4.72: real lace, not dots — a diamond mesh with scalloped
       // flowers and strong contrast so the lace reads at phone size.
+      // 2.4.87: finer, richer lace like the pictures — a second,
+      // smaller mesh inside the diamonds, petal shading on each
+      // flower (light centre, dark rim), tiny picot dots where the
+      // mesh crosses, and a scalloped edge row so hems read as
+      // scalloped lace, not a straight cut.
       const dx = ((x % 18) + 18) % 18, dy = ((y % 18) + 18) % 18;
       const meshLine = Math.abs(dx - dy) < 2 || Math.abs(dx + dy - 18) < 2;
-      const flower = (dx - 9) ** 2 + (dy - 9) ** 2 < 14;
-      const hole = (dx - 9) ** 2 + (dy - 9) ** 2 < 4;
-      if (hole) { c = mix(base, [0, 0, 0], 0.55); shine = 0.7; }
-      else if (flower || meshLine) { c = alt; shine = 1.15; }
-      else { c = mix(base, alt, 0.22); shine = 0.9; }
+      const fineMesh = Math.abs(dx - dy) === 4 || Math.abs(dx + dy - 18) === 4;
+      const fd = (dx - 9) ** 2 + (dy - 9) ** 2;
+      const flower = fd < 14;
+      const hole = fd < 4;
+      const picot = ((x % 9) === 4 && (y % 9) === 4);
+      const scallop = (y % 36) >= 33 && Math.sin(x * 0.55) > 0.2;
+      if (hole) { c = mix(base, [0, 0, 0], 0.6); shine = 0.65; }
+      else if (flower) { const t = Math.max(0, 1 - fd / 14); c = mix(alt, [255, 255, 255], 0.28 * t); shine = 1.1 + 0.25 * t; }
+      else if (meshLine) { c = alt; shine = 1.18; }
+      else if (picot) { c = mix(alt, [255, 255, 255], 0.35); shine = 1.3; }
+      else if (fineMesh) { c = mix(base, alt, 0.5); shine = 1.0; }
+      else if (scallop) { c = mix(base, alt, 0.65); shine = 1.12; }
+      else { c = mix(base, alt, 0.2); shine = 0.88; }
       break;
     }
     case "knit": shine = 0.82 + 0.2 * Math.abs(Math.sin(x * 0.9)) + 0.15 * Math.abs(Math.sin(y * 1.3)); break;
@@ -578,17 +591,26 @@ function pattern(kind, x, y, base, alt, out, ov) {
       // never from texture x/y. The red accent lives only in the
       // skirt underlayer (the skirt spec), never on the corset.
       shine = 0.85 + 0.25 * hash(x >> 1, y >> 1);
-      if (ov[1] >= 200) { c = [58, 52, 60]; shine = 1.1; } // bust lace trim
-      else if (ov[1] >= 110 && ov[1] < 150) { c = mix(base, [200, 200, 200], 0.18); shine = 1.15; } // waistband
+      // 2.4.87: richer corsetry like the pictures — scalloped bust
+      // trim, a stitched waistband with a metal buckle where the
+      // lacing column crosses it, shadowed lace strands, eyelets
+      // with a bright rim, and soft boning-panel shading either
+      // side of the column so the bodice reads as panels, not a
+      // flat tube.
+      if (ov[1] >= 200) { c = [58, 52, 60]; shine = Math.sin(x * 0.5) > 0.3 ? 1.22 : 0.98; } // scalloped bust lace trim
+      else if (ov[1] >= 110 && ov[1] < 150) {
+        if (ov[0] > 0) { c = [168, 158, 120]; shine = 1.45; } // buckle where column meets band
+        else { c = mix(base, [200, 200, 200], 0.18); shine = ((y % 6) < 2 && (x % 7) < 4) ? 0.8 : 1.15; } // waistband + stitch dashes
+      }
       // Crossing: only ON the lacing column (R>0). The overlay's B
       // channel is shared: the rose disc (chestRose) is also B=255
       // but has R=0, so without this gate the corset grows a grey
       // rose-disc ring on the left chest (seen in the 2.4.45 render).
-      else if (ov[2] >= 200 && ov[0] > 0) { c = [62, 56, 64]; shine = 1.2; } // lace crossing
+      else if (ov[2] >= 200 && ov[0] > 0) { c = [70, 63, 72]; shine = 1.28; } // lace crossing, lit
       else if (ov[0] >= 200) { c = [40, 36, 42]; shine = 1.1; } // lace strand
-      else if (ov[0] >= 100) { c = [140, 140, 144]; shine = 1.3; } // eyelet (metallic dot)
-      else if (ov[0] > 0) { c = mix(base, [0, 0, 0], 0.35); } // column recess
-      else c = base;
+      else if (ov[0] >= 100) { c = hash(x, y) > 0.5 ? [196, 196, 202] : [120, 120, 126]; shine = 1.5; } // eyelet, bright rim
+      else if (ov[0] > 0) { c = mix(base, [0, 0, 0], 0.4); shine = 0.8; } // column recess, deeper
+      else { c = base; shine *= 0.96 + 0.08 * Math.abs(Math.sin(x * 0.05)); } // boning panel shading
       break;
     }
     case "chestRose": {
@@ -787,6 +809,48 @@ function pattern(kind, x, y, base, alt, out, ov) {
     if ((y % 42) < 2 && (x % 8) < 5) shine *= 0.78; // dashed stitch row
     if ((x % 56) < 2 && (y % 8) < 5) shine *= 0.82; // dashed stitch column
     shine *= 0.94 + 0.10 * Math.abs(Math.sin(x * 0.021)); // soft fold shading
+    /* 2.4.87 — deeper design detail, driven by the outfit's own
+       kind + overlay marks, cloth only (never bare skin):
+       - double stitching: a second dashed row/column beside the
+         first, the way real seams are sewn;
+       - piping hems get a shadow line under the edge so hems sit
+         ON the cloth instead of floating;
+       - swimsuit/bikini cloth gets ruching (soft vertical gathers)
+         and stitched trim, like the gathered sets in the pictures;
+       - stocking lace bands scallop; knit gains cable columns;
+         leather gains creases; satin a stronger diagonal sheen;
+         sequins glint; fishnet knots dot its crossings; plaid
+         gains woven thread lines; prints distress a little. */
+    if (((y + 4) % 42) < 2 && (x % 8) < 5) shine *= 0.86; // second stitch row
+    if (((x + 4) % 56) < 2 && (y % 8) < 5) shine *= 0.88; // second stitch column
+    if (ov[2] >= 170 && ov[2] < 220) shine *= 0.9; // hem shadow under piping edge
+    if (kind === "swimsuit" || kind === "bikiniBrief") {
+      shine *= 0.95 + 0.09 * Math.abs(Math.sin(x * 0.11)); // ruching gathers
+      if ((y % 5) < 2 && (x % 6) < 3) shine *= 0.88; // trim stitching
+    } else if (kind === "thighhigh") {
+      shine *= 0.97 + 0.05 * Math.abs(Math.sin(x * 0.3)); // fine stocking rib
+      if (ov[3] >= 100 && ov[3] < 200 && Math.sin(x * 0.5) > 0.4) shine *= 1.12; // lace band scallop light
+    } else if (kind === "knit" || kind === "cardigan") {
+      shine *= 0.94 + 0.1 * Math.abs(Math.sin(x * 0.16 + Math.sin(y * 0.05))); // cable-knit columns
+    } else if (kind === "leather" || kind === "shorts") {
+      if (hash(x >> 3, y >> 3) > 0.93) shine *= 0.82; // leather creases
+      shine *= 0.98 + 0.05 * hash(x, y); // grain
+      if (kind === "shorts" && (y % 9) === 0) shine *= 0.9; // pocket stitch rows
+    } else if (kind === "satin") {
+      shine *= 1.02 + 0.12 * Math.sin((x - y) * 0.03); // diagonal sheen sweep
+    } else if (kind === "sequin") {
+      if (hash(x, y) > 0.985) shine *= 1.6; // sequin glints
+    } else if (kind === "fishnet") {
+      if ((x % 11) < 2 && (y % 11) < 2) shine *= 1.25; // net knots
+    } else if (kind === "plaid") {
+      if ((x % 6) === 0 || (y % 6) === 0) shine *= 0.96; // woven thread lines
+    } else if (kind.startsWith("graphic") || kind === "butterfly" || kind === "bows" || kind === "roses" || kind === "moons") {
+      if (hash(x >> 2, y >> 2) > 0.94) shine *= 0.9; // print distress, worn-in
+    } else if (kind === "tattered") {
+      if ((x % 31) === 0 || (y % 31) === 0) shine *= 0.85; // patch stitch borders
+    } else if (kind === "velvet" || kind === "velvetTrim") {
+      shine *= 0.97 + 0.07 * Math.sin(y * 0.04); // velvet pile bands
+    }
   }
   out[0] = c[0]; out[1] = c[1]; out[2] = c[2]; out[3] = 0; out[4] = shine;
 }
@@ -1543,6 +1607,23 @@ function buildBoots(base, spec, body) {
         list.push(skinned(base, rigidGeometry(sk, footBone, strap), mat));
       }
     }
+    // 2.4.87: real buckle straps on the taller boots — a strap band
+    // at the shaft top and one at the ankle, each with a metal
+    // buckle at the front, like the buckled boots in the pictures.
+    if (style === "thighhigh" || style === "knee" || style === "platform" || style === "chunky") {
+      const strapMat = clothMaterial(accent, { shine: true });
+      const buckleMat = metal("#c8ccd4");
+      for (const sy of [leg.st.top - 0.012, 0.085]) {
+        if (sy < 0.06) continue;
+        const band = new THREE.TorusGeometry(0.045 * leg.scale, 0.007, 6, 24);
+        band.rotateX(Math.PI / 2); band.scale(1, 1, 0.92);
+        band.translate(leg.cx, sy, leg.cz);
+        list.push(skinned(base, rigidGeometry(sk, sy > 0.24 ? (sideSign > 0 ? "L_Thigh" : "R_Thigh") : (sideSign > 0 ? "L_Calf" : "R_Calf"), band), strapMat));
+        const buckle = new THREE.BoxGeometry(0.02, 0.016, 0.006);
+        buckle.translate(leg.cx, sy, leg.cz + 0.046 * leg.scale);
+        list.push(skinned(base, rigidGeometry(sk, sy > 0.24 ? (sideSign > 0 ? "L_Thigh" : "R_Thigh") : (sideSign > 0 ? "L_Calf" : "R_Calf"), buckle), buckleMat));
+      }
+    }
   }
   return list;
 }
@@ -1567,10 +1648,24 @@ export function buildGarments(base, spec, body) {
     if (s.trim) list.push(skinned(base, skirtGeometry(sk, { ...mainOpt, from: s.len === "gown" ? 0.93 : 0.82, shell: 1.025, rows: 3 }), clothMaterial(s.trim)));
     // 2.4.72: lace trim shell at the hem — real lace cloth, scalloped.
     if (s.laceTrim) list.push(skinned(base, skirtGeometry(sk, { ...mainOpt, from: 0.86, shell: 1.03, rows: 3 }), clothPatternMaterial("lace", s.color, s.laceTrim)));
+    // 2.4.87: a layered ruffle hem — a second, shorter shell with
+    // its own folds riding just outside the main skirt, so minis
+    // and knee skirts read as layered like the pictures instead of
+    // one smooth cone. Gowns keep their underlayer instead.
+    if (s.len === "mini" || s.len === "knee") {
+      list.push(skinned(base, skirtGeometry(sk, { ...mainOpt, from: 0.7, shell: 1.045, rows: 3, folds: (s.folds || 9) + 5 }), clothMaterial(s.trim || s.color)));
+    }
     if (s.chain) {
-      const chain = new THREE.TorusGeometry(0.11, 0.006, 8, 40);
-      chain.rotateX(Math.PI / 2); chain.translate(0.006, 0.53, 0.035);
-      list.push(skinned(base, rigidGeometry(sk, "Hip", chain), metal("#c8ccd4")));
+      // 2.4.87: a real chain — individual links around the waist,
+      // alternating tilt, instead of one smooth torus.
+      const linkMat = metal("#c8ccd4");
+      for (let i = 0; i < 22; i++) {
+        const a = (i / 22) * Math.PI * 2;
+        const link = new THREE.TorusGeometry(0.011, 0.0032, 6, 12);
+        link.rotateY(a); link.rotateX(i % 2 ? 0.5 : -0.5);
+        link.translate(0.006 + Math.cos(a) * 0.108, 0.53 - Math.abs(Math.sin(a)) * 0.008, 0.035 + Math.sin(a) * 0.1);
+        list.push(skinned(base, rigidGeometry(sk, "Hip", link), linkMat));
+      }
     }
   }
   // 2.4.72: her boots/shoes are real geometry now and change with
@@ -1622,6 +1717,12 @@ export function buildGarments(base, spec, body) {
     const geo = new THREE.TorusGeometry(0.062, 0.008, 8, 32);
     geo.rotateX(Math.PI / 2); geo.translate(0.006, 0.70, 0.035);
     list.push(skinned(base, rigidGeometry(sk, "Spine02", geo), metal(spec.choker === true ? "#1a1512" : spec.choker)));
+    // 2.4.87: her choker carries a little cross pendant at the
+    // front, like the pictures — a plain ring read as a collar.
+    const pv = new THREE.BoxGeometry(0.006, 0.024, 0.004); pv.translate(0.006, 0.678, 0.1);
+    const ph = new THREE.BoxGeometry(0.016, 0.005, 0.004); ph.translate(0.006, 0.683, 0.1);
+    list.push(skinned(base, rigidGeometry(sk, "Spine02", pv), metal("#c8ccd4")));
+    list.push(skinned(base, rigidGeometry(sk, "Spine02", ph), metal("#c8ccd4")));
   }
   if (spec.necklace) {
     const geo = new THREE.TorusGeometry(0.078, 0.004, 8, 32);
@@ -1657,6 +1758,238 @@ export function buildGarments(base, spec, body) {
       const strap = new THREE.CylinderGeometry(0.003, 0.003, 0.16, 6);
       strap.rotateZ(0.42); strap.translate(-0.115, 0.55, 0.045);
       list.push(skinned(base, rigidGeometry(sk, "Hip", strap), metal("#c8ccd4")));
+    }
+  }
+  return list;
+}
+
+/* -------------------------------------------------------------- accessories (2.4.87)
+   Tony: "accessories collection" — a real accessories wardrobe she
+   can wear: chokers, necklaces, earrings, bracelets/cuffs, rings,
+   hair bows/clips, belts, bags, sunglasses, hats. One pick per
+   slot; slots stack with each other and with any outfit. Pieces
+   are spec-driven procedural 3D (Tony will send purse/accessory
+   photos later — those wire in under the nobody-in-them rule;
+   until then these are her collection). Every piece is skinned
+   to the bone it rides so it moves with her. */
+export const ACCESSORY_SLOTS = ["choker", "necklace", "earrings", "bracelet", "ring", "hairpiece", "belt", "bag", "sunglasses", "hat"];
+export const ACCESSORIES_3D = [
+  // chokers
+  { id: "choker_velvet", slot: "choker", label: "Velvet Choker", desc: "Black velvet band with a silver cross", style: "velvet", color: "#17101a", accent: "#c8ccd4" },
+  { id: "choker_spiked", slot: "choker", label: "Spiked Choker", desc: "Black band, silver spikes all round", style: "spiked", color: "#121014", accent: "#c8ccd4" },
+  { id: "choker_pearl", slot: "choker", label: "Pearl Choker", desc: "A ring of pale pearls", style: "pearl", color: "#efe6da", accent: "#c9a24a" },
+  { id: "choker_chain", slot: "choker", label: "Chain Choker", desc: "Fine silver chain with a heart charm", style: "chain", color: "#c8ccd4", accent: "#b01a30" },
+  { id: "choker_lace", slot: "choker", label: "Lace Choker", desc: "Black lace band, soft and goth", style: "lace", color: "#0d0c0f", accent: "#3a3a42" },
+  // necklaces
+  { id: "neck_cross", slot: "necklace", label: "Cross Necklace", desc: "Silver chain, cross pendant", style: "cross", color: "#c8ccd4", accent: "#c8ccd4" },
+  { id: "neck_moon", slot: "necklace", label: "Moon Necklace", desc: "Crescent moon pendant on a fine chain", style: "moon", color: "#c8ccd4", accent: "#d8d8de" },
+  { id: "neck_crystal", slot: "necklace", label: "Amethyst Crystal", desc: "Glowing violet crystal point", style: "crystal", color: "#8a5cff", accent: "#6a3cff" },
+  { id: "neck_heart", slot: "necklace", label: "Blood Heart", desc: "Deep red heart pendant", style: "heart", color: "#8c1020", accent: "#c8ccd4" },
+  { id: "neck_rosary", slot: "necklace", label: "Rosary", desc: "Beaded rosary with a cross", style: "rosary", color: "#2a2030", accent: "#c9a24a" },
+  // earrings
+  { id: "ear_hoops", slot: "earrings", label: "Silver Hoops", desc: "Classic silver hoops", style: "hoops", color: "#c8ccd4", accent: "#c8ccd4" },
+  { id: "ear_cross", slot: "earrings", label: "Cross Earrings", desc: "Little dangling crosses", style: "cross", color: "#c8ccd4", accent: "#c8ccd4" },
+  { id: "ear_studs", slot: "earrings", label: "Star Studs", desc: "Tiny star studs", style: "studs", color: "#d8d8de", accent: "#d8d8de" },
+  { id: "ear_bats", slot: "earrings", label: "Bat Earrings", desc: "Tiny black bats", style: "bats", color: "#17101a", accent: "#8c1020" },
+  // bracelets / cuffs
+  { id: "brace_cuff", slot: "bracelet", label: "Spiked Cuff", desc: "Wide black cuff with spikes", style: "cuff", color: "#121014", accent: "#c8ccd4" },
+  { id: "brace_chain", slot: "bracelet", label: "Chain Bracelet", desc: "Silver chain links", style: "chain", color: "#c8ccd4", accent: "#c8ccd4" },
+  { id: "brace_beads", slot: "bracelet", label: "Bead Bracelet", desc: "Purple and black beads", style: "beads", color: "#5d2a8f", accent: "#17101a" },
+  { id: "brace_lace", slot: "bracelet", label: "Lace Cuff", desc: "Soft black lace wrist cuff", style: "lace", color: "#0d0c0f", accent: "#3a3a42" },
+  // rings
+  { id: "ring_skull", slot: "ring", label: "Skull Ring", desc: "Silver skull ring", style: "skull", color: "#c8ccd4", accent: "#17101a" },
+  { id: "ring_gem", slot: "ring", label: "Blood Gem Ring", desc: "Silver band, deep red gem", style: "gem", color: "#c8ccd4", accent: "#8c1020" },
+  { id: "ring_band", slot: "ring", label: "Black Band", desc: "Plain black band", style: "band", color: "#17101a", accent: "#17101a" },
+  // hairpieces
+  { id: "hair_bow_black", slot: "hairpiece", label: "Black Bow", desc: "Big black hair bow", style: "bow", color: "#121014", accent: "#8c1020" },
+  { id: "hair_bow_pink", slot: "hairpiece", label: "Pink Bow", desc: "Soft pink hair bow", style: "bow", color: "#f2a8c4", accent: "#f7d8e4" },
+  { id: "hair_clip_skull", slot: "hairpiece", label: "Skull Clip", desc: "Silver skull hair clip", style: "clip", color: "#c8ccd4", accent: "#17101a" },
+  { id: "hair_clip_moon", slot: "hairpiece", label: "Moon Clip", desc: "Gold crescent hair clip", style: "clip", color: "#c9a24a", accent: "#c9a24a" },
+  { id: "hair_band", slot: "hairpiece", label: "Lace Headband", desc: "Black lace headband", style: "band", color: "#0d0c0f", accent: "#3a3a42" },
+  // belts
+  { id: "belt_studded", slot: "belt", label: "Studded Belt", desc: "Black belt, silver studs and buckle", style: "studded", color: "#121014", accent: "#c8ccd4" },
+  { id: "belt_chain", slot: "belt", label: "Chain Belt", desc: "Double silver chain belt", style: "chain", color: "#c8ccd4", accent: "#c8ccd4" },
+  { id: "belt_corset", slot: "belt", label: "Corset Belt", desc: "Wide waspie belt, laced front", style: "corset", color: "#17101a", accent: "#8c1020" },
+  { id: "belt_moon", slot: "belt", label: "Moon Buckle Belt", desc: "Black belt, gold moon buckle", style: "moon", color: "#121014", accent: "#c9a24a" },
+  // bags
+  { id: "bag_tote", slot: "bag", label: "Goth Tote", desc: "Black tote with a gold clasp", style: "tote", color: "#1a1512", accent: "#c9a24a" },
+  { id: "bag_studded", slot: "bag", label: "Studded Bag", desc: "Studded shoulder bag", style: "studded", color: "#1a1512", accent: "#c8ccd4" },
+  { id: "bag_chain", slot: "bag", label: "Chain Bag", desc: "Bag on a silver chain strap", style: "chain", color: "#2a1a20", accent: "#c8ccd4" },
+  { id: "bag_heart", slot: "bag", label: "Heart Bag", desc: "Little red heart bag", style: "heart", color: "#8c1020", accent: "#c8ccd4" },
+  { id: "bag_backpack", slot: "bag", label: "Mini Backpack", desc: "Plum mini backpack", style: "backpack", color: "#3a1a2a", accent: "#c8ccd4" },
+  // sunglasses
+  { id: "sun_black", slot: "sunglasses", label: "Black Shades", desc: "Dark goth sunglasses", style: "shades", color: "#0d0c0f", accent: "#17101a" },
+  { id: "sun_round", slot: "sunglasses", label: "Round Shades", desc: "Round vintage frames", style: "round", color: "#2a2030", accent: "#c9a24a" },
+  { id: "sun_heart", slot: "sunglasses", label: "Heart Shades", desc: "Pink heart frames", style: "heart", color: "#f050a0", accent: "#f2a8c4" },
+  // hats
+  { id: "hat_witch", slot: "hat", label: "Witch Hat", desc: "Her bent-tip witch hat", style: "witch", color: "#121014", accent: "#5d2a8f" },
+  { id: "hat_beanie", slot: "hat", label: "Beanie", desc: "Slouchy black beanie", style: "beanie", color: "#17101a", accent: "#8c1020" },
+  { id: "hat_cap", slot: "hat", label: "Skater Cap", desc: "Black cap, worn forwards", style: "cap", color: "#121014", accent: "#8c1020" },
+  { id: "hat_beret", slot: "hat", label: "Beret", desc: "Burgundy beret, tilted", style: "beret", color: "#5c1022", accent: "#5c1022" },
+  { id: "hat_crown", slot: "hat", label: "Little Crown", desc: "A small gold crown, because princess", style: "crown", color: "#c9a24a", accent: "#8a5cff" }
+];
+export const accessoryById = (id) => ACCESSORIES_3D.find((a) => a.id === id) || null;
+
+export function buildAccessories(base, picks) {
+  const list = [];
+  if (!base?.isSkinnedMesh || !picks) return list;
+  const sk = base.skeleton;
+  const put = (bone, geo, mat) => list.push(skinned(base, rigidGeometry(sk, bone, geo), mat));
+  const box = (bone, w, h, d, x, y, z, mat, rx = 0, ry = 0, rz = 0) => {
+    const g = new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); if (rz) g.rotateZ(rz); g.translate(x, y, z); put(bone, g, mat);
+  };
+  const sph = (bone, r, x, y, z, mat, sx = 1, sy = 1, sz = 1) => {
+    const g = new THREE.SphereGeometry(r, 14, 10); g.scale(sx, sy, sz); g.translate(x, y, z); put(bone, g, mat);
+  };
+  const tor = (bone, r, tube, x, y, z, mat, rx = Math.PI / 2, arc = Math.PI * 2) => {
+    const g = new THREE.TorusGeometry(r, tube, 8, 32, arc); if (rx) g.rotateX(rx); g.translate(x, y, z); put(bone, g, mat);
+  };
+  const cross = (bone, x, y, z, s, mat) => { box(bone, 0.005 * s, 0.022 * s, 0.004, x, y, z, mat); box(bone, 0.015 * s, 0.005 * s, 0.004, x, y + 0.004 * s, z, mat); };
+  const NECK = [0.006, 0.70, 0.035];
+  for (const slot of ACCESSORY_SLOTS) {
+    const a = accessoryById(picks[slot]);
+    if (!a) continue;
+    const main = a.style === "pearl" || a.style === "beads" ? clothMaterial(a.color) : metal(a.color);
+    const acc = metal(a.accent);
+    if (slot === "choker") {
+      if (a.style === "velvet" || a.style === "lace") {
+        const band = new THREE.CylinderGeometry(0.06, 0.062, 0.022, 28, 1, true); band.translate(NECK[0], NECK[1], NECK[2]);
+        put("Spine02", band, a.style === "lace" ? clothPatternMaterial("lace", a.color, a.accent) : clothMaterial(a.color));
+        if (a.style === "velvet") cross("Spine02", NECK[0], NECK[1] - 0.02, 0.1, 1, acc);
+      } else if (a.style === "spiked") {
+        tor("Spine02", 0.06, 0.009, NECK[0], NECK[1], NECK[2], clothMaterial(a.color));
+        for (let i = 0; i < 12; i++) {
+          const t = (i / 12) * Math.PI * 2;
+          const spike = new THREE.ConeGeometry(0.005, 0.016, 6);
+          spike.rotateX(Math.PI / 2); spike.rotateY(-t);
+          spike.translate(NECK[0] + Math.cos(t) * 0.066, NECK[1], NECK[2] + Math.sin(t) * 0.066);
+          put("Spine02", spike, acc);
+        }
+      } else if (a.style === "pearl") {
+        for (let i = 0; i < 16; i++) { const t = (i / 16) * Math.PI * 2; sph("Spine02", 0.0075, NECK[0] + Math.cos(t) * 0.06, NECK[1] - 0.004, NECK[2] + Math.sin(t) * 0.06, main); }
+      } else if (a.style === "chain") {
+        tor("Spine02", 0.06, 0.0035, NECK[0], NECK[1], NECK[2], main);
+        sph("Spine02", 0.009, NECK[0], NECK[1] - 0.016, 0.098, acc, 1, 1.15, 0.6);
+      }
+    } else if (slot === "necklace") {
+      tor("Spine02", 0.078, 0.0035, NECK[0], NECK[1] - 0.02, NECK[2], a.style === "rosary" ? clothMaterial(a.color) : metal("#c8ccd4"));
+      if (a.style === "cross") cross("Spine02", NECK[0], 0.622, 0.112, 1.3, acc);
+      else if (a.style === "moon") { const g = new THREE.TorusGeometry(0.013, 0.004, 6, 16, Math.PI * 1.4); g.rotateZ(2.2); g.translate(NECK[0], 0.63, 0.112); put("Spine02", g, acc); }
+      else if (a.style === "crystal") { const g = new THREE.ConeGeometry(0.009, 0.026, 6); g.rotateX(Math.PI); g.translate(NECK[0], 0.628, 0.112); put("Spine02", g, metal(a.color, a.accent)); }
+      else if (a.style === "heart") sph("Spine02", 0.011, NECK[0], 0.63, 0.112, metal(a.color), 1, 1.1, 0.55);
+      else if (a.style === "rosary") {
+        for (let i = 0; i < 14; i++) { const t = (i / 14) * Math.PI * 2; sph("Spine02", 0.0045, NECK[0] + Math.cos(t) * 0.078, NECK[1] - 0.02 - Math.max(0, Math.sin(t)) * 0.012, NECK[2] + Math.sin(t) * 0.078, main); }
+        cross("Spine02", NECK[0], 0.612, 0.114, 1.2, acc);
+      }
+    } else if (slot === "earrings") {
+      for (const s of [1, -1]) {
+        const ex = 0.006 + s * 0.058, ey = 0.862, ez = 0.045;
+        if (a.style === "hoops") tor("Head", 0.013, 0.0028, ex, ey - 0.012, ez, main, 0);
+        else if (a.style === "cross") cross("Head", ex, ey - 0.016, ez, 0.8, main);
+        else if (a.style === "studs") sph("Head", 0.005, ex, ey, ez, main);
+        else if (a.style === "bats") { sph("Head", 0.006, ex, ey - 0.01, ez, clothMaterial(a.color), 1, 0.8, 0.5); box("Head", 0.024, 0.006, 0.003, ex, ey - 0.008, ez, clothMaterial(a.color)); }
+      }
+    } else if (slot === "bracelet") {
+      const bone = "L_Forearm", wx = 0.152, wy = 0.505, wz = 0.05;
+      if (a.style === "cuff") { const g = new THREE.CylinderGeometry(0.03, 0.032, 0.034, 20, 1, true); g.translate(wx, wy, wz); put(bone, g, clothMaterial(a.color)); for (let i = 0; i < 8; i++) { const t = (i / 8) * Math.PI * 2; const sp = new THREE.ConeGeometry(0.004, 0.012, 6); sp.rotateX(Math.PI / 2); sp.rotateY(-t); sp.translate(wx + Math.cos(t) * 0.034, wy, wz + Math.sin(t) * 0.034); put(bone, sp, acc); } }
+      else if (a.style === "chain") { for (let i = 0; i < 10; i++) { const t = (i / 10) * Math.PI * 2; tor(bone, 0.006, 0.002, wx + Math.cos(t) * 0.028, wy, wz + Math.sin(t) * 0.028, main, 0); } }
+      else if (a.style === "beads") { for (let i = 0; i < 12; i++) { const t = (i / 12) * Math.PI * 2; sph(bone, 0.0055, wx + Math.cos(t) * 0.029, wy, wz + Math.sin(t) * 0.029, i % 2 ? clothMaterial(a.accent) : main); } }
+      else if (a.style === "lace") { const g = new THREE.CylinderGeometry(0.03, 0.033, 0.026, 20, 1, true); g.translate(wx, wy, wz); put(bone, g, clothPatternMaterial("lace", a.color, a.accent)); }
+    } else if (slot === "ring") {
+      const bone = "L_Hand", rx2 = 0.155, ry = 0.462, rz = 0.058;
+      tor(bone, 0.0075, 0.0022, rx2, ry, rz, main, 0.4);
+      if (a.style === "skull") sph(bone, 0.006, rx2, ry + 0.004, rz + 0.004, main, 1, 0.9, 0.8);
+      else if (a.style === "gem") sph(bone, 0.0045, rx2, ry + 0.005, rz + 0.003, metal(a.accent, a.accent));
+    } else if (slot === "hairpiece") {
+      if (a.style === "bow") {
+        for (const s of [1, -1]) { const g = new THREE.ConeGeometry(0.02, 0.045, 4); g.rotateZ(s * 1.35); g.scale(1, 1, 0.45); g.translate(0.006 + 0.062 + s * 0.026, 0.945, 0.055); put("Head", g, clothMaterial(a.color)); }
+        sph("Head", 0.009, 0.068, 0.945, 0.058, clothMaterial(a.accent));
+      } else if (a.style === "clip") {
+        box("Head", 0.03, 0.008, 0.006, 0.068, 0.928, 0.075, main, 0, 0, -0.3);
+        if (a.id === "hair_clip_skull") sph("Head", 0.009, 0.068, 0.932, 0.08, main, 1, 0.9, 0.6);
+        else { const g = new THREE.TorusGeometry(0.01, 0.0035, 6, 14, Math.PI * 1.4); g.rotateZ(2.2); g.translate(0.068, 0.932, 0.08); put("Head", g, main); }
+      } else if (a.style === "band") {
+        const g = new THREE.TorusGeometry(0.082, 0.009, 8, 28, Math.PI); g.rotateZ(0); g.rotateY(Math.PI / 2); g.translate(0.006, 0.9, 0.045);
+        put("Head", g, clothPatternMaterial("lace", a.color, a.accent));
+      }
+    } else if (slot === "belt") {
+      if (a.style === "chain") { tor("Hip", 0.108, 0.004, 0.006, 0.545, 0.035, main); tor("Hip", 0.11, 0.004, 0.006, 0.528, 0.035, main); }
+      else if (a.style === "corset") {
+        const g = new THREE.CylinderGeometry(0.098, 0.104, 0.055, 28, 1, true); g.scale(1, 1, 0.88); g.translate(0.006, 0.545, 0.035); put("Hip", g, clothMaterial(a.color));
+        for (let i = 0; i < 4; i++) box("Hip", 0.02, 0.004, 0.004, 0.006, 0.528 + i * 0.011, 0.128, acc, 0, 0, i % 2 ? 0.5 : -0.5);
+      } else {
+        tor("Hip", 0.106, 0.011, 0.006, 0.545, 0.035, clothMaterial(a.color));
+        if (a.style === "studded") for (let i = 0; i < 14; i++) { const t = (i / 14) * Math.PI * 2; sph("Hip", 0.0045, 0.006 + Math.cos(t) * 0.11, 0.545, 0.035 + Math.sin(t) * 0.104, acc); }
+        if (a.style === "moon") { const g = new THREE.TorusGeometry(0.014, 0.0045, 6, 16, Math.PI * 1.4); g.rotateZ(2.2); g.translate(0.006, 0.545, 0.142); put("Hip", g, acc); }
+        else box("Hip", 0.026, 0.02, 0.007, 0.006, 0.545, 0.14, acc);
+      }
+    } else if (slot === "bag") {
+      const col = clothMaterial(a.color, { shine: a.style === "chain" });
+      if (a.style === "heart") sph("Hip", 0.045, -0.145, 0.43, 0.045, col, 1, 0.95, 0.5);
+      else if (a.style === "backpack") { box("Hip", 0.085, 0.11, 0.045, 0.006, 0.56, -0.055, col); box("Hip", 0.05, 0.05, 0.02, 0.006, 0.53, -0.085, col); }
+      else box("Hip", 0.09, 0.11, 0.03, -0.145, 0.42, 0.04, col);
+      sph("Hip", 0.008, a.style === "backpack" ? 0.006 : -0.145, a.style === "backpack" ? 0.6 : 0.46, a.style === "backpack" ? -0.082 : 0.062, acc);
+      if (a.style === "studded") for (const [dx, dy] of [[-0.03, 0.03], [0.03, 0.03], [-0.03, -0.03], [0.03, -0.03], [0, 0]]) sph("Hip", 0.005, -0.145 + dx, 0.42 + dy, 0.058, acc);
+      if (a.style === "chain") { const g = new THREE.CylinderGeometry(0.003, 0.003, 0.17, 6); g.rotateZ(0.42); g.translate(-0.118, 0.555, 0.045); put("Hip", g, acc); }
+    } else if (slot === "sunglasses") {
+      const lens = clothMaterial(a.color, { shine: true }); lens.transparent = true; lens.opacity = 0.88;
+      for (const s of [1, -1]) {
+        if (a.style === "round") { const g = new THREE.CylinderGeometry(0.021, 0.021, 0.005, 18); g.rotateX(Math.PI / 2); g.translate(0.006 + s * 0.033, 0.884, 0.118); put("Head", g, lens); tor("Head", 0.021, 0.0025, 0.006 + s * 0.033, 0.884, 0.118, acc, 0); }
+        else if (a.style === "heart") sph("Head", 0.02, 0.006 + s * 0.033, 0.882, 0.118, lens, 1.15, 1, 0.3);
+        else box("Head", 0.046, 0.03, 0.006, 0.006 + s * 0.033, 0.884, 0.118, lens);
+        box("Head", 0.004, 0.004, 0.07, 0.006 + s * 0.058, 0.89, 0.085, acc);
+      }
+      box("Head", 0.02, 0.004, 0.004, 0.006, 0.89, 0.118, acc);
+    } else if (slot === "hat") {
+      if (a.style === "witch") {
+        const brim = new THREE.CylinderGeometry(0.21, 0.215, 0.012, 40); brim.translate(0.005, 0.935, 0.05); put("Head", brim, clothMaterial(a.color));
+        const cone = new THREE.ConeGeometry(0.115, 0.27, 32, 6, true);
+        const p = cone.attributes.position;
+        for (let i = 0; i < p.count; i++) { const y = Math.max(0, p.getY(i) + 0.135); p.setZ(i, p.getZ(i) - Math.pow(y / 0.27, 2.2) * 0.07); p.setX(i, p.getX(i) + Math.pow(y / 0.27, 3) * 0.02); }
+        cone.translate(0.005, 1.07, 0.05); cone.computeVertexNormals(); put("Head", cone, clothMaterial(a.color));
+        const band = new THREE.CylinderGeometry(0.113, 0.116, 0.03, 32, 1, true); band.translate(0.005, 0.955, 0.05); put("Head", band, clothMaterial(a.accent));
+      } else if (a.style === "beanie") {
+        const g = new THREE.SphereGeometry(0.088, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55); g.scale(1, 0.85, 1); g.translate(0.006, 0.905, 0.045); put("Head", g, clothMaterial(a.color));
+        const band = new THREE.CylinderGeometry(0.089, 0.09, 0.024, 24, 1, true); band.translate(0.006, 0.912, 0.045); put("Head", band, clothMaterial(a.accent));
+      } else if (a.style === "cap") {
+        const g = new THREE.SphereGeometry(0.086, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.5); g.scale(1, 0.8, 1.05); g.translate(0.006, 0.908, 0.045); put("Head", g, clothMaterial(a.color));
+        const brim = new THREE.CylinderGeometry(0.075, 0.075, 0.006, 20, 1, false, -0.7, 1.4); brim.scale(1, 1, 1.3); brim.translate(0.006, 0.918, 0.085); put("Head", brim, clothMaterial(a.accent));
+      } else if (a.style === "beret") {
+        const g = new THREE.SphereGeometry(0.095, 20, 12); g.scale(1.05, 0.32, 1.05); g.rotateZ(0.18); g.translate(0.016, 0.945, 0.045); put("Head", g, clothMaterial(a.color));
+        sph("Head", 0.008, 0.016, 0.975, 0.045, clothMaterial(a.color));
+      } else if (a.style === "crown") {
+        const band = new THREE.CylinderGeometry(0.062, 0.066, 0.026, 20, 1, true); band.translate(0.006, 0.955, 0.045); put("Head", band, metal(a.color));
+        for (let i = 0; i < 6; i++) { const t = (i / 6) * Math.PI * 2; const sp = new THREE.ConeGeometry(0.009, 0.03, 4); sp.translate(0.006 + Math.cos(t) * 0.062, 0.982, 0.045 + Math.sin(t) * 0.062); put("Head", sp, metal(a.color)); }
+        sph("Head", 0.007, 0.006, 0.955, 0.11, metal(a.accent, a.accent));
+      }
+    }
+  }
+  return list;
+}
+
+/* 2.4.87 — salon nails ON her 3D figure. Her hands are one baked
+   piece, so polish cannot be painted per nail honestly; instead
+   tiny nail tips ride her hand bones — colour and shape (almond,
+   stiletto point, square, coffin) read up close and change the
+   moment she gets a new set. Ten small tips, five per hand. */
+export function buildNails(base, nail) {
+  const list = [];
+  if (!base?.isSkinnedMesh || !nail || !nail.colorHex) return list;
+  const sk = base.skeleton;
+  const mat = clothMaterial(nail.colorHex, { shine: true });
+  const shape = nail.shape || "almond";
+  for (const s of [1, -1]) {
+    const bone = s > 0 ? "L_Hand" : "R_Hand";
+    const hx = s * 0.155, hy = 0.452, hz = 0.062;
+    for (let f = 0; f < 5; f++) {
+      const fx = hx + s * (f - 2) * 0.009, fy = hy - Math.abs(f - 2) * 0.004;
+      let g;
+      if (shape === "stiletto") { g = new THREE.ConeGeometry(0.0032, 0.014, 6); g.rotateX(Math.PI * 0.62); }
+      else if (shape === "square" || shape === "squoval") { g = new THREE.BoxGeometry(0.006, 0.011, 0.0025); g.rotateX(0.5); }
+      else if (shape === "coffin") { g = new THREE.CylinderGeometry(0.0022, 0.0034, 0.012, 6); g.rotateX(0.55); }
+      else { g = new THREE.SphereGeometry(0.0036, 8, 6); g.scale(1, 1.6, 0.45); g.rotateX(0.5); }
+      g.translate(fx, fy, hz);
+      list.push(skinned(base, rigidGeometry(sk, bone, g), mat));
     }
   }
   return list;
