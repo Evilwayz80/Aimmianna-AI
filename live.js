@@ -176,7 +176,7 @@ export function createLiveClient(opts = {}) {
         const moving = local.mv === 1;
         const poseChanged = local.pose !== lastSentPose;
         if (moving || poseChanged || t - lastSentAt >= HEARTBEAT_MS) {
-          if (send({ t: "pos", x: +local.x.toFixed(2), z: +local.z.toFixed(2), hd: +(local.hd || 0).toFixed(2), mv: moving ? 1 : 0, pose: String(local.pose || "idle").slice(0, 32), room: String(local.room || "living").slice(0, 32) })) {
+          if (send({ t: "pos", x: +local.x.toFixed(2), y: +(local.y || 0).toFixed(2), z: +local.z.toFixed(2), hd: +(local.hd || 0).toFixed(2), mv: moving ? 1 : 0, pose: String(local.pose || "idle").slice(0, 32), room: String(local.room || "living").slice(0, 32) })) {
             lastSentAt = t; lastSentPose = local.pose;
           }
         }
@@ -190,7 +190,7 @@ export function createLiveClient(opts = {}) {
           const moving = her.mv === 1;
           const poseChanged = her.pose !== lastHerSentPose;
           if (moving || poseChanged || t - lastHerSentAt >= HEARTBEAT_MS) {
-            if (send({ t: "her-pos", x: +her.x.toFixed(2), z: +her.z.toFixed(2), hd: +(her.hd || 0).toFixed(2), mv: moving ? 1 : 0, pose: String(her.pose || "idle").slice(0, 32), room: String(her.room || "living").slice(0, 32) })) {
+            if (send({ t: "her-pos", x: +her.x.toFixed(2), y: +(her.y || 0).toFixed(2), z: +her.z.toFixed(2), hd: +(her.hd || 0).toFixed(2), mv: moving ? 1 : 0, pose: String(her.pose || "idle").slice(0, 32), room: String(her.room || "living").slice(0, 32) })) {
               lastHerSentAt = t; lastHerSentPose = her.pose;
             }
           }
@@ -266,7 +266,7 @@ export function createLiveClient(opts = {}) {
         if (typeof data.x !== "number" || typeof data.z !== "number") return;
         noteJoin(data.who);
         lastSeen[data.who] = now();
-        try { if (hooks.onPos) hooks.onPos(data.who, { x: data.x, z: data.z, hd: typeof data.hd === "number" ? data.hd : 0, mv: data.mv === 1 ? 1 : 0, pose: typeof data.pose === "string" ? data.pose : "idle", room: typeof data.room === "string" ? data.room : "living", seq: data.seq, at: now() }); } catch (e) {}
+        try { if (hooks.onPos) hooks.onPos(data.who, { x: data.x, y: typeof data.y === "number" ? data.y : 0, z: data.z, hd: typeof data.hd === "number" ? data.hd : 0, mv: data.mv === 1 ? 1 : 0, pose: typeof data.pose === "string" ? data.pose : "idle", room: typeof data.room === "string" ? data.room : "living", seq: data.seq, at: now() }); } catch (e) {}
         return;
       }
       case "her-pos": {
@@ -275,7 +275,7 @@ export function createLiveClient(opts = {}) {
         // positions must never fight the new host's.)
         if (data.host !== host || !data.host || data.host === who) return;
         if (typeof data.x !== "number" || typeof data.z !== "number") return;
-        try { if (hooks.onHerPos) hooks.onHerPos({ x: data.x, z: data.z, hd: typeof data.hd === "number" ? data.hd : 0, mv: data.mv === 1 ? 1 : 0, pose: typeof data.pose === "string" ? data.pose : "idle", room: typeof data.room === "string" ? data.room : "living", host: data.host, seq: data.seq, at: now() }); } catch (e) {}
+        try { if (hooks.onHerPos) hooks.onHerPos({ x: data.x, y: typeof data.y === "number" ? data.y : 0, z: data.z, hd: typeof data.hd === "number" ? data.hd : 0, mv: data.mv === 1 ? 1 : 0, pose: typeof data.pose === "string" ? data.pose : "idle", room: typeof data.room === "string" ? data.room : "living", host: data.host, seq: data.seq, at: now() }); } catch (e) {}
         return;
       }
       case "emote": {
