@@ -475,6 +475,260 @@ export function undressSpec(spec, stage) {
   return merged;
 }
 
+/* -------------------------------------------------------------- top cuts
+   2.4.88: Tony — "Her top always looks like that color changes
+   mostly but always same top" / "Top always stay the same look".
+   The repaint only recoloured the baked tank top, so every outfit
+   wore the same silhouette. Now every outfit gets a CUT — neckline,
+   sleeves, hem, front detail — shaped in body space from the
+   topshape overlay (per-texel body coords baked from her real
+   geometry by work/gen-2.4.88-topshape.py): a corset reads as a
+   corset, a halter as a halter, off-shoulder bares her shoulders,
+   a crop shows her midriff, long sleeves vs straps vs strapless
+   are different silhouettes front and side. Cuts are derived from
+   each outfit's name + fabric kind (its picture's shape), with a
+   deterministic per-outfit variation so two outfits of the same
+   kind do not read as the same top in different colours. */
+const cutHash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0); };
+const CUT_OVERRIDES = {
+  // picture-described shapes (wardrobe comments / names)
+  top_crop_goth:        { neck: "strapless", sleeve: "none", hem: "crop", detail: "trim" },
+  top_offshoulder:      { neck: "offshoulder", sleeve: "long", hem: "fitted", detail: "plain" },
+  top_mesh_goth:        { neck: "scoop", sleeve: "mesh", hem: "fitted", detail: "plain" },
+  burgundy_lace_halter: { neck: "halter", sleeve: "none", hem: "fitted", detail: "trim" },
+  lingerie_black_lace:  { neck: "sweetheart", sleeve: "straps", hem: "fitted", detail: "laceup" },
+  goth_corset:          { neck: "sweetheart", sleeve: "none", hem: "fitted", detail: "laceup" },
+  violet_corset_gown:   { neck: "strapless", sleeve: "none", hem: "fitted", detail: "laceup" },
+  wednesday_addams:     { neck: "highneck", sleeve: "long", hem: "fitted", detail: "collar" },
+  ghost_hunter:         { neck: "vneck", sleeve: "long", hem: "fitted", detail: "zip" },
+  leather_jacket_shorts:{ neck: "vneck", sleeve: "long", hem: "fitted", detail: "zip" },
+  vampire_gown:         { neck: "sweetheart", sleeve: "long", hem: "fitted", detail: "trim" },
+  witch_moon:           { neck: "scoop", sleeve: "bell", hem: "fitted", detail: "trim" },
+  lounge_satin:         { neck: "vneck", sleeve: "long", hem: "long", detail: "buttons" },
+  gold_trim_satin:      { neck: "vneck", sleeve: "long", hem: "long", detail: "buttons" },
+  dark_hoodie:          { neck: "highneck", sleeve: "long", hem: "long", detail: "hood" },
+  crimson_emo_hoodie:   { neck: "highneck", sleeve: "long", hem: "long", detail: "hood" },
+  lil_peep_hoodie_pink: { neck: "highneck", sleeve: "long", hem: "long", detail: "hood" },
+  lil_peep_hoodie_black:{ neck: "highneck", sleeve: "long", hem: "long", detail: "hood" },
+  lil_peep_hoodie_wings:{ neck: "highneck", sleeve: "long", hem: "long", detail: "hood" },
+  pastel_goth:          { neck: "vneck", sleeve: "long", hem: "long", detail: "buttons" },
+  lilac_pastel_goth:    { neck: "vneck", sleeve: "long", hem: "long", detail: "buttons" },
+  yuna_cardigan:        { neck: "vneck", sleeve: "long", hem: "long", detail: "buttons" },
+  grunge_flannel:       { neck: "crew", sleeve: "long", hem: "long", detail: "buttons" },
+  purple_grunge_flannel:{ neck: "crew", sleeve: "long", hem: "long", detail: "buttons" },
+  cozy_knit:            { neck: "crew", sleeve: "long", hem: "long", detail: "plain" },
+  oxblood_knit:         { neck: "scoop", sleeve: "long", hem: "long", detail: "plain" },
+  goth_velvet_dress:    { neck: "sweetheart", sleeve: "none", hem: "fitted", detail: "trim" },
+  burgundy_dress:       { neck: "scoop", sleeve: "cap", hem: "fitted", detail: "trim" },
+  violet_velvet_dress:  { neck: "offshoulder", sleeve: "long", hem: "fitted", detail: "trim" },
+  midnight_plum_dress:  { neck: "straps", sleeve: "none", hem: "fitted", detail: "plain" },
+  streetwear:           { neck: "crew", sleeve: "short", hem: "fitted", detail: "plain" },
+  violet_rose_streetwear:{ neck: "scoop", sleeve: "short", hem: "crop", detail: "plain" },
+  shorts_denim_cutoff:  { neck: "scoop", sleeve: "none", hem: "crop", detail: "plain" },
+  "black-top":          { neck: "crew", sleeve: "short", hem: "fitted", detail: "plain" }
+};
+export function topCutFor(id, spec) {
+  if (!spec || spec.bikini) return null;
+  if (id && CUT_OVERRIDES[id]) return CUT_OVERRIDES[id];
+  const kind = (spec.top && spec.top[1]) || "solid";
+  const name = String(id || "");
+  const h = cutHash(name || kind);
+  const pick = (arr, salt) => arr[(h >>> (salt || 0)) % arr.length];
+  const has = (re) => re.test(name);
+  // name keywords win — they carry the picture's shape
+  if (has(/halter/)) return { neck: "halter", sleeve: "none", hem: pick(["fitted", "crop"], 3), detail: pick(["trim", "plain"], 5) };
+  if (has(/offshoulder|off_shoulder/)) return { neck: "offshoulder", sleeve: pick(["long", "short"], 3), hem: "fitted", detail: "plain" };
+  if (has(/oneshoulder|one_shoulder|asym/)) return { neck: "oneshoulder", sleeve: pick(["none", "long"], 3), hem: "fitted", detail: "plain" };
+  if (has(/tube|strapless|bandeau/)) return { neck: "strapless", sleeve: "none", hem: pick(["crop", "fitted"], 3), detail: "trim" };
+  if (has(/hoodie|hood/)) return { neck: "highneck", sleeve: "long", hem: "long", detail: "hood" };
+  if (has(/zip|jacket|coat/)) return { neck: "vneck", sleeve: "long", hem: "fitted", detail: "zip" };
+  if (has(/mesh|sheer/)) return { neck: pick(["scoop", "vneck"], 3), sleeve: "mesh", hem: pick(["fitted", "crop"], 5), detail: "plain" };
+  if (has(/crop/)) return { neck: pick(["scoop", "straps", "crew"], 3), sleeve: pick(["none", "short", "cap"], 5), hem: "crop", detail: pick(["plain", "trim"], 7) };
+  if (has(/tank|cami/)) return { neck: pick(["scoop", "straps"], 3), sleeve: "none", hem: pick(["fitted", "crop"], 5), detail: "plain" };
+  if (has(/bustier|corset/)) return { neck: pick(["sweetheart", "strapless"], 3), sleeve: "none", hem: "fitted", detail: "laceup" };
+  if (has(/cardigan/)) return { neck: "vneck", sleeve: "long", hem: "long", detail: "buttons" };
+  if (has(/flannel|shirt/)) return { neck: "crew", sleeve: "long", hem: "long", detail: "buttons" };
+  if (has(/sweater|knit/)) return { neck: pick(["crew", "highneck", "scoop"], 3), sleeve: "long", hem: pick(["long", "fitted"], 5), detail: "plain" };
+  if (has(/tee|shirt/)) return { neck: pick(["crew", "scoop", "vneck"], 3), sleeve: pick(["short", "cap"], 5), hem: pick(["fitted", "crop"], 7), detail: "plain" };
+  if (has(/gown|dress/)) return { neck: pick(["sweetheart", "scoop", "offshoulder", "straps", "vneck"], 3), sleeve: pick(["none", "cap", "long", "mesh"], 5), hem: "fitted", detail: pick(["trim", "plain", "laceup"], 7) };
+  // fabric-kind shapes, varied per outfit so same-kind tops differ
+  switch (kind) {
+    case "corset": return { neck: pick(["sweetheart", "strapless"], 3), sleeve: "none", hem: "fitted", detail: "laceup" };
+    case "cardigan": return { neck: "vneck", sleeve: "long", hem: "long", detail: "buttons" };
+    case "graphicSkull": case "graphicRose": case "graphicMoon": case "graphicWings": case "graphicPaw": case "graphicStar": case "butterfly": case "bows":
+      return { neck: pick(["crew", "scoop", "vneck", "square"], 3), sleeve: pick(["short", "cap", "none"], 5), hem: pick(["fitted", "crop", "long"], 7), detail: "plain" };
+    case "knit": return { neck: pick(["crew", "highneck", "scoop"], 3), sleeve: "long", hem: pick(["long", "fitted"], 5), detail: "plain" };
+    case "plaid": return { neck: "crew", sleeve: "long", hem: "long", detail: "buttons" };
+    case "leather": return { neck: "vneck", sleeve: "long", hem: "fitted", detail: "zip" };
+    case "piping": return { neck: "vneck", sleeve: "long", hem: "long", detail: "buttons" };
+    case "fishnet": return { neck: pick(["scoop", "vneck"], 3), sleeve: "mesh", hem: pick(["fitted", "crop"], 5), detail: "plain" };
+    case "lace": return { neck: pick(["halter", "scoop", "straps", "sweetheart", "vneck"], 3), sleeve: pick(["none", "mesh", "cap"], 5), hem: pick(["fitted", "crop"], 7), detail: pick(["trim", "laceup", "plain"], 9) };
+    case "velvet": case "velvetTrim": return { neck: pick(["sweetheart", "scoop", "offshoulder", "straps", "square"], 3), sleeve: pick(["none", "cap", "long", "bell"], 5), hem: "fitted", detail: pick(["trim", "plain"], 7) };
+    case "satin": return { neck: pick(["scoop", "straps", "vneck"], 3), sleeve: pick(["none", "cap"], 5), hem: pick(["fitted", "crop"], 7), detail: "plain" };
+    case "sequin": return { neck: pick(["straps", "sweetheart", "halter"], 3), sleeve: "none", hem: pick(["fitted", "crop"], 5), detail: "trim" };
+    case "tattered": return { neck: pick(["scoop", "vneck"], 3), sleeve: pick(["short", "none", "long"], 5), hem: pick(["fitted", "long"], 7), detail: pick(["cutout", "plain"], 9) };
+    case "chestRose": case "roses": case "moons": return { neck: pick(["crew", "scoop"], 3), sleeve: pick(["short", "none"], 5), hem: pick(["fitted", "crop"], 7), detail: "plain" };
+    default: return { neck: pick(["scoop", "crew", "vneck", "square", "straps"], 3), sleeve: pick(["none", "short", "cap", "long"], 5), hem: pick(["fitted", "crop", "long"], 7), detail: pick(["plain", "trim", "buttons"], 9) };
+  }
+}
+/* Body-space neckline edge: fabric exists at (bx, by) when by is at
+   or below the edge (front), with halter/strap exceptions. Landmarks
+   (model units): waist 0.0, bust centre 0.285, bust top ~0.38,
+   shoulder ~0.47, neck base ~0.52. */
+const gauss = (v, s) => Math.exp(-(v * v) / (s * s));
+function neckEdgeFront(neck, bx) {
+  const ax = Math.abs(bx);
+  switch (neck) {
+    case "crew": return 0.475 - 0.02 * gauss(bx, 0.05);
+    case "scoop": return 0.465 - 0.085 * gauss(bx, 0.055);
+    case "vneck": return 0.48 - 0.13 * gauss(bx, 0.04);
+    case "deepv": return 0.48 - 0.19 * gauss(bx, 0.028);
+    case "sweetheart": return 0.375 + 0.03 * gauss(ax - 0.052, 0.03) - 0.015 * gauss(bx, 0.02);
+    case "strapless": case "straps": return 0.37;
+    case "offshoulder": return 0.385;
+    case "highneck": return 0.545;
+    case "square": return ax < 0.07 ? 0.40 : 0.475;
+    case "oneshoulder": { const t = Math.max(0, Math.min(1, (bx + 0.07) / 0.14)); return 0.37 + 0.10 * t * t * (3 - 2 * t); }
+    case "halter": return 0.50; // width test handles the shape
+    default: return 0.465 - 0.085 * gauss(bx, 0.055);
+  }
+}
+function neckEdgeBack(neck, bx) {
+  const ax = Math.abs(bx);
+  switch (neck) {
+    case "crew": return 0.48;
+    case "scoop": return 0.42;
+    case "vneck": return 0.40;
+    case "deepv": return 0.38;
+    case "sweetheart": case "strapless": case "straps": return 0.37;
+    case "offshoulder": return 0.385;
+    case "highneck": return 0.545;
+    case "square": return ax < 0.07 ? 0.44 : 0.48;
+    case "oneshoulder": { const t = Math.max(0, Math.min(1, (bx + 0.07) / 0.14)); return 0.37 + 0.10 * t * t * (3 - 2 * t); }
+    case "halter": return 0.32; // open back below the neck band
+    default: return 0.42;
+  }
+}
+function strapAt(bx, by, side) {
+  // spaghetti strap: a narrow band over the shoulder line
+  const cx = side > 0 ? 0.055 : -0.055;
+  return Math.abs(bx - cx) < 0.011 && by >= 0.36 && by <= 0.505;
+}
+/* Returns "fabric" | "skin" | "trim" for a torso/neck texel, plus a
+   shade multiplier in out[1]. zone: 40 front, 80 back, 120 side,
+   240 neck. */
+export function topCutAt(cut, bx, by, zone, out) {
+  out[1] = 1;
+  const ax = Math.abs(bx);
+  if (zone === 240) {
+    if (cut.neck === "highneck") return by <= 0.545 ? "fabric" : "skin";
+    if (cut.neck === "halter" && ax < 0.045 && by >= 0.495 && by <= 0.555) return "fabric"; // neck band
+    return "skin";
+  }
+  const front = zone !== 80;
+  let edge = front ? neckEdgeFront(cut.neck, bx) : neckEdgeBack(cut.neck, bx);
+  if (zone === 120) edge = Math.max(edge, neckEdgeBack(cut.neck, bx));
+  let fabric = by <= edge;
+  if (cut.neck === "halter" && front) {
+    const halfW = 0.028 + Math.max(0, 0.50 - by) * 0.28;
+    fabric = by <= 0.50 && ax < halfW;
+    if (by > 0.495 && ax < 0.045) fabric = true;
+  }
+  if (cut.neck === "straps" && (strapAt(bx, by, 1) || strapAt(bx, by, -1))) fabric = true;
+  if (cut.neck === "oneshoulder" && strapAt(bx, by, 1)) fabric = true;
+  if (cut.sleeve === "straps" && (strapAt(bx, by, 1) || strapAt(bx, by, -1))) fabric = true;
+  if (!fabric) {
+    // soft shadow on the skin just above the fabric edge
+    if (by - edge < 0.014) out[1] = 0.93;
+    return "skin";
+  }
+  if (edge - by < 0.009 && edge - by >= 0 && cut.neck !== "highneck") return "trim"; // straps/bands above the edge stay fabric
+  if (cut.hem === "crop" && by < 0.15) return "skin";
+  if (cut.hem === "layered" && by >= 0.05 && by < 0.085) out[1] = 0.82;
+  return "fabric";
+}
+export function sleeveAt(cut, bx, by, out) {
+  // arm progress: 0 at the shoulder (y~0.47), 1 at the wrist (y~-0.33)
+  const p = (0.47 - by) / 0.80;
+  out[1] = 1;
+  let cover = -1;
+  switch (cut.sleeve) {
+    case "cap": cover = 0.18; break;
+    case "short": cover = 0.38; break;
+    case "threequarter": cover = 0.72; break;
+    case "long": case "mesh": cover = 0.97; break;
+    case "bell": cover = 0.55; break;
+    case "puff": cover = 0.30; break;
+    default: return "skin";
+  }
+  if (cut.neck === "offshoulder" && p < 0.10) return "skin"; // bare shoulder cap
+  if (p > cover) return "skin";
+  if (cover - p < 0.03) return "trim"; // cuff band
+  if (cut.sleeve === "bell" && p > 0.38) out[1] = 1.06 + 0.10 * Math.sin(by * 40); // flared cuff light
+  if (cut.sleeve === "puff") out[1] = 1.05 + 0.12 * Math.sin(p * Math.PI); // puffed shoulder light
+  return "fabric";
+}
+/* Front details painted over the fabric: lace-up column, buttons,
+   zip, cutout, chain, bow, collar, hood strings, ruffle edge.
+   Returns true when the texel is claimed (colour written to out). */
+export function topDetailAt(cut, bx, by, base, alt, out) {
+  const ax = Math.abs(bx);
+  const d = cut.detail;
+  if (d === "cutout") {
+    const e = (bx / 0.030) ** 2 + ((by - 0.30) / 0.045) ** 2;
+    if (e < 1) { out[0] = -1; return true; } // skin cutout
+    if (e < 1.35) { out[0] = alt[0]; out[1] = alt[1]; out[2] = alt[2]; out[3] = 1.2; return true; }
+    return false;
+  }
+  if (d === "laceup") {
+    if (ax < 0.020 && by > 0.10 && by < 0.36) {
+      const diag = ((by * 26 + (bx > 0 ? 1 : -1) * bx * 26) % 1 + 1) % 1;
+      if (diag < 0.32) { out[0] = alt[0]; out[1] = alt[1]; out[2] = alt[2]; out[3] = 1.25; return true; }
+      out[0] = base[0] * 0.55; out[1] = base[1] * 0.55; out[2] = base[2] * 0.55; out[3] = 0.8; return true;
+    }
+    if (Math.abs(ax - 0.024) < 0.004 && by > 0.10 && by < 0.36 && ((by * 26) % 1) < 0.3) { out[0] = 196; out[1] = 196; out[2] = 202; out[3] = 1.5; return true; } // eyelets
+    return false;
+  }
+  if (d === "buttons") {
+    if (Math.abs(ax - 0.013) < 0.0025 && by > 0.06 && by < 0.44) { out[0] = base[0] * 0.6; out[1] = base[1] * 0.6; out[2] = base[2] * 0.6; out[3] = 0.85; return true; } // placket
+    if (ax < 0.008 && by > 0.06 && by < 0.44) {
+      const f = (by * 20) % 1;
+      if (f < 0.22) { out[0] = 30; out[1] = 26; out[2] = 32; out[3] = 1.3; return true; } // button
+    }
+    return false;
+  }
+  if (d === "zip") {
+    if (ax < 0.005 && by > 0.06 && by < 0.46) { out[0] = 170; out[1] = 170; out[2] = 178; out[3] = ((by * 60) % 1) < 0.5 ? 1.4 : 0.9; return true; }
+    if (Math.abs(ax - 0.010) < 0.0025 && by > 0.06 && by < 0.46) { out[0] = base[0] * 0.6; out[1] = base[1] * 0.6; out[2] = base[2] * 0.6; out[3] = 0.85; return true; }
+    return false;
+  }
+  if (d === "chain") {
+    const cy = 0.415 - 0.05 * gauss(bx, 0.07);
+    if (Math.abs(by - cy) < 0.006 && ax < 0.11 && ((bx * 90) % 1 + 1) % 1 < 0.55) { out[0] = 200; out[1] = 200; out[2] = 208; out[3] = 1.45; return true; }
+    return false;
+  }
+  if (d === "bow") {
+    const e1 = ((bx + 0.028) / 0.026) ** 2 + ((by - 0.40) / 0.016) ** 2;
+    const e2 = ((bx - 0.028) / 0.026) ** 2 + ((by - 0.40) / 0.016) ** 2;
+    if (e1 < 1 || e2 < 1 || (ax < 0.008 && Math.abs(by - 0.40) < 0.010)) { out[0] = alt[0]; out[1] = alt[1]; out[2] = alt[2]; out[3] = 1.2; return true; }
+    return false;
+  }
+  if (d === "collar") {
+    if (by > 0.42 && by < 0.50 && ax < 0.075 && ax > 0.012) { out[0] = alt[0]; out[1] = alt[1]; out[2] = alt[2]; out[3] = 1.1; return true; } // collar wings
+    return false;
+  }
+  if (d === "hood") {
+    if (Math.abs(ax - 0.030) < 0.004 && by > 0.30 && by < 0.45) { out[0] = alt[0]; out[1] = alt[1]; out[2] = alt[2]; out[3] = 1.2; return true; } // drawstrings
+    return false;
+  }
+  if (d === "ruffle") {
+    const edge = neckEdgeFront(cut.neck, bx);
+    if (edge - by >= 0.009 && edge - by < 0.026 && Math.sin(bx * 160) > 0) { out[0] = alt[0]; out[1] = alt[1]; out[2] = alt[2]; out[3] = 1.15; return true; }
+    return false;
+  }
+  return false;
+}
+
 /* -------------------------------------------------------------- texture */
 let maskCache = new Map();
 async function loadMask(url) {
@@ -866,7 +1120,7 @@ const SKIN = [218, 160, 138];
 const isSkin = (r, g, b) => r > 90 && g > 50 && r > g && g > b && r - g < 100 && g - b > 8;
 const MEDIAN = [32, 27, 20];
 
-export async function buildOutfitTexture(originalTexture, spec, maskUrl, overlayUrl) {
+export async function buildOutfitTexture(originalTexture, spec, maskUrl, overlayUrl, shapeUrl, outfitId) {
   const src = originalTexture.image;
   const w = src.width, h = src.height;
   const canvas = document.createElement("canvas");
@@ -883,8 +1137,19 @@ export async function buildOutfitTexture(originalTexture, spec, maskUrl, overlay
     try { overlay = await loadOverlay(overlayUrl); }
     catch (e) { console.warn("Outfit design overlay unavailable; painting plain colours.", e); overlay = null; }
   }
+  // 2.4.88: the topshape overlay (body coords per texel) + this
+  // outfit's cut. Only her figure passes a shapeUrl; guests keep
+  // their repaint exactly as before. A missing shape overlay means
+  // no cut shaping — the top paints as it did in 2.4.87.
+  let shape = null;
+  const cut = shapeUrl && spec && !spec.bikini ? topCutFor(outfitId, spec) : null;
+  if (shapeUrl && cut) {
+    try { shape = await loadOverlay(shapeUrl); }
+    catch (e) { console.warn("Topshape overlay unavailable; painting the unshaped top.", e); shape = null; }
+  }
   const sx = mask.w / w, sy = mask.h / h;
   const osx = overlay ? overlay.w / w : 0, osy = overlay ? overlay.h / h : 0;
+  const ssx = shape ? shape.w / w : 0, ssy = shape ? shape.h / h : 0;
   const parts = [spec.top, spec.bottom, spec.shoes].map((p) => p && {
     // 2.4.45: a part may name its kind even when its colour is "skin"
     // (["skin", "thighhigh", alt] = bare legs with thigh-high
@@ -921,6 +1186,27 @@ export async function buildOutfitTexture(originalTexture, spec, maskUrl, overlay
       const briefClaim = parts[1] && parts[1].kind === "swimsuit" && spec.bikini &&
         ov[2] >= 96 && ov[2] <= 104 && k !== 0;
       if (hipClaim || briefClaim) k = 1;
+      // 2.4.88: topshape decode + cut claims. Sleeves claim arm
+      // texels the mask leaves bare; a collar/halter band claims
+      // neck texels; a long hem claims the waist band of the bottom
+      // region so a tunic covers it. Claims lift the skin-skip below
+      // the same way hipClaim does.
+      let bx = 0, by = 0, zone = 0, sleevePaint = false, cutClaim = false;
+      if (shape && cut) {
+        const si = (Math.min(shape.h - 1, (y * ssy) | 0) * shape.w + Math.min(shape.w - 1, (x * ssx) | 0)) * 4;
+        by = shape.d[si] / 255 * 0.62 - 0.12;
+        bx = shape.d[si + 1] / 255 * 0.68 - 0.34;
+        zone = shape.d[si + 3];
+        if (zone === 160 || zone === 200) {
+          const so = [0, 1];
+          if (sleeveAt(cut, bx, by, so) !== "skin") { k = 0; sleevePaint = true; cutClaim = true; }
+        } else if (zone === 240) {
+          const co = [0, 1];
+          if (topCutAt(cut, bx, by, zone, co) !== "skin") { k = 0; cutClaim = true; }
+        } else if (k === 1 && (zone === 40 || zone === 80 || zone === 120)) {
+          if (cut.hem === "long" && by > -0.04 && parts[1] && parts[1].kind !== "swimsuit") { k = 0; cutClaim = true; }
+        }
+      }
       if (k < 0 || !parts[k]) continue;
       const i = (y * w + x) * 4, r = d[i], gg = d[i + 1], b = d[i + 2];
       // 2.4.84: cup claim — bikini cup/band texels paint even where
@@ -929,7 +1215,7 @@ export async function buildOutfitTexture(originalTexture, spec, maskUrl, overlay
       const cupClaim = spec.bikini && k === 0 &&
         ((ov[2] >= 96 && ov[2] <= 104) || (ov[2] >= 56 && ov[2] <= 64) || ov[2] === 160 ||
           (spec.bikini === "bandeau" && ov[2] >= 76 && ov[2] <= 84));
-      if (isSkin(r, gg, b) && !hipClaim && !briefClaim && !cupClaim) continue;
+      if (isSkin(r, gg, b) && !hipClaim && !briefClaim && !cupClaim && !cutClaim) continue;
       let p = parts[k];
       // 2.4.45: the mask's top/bottom boundary sits at y~0.12 on the
       // figure, but the bodice designs (corset lacing, cardigan panel,
@@ -991,7 +1277,51 @@ export async function buildOutfitTexture(originalTexture, spec, maskUrl, overlay
       if (spec.bikini && overlay && k === 1 && p.kind === "swimsuit") {
         p = { base: p.base, kind: "bikiniBrief", alt: p.alt };
       }
+      // 2.4.88: the cut. Torso/neck texels above the neckline edge
+      // (or below a crop hem) become clean bare skin with the same
+      // form shading the bikini shaping uses, so the silhouette
+      // changes shape instead of just colour. Sleeve texels paint
+      // the top's fabric down the arm (mesh sleeves paint fishnet).
+      // A crop hem also bares the waist band of the bottom region,
+      // so the midriff actually shows above her bottoms.
+      let cutTrim = false, cutShade = 1;
+      if (shape && cut && k === 1 && cut.hem === "crop" && by > 0.05 &&
+          (zone === 40 || zone === 80 || zone === 120) && parts[1] && parts[1].kind !== "swimsuit") {
+        d[i] = SKIN[0]; d[i + 1] = SKIN[1]; d[i + 2] = SKIN[2]; continue;
+      }
+      if (shape && cut && k === 0) {
+        if (sleevePaint) {
+          const so = [0, 1];
+          const sr = sleeveAt(cut, bx, by, so);
+          if (sr === "skin") { d[i] = SKIN[0]; d[i + 1] = SKIN[1]; d[i + 2] = SKIN[2]; continue; }
+          cutTrim = sr === "trim"; cutShade = so[1];
+          p = { base: p.base, kind: cut.sleeve === "mesh" ? "fishnet" : p.kind, alt: p.alt };
+        } else if (zone === 40 || zone === 80 || zone === 120 || zone === 240) {
+          const co = [0, 1];
+          const cr = topCutAt(cut, bx, by, zone, co);
+          if (cr === "skin") {
+            const sf = co[1] * (ov[2] === 88 ? 0.80 : ov[2] === 90 ? 0.88 : ov[2] === 165 ? 0.90 : 1);
+            d[i] = SKIN[0] * sf; d[i + 1] = SKIN[1] * sf; d[i + 2] = SKIN[2] * sf; continue;
+          }
+          cutTrim = cr === "trim"; cutShade = co[1];
+        }
+      }
       pattern(p.kind, x, y, p.base, p.alt || p.base, out, ov);
+      if (shape && cut && k === 0) {
+        if (cutTrim) {
+          const altC = p.alt || p.base;
+          out[0] = altC[0] * 0.75 + out[0] * 0.25; out[1] = altC[1] * 0.75 + out[1] * 0.25; out[2] = altC[2] * 0.75 + out[2] * 0.25;
+          out[4] *= Math.sin(bx * 160) > 0 ? 1.12 : 0.95; // scalloped edge light
+        }
+        if (zone === 40 && !sleevePaint) {
+          const do2 = [0, 0, 0, 1];
+          if (topDetailAt(cut, bx, by, p.base, p.alt || p.base, do2)) {
+            if (do2[0] === -1) { d[i] = SKIN[0] * 0.96; d[i + 1] = SKIN[1] * 0.96; d[i + 2] = SKIN[2] * 0.96; continue; }
+            out[0] = do2[0]; out[1] = do2[1]; out[2] = do2[2]; out[4] *= do2[3];
+          }
+        }
+        out[4] *= cutShade;
+      }
       if (out[3]) { d[i] = SKIN[0] * 0.95; d[i + 1] = SKIN[1] * 0.95; d[i + 2] = SKIN[2] * 0.95; continue; }
       shade *= out[4];
       // 2.4.84: chest contour — the cup marks carry form shading so
@@ -1028,13 +1358,13 @@ export async function buildOutfitTexture(originalTexture, spec, maskUrl, overlay
 // texture — far better than no outfit at all. The mask scales to the
 // smaller canvas inside buildOutfitTexture (sx/sy are computed from
 // the source size), so the pattern lands in the right places.
-export async function buildOutfitTextureDownscaled(originalTexture, spec, maskUrl, overlayUrl) {
+export async function buildOutfitTextureDownscaled(originalTexture, spec, maskUrl, overlayUrl, shapeUrl, outfitId) {
   const src = originalTexture.image;
   const w = Math.max(2, (src.width / 2) | 0), h = Math.max(2, (src.height / 2) | 0);
   const small = document.createElement("canvas");
   small.width = w; small.height = h;
   small.getContext("2d").drawImage(src, 0, 0, w, h);
-  return buildOutfitTexture({ image: small }, spec, maskUrl, overlayUrl);
+  return buildOutfitTexture({ image: small }, spec, maskUrl, overlayUrl, shapeUrl, outfitId);
 }
 
 /* 2.4.39: her hair, dye and makeup on the 3D figure — the same canvas
@@ -1997,94 +2327,317 @@ export function buildNails(base, nail) {
 
 /* -------------------------------------------------------------- weapons
    Fantasy weapons for adventure role-play. Each one is held in her hand
-   (skinned to the hand bone) so it swings with her when she walks. */
+   (skinned to the hand bone) so it swings with her when she walks.
+   2.4.88: a real collection (Tony: "add many more designs styles
+   upgrades selection collection to the weapons epic styles and
+   apealing design") — 26 designs across types, five tiers
+   (Common, Rare, Epic, Legendary, Mythic) with distinct 3D
+   silhouettes, and five upgrade levels per weapon that visibly
+   improve the design: gem, glow edge, runes, floating shards,
+   aura ring. Designs are parametric geometry (blades, hilts,
+   gems, glows), never recolours of one model. */
+export const WEAPON_TIERS = {
+  common:    { label: "Common", color: "#9a9aa2", rank: 0 },
+  rare:      { label: "Rare", color: "#4a9ae8", rank: 1 },
+  epic:      { label: "Epic", color: "#a55eea", rank: 2 },
+  legendary: { label: "Legendary", color: "#e8a83a", rank: 3 },
+  mythic:    { label: "Mythic", color: "#f0506e", rank: 4 }
+};
 export const WEAPONS_3D = {
-  none:    { label: "No weapon" },
-  sword:   { label: "Moonsteel Sword", desc: "A silver longsword with a violet moonstone" },
-  dagger:  { label: "Vampire Dagger", desc: "Short black blade with a blood-red edge" },
-  staff:   { label: "Witch Staff", desc: "Dark wood staff topped with a glowing amethyst" },
-  wand:    { label: "Spell Wand", desc: "Bone-white wand with a star-bright tip" },
-  scythe:  { label: "Reaper Scythe", desc: "Tall shadow scythe with a moon-curved blade" },
-  bow:     { label: "Nightshade Bow", desc: "Black recurve bow strung with silver" },
-  // 2.4.20 — Final Fantasy-style: an oversized broadsword and a blade
-  // with a revolver chamber, built from the same primitives as the rest.
-  buster:  { label: "Buster Blade", desc: "An oversized broadsword, almost as tall as she is" },
-  gunblade: { label: "Gunblade", desc: "A long blade with a revolver chamber at the guard" }
+  none:    { label: "No weapon", type: "none", tier: "common", desc: "Empty hands" },
+  // blades
+  sword:   { label: "Moonsteel Sword", type: "sword", tier: "rare", desc: "A silver longsword with a violet moonstone", blade: "#d9dde6", edge: "#b49bff", gem: "#8a5cff", grip: "#2a1c22", guard: "#c9a24a", len: 0.32 },
+  katana:  { label: "Crimson Katana", type: "katana", tier: "epic", desc: "A curved crimson-edged katana with a wrapped grip", blade: "#e8e2da", edge: "#c01535", gem: "#c01535", grip: "#1a0f14", guard: "#8c1020", len: 0.34 },
+  rapier:  { label: "Thorn Rapier", type: "rapier", tier: "rare", desc: "A needle-thin rapier with a rose-guard", blade: "#eef0f4", edge: "#e8a8c4", gem: "#e86a9a", grip: "#241428", guard: "#c9a24a", len: 0.36 },
+  dagger:  { label: "Vampire Dagger", type: "dagger", tier: "rare", desc: "Short black blade with a blood-red edge", blade: "#1a1416", edge: "#9c0c1a", gem: "#9c0c1a", grip: "#120a0e", guard: "#5a4a52", len: 0.15 },
+  twin_daggers: { label: "Twin Fangs", type: "twin", tier: "epic", desc: "A matched pair of curved fang daggers", blade: "#d9dde6", edge: "#8a5cff", gem: "#8a5cff", grip: "#1c1420", guard: "#c9a24a", len: 0.16 },
+  buster:  { label: "Buster Blade", type: "greatsword", tier: "legendary", desc: "An oversized broadsword, almost as tall as she is", blade: "#d9dde6", edge: "#b49bff", gem: "#8a5cff", grip: "#2a1c22", guard: "#c9a24a", len: 0.5 },
+  gunblade: { label: "Gunblade", type: "gunblade", tier: "epic", desc: "A long blade with a revolver chamber at the guard", blade: "#d9dde6", edge: "#e8c85a", gem: "#e8a83a", grip: "#2a1c22", guard: "#3a3440", len: 0.3 },
+  voidblade: { label: "Voidreaver", type: "sword", tier: "mythic", desc: "A black blade that drinks the light, violet runes crawling its length", blade: "#14101c", edge: "#8a5cff", gem: "#a55eea", grip: "#0a0812", guard: "#5d2a8f", len: 0.36 },
+  // hafted
+  axe:     { label: "Ember Axe", type: "axe", tier: "rare", desc: "A bearded axe with an ember core in the head", blade: "#cfd4de", edge: "#ff7a3a", gem: "#ff5a2a", grip: "#3a2418", guard: "#6b4428", len: 0.3 },
+  warhammer: { label: "Gravemace Hammer", type: "hammer", tier: "epic", desc: "A heavy war hammer with a skull-crowned head", blade: "#8a8a96", edge: "#c8ccd4", gem: "#5d2a8f", grip: "#241a20", guard: "#3a3440", len: 0.34 },
+  mace:    { label: "Thorn Mace", type: "mace", tier: "common", desc: "A flanged mace, honest and heavy", blade: "#6a6a74", edge: "#9a9aa2", gem: "#9a9aa2", grip: "#2e2018", guard: "#4a3a2a", len: 0.26 },
+  spear:   { label: "Starfall Spear", type: "spear", tier: "rare", desc: "A long spear tipped with a fallen-star leaf blade", blade: "#e8ecf4", edge: "#aac8e8", gem: "#7ab8e8", grip: "#2a2438", guard: "#c9a24a", len: 0.62 },
+  halberd: { label: "Reaper Halberd", type: "halberd", tier: "legendary", desc: "Axe, spear and hook in one tall, wicked polearm", blade: "#d9dde6", edge: "#9c0c1a", gem: "#9c0c1a", grip: "#1c1418", guard: "#8c1020", len: 0.66 },
+  trident: { label: "Tide Trident", type: "trident", tier: "epic", desc: "A three-pronged trident of deep-sea steel", blade: "#bfe0ea", edge: "#4ad8c8", gem: "#1a9a8a", grip: "#14242c", guard: "#c9a24a", len: 0.6 },
+  // magic
+  staff:   { label: "Witch Staff", type: "staff", tier: "rare", desc: "Dark wood staff topped with a glowing amethyst", blade: "#a066ff", edge: "#8040ff", gem: "#a066ff", grip: "#6b4428", guard: "#c9a24a", len: 0.5 },
+  wand:    { label: "Spell Wand", type: "wand", tier: "common", desc: "Bone-white wand with a star-bright tip", blade: "#fff6c8", edge: "#fff0a0", gem: "#fff0a0", grip: "#efe6d4", guard: "#c9a24a", len: 0.17 },
+  orb_staff: { label: "Orb of Emberfall", type: "orb", tier: "mythic", desc: "A floating ember orb caged in gold rings", blade: "#ff8a4a", edge: "#ffb37a", gem: "#ff5a2a", grip: "#2a1a12", guard: "#c9a24a", len: 0.46 },
+  scepter: { label: "Night Scepter", type: "scepter", tier: "legendary", desc: "A royal scepter crowned with a violet night-gem", blade: "#8a5cff", edge: "#b49bff", gem: "#8a5cff", grip: "#1c1428", guard: "#c9a24a", len: 0.3 },
+  // reaper & ranged
+  scythe:  { label: "Reaper Scythe", type: "scythe", tier: "epic", desc: "Tall shadow scythe with a moon-curved blade", blade: "#cfd4de", edge: "#8a5cff", gem: "#5d2a8f", grip: "#3a3440", guard: "#8c1020", len: 0.56 },
+  soul_scythe: { label: "Soulharvest Scythe", type: "scythe", tier: "mythic", desc: "A double-curved scythe with a soul-gem that glows when she swings", blade: "#e8e2f4", edge: "#f0506e", gem: "#f0506e", grip: "#140a18", guard: "#5d2a8f", len: 0.6 },
+  bow:     { label: "Nightshade Bow", type: "bow", tier: "rare", desc: "Black recurve bow strung with silver", blade: "#3a2a40", edge: "#e6e8ee", gem: "#8a5cff", grip: "#241428", guard: "#c9a24a", len: 0.44 },
+  longbow: { label: "Moonwood Longbow", type: "bow", tier: "legendary", desc: "A tall moonwood longbow with glowing limb runes", blade: "#d8cbb0", edge: "#ffd97a", gem: "#e8a83a", grip: "#4a3620", guard: "#c9a24a", len: 0.58 },
+  crossbow: { label: "Gravebolt Crossbow", type: "crossbow", tier: "epic", desc: "A compact crossbow with a grave-iron prod", blade: "#4a4a56", edge: "#c8ccd4", gem: "#9c0c1a", grip: "#241a14", guard: "#3a3440", len: 0.3 },
+  // exotic
+  claws:   { label: "Crow Claws", type: "claws", tier: "epic", desc: "Three curved claws from a black gauntlet — her little crow's gift", blade: "#d9dde6", edge: "#5d2a8f", gem: "#5d2a8f", grip: "#14101c", guard: "#c9a24a", len: 0.14 },
+  chakram: { label: "Halo Chakram", type: "chakram", tier: "legendary", desc: "A ring blade like a fallen halo, gold and sharp", blade: "#e8c85a", edge: "#ffd97a", gem: "#e8a83a", grip: "#3a2a12", guard: "#c9a24a", len: 0.16 },
+  chain_whip: { label: "Chain of Thorns", type: "whip", tier: "rare", desc: "A chain whip ending in a thorned weight", blade: "#8a8a96", edge: "#9c0c1a", gem: "#9c0c1a", grip: "#241418", guard: "#5a4a52", len: 0.4 }
 };
 export const hasWeapon3D = (name) => Object.prototype.hasOwnProperty.call(WEAPONS_3D, name);
+export const WEAPON_MAX_LEVEL = 5;
 function metal(hex, glow) {
   const c = C(hex);
   return new THREE.MeshStandardMaterial({ color: c, metalness: 0.1, roughness: 0.35, emissive: C(glow || hex).multiplyScalar(glow ? 0.9 : 0.45) });
 }
-export function buildWeapon(base, name) {
+export function buildWeapon(base, name, level) {
   const list = [];
   if (!base?.isSkinnedMesh || !name || name === "none" || !hasWeapon3D(name)) return list;
+  const W = WEAPONS_3D[name];
+  const lvl = Math.max(0, Math.min(WEAPON_MAX_LEVEL, level | 0));
+  const rank = (WEAPON_TIERS[W.tier] || WEAPON_TIERS.common).rank;
+  // visual power: tier sets the base design, upgrade level adds on top
+  const power = rank + lvl; // 0..9
   const sk = base.skeleton;
-  const right = name !== "bow";
+  const right = W.type !== "bow" && W.type !== "crossbow";
   const gx = right ? -0.118 : 0.12, gy = 0.405, gz = 0.075;  // where her fist closes
   const bone = right ? "R_Hand" : "L_Hand";
   const add = (geo, mat) => { geo.computeVertexNormals(); list.push(skinned(base, rigidGeometry(sk, bone, geo), mat)); };
   const at = (geo, x, y, z) => { geo.translate(gx + x, gy + y, gz + z); return geo; };
-  if (name === "sword" || name === "dagger") {
-    const long = name === "sword", bladeLen = long ? 0.32 : 0.15;
-    const bladeCol = long ? "#d9dde6" : "#1a1416", edge = long ? "#b49bff" : "#9c0c1a";
-    add(at(new THREE.CylinderGeometry(0.008, 0.008, 0.055, 10), 0, 0, 0), metal("#2a1c22"));
-    add(at(new THREE.BoxGeometry(long ? 0.07 : 0.045, 0.009, 0.014), 0, -0.032, 0), metal("#c9a24a"));
-    add(at(new THREE.SphereGeometry(0.011, 12, 8), 0, 0.033, 0), metal(long ? "#8a5cff" : "#9c0c1a", long ? "#6a3cff" : "#70000c"));
-    const blade = new THREE.CylinderGeometry(0.0025, long ? 0.013 : 0.011, bladeLen, 4, 1);
-    blade.scale(1, 1, 0.35);
-    add(at(blade, 0, -0.037 - bladeLen / 2, 0), metal(bladeCol));
-    const e = new THREE.CylinderGeometry(0.001, long ? 0.004 : 0.004, bladeLen * 0.96, 4, 1);
-    add(at(e, 0, -0.037 - bladeLen / 2, 0.003), metal(edge, edge));
-  } else if (name === "staff" || name === "scythe") {
-    const top = name === "staff" ? 0.5 : 0.56, bottom = -0.385;
-    add(at(new THREE.CylinderGeometry(0.0105, 0.0105, top - bottom, 10), 0, (top + bottom) / 2, 0), metal(name === "staff" ? "#6b4428" : "#3a3440"));
-    if (name === "staff") {
-      add(at(new THREE.OctahedronGeometry(0.03, 0).scale(1, 1.5, 1), 0, top + 0.04, 0), metal("#a066ff", "#8040ff"));
-      for (const a of [0, 2.1, 4.2]) add(at(new THREE.TorusGeometry(0.025, 0.003, 6, 12, Math.PI).rotateY(a), 0, top + 0.005, 0), metal("#c9a24a"));
-    } else {
+  const bladeM = metal(W.blade), edgeM = metal(W.edge, W.edge), gripM = metal(W.grip), guardM = metal(W.guard), gemM = metal(W.gem, W.gem);
+  const glowEdge = power >= 2, hasGem = power >= 1, hasRunes = power >= 4, hasShards = power >= 6, hasAura = power >= 8;
+  // shared upgrades: runes along a blade line, floating shards, aura ring
+  const runes = (y0, y1, n) => { if (!hasRunes) return; for (let i = 0; i < n; i++) { const y = y0 + (y1 - y0) * (i / Math.max(1, n - 1)); const r = new THREE.BoxGeometry(0.006, 0.012, 0.002); r.rotateZ(i % 2 ? 0.5 : -0.5); add(at(r, 0, y, 0.006), edgeM); } };
+  const shards = (cy, rad, n) => { if (!hasShards) return; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + 0.6; const s = new THREE.OctahedronGeometry(0.011, 0); s.scale(1, 1.9, 0.5); add(at(s, Math.cos(a) * rad, cy + Math.sin(a * 2) * 0.02, Math.sin(a) * rad), gemM); } };
+  const aura = (cy, rad) => { if (!hasAura) return; const ring = new THREE.TorusGeometry(rad, 0.0028, 6, 36); ring.rotateX(Math.PI / 2.4); add(at(ring, 0, cy, 0), edgeM); };
+  const grip = (len, r) => { add(at(new THREE.CylinderGeometry(r || 0.008, r || 0.008, len, 10), 0, 0, 0), gripM); if (power >= 3) for (const dy of [-len * 0.3, len * 0.3]) add(at(new THREE.TorusGeometry((r || 0.008) + 0.0015, 0.0022, 6, 14).rotateX(Math.PI / 2), 0, dy, 0), guardM); };
+  const pommel = (big) => { if (!hasGem) { add(at(new THREE.SphereGeometry(0.009, 10, 8), 0, 0.033, 0), guardM); return; } const g = new THREE.OctahedronGeometry(big ? 0.016 : 0.012, 0); g.scale(1, 1.4, 1); add(at(g, 0, 0.036, 0), gemM); if (hasAura) for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; add(at(new THREE.ConeGeometry(0.0035, 0.016, 5), Math.cos(a) * 0.012, 0.048, Math.sin(a) * 0.012), guardM); } };
+  const bladeGeo = (len, wdt, curve) => {
+    const b = new THREE.CylinderGeometry(0.0018, wdt, len, 4, 6);
+    b.scale(1, 1, 0.32);
+    if (curve) { const p = b.attributes.position; for (let i = 0; i < p.count; i++) { const yy = p.getY(i); p.setX(i, p.getX(i) + curve * Math.pow((yy + len / 2) / len, 2) * len); } }
+    return b;
+  };
+  const edgeStrip = (len, wdt, curve) => { const e = new THREE.CylinderGeometry(0.0008, wdt * 0.3, len * 0.96, 4, 6); e.scale(1, 1, 0.4); if (curve) { const p = e.attributes.position; for (let i = 0; i < p.count; i++) { const yy = p.getY(i); p.setX(i, p.getX(i) + curve * Math.pow((yy + len / 2) / len, 2) * len); } } return e; };
+  const swordLike = (len, wdt, curve, guardW) => {
+    grip(0.055); pommel(rank >= 3);
+    add(at(new THREE.BoxGeometry(guardW, 0.009, 0.014), 0, -0.032, 0), guardM);
+    if (power >= 5) for (const sx of [-1, 1]) add(at(new THREE.ConeGeometry(0.005, 0.02, 6).rotateZ(sx * Math.PI / 2), sx * guardW * 0.55, -0.032, 0), guardM);
+    add(at(bladeGeo(len, wdt, curve), 0, -0.037 - len / 2, 0), bladeM);
+    if (glowEdge) add(at(edgeStrip(len, wdt, curve), 0, -0.037 - len / 2, 0.0032), edgeM);
+    runes(-0.06, -0.037 - len * 0.85, 5);
+    shards(-0.037 - len * 0.55, 0.055, 3);
+    aura(-0.037 - len * 0.4, 0.07);
+  };
+  const haft = (top, bottom, r) => { add(at(new THREE.CylinderGeometry(r, r, top - bottom, 10), 0, (top + bottom) / 2, 0), gripM); if (power >= 3) for (const f of [0.25, 0.55, 0.85]) add(at(new THREE.TorusGeometry(r + 0.0015, 0.0022, 6, 14).rotateX(Math.PI / 2), 0, bottom + (top - bottom) * f, 0), guardM); };
+  switch (W.type) {
+    case "sword": swordLike(W.len, 0.013, 0, 0.07); break;
+    case "katana": swordLike(W.len, 0.011, 0.10, 0.045); break;
+    case "rapier": {
+      grip(0.05); pommel(false);
+      const cup = new THREE.SphereGeometry(0.026, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2); cup.rotateX(Math.PI);
+      add(at(cup, 0, -0.03, 0), guardM);
+      add(at(bladeGeo(W.len, 0.005, 0), 0, -0.037 - W.len / 2, 0), bladeM);
+      if (glowEdge) add(at(edgeStrip(W.len, 0.005, 0), 0, -0.037 - W.len / 2, 0.002), edgeM);
+      runes(-0.08, -0.037 - W.len * 0.8, 4); shards(-0.2, 0.045, 3);
+      break;
+    }
+    case "dagger": swordLike(W.len, 0.011, 0.06, 0.045); break;
+    case "twin": {
+      swordLike(W.len, 0.010, 0.12, 0.04);
+      // second fang mirrored beside the first, crossed at the grip
+      const b2 = bladeGeo(W.len * 0.9, 0.010, -0.12); b2.rotateZ(0.5);
+      add(at(b2, 0.02, -0.09, -0.01), bladeM);
+      if (glowEdge) { const e2 = edgeStrip(W.len * 0.9, 0.010, -0.12); e2.rotateZ(0.5); add(at(e2, 0.02, -0.09, -0.007), edgeM); }
+      break;
+    }
+    case "greatsword": {
+      grip(0.09, 0.009); pommel(true);
+      add(at(new THREE.BoxGeometry(0.2, 0.025, 0.02), 0, -0.05, 0), guardM);
+      if (power >= 5) for (const sx of [-1, 1]) add(at(new THREE.SphereGeometry(0.011, 10, 8), sx * 0.105, -0.05, 0), gemM);
+      add(at(new THREE.BoxGeometry(0.15, W.len, 0.01), 0, -0.062 - W.len / 2, 0), bladeM);
+      const tip = new THREE.CylinderGeometry(0.001, 0.075, 0.12, 4, 1); tip.scale(1, 1, 0.12);
+      add(at(tip, 0, -0.062 - W.len - 0.06, 0), bladeM);
+      if (glowEdge) add(at(new THREE.BoxGeometry(0.008, W.len, 0.012), 0.075, -0.062 - W.len / 2, 0), edgeM);
+      if (hasGem) for (const dy of [-0.14, -0.3]) add(at(new THREE.OctahedronGeometry(0.012, 0), 0, dy, 0.008), gemM); // materia slots
+      runes(-0.1, -0.062 - W.len * 0.85, 5); shards(-0.3, 0.11, 4); aura(-0.3, 0.13);
+      break;
+    }
+    case "gunblade": {
+      grip(0.07); pommel(false);
+      add(at(new THREE.BoxGeometry(0.07, 0.012, 0.016), 0, -0.04, 0), guardM);
+      add(at(bladeGeo(W.len, 0.013, 0), 0, -0.046 - W.len / 2, 0), bladeM);
+      if (glowEdge) add(at(edgeStrip(W.len, 0.013, 0), 0, -0.046 - W.len / 2, 0.003), edgeM);
+      const chamber = new THREE.CylinderGeometry(0.028, 0.028, 0.05, 10); chamber.rotateX(Math.PI / 2);
+      add(at(chamber, 0, -0.045, 0.01), guardM);
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; add(at(new THREE.CylinderGeometry(0.005, 0.005, 0.052, 6).rotateX(Math.PI / 2), Math.cos(a) * 0.017, -0.045 + Math.sin(a) * 0.017, 0.01), metal("#141216")); }
+      const barrel = new THREE.CylinderGeometry(0.007, 0.007, 0.12, 8); barrel.rotateX(Math.PI / 2);
+      add(at(barrel, 0, -0.1, 0.035), metal("#1c1a20"));
+      runes(-0.08, -0.046 - W.len * 0.8, 4); shards(-0.2, 0.05, 3);
+      break;
+    }
+    case "axe": {
+      haft(0.16, -0.2, 0.009);
+      const head = new THREE.CylinderGeometry(0.001, 0.075, 0.13, 4, 1); head.scale(1, 1, 0.18); head.rotateZ(Math.PI / 2);
+      add(at(head, -0.055, -0.16, 0), bladeM);
+      if (glowEdge) { const e = new THREE.CylinderGeometry(0.001, 0.06, 0.12, 4, 1); e.scale(1, 1, 0.2); e.rotateZ(Math.PI / 2); add(at(e, -0.085, -0.16, 0), edgeM); }
+      add(at(new THREE.ConeGeometry(0.009, 0.05, 6).rotateZ(-Math.PI / 2), 0.035, -0.16, 0), bladeM); // back spike
+      if (hasGem) add(at(new THREE.OctahedronGeometry(0.013, 0), 0, -0.16, 0.008), gemM);
+      runes(-0.05, 0.1, 3); shards(-0.16, 0.07, 3); aura(-0.16, 0.085);
+      break;
+    }
+    case "hammer": case "mace": {
+      haft(0.14, -0.18, 0.009);
+      if (W.type === "hammer") {
+        add(at(new THREE.BoxGeometry(0.11, 0.055, 0.055), 0, -0.16, 0), bladeM);
+        for (const sx of [-1, 1]) add(at(new THREE.CylinderGeometry(0.02, 0.024, 0.02, 8).rotateZ(Math.PI / 2), sx * 0.062, -0.16, 0), guardM);
+        if (power >= 4) add(at(new THREE.SphereGeometry(0.016, 10, 8), 0, -0.125, 0), gemM); // skull crown gem
+      } else {
+        add(at(new THREE.SphereGeometry(0.028, 12, 10), 0, -0.16, 0), bladeM);
+        for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; add(at(new THREE.BoxGeometry(0.008, 0.05, 0.014), Math.cos(a) * 0.028, -0.16, Math.sin(a) * 0.028), bladeM); }
+        add(at(new THREE.ConeGeometry(0.008, 0.035, 6).rotateX(Math.PI), 0, -0.2, 0), bladeM);
+        if (hasGem) add(at(new THREE.OctahedronGeometry(0.011, 0), 0, -0.16, 0.026), gemM);
+      }
+      shards(-0.16, 0.065, 3); aura(-0.16, 0.08);
+      break;
+    }
+    case "spear": case "trident": {
+      haft(0.3, -0.34, 0.008);
+      if (W.type === "spear") {
+        const leaf = bladeGeo(0.14, 0.016, 0); add(at(leaf, 0, -0.41, 0), bladeM);
+        if (glowEdge) add(at(edgeStrip(0.14, 0.016, 0), 0, -0.41, 0.003), edgeM);
+        if (hasGem) add(at(new THREE.OctahedronGeometry(0.012, 0), 0, -0.33, 0.006), gemM);
+      } else {
+        for (const sx of [-0.035, 0, 0.035]) {
+          const prong = bladeGeo(sx === 0 ? 0.17 : 0.13, 0.008, 0);
+          add(at(prong, sx, -0.4, 0), bladeM);
+          if (glowEdge) add(at(edgeStrip(0.12, 0.008, 0), sx, -0.4, 0.002), edgeM);
+        }
+        add(at(new THREE.BoxGeometry(0.09, 0.012, 0.012), 0, -0.335, 0), guardM);
+        if (hasGem) add(at(new THREE.OctahedronGeometry(0.013, 0), 0, -0.335, 0.008), gemM);
+      }
+      runes(-0.1, 0.2, 4); shards(-0.4, 0.06, 3); aura(-0.4, 0.075);
+      break;
+    }
+    case "halberd": {
+      haft(0.32, -0.36, 0.009);
+      const axeHead = new THREE.CylinderGeometry(0.001, 0.07, 0.12, 4, 1); axeHead.scale(1, 1, 0.16); axeHead.rotateZ(Math.PI / 2);
+      add(at(axeHead, -0.05, -0.28, 0), bladeM);
+      if (glowEdge) { const e = new THREE.CylinderGeometry(0.001, 0.055, 0.11, 4, 1); e.scale(1, 1, 0.18); e.rotateZ(Math.PI / 2); add(at(e, -0.078, -0.28, 0), edgeM); }
+      add(at(bladeGeo(0.16, 0.011, 0), 0, -0.44, 0), bladeM); // spear point
+      const hook = new THREE.TorusGeometry(0.03, 0.005, 6, 12, Math.PI * 0.8); hook.rotateZ(2.4);
+      add(at(hook, 0.03, -0.27, 0), bladeM);
+      if (hasGem) add(at(new THREE.OctahedronGeometry(0.013, 0), 0, -0.28, 0.007), gemM);
+      runes(-0.05, 0.22, 4); shards(-0.3, 0.07, 3); aura(-0.3, 0.085);
+      break;
+    }
+    case "staff": {
+      haft(W.len - 0.06, -0.385, 0.0105);
+      const orb = new THREE.OctahedronGeometry(0.03, 0); orb.scale(1, 1.5, 1);
+      add(at(orb, 0, W.len - 0.02, 0), gemM);
+      for (const a of [0, 2.1, 4.2]) add(at(new THREE.TorusGeometry(0.025, 0.003, 6, 12, Math.PI).rotateY(a), 0, W.len - 0.055, 0), guardM);
+      if (power >= 4) add(at(new THREE.TorusGeometry(0.042, 0.0028, 6, 24).rotateX(Math.PI / 2.3), 0, W.len - 0.02, 0), edgeM);
+      runes(-0.2, 0.3, 5); shards(W.len - 0.02, 0.055, 4); aura(W.len - 0.02, 0.065);
+      break;
+    }
+    case "orb": {
+      haft(0.3, -0.3, 0.009);
+      add(at(new THREE.SphereGeometry(0.034, 16, 12), 0, 0.42, 0), gemM);
+      for (const rx of [0, Math.PI / 3, -Math.PI / 3]) { const ring = new THREE.TorusGeometry(0.048, 0.0035, 6, 28); ring.rotateX(Math.PI / 2 + rx); add(at(ring, 0, 0.42, 0), guardM); }
+      if (power >= 4) add(at(new THREE.SphereGeometry(0.012, 10, 8), 0.06, 0.5, 0.02), edgeM);
+      runes(-0.15, 0.2, 4); shards(0.42, 0.075, 5); aura(0.42, 0.085);
+      break;
+    }
+    case "scepter": {
+      haft(0.1, -0.18, 0.008);
+      add(at(new THREE.SphereGeometry(0.02, 12, 10), 0, -0.21, 0), guardM);
+      const gem = new THREE.OctahedronGeometry(0.024, 0); gem.scale(1, 1.5, 1);
+      add(at(gem, 0, -0.26, 0), gemM);
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; add(at(new THREE.ConeGeometry(0.004, 0.02, 5), Math.cos(a) * 0.02, -0.225, Math.sin(a) * 0.02), guardM); }
+      shards(-0.26, 0.05, 4); aura(-0.26, 0.06);
+      break;
+    }
+    case "wand": {
+      const w = new THREE.CylinderGeometry(0.003, 0.006, W.len, 8); w.rotateX(Math.PI / 2);
+      add(at(w, 0, -0.01, 0.07), gripM);
+      const tip = new THREE.OctahedronGeometry(hasGem ? 0.014 : 0.011, 0); tip.scale(1, 1.4, 1);
+      add(at(tip, 0, -0.01, 0.16), gemM);
+      if (power >= 3) add(at(new THREE.TorusGeometry(0.02, 0.0022, 6, 16).rotateX(Math.PI / 2.5), 0, -0.01, 0.16), guardM);
+      if (power >= 2) for (let i = 0; i < 3; i++) add(at(new THREE.TorusGeometry(0.0075 - i * 0.001, 0.0016, 6, 12), 0, -0.01, 0.05 + i * 0.035), edgeM); // rune rings up the shaft
+      if (power >= 4) { const star = new THREE.OctahedronGeometry(0.008, 0); star.scale(1, 1.6, 0.4); add(at(star, 0, 0.008, 0.16), edgeM); }
+      shards(0.30, 0.04, 3);
+      // shards() centres on the grip; nudge the wand's sparkles to the tip
+      break;
+    }
+    case "scythe": {
+      const top = W.len, bottom = -0.385;
+      haft(top, bottom, 0.0105);
       const blade = new THREE.TorusGeometry(0.16, 0.012, 4, 24, Math.PI * 0.62);
       blade.scale(1, 1, 0.25); blade.rotateZ(-Math.PI * 0.12); blade.rotateY(-Math.PI / 2);
-      add(at(blade, -0.01, top - 0.16, 0), metal("#cfd4de", "#5a5f70"));
+      add(at(blade, -0.01, top - 0.16, 0), bladeM);
+      if (glowEdge) { const e = new THREE.TorusGeometry(0.163, 0.004, 4, 24, Math.PI * 0.62); e.scale(1, 1, 0.25); e.rotateZ(-Math.PI * 0.12); e.rotateY(-Math.PI / 2); add(at(e, -0.01, top - 0.16, 0.003), edgeM); }
+      if (rank >= 4) { const b2 = new THREE.TorusGeometry(0.11, 0.009, 4, 20, Math.PI * 0.5); b2.scale(1, 1, 0.25); b2.rotateZ(Math.PI * 0.75); b2.rotateY(-Math.PI / 2); add(at(b2, 0.01, top - 0.05, 0), bladeM); }
+      if (hasGem) add(at(new THREE.OctahedronGeometry(0.014, 0), 0, top - 0.02, 0.008), gemM);
+      runes(-0.15, 0.35, 5); shards(top - 0.1, 0.07, 4); aura(top - 0.1, 0.085);
+      break;
     }
-  } else if (name === "wand") {
-    const w = new THREE.CylinderGeometry(0.003, 0.006, 0.17, 8); w.rotateX(Math.PI / 2);
-    add(at(w, 0, -0.01, 0.07), metal("#efe6d4"));
-    add(at(new THREE.SphereGeometry(0.011, 12, 8), 0, -0.01, 0.16), metal("#fff6c8", "#fff0a0"));
-  } else if (name === "bow") {
-    const arc = new THREE.TorusGeometry(0.22, 0.006, 6, 30, Math.PI * 0.8);
-    arc.rotateZ(-Math.PI * 0.4); arc.rotateY(-Math.PI / 2);
-    add(at(arc, 0, 0, -0.22), metal("#3a2a40"));
-    const s = new THREE.CylinderGeometry(0.0012, 0.0012, 2 * 0.22 * Math.sin(Math.PI * 0.4), 4);
-    add(at(s, 0, 0, -0.22 + 0.22 * Math.cos(Math.PI * 0.4)), metal("#e6e8ee"));
-  } else if (name === "buster") {
-    // Oversized broadsword: a wide flat blade with a pointed tip, a heavy
-    // guard and a short grip — held in both hands by the pose, in her
-    // right fist by the rig.
-    add(at(new THREE.CylinderGeometry(0.009, 0.009, 0.09, 10), 0, 0, 0), metal("#2a1c22"));
-    add(at(new THREE.BoxGeometry(0.2, 0.025, 0.02), 0, -0.05, 0), metal("#c9a24a"));
-    add(at(new THREE.SphereGeometry(0.014, 12, 8), 0, 0.05, 0), metal("#8a5cff", "#6a3cff"));
-    const blade = new THREE.BoxGeometry(0.15, 0.5, 0.01);
-    add(at(blade, 0, -0.31, 0), metal("#d9dde6"));
-    const tip = new THREE.CylinderGeometry(0.001, 0.075, 0.12, 4, 1);
-    tip.scale(1, 1, 0.12);
-    add(at(tip, 0, -0.62, 0), metal("#d9dde6"));
-    const edge = new THREE.BoxGeometry(0.008, 0.5, 0.012);
-    add(at(edge, 0.075, -0.31, 0), metal("#b49bff", "#b49bff"));
-  } else if (name === "gunblade") {
-    // A long blade with a revolver chamber at the guard and a short
-    // barrel running under the blade.
-    add(at(new THREE.CylinderGeometry(0.008, 0.008, 0.07, 10), 0, 0, 0), metal("#2a1c22"));
-    add(at(new THREE.BoxGeometry(0.07, 0.012, 0.016), 0, -0.04, 0), metal("#c9a24a"));
-    const blade = new THREE.CylinderGeometry(0.0025, 0.013, 0.3, 4, 1);
-    blade.scale(1, 1, 0.35);
-    add(at(blade, 0, -0.19, 0), metal("#d9dde6"));
-    const chamber = new THREE.CylinderGeometry(0.028, 0.028, 0.05, 10);
-    chamber.rotateX(Math.PI / 2);
-    add(at(chamber, 0, -0.045, 0.01), metal("#3a3440"));
-    const barrel = new THREE.CylinderGeometry(0.007, 0.007, 0.12, 8);
-    barrel.rotateX(Math.PI / 2);
-    add(at(barrel, 0, -0.1, 0.035), metal("#1c1a20"));
+    case "bow": {
+      const R = W.len / 2;
+      const arc = new THREE.TorusGeometry(R, 0.006, 6, 30, Math.PI * 0.8);
+      arc.rotateZ(-Math.PI * 0.4); arc.rotateY(-Math.PI / 2);
+      add(at(arc, 0, 0, -R), bladeM);
+      const s = new THREE.CylinderGeometry(0.0012, 0.0012, 2 * R * Math.sin(Math.PI * 0.4), 4);
+      add(at(s, 0, 0, -R + R * Math.cos(Math.PI * 0.4)), metal("#e6e8ee"));
+      if (power >= 3) { // nocked arrow
+        const ar = new THREE.CylinderGeometry(0.0022, 0.0022, 0.3, 6); ar.rotateX(Math.PI / 2);
+        add(at(ar, 0, 0, -R + R * Math.cos(Math.PI * 0.4) + 0.1), metal("#d8cbb0"));
+        add(at(new THREE.ConeGeometry(0.007, 0.03, 6).rotateX(Math.PI / 2), 0, 0, -R + R * Math.cos(Math.PI * 0.4) + 0.26), edgeM);
+      }
+      if (hasGem) add(at(new THREE.OctahedronGeometry(0.011, 0), 0, 0, -R + 0.01), gemM);
+      runes(-R * 0.6, R * 0.6, 4); shards(0, 0.06, 3);
+      break;
+    }
+    case "crossbow": {
+      add(at(new THREE.BoxGeometry(0.035, 0.05, 0.3), 0, 0, 0.05), gripM); // stock
+      const prod = new THREE.TorusGeometry(0.14, 0.005, 6, 24, Math.PI * 0.7);
+      prod.rotateZ(-Math.PI * 0.35); prod.rotateY(-Math.PI / 2);
+      add(at(prod, 0, 0.01, 0.16), bladeM);
+      const str = new THREE.CylinderGeometry(0.0012, 0.0012, 2 * 0.14 * Math.sin(Math.PI * 0.35), 4);
+      add(at(str, 0, 0.01, 0.16 + 0.14 * Math.cos(Math.PI * 0.35)), metal("#e6e8ee"));
+      const bolt = new THREE.CylinderGeometry(0.0025, 0.0025, 0.22, 6); bolt.rotateX(Math.PI / 2);
+      add(at(bolt, 0, 0.02, 0.12), metal("#d8cbb0"));
+      add(at(new THREE.ConeGeometry(0.008, 0.03, 6).rotateX(Math.PI / 2), 0, 0.02, 0.245), edgeM);
+      if (hasGem) add(at(new THREE.OctahedronGeometry(0.011, 0), 0, -0.03, 0.05), gemM);
+      shards(0.05, 0.05, 3); aura(0.05, 0.06);
+      break;
+    }
+    case "claws": {
+      add(at(new THREE.BoxGeometry(0.055, 0.03, 0.07), 0, 0, 0.01), gripM); // gauntlet plate
+      for (const sx of [-0.02, 0, 0.02]) {
+        const claw = bladeGeo(W.len, 0.007, sx * 2.2); claw.rotateX(Math.PI / 2);
+        add(at(claw, sx, -0.005, 0.09), bladeM);
+        if (glowEdge) { const e = edgeStrip(W.len, 0.007, sx * 2.2); e.rotateX(Math.PI / 2); add(at(e, sx, -0.005, 0.09), edgeM); }
+      }
+      if (hasGem) add(at(new THREE.OctahedronGeometry(0.011, 0), 0, 0.018, 0.01), gemM);
+      shards(0.02, 0.045, 3);
+      break;
+    }
+    case "chakram": {
+      const ring = new THREE.TorusGeometry(W.len / 2, 0.006, 4, 36); ring.scale(1, 1, 0.4);
+      add(at(ring, 0, -0.02, 0.05), bladeM);
+      if (glowEdge) { const e = new THREE.TorusGeometry(W.len / 2 + 0.004, 0.002, 4, 36); e.scale(1, 1, 0.4); add(at(e, 0, -0.02, 0.05), edgeM); }
+      add(at(new THREE.CylinderGeometry(0.007, 0.007, 0.05, 8), 0, -0.02, 0.05), gripM);
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; if (power >= 3) add(at(new THREE.OctahedronGeometry(0.008, 0), Math.cos(a) * W.len / 2, -0.02 + Math.sin(a) * W.len / 2, 0.05), gemM); }
+      shards(-0.02, 0.11, 4); aura(-0.02, 0.12);
+      break;
+    }
+    case "whip": {
+      grip(0.06); pommel(false);
+      let px = 0, py = -0.04, pz = 0;
+      for (let i = 0; i < 9; i++) {
+        const seg = new THREE.CylinderGeometry(0.004, 0.004, 0.045, 6);
+        seg.rotateZ(0.35 + i * 0.06);
+        px += Math.sin(0.35 + i * 0.06) * 0.02; py -= 0.04;
+        add(at(seg, px, py, pz), i % 2 ? guardM : bladeM);
+      }
+      add(at(new THREE.OctahedronGeometry(0.013, 0), px + 0.01, py - 0.03, pz), hasGem ? gemM : bladeM);
+      shards(py + 0.1, 0.05, 3);
+      break;
+    }
+    default: swordLike(W.len || 0.3, 0.013, 0, 0.07); break;
   }
   return list;
 }
