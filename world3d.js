@@ -544,6 +544,72 @@ export function roomAt(x, z, y) {
   return x < 0 ? "bedroom" : "bathroom";
 }
 
+/* ------------ two-floor camera math (2.4.90) --------------------
+   Tony: "The second floor is interfering the camera angle." The
+   2.4.89 upstairs slab sits at y 3.4 across the whole house, and
+   the old camera rode at y ~3.8 downstairs looking down through
+   it — the slab filled the screen (Living Room) or split the
+   frame (Upstairs Lounge). The fix is a dollhouse cutaway: the
+   camera math decides which floor is being viewed, the upstairs
+   slab/furniture fade out while a downstairs room is viewed,
+   and the camera is clamped out of the slab band and off the
+   ground. These helpers are pure (no THREE) so the harness can
+   prove every room's sightline clears the slab. */
+export function clampCamY(y, x, z, upVisible, floor2) {
+  const minY = (floor2 ? FLOOR2_Y : 0) + 0.35; // never under her floor
+  if (y < minY) y = minY;
+  // never inside the slab band while the slab is on screen
+  if (upVisible && x >= -14 && x < 15 && z >= Z_BACK && z <= Z_FRONT && y > FLOOR2_Y - 0.35 && y < FLOOR2_Y + 0.35) y = FLOOR2_Y + 0.35;
+  return y;
+}
+export function camWantMath(o) {
+  const portrait = o.aspect < 0.9;
+  const outdoorRoom = o.room === "yard" || o.room === "park" || o.room === "beach" || o.room === "garden" || o.room === "builder";
+  let pos, look, floor2, upVisible;
+  if (o.mode === "follow") {
+    floor2 = (o.head.y || 0) >= FLOOR2_Y - 1.2;
+    // Outdoors the slab is behind the sightline, never across it —
+    // keep the upstairs standing as the house backdrop.
+    upVisible = floor2 || o.head.z > Z_FRONT;
+    look = { x: o.head.x, y: o.lift, z: o.head.z - 0.4 };
+    // Upstairs she is framed closer and lower than the old steep
+    // downstairs angle, so the lounge couch reads from the front
+    // instead of over the slab edge.
+    let dist = (o.viewerOn ? (portrait ? 3.4 : 4.0) : o.life ? (portrait ? 4.4 : 5.0) : floor2 ? (portrait ? 4.3 : 4.8) : (portrait ? 5.0 : 5.8)) * o.zoom;
+    let el = (o.viewerOn ? 0.18 : floor2 ? (portrait ? 0.34 : 0.26) : (portrait ? 0.5 : 0.34)) + o.pitch;
+    // Stair transit: mid-climb her feet sit in the stairwell slot
+    // behind the slab's front strip. Low on the stairs the camera
+    // ducks level so the sightline passes under the strip; near
+    // the top it rises so the sightline clears over it into the
+    // slot. Either way her head and feet stay in view and the
+    // slab never fills the frame.
+    if (!o.viewerOn && !o.life && o.head.z <= Z_FRONT && (o.head.y || 0) > 0.25 && (o.head.y || 0) < FLOOR2_Y - 0.25) {
+      const nearTop = (o.head.y || 0) >= 2.82;
+      dist = (nearTop ? (portrait ? 4.3 : 4.8) : (portrait ? 5.6 : 6.2)) * o.zoom;
+      el = (nearTop ? 0.52 : 0.06) + o.pitch;
+    }
+    const yaw = o.yaw + (o.page - 0.5) * 0.6; // live wallpaper: home-screen pages pan the view
+    pos = { x: o.head.x + Math.sin(yaw) * dist * Math.cos(el), y: o.lift + Math.sin(el) * dist + 0.4, z: o.head.z + Math.cos(yaw) * dist * Math.cos(el) };
+  } else {
+    const r = ROOMS[o.room]; const cx = (r.x0 + r.x1) / 2; const W = r.x1 - r.x0;
+    floor2 = !!r.floor;
+    upVisible = floor2 || outdoorRoom;
+    // Outdoor rooms sit outside the front wall — look at their middle.
+    const lookZ = o.room === "yard" ? 5.8 : o.room === "park" ? 12.6 : o.room === "beach" ? 30.0 : o.room === "garden" ? 30.0 : o.room === "builder" ? 22.0 : -1.6; // 2.4.80: outdoor room views
+    const vfov = o.fov * Math.PI / 180;
+    const hfovHalf = Math.atan(Math.tan(vfov / 2) * o.aspect);
+    const fitW = W * (portrait ? 0.7 : 0.98);
+    let dist = Math.max((fitW / 2) / Math.tan(hfovHalf), 2.4 / Math.tan(vfov / 2));
+    dist = Math.min(dist, floor2 ? (portrait ? 11 : 10) : (portrait ? 15 : 13)) * o.zoom;
+    const lookY = (r.y || 0) + 1.05; // upstairs rooms view at their floor height
+    look = { x: cx, y: lookY, z: lookZ };
+    const el = (floor2 ? (portrait ? 0.36 : 0.24) : (portrait ? 0.48 : 0.3)) + o.pitch;
+    pos = { x: cx + Math.sin(o.yaw) * dist * Math.cos(el), y: lookY + Math.sin(el) * dist, z: lookZ + Math.cos(o.yaw) * dist * Math.cos(el) };
+  }
+  pos.y = clampCamY(pos.y, pos.x, pos.z, upVisible, floor2);
+  return { pos, look, floor2, upVisible };
+}
+
 /* ---------------------------------------------------------- tiny textures */
 function canvasTex(w, h, draw, repeat) {
   const c = document.createElement("canvas"); c.width = w; c.height = h;
@@ -2387,8 +2453,12 @@ export function createWorld(opts) {
     box(0.16, WALL_H, len, mat.black, x, WALL_H / 2, Z_BACK + len / 2);
     box(0.2, 0.08, len, mat.gold, x, WALL_H - 0.04, Z_BACK + len / 2);
     const post = box(0.26, WALL_H, 0.26, mat.blackGloss, x, WALL_H / 2, Z_BACK + len);
-    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.45, 4), mat.gold);
-    cap.position.set(x, WALL_H + 0.2, Z_BACK + len); scene.add(cap);
+    // 2.4.90: no downstairs cap where the upstairs floor sits above
+    // it — the cone poked through her upstairs floorboards.
+    if (x > 15) {
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.45, 4), mat.gold);
+      cap.position.set(x, WALL_H + 0.2, Z_BACK + len); scene.add(cap);
+    }
   }
 
   /* ------------ upstairs (2.4.89) --------------------------------
@@ -2401,45 +2471,59 @@ export function createWorld(opts) {
      living-room hall from x 3.6 to the landing at x -1.0; the
      floor slab leaves the stairwell open. Downstairs furniture
      and spots are untouched, so every routine and join keeps
-     working exactly as before. */
+     working exactly as before.
+     2.4.90: the slab, partitions, rail and upstairs furniture
+     live in upGroup so the dollhouse cutaway can fade the whole
+     floor out while a downstairs room is viewed; the upstairs
+     back walls stay up in upWallGroup (they read as the house
+     continuing up, never as a blocker), and the stair landing
+     strip stays with the stairs. */
+  const upGroup = new THREE.Group(); scene.add(upGroup);
+  const upWallGroup = new THREE.Group(); scene.add(upWallGroup);
+  let upFade = null; // null until the first camera tick snaps it
+  const upFadeMats = [];
   {
     const F2 = FLOOR2_Y;
     const upFloorMat = new THREE.MeshLambertMaterial({ map: planks("#332016", "#2a1a12") });
-    const upSlab = (x0, x1, z0, z1) => {
+    const upSlab = (x0, x1, z0, z1, parent) => {
       const f = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), upFloorMat);
       f.rotation.x = -Math.PI / 2; f.position.set((x0 + x1) / 2, F2 + 0.001, (z0 + z1) / 2);
-      scene.add(f); f.userData.tap = "floor"; tappables.push(f);
-      box(x1 - x0, 0.12, z1 - z0, mat.trim, (x0 + x1) / 2, F2 - 0.06, (z0 + z1) / 2); // slab edge
+      (parent || upGroup).add(f); f.userData.tap = "floor"; tappables.push(f);
+      box(x1 - x0, 0.12, z1 - z0, mat.trim, (x0 + x1) / 2, F2 - 0.06, (z0 + z1) / 2, parent || upGroup); // slab edge
     };
-    upSlab(-14, -0.44, Z_BACK, Z_FRONT);          // west of the stairwell (landing included)
+    upSlab(-14, -1.6, Z_BACK, Z_FRONT);          // west rooms
+    upSlab(-1.6, -0.44, Z_BACK, 1.3);            // landing's north piece
+    upSlab(-1.6, -0.44, 1.3, 2.5, scene);        // the landing itself — stays with the stairs
+    upSlab(-1.6, -0.44, 2.5, Z_FRONT);           // landing's south piece
     upSlab(-0.44, 15, Z_BACK, 1.3);              // north of the stairwell
     upSlab(-0.44, 15, 2.5, Z_FRONT);             // south strip
-    box(29, 0.05, 0.06, mat.gold, 0.5, F2 + 0.02, Z_FRONT); // gold lip along the front edge
-    // back walls + wainscot per upstairs room
+    box(29, 0.05, 0.06, mat.gold, 0.5, F2 + 0.02, Z_FRONT, upGroup); // gold lip along the front edge
+    // back walls + wainscot per upstairs room (always up: the
+    // house reads as continuing upward from downstairs views)
     for (const id of UPSTAIRS_ORDER) {
       const r = ROOMS[id], w = r.x1 - r.x0, cx = (r.x0 + r.x1) / 2;
       const wm = new THREE.MeshLambertMaterial({ map: wallTex[id === "wardrobe_studio" ? "bedroom" : id === "upstairs_lounge" ? "living" : id === "upstairs_nook" ? "kitchen" : "ritual"] });
       const back = new THREE.Mesh(new THREE.PlaneGeometry(w, WALL_H), wm);
-      back.position.set(cx, F2 + WALL_H / 2, Z_BACK); scene.add(back);
-      box(w, 0.9, 0.04, mat.trim, cx, F2 + 0.45, Z_BACK + 0.02);
-      box(w, 0.04, 0.06, mat.gold, cx, F2 + 0.92, Z_BACK + 0.04);
-      box(w, 0.08, 0.08, mat.gold, cx, F2 + WALL_H - 0.04, Z_BACK + 0.04);
+      back.position.set(cx, F2 + WALL_H / 2, Z_BACK); upWallGroup.add(back);
+      box(w, 0.9, 0.04, mat.trim, cx, F2 + 0.45, Z_BACK + 0.02, upWallGroup);
+      box(w, 0.04, 0.06, mat.gold, cx, F2 + 0.92, Z_BACK + 0.04, upWallGroup);
+      box(w, 0.08, 0.08, mat.gold, cx, F2 + WALL_H - 0.04, Z_BACK + 0.04, upWallGroup);
     }
     // side walls + partitions (same gothic stubs as downstairs)
     const upSideL = new THREE.Mesh(new THREE.PlaneGeometry(Z_FRONT - Z_BACK, WALL_H), new THREE.MeshLambertMaterial({ map: wallTex.bedroom }));
-    upSideL.rotation.y = Math.PI / 2; upSideL.position.set(-14, F2 + WALL_H / 2, (Z_BACK + Z_FRONT) / 2); scene.add(upSideL);
+    upSideL.rotation.y = Math.PI / 2; upSideL.position.set(-14, F2 + WALL_H / 2, (Z_BACK + Z_FRONT) / 2); upGroup.add(upSideL);
     const upSideR = new THREE.Mesh(new THREE.PlaneGeometry(Z_FRONT - Z_BACK, WALL_H), new THREE.MeshLambertMaterial({ map: wallTex.ritual }));
-    upSideR.rotation.y = -Math.PI / 2; upSideR.position.set(15, F2 + WALL_H / 2, (Z_BACK + Z_FRONT) / 2); scene.add(upSideR);
+    upSideR.rotation.y = -Math.PI / 2; upSideR.position.set(15, F2 + WALL_H / 2, (Z_BACK + Z_FRONT) / 2); upGroup.add(upSideR);
     for (const x of [-6, 4, 10]) {
-      box(0.16, WALL_H, 3.4, mat.black, x, F2 + WALL_H / 2, Z_BACK + 1.7);
-      box(0.2, 0.08, 3.4, mat.gold, x, F2 + WALL_H - 0.04, Z_BACK + 1.7);
-      box(0.26, WALL_H, 0.26, mat.blackGloss, x, F2 + WALL_H / 2, Z_BACK + 3.4);
+      box(0.16, WALL_H, 3.4, mat.black, x, F2 + WALL_H / 2, Z_BACK + 1.7, upGroup);
+      box(0.2, 0.08, 3.4, mat.gold, x, F2 + WALL_H - 0.04, Z_BACK + 1.7, upGroup);
+      box(0.26, WALL_H, 0.26, mat.blackGloss, x, F2 + WALL_H / 2, Z_BACK + 3.4, upGroup);
       const cap = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.45, 4), mat.gold);
-      cap.position.set(x, F2 + WALL_H + 0.2, Z_BACK + 3.4); scene.add(cap);
+      cap.position.set(x, F2 + WALL_H + 0.2, Z_BACK + 3.4); upGroup.add(cap);
     }
     // front balcony rail (low, so the dollhouse view stays open)
-    for (let x = -13.8; x <= 14.8; x += 1.4) box(0.06, 0.5, 0.06, mat.darkWood, x, F2 + 0.25, Z_FRONT - 0.05);
-    box(29, 0.05, 0.05, mat.gold, 0.5, F2 + 0.5, Z_FRONT - 0.05);
+    for (let x = -13.8; x <= 14.8; x += 1.4) box(0.06, 0.5, 0.06, mat.darkWood, x, F2 + 0.25, Z_FRONT - 0.05, upGroup);
+    box(29, 0.05, 0.05, mat.gold, 0.5, F2 + 0.5, Z_FRONT - 0.05, upGroup);
     // stairs: 12 steps from the living-room hall up to the landing
     const stairG = new THREE.Group(); scene.add(stairG);
     for (let i = 0; i < 12; i++) {
@@ -2451,11 +2535,11 @@ export function createWorld(opts) {
     rail.rotation.z = Math.atan2(F2, 3.84);
     for (let i = 0; i < 6; i++) box(0.05, 0.85, 0.05, mat.darkWood, 3.3 - i * 0.75, (i * 0.75 / 3.84) * F2 + 0.42, HALL_Z + 0.58, stairG);
     // stairwell guard along the open edge upstairs
-    for (let x = -0.3; x <= 3.4; x += 0.75) box(0.05, 0.55, 0.05, mat.darkWood, x, F2 + 0.27, 1.32);
-    box(3.9, 0.05, 0.05, mat.gold, 1.5, F2 + 0.55, 1.32);
+    for (let x = -0.3; x <= 3.4; x += 0.75) box(0.05, 0.55, 0.05, mat.darkWood, x, F2 + 0.27, 1.32, upGroup);
+    box(3.9, 0.05, 0.05, mat.gold, 1.5, F2 + 0.55, 1.32, upGroup);
     tagged(stairG, "stairs");
     // ---- lounge: big couch, rug, coffee table, bookshelf, lamp
-    const loungeG = new THREE.Group(); scene.add(loungeG);
+    const loungeG = new THREE.Group(); upGroup.add(loungeG);
     box(2.6, 0.42, 0.95, mat.velvet, -3.44, F2 + 0.21, -0.55, loungeG);
     box(2.6, 0.55, 0.22, mat.velvet, -3.44, F2 + 0.6, -0.98, loungeG);
     box(0.24, 0.6, 0.95, mat.velvet, -4.62, F2 + 0.3, -0.55, loungeG);
@@ -2472,7 +2556,7 @@ export function createWorld(opts) {
     cyl(0.22, 0.3, 0.3, mat.velvetRed, 1.4, F2 + 1.6, -3.3, 14, loungeG);
     tagged(loungeG, "lounge_couch");
     // ---- wardrobe studio: racks of clothes, vanity, dress form
-    const studioG = new THREE.Group(); scene.add(studioG);
+    const studioG = new THREE.Group(); upGroup.add(studioG);
     for (const rx of [-12.4, -10.6]) {
       cyl(0.03, 0.03, 1.5, mat.steel, rx - 0.8, F2 + 0.75, -3.2, 8, studioG);
       cyl(0.03, 0.03, 1.5, mat.steel, rx + 0.8, F2 + 0.75, -3.2, 8, studioG);
@@ -2489,7 +2573,7 @@ export function createWorld(opts) {
     cyl(0.2, 0.24, 0.04, mat.darkWood, -9.8, F2 + 0.02, -1.4, 12, studioG);
     tagged(studioG, "wardrobe_rack");
     // ---- nook: reading chair, daybed, plant, small shelf
-    const nookG = new THREE.Group(); scene.add(nookG);
+    const nookG = new THREE.Group(); upGroup.add(nookG);
     box(0.85, 0.4, 0.8, mat.velvetRed, 8.7, F2 + 0.2, -2.55, nookG);
     box(0.85, 0.7, 0.18, mat.velvetRed, 8.7, F2 + 0.55, -2.9, nookG);
     box(0.5, 0.14, 0.45, mat.pillow, 8.7, F2 + 0.47, -2.5, nookG);
@@ -2502,7 +2586,7 @@ export function createWorld(opts) {
     plantTop.position.set(9.4, F2 + 0.6, -0.6); nookG.add(plantTop);
     tagged(nookG, "reading_chair");
     // ---- future addition: framed, outlined, clearly left clear
-    const futG = new THREE.Group(); scene.add(futG);
+    const futG = new THREE.Group(); upGroup.add(futG);
     for (const [px, pz] of [[10.3, -3.7], [14.7, -3.7], [10.3, 3.1], [14.7, 3.1]]) box(0.14, 2.6, 0.14, mat.wood, px, F2 + 1.3, pz, futG);
     box(4.5, 0.05, 0.05, mat.gold, 12.5, F2 + 0.03, -3.7, futG);
     box(4.5, 0.05, 0.05, mat.gold, 12.5, F2 + 0.03, 3.1, futG);
@@ -2518,6 +2602,21 @@ export function createWorld(opts) {
     const futSign = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.55), new THREE.MeshBasicMaterial({ map: futSignTex }));
     futSign.position.set(12.5, F2 + 1.7, -3.6); futG.add(futSign);
     tagged(futG, "future_room");
+    // 2.4.90: the cutaway fades this floor on its own materials
+    // (cloned once here so downstairs pieces sharing mat.* never
+    // fade with it), and every upstairs mesh is tagged so taps
+    // skip the floor while it is faded out.
+    const cloned = new Map();
+    upGroup.traverse((c) => {
+      if (!c.material) return;
+      c.userData.floor2 = true;
+      const mats = Array.isArray(c.material) ? c.material : [c.material];
+      const out = mats.map((m) => {
+        if (!cloned.has(m.uuid)) { const m2 = m.clone(); m2.transparent = true; cloned.set(m.uuid, m2); upFadeMats.push(m2); }
+        return cloned.get(m.uuid);
+      });
+      c.material = Array.isArray(c.material) ? out : out[0];
+    });
   }
 
   /* ------------ yard (2.4.6): lawn slab, koi pond, flower planters -------- */
@@ -6468,16 +6567,18 @@ export function createWorld(opts) {
     pos: camera.position.clone(), look: new THREE.Vector3(-1, 1, -1),
     wantPos: new THREE.Vector3(), wantLook: new THREE.Vector3(),
     yaw: 0, pitch: 0, zoom: 1, page: 0.5,
+    floor2: false, upVisible: false, // 2.4.90: which floor is viewed / whether the upstairs stands
     viewer: { on: false, turntable: false }, // 2.4.89: full-orbit viewer/photo mode
     gyro: { on: false, x: 0, y: 0, tx: 0, ty: 0, base: null }
   };
+  let herFloorHidden = false; // 2.4.90: she is on the faded-out floor (room view of the other floor)
   function viewport() {
     const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight;
     return { w, h, aspect: w / h };
   }
   function computeWant() {
     const { aspect } = viewport();
-    const portrait = aspect < 0.9;
+    let head = null, lift = 1.0;
     if (cam.mode === "follow") {
       // 2.4.22: the camera follows whoever this device is controlling —
       // her by default, or the logged-in guest's avatar after a floor
@@ -6487,32 +6588,23 @@ export function createWorld(opts) {
         : cam.followWho === "summer" && summerAvatar ? summerAvatar.group.position
         : cam.followWho === "tony" && tonyAvatar ? tonyAvatar.group.position
         : avatar.object3d.position;
-      const head = life ? life.player.position : followPos;
+      head = life ? life.player.position : followPos;
       // 2.4.89: the follow lift rides her floor height, so the
       // camera looks at her upstairs exactly like downstairs.
-      const lift = (head.y || 0) + (life || cam.followWho ? 1.0 : her.pose === "lie" ? 0.6 : her.pose === "bath" ? 0.5 : her.pose === "sit" ? 0.7 : 1.0);
-      cam.wantLook.set(head.x, lift, head.z - 0.4);
-      // tall phone screens: closer and looking a bit more down, so the floor fills
-      // the bottom of the screen instead of empty space in front of the dollhouse
-      // 2.4.89 viewer: closer in, eye-level base, full orbit range.
-      const dist = (cam.viewer.on ? (portrait ? 3.4 : 4.0) : life ? (portrait ? 4.4 : 5.0) : (portrait ? 5.0 : 5.8)) * cam.zoom;
-      const el = (cam.viewer.on ? 0.18 : portrait ? 0.5 : 0.34) + cam.pitch;
-      const yaw = cam.yaw + (cam.page - 0.5) * 0.6; // live wallpaper: home-screen pages pan the view
-      cam.wantPos.set(head.x + Math.sin(yaw) * dist * Math.cos(el), lift + Math.sin(el) * dist + 0.4, head.z + Math.cos(yaw) * dist * Math.cos(el));
-    } else {
-      const r = ROOMS[cam.room]; const cx = (r.x0 + r.x1) / 2; const W = r.x1 - r.x0;
-      // Outdoor rooms sit outside the front wall — look at their middle.
-      const lookZ = cam.room === "yard" ? 5.8 : cam.room === "park" ? 12.6 : cam.room === "beach" ? 30.0 : cam.room === "garden" ? 30.0 : cam.room === "builder" ? 22.0 : -1.6; // 2.4.80: outdoor room views
-      const vfov = THREE.MathUtils.degToRad(camera.fov);
-      const hfovHalf = Math.atan(Math.tan(vfov / 2) * aspect);
-      const fitW = W * (portrait ? 0.7 : 0.98);
-      let dist = Math.max((fitW / 2) / Math.tan(hfovHalf), 2.4 / Math.tan(vfov / 2));
-      dist = Math.min(dist, portrait ? 15 : 13) * cam.zoom;
-      const lookY = (r.y || 0) + 1.05; // 2.4.89: upstairs rooms view at their floor height
-      cam.wantLook.set(cx, lookY, lookZ);
-      const el = (portrait ? 0.48 : 0.3) + cam.pitch;
-      cam.wantPos.set(cx + Math.sin(cam.yaw) * dist * Math.cos(el), lookY + Math.sin(el) * dist, lookZ + Math.cos(cam.yaw) * dist * Math.cos(el));
+      lift = (head.y || 0) + (life || cam.followWho ? 1.0 : her.pose === "lie" ? 0.6 : her.pose === "bath" ? 0.5 : her.pose === "sit" ? 0.7 : 1.0);
     }
+    // 2.4.90: all framing + floor decisions live in the pure
+    // camWantMath (harness-proven sightlines); this only feeds it
+    // the live state and stores which floor is being viewed.
+    const m = camWantMath({
+      mode: cam.mode, room: cam.room, aspect, fov: camera.fov,
+      head: head ? { x: head.x, y: head.y || 0, z: head.z } : null, lift,
+      yaw: cam.yaw, pitch: cam.pitch, zoom: cam.zoom, page: cam.page,
+      viewerOn: cam.viewer.on, life: !!life
+    });
+    cam.wantPos.set(m.pos.x, m.pos.y, m.pos.z);
+    cam.wantLook.set(m.look.x, m.look.y, m.look.z);
+    cam.floor2 = m.floor2; cam.upVisible = m.upVisible;
   }
   function setFollow(who) { cam.mode = "follow"; cam.followWho = who || null; cam.room = null; cam.yaw = 0; cam.pitch = 0; cam.zoom = 1; cam.viewer.on = false; cam.viewer.turntable = false; }
   function setRoomView(room) { if (!ROOMS[room]) return; cam.mode = "room"; cam.room = room; cam.yaw = 0; cam.pitch = 0; cam.zoom = 1; cam.viewer.on = false; cam.viewer.turntable = false; }
@@ -6682,6 +6774,11 @@ export function createWorld(opts) {
     for (const h of hits) {
       const tap = h.object.userData.tap;
       if (!tap) continue;
+      // 2.4.90: the raycaster still hits the faded-out upstairs —
+      // taps pass through it to the floor actually being viewed,
+      // and she can't be tapped through the cutaway either.
+      if (h.object.userData.floor2 && (upFade == null || upFade < 0.5)) continue;
+      if (tap === "her" && herFloorHidden) continue;
       if (h.object === avatar.pickMesh) {
         // only count her if the hit pixel is actually opaque-ish (crude: middle 70% of the card)
         const u = h.uv; if (u && (u.x < 0.18 || u.x > 0.82)) continue;
@@ -6705,7 +6802,7 @@ export function createWorld(opts) {
     const hh = her.pose === "lie" ? 0.95 : her.pose === "bath" ? avatar.headHeight - 0.55 : her.pose === "sit" ? avatar.headHeight - 0.4 : avatar.headHeight;
     tmpV.set(o.x, o.y + hh, o.z).project(camera);
     const sx = (tmpV.x * 0.5 + 0.5) * w, sy = (-tmpV.y * 0.5 + 0.5) * h;
-    const vis = tmpV.z < 1;
+    const vis = tmpV.z < 1 && !herFloorHidden; // 2.4.90: no bubble floating over the cutaway
     anchors.forEach((a) => { a.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`; a.style.visibility = vis ? "" : "hidden"; });
   }
 
@@ -7092,6 +7189,19 @@ export function createWorld(opts) {
     const k = 1 - Math.exp(-dt * (cam.mode === "follow" ? 3.2 : 2.4));
     cam.pos.lerp(cam.wantPos, k);
     cam.look.lerp(cam.wantLook, k);
+    // 2.4.90: the travelling camera never rides inside the slab
+    // band or under her floor, even mid-transition between floors.
+    cam.pos.y = clampCamY(cam.pos.y, cam.pos.x, cam.pos.z, cam.upVisible, cam.floor2);
+    // 2.4.90: dollhouse cutaway — the upstairs fades out while a
+    // downstairs room is viewed, and back in on her floor. The
+    // first tick snaps (no slab flash at boot).
+    {
+      const target = cam.upVisible ? 1 : 0;
+      if (upFade == null) upFade = target;
+      else { upFade += (target - upFade) * Math.min(1, dt * 4.5); if (Math.abs(target - upFade) < 0.01) upFade = target; }
+      upGroup.visible = upFade > 0.02;
+      for (const m of upFadeMats) { m.opacity = upFade; m.depthWrite = upFade > 0.98; }
+    }
     if (cam.viewer.on && cam.viewer.turntable && !downInfo) viewerOrbit(dt * 0.45, 0); // 2.4.89 turntable
     if (cam.mode === "follow" && !downInfo && !cam.viewer.on) { cam.yaw *= 1 - dt * 0.25; cam.pitch *= 1 - dt * 0.25; }
     // gyro parallax: shift the eye in camera space, keep looking at the same point
@@ -7106,6 +7216,7 @@ export function createWorld(opts) {
       camera.position.addScaledVector(right, cam.gyro.x * 1.1).addScaledVector(up, -cam.gyro.y * 0.7);
       camera.lookAt(cam.look);
     }
+    camera.position.y = clampCamY(camera.position.y, camera.position.x, camera.position.z, cam.upVisible, cam.floor2); // 2.4.90: gyro shift stays out of the slab too
 
     // devices
     if (ledState.mode === "rainbow") { ledState.hue = (ledState.hue + dt * 0.08) % 1; ledMat.color.setHSL(ledState.hue, 0.9, 0.55); ledGlows.forEach((g, i) => g.material.color.setHSL((ledState.hue + i * 0.06) % 1, 0.9, 0.55)); }
@@ -7158,7 +7269,20 @@ export function createWorld(opts) {
     updateSurf(t); // 2.4.79: waves + surfing own the surfers
     stepWallAlbum(dt); // 2.4.89: wall album 3D expand animation
 
+    // 2.4.90: nobody floats on the faded-out floor. Anyone standing
+    // upstairs while the camera views downstairs steps out of the
+    // render for that frame only (their walks and fades keep
+    // ticking untouched), and steps back the moment their floor
+    // is viewed again.
+    herFloorHidden = upFade < 0.5 && her.pos.y >= FLOOR2_Y - 1.2 && cam.mode !== "follow";
+    const floorHiddenNow = [];
+    const hideOnFadedFloor = (obj, posY) => { if (obj && obj.visible && upFade < 0.5 && posY >= FLOOR2_Y - 1.2) { obj.visible = false; floorHiddenNow.push(obj); } };
+    if (herFloorHidden) { hideOnFadedFloor(avatar.object3d, her.pos.y); if (crow.group) hideOnFadedFloor(crow.group, crow.group.position.y); }
+    if (guestAvatar && cam.followWho !== "autumn") hideOnFadedFloor(guestAvatar.group, guest.pos.y);
+    if (summerAvatar && cam.followWho !== "summer") hideOnFadedFloor(summerAvatar.group, summer.pos.y);
+    if (tonyAvatar && cam.followWho !== "tony") hideOnFadedFloor(tonyAvatar.group, tony.pos.y);
     renderer.render(scene, camera);
+    for (const obj of floorHiddenNow) obj.visible = obj === (tonyAvatar && tonyAvatar.group) ? (!tonyAvatar.suppressVisible && !!tonyAvatar.model) : true;
     placeAnchors();
   }
   function animateSteam(arr, on, t, rise, op) {
@@ -7323,6 +7447,7 @@ export function createWorld(opts) {
     setFollow, setRoomView,
     setViewer, viewerOrbit, viewerZoom, viewerReset, setTurntable, getViewer, // 2.4.89 viewer/photo controls
     getCameraMode: () => (cam.mode === "follow" ? "follow" : cam.room),
+    getViewFloor: () => ({ floor2: !!cam.floor2, upVisible: !!cam.upVisible, upFade: upFade == null ? null : +upFade.toFixed(2) }), // 2.4.90: two-floor cutaway state
     requestGyro, applyScreenTilt, gyroOn: () => cam.gyro.on,
     gyroOff() { window.removeEventListener("deviceorientation", onOrient); cam.gyro.on = false; cam.gyro.base = null; cam.gyro.tx = 0; cam.gyro.ty = 0; },
     setPageOffset(x) { cam.page = Math.max(0, Math.min(1, Number(x) || 0.5)); },
