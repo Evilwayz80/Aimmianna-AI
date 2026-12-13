@@ -8,7 +8,7 @@
    The shared avatar starts with the wardrobe portrait and can swap to the
    bundled 3D model without changing navigation, camera or wallpaper input. */
 import * as THREE from "./vendor/three.module.min.js";
-import { OUTFIT_3D, hasOutfit3D, buildOutfitTexture, buildOutfitTextureDownscaled, buildLookTexture, buildGarments, buildWeapon, hasWeapon3D, captureBindSkin, undressSpec, AUTUMN_BODY, SUMMER_BODY } from "./outfits3d.js";
+import { OUTFIT_3D, hasOutfit3D, buildOutfitTexture, buildOutfitTextureDownscaled, buildLookTexture, buildGarments, buildWeapon, hasWeapon3D, captureBindSkin, undressSpec, AUTUMN_BODY, SUMMER_BODY, buildAccessories, buildNails } from "./outfits3d.js";
 import { remoteLookahead } from "./live.js"; // 2.4.23: network target smoothing for remote figures
 import { createLifeState, computeIdleLife, pickWanderTarget, nextWanderDwell, LIFE_BONE_NAMES } from "./avatarLife.js"; // 2.4.58: idle life + wandering (pure math; FK-verified on the real GLB)
 
@@ -833,11 +833,15 @@ const POSE_BONES = {
     R_Upperarm: [{ axis: [0, 0, -1], angle: 0.45 }], L_Upperarm: [{ axis: [0, 0, -1], angle: 0.45 }],
     R_Forearm: [{ axis: [0, 0, -1], angle: 0.25 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.25 }] },
   bath: {
+    // 2.4.87: arms rest ON the tub rim — out, slightly forward,
+    // elbows soft, wrists draped — not straight sticks at 0.7.
     L_Thigh: [{ axis: [0, 0, -1], angle: 0.55 }], R_Thigh: [{ axis: [0, 0, -1], angle: 0.55 }],
     L_Calf: [{ axis: [0, 0, 1], angle: 0.55 }], R_Calf: [{ axis: [0, 0, 1], angle: 0.55 }],
     Spine02: [{ axis: [0, 0, -1], angle: 0.12 }], Head: [{ axis: [-0.5, 0, -0.87], angle: 0.1 }],
-    R_Upperarm: [{ axis: [-1, 0, 0], angle: 0.7 }], L_Upperarm: [{ axis: [1, 0, 0], angle: 0.7 }],
-    R_Forearm: [{ axis: [0, 0, -1], angle: 0.2 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.2 }] },
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 0.62, osc: { amp: 0.04, speed: 1.3 } }, { axis: [0, 0, -1], angle: 0.22 }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 0.68, osc: { amp: 0.04, speed: 1.1 } }, { axis: [0, 0, -1], angle: 0.18 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.42 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.36 }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.3 }], L_Hand: [{ axis: [0, 0, -1], angle: 0.26 }] },
   lie: {
     L_Calf: [{ axis: [0, 0, 1], angle: 0.18 }], R_Calf: [{ axis: [0, 0, 1], angle: 0.18 }],
     R_Upperarm: [{ axis: [0, 0, -1], angle: 0.15 }], L_Upperarm: [{ axis: [0, 0, -1], angle: 0.15 }],
@@ -851,8 +855,12 @@ const POSE_BONES = {
     R_Upperarm: [{ axis: [0, 0, -1], angle: 0.4 }], L_Upperarm: [{ axis: [0, 0, -1], angle: 0.4 }],
     R_Forearm: [{ axis: [0, 0, -1], angle: 0.5 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.5 }] },
   wave: {
-    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.9, osc: { amp: 0.35, speed: 6 } }],
-    R_Forearm: [{ axis: [0, 0, -1], angle: 0.4 }],
+    // 2.4.87: a real wave — arm up but not locked vertical, elbow
+    // bent, the WAVE in the wrist where it belongs.
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.72 }, { axis: [0, 0, -1], angle: 0.18 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.55 }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.25, osc: { amp: 0.4, speed: 7 } }],
+    R_Clavicle: [{ axis: [0, 0, -1], angle: 0.08 }],
     Head: [{ axis: [-0.5, 0, -0.87], angle: -0.12 }]
   },
   kiss: {
@@ -861,13 +869,13 @@ const POSE_BONES = {
     Head: [{ axis: [-0.5, 0, -0.87], angle: 0.25 }]
   },
   hips: {
-    R_Upperarm: [{ axis: [-1, 0, 0], angle: 0.5 }],
-    L_Upperarm: [{ axis: [1, 0, 0], angle: 0.5 }],
-    // 2.4.49: forearm was 1.5 — it pulled both hands from the hips to
-    // nearly meeting at the front waist, which read as crossed arms.
-    // 0.9 keeps the hands on the hips.
+    // 2.4.87: hands-on-hips with elbows out and soft, wrists
+    // settled — 0.9 keeps the hands on the hips (2.4.49).
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 0.55 }, { axis: [0, 0, -1], angle: 0.12 }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 0.5 }, { axis: [0, 0, -1], angle: 0.16 }],
     R_Forearm: [{ axis: [0, 0, -1], angle: 0.9 }],
-    L_Forearm: [{ axis: [0, 0, -1], angle: 0.9 }]
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.86 }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.22 }], L_Hand: [{ axis: [0, 0, -1], angle: 0.2 }]
   },
   bow: {
     Spine02: [{ axis: [0, 0, -1], angle: 0.5 }],
@@ -906,10 +914,16 @@ const POSE_BONES = {
   // open at every point in the idle clip. Heart keeps its own order:
   // hands meeting is correct there.
   hug: {
-    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.8 }, { axis: [0, 0, -1], angle: 1.0 }],
-    L_Upperarm: [{ axis: [-1, 0, 0], angle: 0.8 }, { axis: [0, 0, -1], angle: 1.0 }],
-    R_Forearm: [{ axis: [0, 0, -1], angle: 0.35 }],
-    L_Forearm: [{ axis: [0, 0, -1], angle: 0.35 }]
+    // 2.4.87: open arms reaching FOR someone — out wide first,
+    // then forward, elbows soft and wrists open, never the stiff
+    // straight-out sticks in Tony's screenshot. Raise-first order
+    // keeps the elbows open (2.4.38 FK).
+    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.68 }, { axis: [0, 0, -1], angle: 0.92 }],
+    L_Upperarm: [{ axis: [-1, 0, 0], angle: 0.62 }, { axis: [0, 0, -1], angle: 0.96 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.5 }],
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.46 }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.28 }], L_Hand: [{ axis: [0, 0, -1], angle: 0.24 }],
+    R_Clavicle: [{ axis: [0, 0, -1], angle: 0.07 }], L_Clavicle: [{ axis: [0, 0, -1], angle: 0.07 }]
   },
   heart: {
     R_Upperarm: [{ axis: [0, 0, -1], angle: 0.9 }, { axis: [1, 0, 0], angle: 0.4 }],
@@ -930,10 +944,14 @@ const POSE_BONES = {
   cheer: {
     // 2.4.49: upperarm was 2.3 — past vertical, both arms crossed
     // overhead. 1.5 is a proper cheer (arms up and out, hands apart).
-    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.5 }],
-    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.5 }],
-    R_Forearm: [{ axis: [0, 0, -1], angle: 0.3 }],
-    L_Forearm: [{ axis: [0, 0, -1], angle: 0.3 }],
+    // 2.4.87: up-and-out with a forward tilt, soft elbows, loose
+    // wrists and a little bounce — a cheer, not two flagpoles.
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.42, osc: { amp: 0.07, speed: 3.4 } }, { axis: [0, 0, -1], angle: 0.22 }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.36, osc: { amp: 0.07, speed: 3.1 } }, { axis: [0, 0, -1], angle: 0.26 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.45 }],
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.5 }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.3 }], L_Hand: [{ axis: [0, 0, -1], angle: 0.26 }],
+    R_Clavicle: [{ axis: [0, 0, -1], angle: 0.09 }], L_Clavicle: [{ axis: [0, 0, -1], angle: 0.09 }],
     Head: [{ axis: [-0.5, 0, -0.87], angle: -0.2 }]
   },
   smoke: {
@@ -953,16 +971,25 @@ const POSE_BONES = {
     Head: [{ axis: [-0.5, 0, -0.87], angle: 0.2 }]
   },
   workout: {
-    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.2, osc: { amp: 0.5, speed: 5 } }],
-    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.2, osc: { amp: 0.5, speed: 5 } }],
-    R_Forearm: [{ axis: [0, 0, -1], angle: 0.2 }],
-    L_Forearm: [{ axis: [0, 0, -1], angle: 0.2 }]
+    // 2.4.87: jumping-jack arms with bent elbows and loose wrists,
+    // swinging slightly forward of the body plane.
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.15, osc: { amp: 0.48, speed: 5 } }, { axis: [0, 0, -1], angle: 0.2 }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.15, osc: { amp: 0.48, speed: 5 } }, { axis: [0, 0, -1], angle: 0.2 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.42 }],
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.42 }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.24 }], L_Hand: [{ axis: [0, 0, -1], angle: 0.24 }]
   },
   stretch: {
     // 2.4.49: upperarm was 1.8 — past the point where the hands meet
     // overhead and cross. 1.5 keeps them up and apart.
-    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.5 }],
-    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.5 }],
+    // 2.4.87: a real stretch — arms reach up and slightly back,
+    // elbows soft, wrists loose, one side reaching a touch higher,
+    // slow sway like she's actually lengthening.
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.44, osc: { amp: 0.05, speed: 1.2 } }, { axis: [0, 0, -1], angle: -0.06 }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.38, osc: { amp: 0.05, speed: 1.05 } }, { axis: [0, 0, -1], angle: -0.04 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.34 }],
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.4 }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.3 }], L_Hand: [{ axis: [0, 0, -1], angle: 0.34 }],
     Spine02: [{ axis: [0, 0, -1], angle: -0.15 }]
   },
   // 2.4.11 mood poses — Tony asked for sad, happy, thankful, grateful, excited.
@@ -978,10 +1005,11 @@ const POSE_BONES = {
   happy: {
     // 2.4.49: amp 0.2 -> 0.15 — the 1.6 raise peaks at 1.8, right at
     // the crossing threshold; 1.75 max keeps margin.
-    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.6, osc: { amp: 0.15, speed: 4 } }],
-    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.6, osc: { amp: 0.15, speed: 4 } }],
-    R_Forearm: [{ axis: [0, 0, -1], angle: 0.5 }],
-    L_Forearm: [{ axis: [0, 0, -1], angle: 0.5 }],
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.5, osc: { amp: 0.14, speed: 4 } }, { axis: [0, 0, -1], angle: 0.2 }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.44, osc: { amp: 0.14, speed: 3.7 } }, { axis: [0, 0, -1], angle: 0.24 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.52 }],
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.48 }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.28 }], L_Hand: [{ axis: [0, 0, -1], angle: 0.3 }],
     Spine02: [{ axis: [0, 0, -1], angle: -0.15 }],
     Head: [{ axis: [-0.5, 0, -0.87], angle: -0.25 }]
   },
@@ -1005,10 +1033,11 @@ const POSE_BONES = {
     // 2.4.49: upperarm was 2.4 with a 0.4 swing — at the swing's peak
     // (2.8) both arms crossed overhead, same as cheer. 1.5 + 0.25
     // peaks at 1.75, hands up and apart.
-    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.5, osc: { amp: 0.25, speed: 7 } }],
-    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.5, osc: { amp: 0.25, speed: 7 } }],
-    R_Forearm: [{ axis: [0, 0, -1], angle: 0.4 }],
-    L_Forearm: [{ axis: [0, 0, -1], angle: 0.4 }],
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.42, osc: { amp: 0.24, speed: 7 } }, { axis: [0, 0, -1], angle: 0.22 }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.38, osc: { amp: 0.24, speed: 6.6 } }, { axis: [0, 0, -1], angle: 0.26 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.48 }],
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.44 }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.3, osc: { amp: 0.12, speed: 7 } }], L_Hand: [{ axis: [0, 0, -1], angle: 0.28, osc: { amp: 0.12, speed: 6.6 } }],
     Spine02: [{ axis: [0, 0, -1], angle: -0.2 }],
     Head: [{ axis: [-0.5, 0, -0.87], angle: -0.3 }]
   },
@@ -1020,12 +1049,15 @@ const POSE_BONES = {
     L_Calf: [{ axis: [0, 0, 1], angle: 0.38 }], R_Calf: [{ axis: [0, 0, 1], angle: 0.38 }],
     Spine02: [{ axis: [0, 0, -1], angle: 0.3 }],
     Head: [{ axis: [-0.5, 0, -0.87], angle: -0.1 }],
-    R_Upperarm: [{ axis: [-1, 0, 0], angle: 0.9 }],
-    L_Upperarm: [{ axis: [1, 0, 0], angle: 0.9 }],
-    // 2.4.49: forearm was 0.4 — with the 0.9 raise it brought the
-    // hands just across the midline. 0.15 keeps them apart.
-    R_Forearm: [{ axis: [0, 0, -1], angle: 0.15 }],
-    L_Forearm: [{ axis: [0, 0, -1], angle: 0.15 }]
+    // 2.4.87: balance arms the way a skater holds them — out and
+    // slightly forward, elbows soft, hands loose, one a touch
+    // higher, constant small corrections. Raise-first order keeps
+    // the elbows open (2.4.38); hands stay apart.
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 0.78, osc: { amp: 0.06, speed: 2.3 } }, { axis: [0, 0, -1], angle: 0.3 }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 0.84, osc: { amp: 0.06, speed: 2.0 } }, { axis: [0, 0, -1], angle: 0.26 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.38 }],
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.34 }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.26 }], L_Hand: [{ axis: [0, 0, -1], angle: 0.22 }]
   },
   // 2.4.79 — her life poses: swimming (alternating strokes), surfing
   // (balance stance on the board), holding Tony (arms around him, head
@@ -1043,16 +1075,22 @@ const POSE_BONES = {
     L_Calf: [{ axis: [0, 0, 1], angle: 0.4 }], R_Calf: [{ axis: [0, 0, 1], angle: 0.4 }],
     Spine02: [{ axis: [0, 0, -1], angle: 0.22 }],
     Head: [{ axis: [-0.5, 0, -0.87], angle: -0.12 }],
-    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.05, osc: { amp: 0.14, speed: 2.1 } }],
-    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.05, osc: { amp: -0.14, speed: 2.1 } }],
-    R_Forearm: [{ axis: [0, 0, -1], angle: 0.2 }],
-    L_Forearm: [{ axis: [0, 0, -1], angle: 0.2 }]
+    // 2.4.87: surfer's balance — arms out and forward, elbows
+    // bent, wrists loose, counter-swaying against the board.
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 0.95, osc: { amp: 0.13, speed: 2.1 } }, { axis: [0, 0, -1], angle: 0.32 }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 0.9, osc: { amp: -0.13, speed: 2.1 } }, { axis: [0, 0, -1], angle: 0.28 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.4 }],
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.36 }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.24 }], L_Hand: [{ axis: [0, 0, -1], angle: 0.28 }]
   },
   hold: {
-    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.55 }, { axis: [0, 0, -1], angle: 0.95 }],
-    L_Upperarm: [{ axis: [-1, 0, 0], angle: 0.55 }, { axis: [0, 0, -1], angle: 0.95 }],
-    R_Forearm: [{ axis: [0, 0, -1], angle: 0.55 }],
-    L_Forearm: [{ axis: [0, 0, -1], angle: 0.55 }],
+    // 2.4.87: arms around him — open wide, then wrap: elbows bend
+    // deeper and wrists soften so it reads as holding, not reaching.
+    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.48 }, { axis: [0, 0, -1], angle: 0.9 }],
+    L_Upperarm: [{ axis: [-1, 0, 0], angle: 0.44 }, { axis: [0, 0, -1], angle: 0.94 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.72 }],
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.68 }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.3 }], L_Hand: [{ axis: [0, 0, -1], angle: 0.28 }],
     Spine02: [{ axis: [0, 0, -1], angle: 0.14 }],
     Head: [{ axis: [-0.5, 0, -0.87], angle: 0.28 }]
   },
@@ -1061,6 +1099,31 @@ const POSE_BONES = {
     R_Forearm: [{ axis: [0, 0, -1], angle: 0.7 }],
     Spine02: [{ axis: [0, 0, -1], angle: 0.3 }],
     Head: [{ axis: [-0.5, 0, -0.87], angle: 0.42 }]
+  },
+  // 2.4.87: her dance + art poses never existed in POSE_BONES —
+  // the stereo and her vanity/easel/salon fell back to the idle
+  // clip with stiff arms. Dance: arms swing out and up in turn,
+  // elbows and wrists loose, shoulders rolling. Art: one hand
+  // working (small strokes), the other resting soft.
+  dance: {
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.0, osc: { amp: 0.42, speed: 5.2 } }, { axis: [0, 0, -1], angle: 0.3 }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 0.92, osc: { amp: -0.42, speed: 5.2 } }, { axis: [0, 0, -1], angle: 0.34 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.55, osc: { amp: 0.15, speed: 5.2 } }],
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.5, osc: { amp: -0.15, speed: 5.2 } }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.3, osc: { amp: 0.2, speed: 5.2 } }],
+    L_Hand: [{ axis: [0, 0, -1], angle: 0.3, osc: { amp: -0.2, speed: 5.2 } }],
+    R_Clavicle: [{ axis: [0, 0, -1], angle: 0.06, osc: { amp: 0.05, speed: 2.6 } }],
+    L_Clavicle: [{ axis: [0, 0, -1], angle: 0.06, osc: { amp: -0.05, speed: 2.6 } }],
+    Spine02: [{ axis: [0, 0, -1], angle: -0.06, osc: { amp: 0.05, speed: 2.6 } }]
+  },
+  art: {
+    Spine02: [{ axis: [0, 0, -1], angle: 0.12 }], Head: [{ axis: [-0.5, 0, -0.87], angle: 0.22 }],
+    R_Upperarm: [{ axis: [0, 0, -1], angle: 0.5, osc: { amp: 0.1, speed: 2.2 } }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.5, osc: { amp: 0.14, speed: 2.2 } }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.2, osc: { amp: 0.12, speed: 3.1 } }],
+    L_Upperarm: [{ axis: [0, 0, -1], angle: 0.3 }],
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.55 }],
+    L_Hand: [{ axis: [0, 0, -1], angle: 0.18 }]
   }
 };
 const POSE_BONE_NAMES = [...new Set(Object.values(POSE_BONES).flatMap((m) => Object.keys(m)))];
@@ -1124,12 +1187,15 @@ const TONY_POSES = {
   workout: { yOff: -0.06, bob: 0.05, bones: {
     L_Thigh: [{ axis: [0, 0, -1], angle: 0.25 }], R_Thigh: [{ axis: [0, 0, -1], angle: 0.25 }],
     L_Calf: [{ axis: [0, 0, 1], angle: 0.3 }], R_Calf: [{ axis: [0, 0, 1], angle: 0.3 }],
-    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.2, osc: { amp: 0.5, speed: 5 } }],
-    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.2, osc: { amp: 0.5, speed: 5 } }],
-    R_Forearm: [{ axis: [0, 0, -1], angle: 0.2 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.2 }] } },
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.15, osc: { amp: 0.48, speed: 5 } }, { axis: [0, 0, -1], angle: 0.2 }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.15, osc: { amp: 0.48, speed: 5 } }, { axis: [0, 0, -1], angle: 0.2 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.42 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.42 }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.24 }], L_Hand: [{ axis: [0, 0, -1], angle: 0.24 }] } },
   stretch: { yOff: 0, bones: {
-    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.5 }], L_Upperarm: [{ axis: [1, 0, 0], angle: 1.5 }],
-    R_Forearm: [{ axis: [0, 0, -1], angle: 0.3 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.3 }],
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.44, osc: { amp: 0.05, speed: 1.2 } }, { axis: [0, 0, -1], angle: -0.06 }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.38, osc: { amp: 0.05, speed: 1.05 } }, { axis: [0, 0, -1], angle: -0.04 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.34 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.4 }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.3 }], L_Hand: [{ axis: [0, 0, -1], angle: 0.34 }],
     Spine02: [{ axis: [0, 0, -1], angle: -0.15 }], Head: [{ axis: [-0.5, 0, -0.87], angle: -0.2 }] } },
   water: { yOff: 0, bones: {
     Spine02: [{ axis: [0, 0, -1], angle: 0.35 }], Head: [{ axis: [-0.5, 0, -0.87], angle: 0.3 }],
@@ -1142,9 +1208,10 @@ const TONY_POSES = {
     R_Forearm: [{ axis: [0, 0, -1], angle: 1.2, osc: { amp: 0.1, speed: 0.8 } }],
     Head: [{ axis: [-0.5, 0, -0.87], angle: 0.1 }] } },
   dance: { yOff: 0, bob: 0.07, bones: {
-    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.1, osc: { amp: 0.45, speed: 5.2 } }],
-    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.1, osc: { amp: 0.45, speed: 5.2 } }],
-    R_Forearm: [{ axis: [0, 0, -1], angle: 0.5 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.5 }],
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.0, osc: { amp: 0.42, speed: 5.2 } }, { axis: [0, 0, -1], angle: 0.3 }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 0.92, osc: { amp: -0.42, speed: 5.2 } }, { axis: [0, 0, -1], angle: 0.34 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.55, osc: { amp: 0.15, speed: 5.2 } }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.5, osc: { amp: -0.15, speed: 5.2 } }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.3, osc: { amp: 0.2, speed: 5.2 } }], L_Hand: [{ axis: [0, 0, -1], angle: 0.3, osc: { amp: -0.2, speed: 5.2 } }],
     Spine02: [{ axis: [0, 0, -1], angle: -0.08 }] } },
   art: { yOff: 0, bones: {
     Spine02: [{ axis: [0, 0, -1], angle: 0.12 }], Head: [{ axis: [-0.5, 0, -0.87], angle: 0.22 }],
@@ -1164,18 +1231,21 @@ const TONY_POSES = {
     L_Thigh: [{ axis: [0, 0, -1], angle: 0.32 }], R_Thigh: [{ axis: [0, 0, -1], angle: 0.32 }],
     L_Calf: [{ axis: [0, 0, 1], angle: 0.4 }], R_Calf: [{ axis: [0, 0, 1], angle: 0.4 }],
     Spine02: [{ axis: [0, 0, -1], angle: 0.22 }], Head: [{ axis: [-0.5, 0, -0.87], angle: -0.12 }],
-    R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.05, osc: { amp: 0.14, speed: 2.1 } }],
-    L_Upperarm: [{ axis: [1, 0, 0], angle: 1.05, osc: { amp: -0.14, speed: 2.1 } }],
-    R_Forearm: [{ axis: [0, 0, -1], angle: 0.2 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.2 }] } },
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 0.95, osc: { amp: 0.13, speed: 2.1 } }, { axis: [0, 0, -1], angle: 0.32 }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 0.9, osc: { amp: -0.13, speed: 2.1 } }, { axis: [0, 0, -1], angle: 0.28 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.4 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.36 }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.24 }], L_Hand: [{ axis: [0, 0, -1], angle: 0.28 }] } },
   hold: { yOff: 0, bones: {
-    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.55 }, { axis: [0, 0, -1], angle: 0.95 }],
-    L_Upperarm: [{ axis: [-1, 0, 0], angle: 0.55 }, { axis: [0, 0, -1], angle: 0.95 }],
-    R_Forearm: [{ axis: [0, 0, -1], angle: 0.55 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.55 }],
+    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.48 }, { axis: [0, 0, -1], angle: 0.9 }],
+    L_Upperarm: [{ axis: [-1, 0, 0], angle: 0.44 }, { axis: [0, 0, -1], angle: 0.94 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.72 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.68 }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.3 }], L_Hand: [{ axis: [0, 0, -1], angle: 0.28 }],
     Spine02: [{ axis: [0, 0, -1], angle: 0.14 }], Head: [{ axis: [-0.5, 0, -0.87], angle: 0.28 }] } },
   hug: { yOff: 0, bones: {
-    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.8 }, { axis: [0, 0, -1], angle: 1.0 }],
-    L_Upperarm: [{ axis: [-1, 0, 0], angle: 0.8 }, { axis: [0, 0, -1], angle: 1.0 }],
-    R_Forearm: [{ axis: [0, 0, -1], angle: 0.35 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.35 }],
+    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.68 }, { axis: [0, 0, -1], angle: 0.92 }],
+    L_Upperarm: [{ axis: [-1, 0, 0], angle: 0.62 }, { axis: [0, 0, -1], angle: 0.96 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.5 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.46 }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.28 }], L_Hand: [{ axis: [0, 0, -1], angle: 0.24 }],
     Spine02: [{ axis: [0, 0, -1], angle: 0.12 }] } },
   cheekkiss: { yOff: 0, bones: {
     R_Upperarm: [{ axis: [0, 0, -1], angle: 0.55 }], R_Forearm: [{ axis: [0, 0, -1], angle: 0.7 }],
@@ -1184,8 +1254,10 @@ const TONY_POSES = {
     L_Thigh: [{ axis: [0, 0, -1], angle: 0.3 }], R_Thigh: [{ axis: [0, 0, -1], angle: 0.3 }],
     L_Calf: [{ axis: [0, 0, 1], angle: 0.38 }], R_Calf: [{ axis: [0, 0, 1], angle: 0.38 }],
     Spine02: [{ axis: [0, 0, -1], angle: 0.3 }], Head: [{ axis: [-0.5, 0, -0.87], angle: -0.1 }],
-    R_Upperarm: [{ axis: [-1, 0, 0], angle: 0.9 }], L_Upperarm: [{ axis: [1, 0, 0], angle: 0.9 }],
-    R_Forearm: [{ axis: [0, 0, -1], angle: 0.15 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.15 }] } },
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 0.78, osc: { amp: 0.06, speed: 2.3 } }, { axis: [0, 0, -1], angle: 0.3 }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 0.84, osc: { amp: 0.06, speed: 2.0 } }, { axis: [0, 0, -1], angle: 0.26 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.38 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.34 }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.26 }], L_Hand: [{ axis: [0, 0, -1], angle: 0.22 }] } },
   stand: { yOff: 0, bones: {} }
 };
 const TONY_POSE_BONE_NAMES = [...new Set(Object.values(TONY_POSES).flatMap((p) => Object.keys(p.bones)))];
@@ -1210,6 +1282,173 @@ function clearPickCrumb() {
 // look ~16 ms in the 2.4.39 benchmark), but a pick must never hold the
 // main thread across two passes without a breath.
 const tick = () => new Promise((r) => setTimeout(r, 0));
+
+/* 2.4.87 — her wings + halo (Tony: "add a variety more styles and
+   looks to her wings also add a variety and styles of her halo
+   that used to be there and dont know where it went"). Her halo
+   lived in her portrait and her crow form, never on the 3D
+   figure — now it does, black by default, riding her Head bone.
+   Wings are procedural feather fans on her Spine02 bone framing
+   her baked mini-wings, which are part of her one-piece mesh.
+   Styles are pickable in the Wardrobe and persist; guests see
+   the chosen pair because they ride her figure everywhere. */
+const WING_STYLES = {
+  classic: { id: "classic", label: "Classic Black Wings", desc: "Her black glowing angel wings", color: 0x17121e, tip: 0x3a2a4e, glow: 0x5d2a8f, scale: 1, kind: "feather" },
+  grand: { id: "grand", label: "Grand Spread", desc: "Bigger, wider, silver-edged", color: 0x14101c, tip: 0xc8ccd4, glow: 0x8a8a9a, scale: 1.3, kind: "feather" },
+  bat: { id: "bat", label: "Bat Wings", desc: "Dark membrane wings with finger struts", color: 0x241428, tip: 0x120a18, glow: 0x3a1a4e, scale: 1.05, kind: "bat" },
+  butterfly: { id: "butterfly", label: "Butterfly Wings", desc: "Violet-pink butterfly wings with spots", color: 0x7a3fa0, tip: 0xf2a8c4, glow: 0xa55eea, scale: 1.1, kind: "butterfly" },
+  tattered: { id: "tattered", label: "Tattered Wings", desc: "Worn, torn fallen-angel wings", color: 0x1a1512, tip: 0x2a2018, glow: 0x000000, scale: 0.95, kind: "tattered" },
+  ember: { id: "ember", label: "Ember Wings", desc: "Black wings with burning red tips", color: 0x17101a, tip: 0xb01a30, glow: 0xff5a2a, scale: 1.05, kind: "feather" },
+  frost: { id: "frost", label: "Frost Wings", desc: "Pale white-blue winter wings", color: 0xdfe8f2, tip: 0xaac8e8, glow: 0x7ab8e8, scale: 1, kind: "feather" },
+  void: { id: "void", label: "Void Wings", desc: "Near-black wings with a violet glow edge", color: 0x0a0812, tip: 0x5d2a8f, glow: 0x8a5cff, scale: 1.15, kind: "feather" },
+  none: { id: "none", label: "No Wings", desc: "Just her own little baked wings", kind: "none" }
+};
+const HALO_STYLES = {
+  black: { id: "black", label: "Black Halo", desc: "Her black halo, tilted, faint glow", color: 0x17121e, glow: 0x5d2a8f, tilt: 0.28 },
+  gold: { id: "gold", label: "Gold Halo", desc: "Classic shining gold ring", color: 0xc9a24a, glow: 0xffd97a, tilt: 0.12 },
+  tilted: { id: "tilted", label: "Tilted Halo", desc: "Gold, cheekily tilted, gently bobbing", color: 0xc9a24a, glow: 0xffd97a, tilt: 0.5, bob: true },
+  double: { id: "double", label: "Double Halo", desc: "Two rings, one above the other", color: 0xd8d8de, glow: 0xaac8e8, tilt: 0.15, rings: 2 },
+  spiked: { id: "spiked", label: "Spiked Halo", desc: "Black ring with goth spikes", color: 0x17101a, glow: 0x8c1020, tilt: 0.2, spikes: true },
+  neon: { id: "neon", label: "Neon Halo", desc: "Glowing violet neon ring", color: 0x8a5cff, glow: 0xa55eea, tilt: 0.18, neon: true },
+  ember: { id: "ember", label: "Ember Halo", desc: "A ring of banked embers", color: 0xb01a30, glow: 0xff5a2a, tilt: 0.22, neon: true },
+  moon: { id: "moon", label: "Moon Halo", desc: "Silver ring with a little moon", color: 0xd8d8de, glow: 0xaac8e8, tilt: 0.15, moon: true },
+  none: { id: "none", label: "No Halo", desc: "Halo off" }
+};
+function disposeGroup(g) {
+  g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.map?.dispose(); m.dispose(); }); } });
+}
+function featherTexture(style) {
+  const cv = document.createElement("canvas"); cv.width = 128; cv.height = 256;
+  const g = cv.getContext("2d");
+  const base = "#" + style.color.toString(16).padStart(6, "0");
+  const tip = "#" + style.tip.toString(16).padStart(6, "0");
+  const grad = g.createLinearGradient(0, 256, 0, 0);
+  grad.addColorStop(0, base); grad.addColorStop(0.55, base); grad.addColorStop(1, tip);
+  g.fillStyle = grad;
+  g.beginPath();
+  g.moveTo(64, 252);
+  g.bezierCurveTo(18, 200, 14, 90, 64, 6);
+  g.bezierCurveTo(114, 90, 110, 200, 64, 252);
+  g.fill();
+  g.strokeStyle = "rgba(255,255,255,0.35)"; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(64, 250); g.lineTo(64, 14); g.stroke();
+  g.lineWidth = 1.6; g.strokeStyle = "rgba(0,0,0,0.35)";
+  for (let y = 36; y < 240; y += 14) {
+    g.beginPath(); g.moveTo(64, y); g.lineTo(26 + (y / 256) * 18, y + 16); g.stroke();
+    g.beginPath(); g.moveTo(64, y); g.lineTo(102 - (y / 256) * 18, y + 16); g.stroke();
+  }
+  if (style.kind === "tattered") {
+    g.globalCompositeOperation = "destination-out";
+    for (const [x, y, r] of [[30, 90, 13], [98, 140, 16], [40, 180, 10], [90, 60, 9], [64, 210, 12]]) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+    g.globalCompositeOperation = "source-over";
+  }
+  if (style.kind === "butterfly") {
+    g.fillStyle = "rgba(255,255,255,0.55)";
+    for (const [x, y, r] of [[40, 70, 9], [88, 70, 9], [64, 120, 7], [36, 150, 6], [92, 150, 6]]) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+function buildWingPair(style) {
+  const group = new THREE.Group();
+  group.name = "HerWings";
+  const sc = style.scale || 1;
+  const tex = style.kind === "bat" ? null : featherTexture(style);
+  const mat = style.kind === "bat"
+    ? new THREE.MeshStandardMaterial({ color: style.color, roughness: 0.7, side: THREE.DoubleSide, emissive: style.glow, emissiveIntensity: 0.25, transparent: true, opacity: 0.96 })
+    : new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide, roughness: 0.75, emissive: style.glow, emissiveIntensity: style.kind === "void" || style.kind === "ember" ? 0.55 : 0.3, emissiveMap: tex });
+  for (const side of [1, -1]) {
+    const wing = new THREE.Group();
+    wing.name = side > 0 ? "WingL" : "WingR";
+    if (style.kind === "bat") {
+      const shape = new THREE.Shape();
+      shape.moveTo(0, 0);
+      shape.quadraticCurveTo(0.3, 0.34, 0.58, 0.3);
+      shape.quadraticCurveTo(0.5, 0.16, 0.44, 0.2);
+      shape.quadraticCurveTo(0.38, 0.05, 0.3, 0.1);
+      shape.quadraticCurveTo(0.22, -0.04, 0.14, 0.03);
+      shape.quadraticCurveTo(0.06, -0.08, 0, 0);
+      const geo = new THREE.ShapeGeometry(shape, 12);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.scale.set(side * sc, sc, 1);
+      wing.add(mesh);
+      const strutMat = new THREE.MeshStandardMaterial({ color: 0x0d0a12, roughness: 0.6 });
+      for (const [x2, y2] of [[0.58, 0.3], [0.44, 0.2], [0.3, 0.1], [0.14, 0.03]]) {
+        const len = Math.hypot(x2, y2);
+        const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.003, len, 5), strutMat);
+        strut.position.set(side * x2 * sc / 2, y2 * sc / 2, 0.004);
+        strut.rotation.z = -Math.atan2(side * x2 * sc, y2 * sc);
+        wing.add(strut);
+      }
+    } else if (style.kind === "butterfly") {
+      for (const [w2, h2, ry, rz] of [[0.42, 0.34, 0.16, 0.5], [0.34, 0.26, -0.08, 0.15]]) {
+        const geo = new THREE.CircleGeometry(0.5, 20);
+        geo.scale(w2, h2, 1);
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(side * w2 * 0.55 * sc, ry * sc, -0.01);
+        mesh.rotation.z = side * rz;
+        mesh.scale.setScalar(sc);
+        wing.add(mesh);
+      }
+    } else {
+      // feather fan: primaries, secondaries, coverts
+      const rows = [
+        { n: 5, len: 0.52, wid: 0.13, spread: 0.16, lift: 0.34, z: -0.03 },
+        { n: 4, len: 0.4, wid: 0.12, spread: 0.15, lift: 0.42, z: -0.018 },
+        { n: 4, len: 0.26, wid: 0.11, spread: 0.13, lift: 0.5, z: -0.006 }
+      ];
+      for (const row of rows) {
+        for (let i = 0; i < row.n; i++) {
+          const f = row.n === 1 ? 0 : i / (row.n - 1);
+          const geo = new THREE.PlaneGeometry(row.wid * sc, row.len * sc);
+          geo.translate(0, row.len * sc / 2, 0);
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.set(side * (0.02 + f * 0.05) * sc, 0, row.z);
+          mesh.rotation.z = side * (-(0.25 + f * row.spread * 4.2)) + (style.kind === "tattered" ? side * -0.12 : 0);
+          mesh.rotation.y = side * 0.22;
+          mesh.rotation.x = -0.08 - f * 0.05;
+          wing.add(mesh);
+        }
+      }
+    }
+    wing.rotation.y = side * 0.35; // sweep back
+    wing.rotation.x = style.kind === "tattered" ? 0.18 : -0.05;
+    group.add(wing);
+  }
+  group.userData.wings = group.children.slice();
+  return group;
+}
+function buildHalo(style) {
+  const group = new THREE.Group();
+  group.name = "HerHalo";
+  const mat = new THREE.MeshStandardMaterial({
+    color: style.color, roughness: 0.35, metalness: style.neon ? 0 : 0.65,
+    emissive: style.glow, emissiveIntensity: style.neon ? 1.4 : 0.55
+  });
+  const rings = style.rings || 1;
+  for (let i = 0; i < rings; i++) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.085 - i * 0.016, 0.0085, 10, 36), mat);
+    ring.rotation.x = Math.PI / 2 - (style.tilt || 0.15);
+    ring.position.y = i * 0.035;
+    group.add(ring);
+  }
+  if (style.spikes) {
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.006, 0.024, 6), mat);
+      spike.position.set(Math.cos(a) * 0.085, 0.012, Math.sin(a) * 0.085);
+      group.add(spike);
+    }
+  }
+  if (style.moon) {
+    const moon = new THREE.Mesh(new THREE.SphereGeometry(0.016, 12, 10), mat);
+    moon.position.set(0.085, 0.01, 0);
+    group.add(moon);
+  }
+  group.userData.bob = !!style.bob;
+  return group;
+}
 
 class BuiltInAvatar extends BillboardAvatar {
   setModelEnabled(enabled) {
@@ -1337,6 +1576,7 @@ class BuiltInAvatar extends BillboardAvatar {
           mesh.computeBoundingSphere();
           mesh.boundingSphere.radius *= 1.35;
           mesh.boundingBox = null;
+          mesh.frustumCulled = false; // 2.4.87: she must never blink out mid-stride
         }
         this.modelParts.push(mesh);
       });
@@ -1430,7 +1670,7 @@ class BuiltInAvatar extends BillboardAvatar {
       if (this.modelSource !== "static") return;
       this.modelFailed = false;
       this.modelLoad = this.loadModel();
-      this.modelLoad.then(() => { this.refreshOutfit(); this.notifyOutfitState(); }).catch(() => { this.notifyOutfitState(); });
+      this.modelLoad.then(() => { this.refreshOutfit(); this.refreshWingsHalo(); this.refreshAccessories(); this.notifyOutfitState(); }).catch(() => { this.notifyOutfitState(); });
     }, 8000);
   }
 
@@ -1466,6 +1706,53 @@ class BuiltInAvatar extends BillboardAvatar {
   setWeapon(name) {
     this.weaponWanted = hasWeapon3D(name) ? name : "none";
     this.refreshWeapon();
+  }
+
+  /* 2.4.87 — her wings, halo, accessories and salon nails ON the
+     3D figure (Tony: wings variety, halo variety + restore the
+     halo that disappeared, an accessories collection, and salon
+     results that SHOW on her avatar). Wings and halo are
+     procedural pieces riding her Spine02/Head bones so they move
+     with her; accessories and nail tips come from outfits3d.js
+     builders, skinned like her garments. Her baked mini-wings are
+     part of her one-piece mesh — the procedural pair frames them
+     and carries the style (size, colour, glow). */
+  setWings(style) { this.wingsWanted = WING_STYLES[style] ? style : "classic"; this.refreshWingsHalo(); }
+  setHalo(style) { this.haloWanted = HALO_STYLES[style] ? style : "black"; this.refreshWingsHalo(); }
+  setAccessories(picks) { this.accessoryPicks = picks || {}; this.refreshAccessories(); }
+  setNails(nail) { this.nailWanted = nail || null; this.refreshAccessories(); }
+  refreshAccessories() {
+    if (!this.model || !this.rigged) return;
+    this.clearExtras("accessoryMeshes");
+    this.clearExtras("nailMeshes");
+    const base = this.baseSkin();
+    if (!base) return;
+    try { for (const m of buildAccessories(base, this.accessoryPicks || {})) { base.parent.add(m); this.accessoryMeshes.push(m); } }
+    catch (e) { console.warn("Accessories unavailable.", e); }
+    try { for (const m of buildNails(base, this.nailWanted)) { base.parent.add(m); this.nailMeshes.push(m); } }
+    catch (e) { console.warn("Nail tips unavailable.", e); }
+  }
+  refreshWingsHalo() {
+    if (!this.model) return;
+    const scene = this.model.children[0] && this.model.children[0].children[0];
+    if (!scene) return;
+    if (this._wingGroup) { this._wingGroup.parent?.remove(this._wingGroup); disposeGroup(this._wingGroup); this._wingGroup = null; }
+    if (this._haloGroup) { this._haloGroup.parent?.remove(this._haloGroup); disposeGroup(this._haloGroup); this._haloGroup = null; }
+    const wingStyle = WING_STYLES[this.wingsWanted || "classic"];
+    const haloStyle = HALO_STYLES[this.haloWanted || "black"];
+    if (wingStyle && wingStyle.id !== "none") {
+      this._wingGroup = buildWingPair(wingStyle);
+      const spine = scene.getObjectByName("Spine02") || scene.getObjectByName("Spine01");
+      if (spine) { this._wingGroup.position.set(0, 0.02, -0.05); spine.add(this._wingGroup); }
+      else { this._wingGroup.position.set(0.006, 0.72, -0.02); scene.add(this._wingGroup); }
+    }
+    if (haloStyle && haloStyle.id !== "none") {
+      this._haloGroup = buildHalo(haloStyle);
+      const head = scene.getObjectByName("Head");
+      if (head) { this._haloGroup.position.set(0, 0.17, 0.01); head.add(this._haloGroup); }
+      else { this._haloGroup.position.set(0.006, 0.99, 0.05); scene.add(this._haloGroup); }
+      this._haloBaseY = this._haloGroup.position.y;
+    }
   }
 
   baseSkin() { return this.modelParts?.find((m) => m.isSkinnedMesh); }
@@ -1771,6 +2058,20 @@ class BuiltInAvatar extends BillboardAvatar {
       this.model.rotation.x = -0.06;
     }
     for (const mesh of this.modelParts) mesh.material.emissiveIntensity = 0.52 * (pose.brightness ?? 1);
+    // 2.4.87: her wings breathe and her halo floats — a slow sway
+    // on the wing groups, a gentle bob and drift on the halo, so
+    // they read alive on her figure, never frozen props.
+    if (this._wingGroup) {
+      const sway = Math.sin(t * 1.6) * 0.05 + (mode === "walk" ? Math.sin(t * 4.2) * 0.03 : 0);
+      const wings = this._wingGroup.userData.wings || [];
+      if (wings[0]) wings[0].rotation.z = sway;
+      if (wings[1]) wings[1].rotation.z = -sway;
+    }
+    if (this._haloGroup) {
+      const bobAmp = this._haloGroup.userData.bob ? 0.012 : 0.005;
+      this._haloGroup.position.y = (this._haloBaseY ??= this._haloGroup.position.y) + Math.sin(t * 1.9) * bobAmp;
+      this._haloGroup.rotation.y = Math.sin(t * 0.7) * 0.12;
+    }
   }
 }
 
@@ -3530,6 +3831,45 @@ export function createWorld(opts) {
         } catch (e) { /* fall back to the live derivation at build time */ }
         this.mixer = new THREE.AnimationMixer(model);
         this.actions = Object.fromEntries(animations.map((clip) => [clip.name, this.mixer.clipAction(clip)]));
+        /* 2.4.87 — WALK GLITCH FIX (Tony: "when i walk i glitch out
+           and come back every few couple secs"). The guest walk clips
+           carry baked ROOT MOTION: the Hip translation track travels
+           (Tony 1.34 units, Autumn 1.53, Summer 1.44 over the 2.33 s
+           loop) and the last key does not meet the first, so every
+           loop the whole figure snapped back to the start of the
+           stride — glitch out, come back, every couple of seconds.
+           The group already moves the figure along its path, so the
+           clip's travel is double movement ending in a snap. Fix:
+           strip the linear drift from every root-bone translation
+           track (BoneRoot/Hip/Pelvis) in every clip — subtract
+           (t/T)·(last−first) per axis — so each loop closes exactly
+           while the bob and sway of the stride stay. The walk's
+           natural ground speed (drift length ÷ duration) is kept so
+           the stride can be timed to the ground (see syncWalkSpeed).
+           Aimmianna's own walk clip is already drift-free. */
+        this.walkNatural = 0;
+        for (const clip of animations) {
+          for (const track of clip.tracks) {
+            if (!/\.(position)$/.test(track.name)) continue;
+            const boneName = track.name.slice(0, track.name.length - ".position".length);
+            if (!["BoneRoot", "Hip", "Pelvis", "Hips"].includes(boneName)) continue;
+            const v = track.values, times = track.times;
+            const keys = times.length;
+            if (keys < 2 || v.length < keys * 3) continue;
+            const T = times[keys - 1] - times[0];
+            if (!(T > 0)) continue;
+            const drift = [v[(keys - 1) * 3] - v[0], v[(keys - 1) * 3 + 1] - v[1], v[(keys - 1) * 3 + 2] - v[2]];
+            if (clip.name === "walk" && boneName === "Hip") {
+              const len = Math.hypot(drift[0], drift[2]);
+              if (len > 0.01) this.walkNatural = len / T; // model units per second, scaled below
+            }
+            if (Math.abs(drift[0]) < 1e-6 && Math.abs(drift[1]) < 1e-6 && Math.abs(drift[2]) < 1e-6) continue;
+            for (let k = 0; k < keys; k++) {
+              const f = (times[k] - times[0]) / T;
+              v[k * 3] -= drift[0] * f; v[k * 3 + 1] -= drift[1] * f; v[k * 3 + 2] -= drift[2] * f;
+            }
+          }
+        }
         // The slim_petite morph target is baked with weight 1; pin it on
         // explicitly so the petite fit can never silently drop off.
         // 2.4.18: pin EVERY morph target, not just [0] — the guests now
@@ -3574,11 +3914,19 @@ export function createWorld(opts) {
         if (bounds.isEmpty() || !Number.isFinite(scale) || scale <= 0) throw new Error("Invalid guest avatar bounds");
         model.scale.setScalar(scale);
         model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+        // 2.4.87: the walk clip's natural speed in world units (the
+        // drift was measured in model units above).
+        if (this.walkNatural) this.walkNatural *= scale;
         const facing = new THREE.Group();
         facing.add(model);
         this.tilt.add(facing); // 2.4.75: through the tilt group (join poses)
         model.traverse((mesh) => {
           if (!mesh.isMesh) return;
+          // 2.4.87: a walking figure must never vanish — skinned-mesh
+          // frustum culling uses a bind-pose sphere, so a stride can
+          // carry limbs outside it and blink the figure out. Four
+          // figures are cheap; never cull them.
+          mesh.frustumCulled = false;
           const material = mesh.material;
           material.metalness = 0;
           material.metalnessMap?.dispose(); material.metalnessMap = null;
@@ -3824,6 +4172,17 @@ export function createWorld(opts) {
   // The walk/idle clip for a figure: standing on a board is a stance,
   // not a stride — "skate" plays the idle clip while gliding.
   function guestMotionName(g) { return g.remoteSkating ? "idle" : (g.moving ? "walk" : "idle"); }
+  // 2.4.87: time the walk stride to the ground. The clip's natural
+  // speed (its baked travel ÷ duration, measured at load before the
+  // drift was stripped) rarely matches the path speed, so feet slid
+  // or moonwalked. Scale the walk action's clock so stride length
+  // matches ground covered; clamped so it never looks frantic.
+  function syncWalkSpeed(av) {
+    const a = av && av.actions && av.actions.walk;
+    if (!a || !av.walkNatural) return;
+    const want = Math.max(0.6, Math.min(2.2, her.speed / av.walkNatural));
+    if (Math.abs(a.timeScale - want) > 0.02) a.timeScale = want;
+  }
 
   // A new network sample for a remote guest. A jump over 8 units is a
   // room change, not a walk: fade out, place, fade in.
@@ -5807,6 +6166,7 @@ export function createWorld(opts) {
       const dyaw = Math.atan2(Math.sin(wantYaw - guestAvatar.group.rotation.y), Math.cos(wantYaw - guestAvatar.group.rotation.y));
       guestAvatar.group.rotation.y += dyaw * (1 - Math.exp(-dt * 9));
       guestAvatar.group.position.copy(guest.pos);
+      syncWalkSpeed(guestAvatar); // 2.4.87: stride timed to the ground
       guestAvatar.update(dt);
     }
 
@@ -5869,6 +6229,7 @@ export function createWorld(opts) {
       // emoting — the clip owns the motion then.
       const sBreathing = !summer.moving && summer.emoteLeft <= 0;
       summerAvatar.group.position.set(summer.pos.x, summer.pos.y + (sBreathing ? 0.012 * Math.sin(t * 1.4) : 0), summer.pos.z);
+      syncWalkSpeed(summerAvatar); // 2.4.87
       summerAvatar.update(dt);
     }
 
@@ -5953,6 +6314,7 @@ export function createWorld(opts) {
       const bob = joinSpec && joinSpec.bob ? Math.abs(Math.sin(t * 5.2)) * joinSpec.bob * jw : 0;
       tonyAvatar.group.position.set(tony.pos.x, tony.pos.y + (joinY - tony.pos.y) * jw + bob, tony.pos.z);
       tonyAvatar.tilt.rotation.x = joinSpec && joinSpec.tiltX ? joinSpec.tiltX * jw : 0;
+      syncWalkSpeed(tonyAvatar); // 2.4.87
       tonyAvatar.update(dt, t);
     }
 
@@ -6115,6 +6477,12 @@ export function createWorld(opts) {
     setModelOutfit: (name, stage) => avatar.setOutfit?.(name, stage),
     setModelLook: (look) => avatar.setLook?.(look),
     setModelWeapon: (name) => avatar.setWeapon?.(name),
+    setWings: (s) => avatar.setWings?.(s),
+    setHalo: (s) => avatar.setHalo?.(s),
+    setAccessories: (p) => avatar.setAccessories?.(p),
+    setNails: (n) => avatar.setNails?.(n),
+    wingStyles: () => WING_STYLES,
+    haloStyles: () => HALO_STYLES,
     get modelLook() { return { outfit: avatar.outfitApplied || "original", weapon: avatar.weaponApplied || "none", pieces: (avatar.garmentMeshes || []).length + (avatar.weaponMeshes || []).length, shown: avatar.representation }; },
     getModelOutfit: () => avatar.outfitApplied || "original",
     enterLife: (figures) => { if (life) return; setLifeFigures(figures, "living_center"); startLifeView(); },
