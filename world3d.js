@@ -799,6 +799,10 @@ const OUTFIT_MASK = new URL("./assets/models/outfit3d-mask.png", import.meta.url
 // map - see outfits3d.js loadOverlay). Guests get theirs through
 // repaintGuestFigure; Autumn and Tony have none (no overlay kinds).
 const OUTFIT_OVERLAY = new URL("./assets/models/corset-overlay.png", import.meta.url).href;
+// 2.4.88: the topshape overlay — per-texel body coords so tops get
+// real silhouettes (necklines, sleeves, hems), not one recoloured
+// tank top. Her figure only; guests keep their repaint unchanged.
+const OUTFIT_SHAPE = new URL("./assets/models/topshape-overlay.png", import.meta.url).href;
 
 
 /* ---- procedural pose bones (2.4.6) ----
@@ -925,6 +929,42 @@ const POSE_BONES = {
     R_Hand: [{ axis: [0, 0, -1], angle: 0.28 }], L_Hand: [{ axis: [0, 0, -1], angle: 0.24 }],
     R_Clavicle: [{ axis: [0, 0, -1], angle: 0.07 }], L_Clavicle: [{ axis: [0, 0, -1], angle: 0.07 }]
   },
+  // 2.4.88 — real together poses (Tony: "i dont move she just
+  // holds out her arms"). embrace wraps her arms AROUND him —
+  // forearms fold in across his back, head rests tilted, a slow
+  // sway and squeeze so the hold breathes. cuddleSit/cuddleLie
+  // settle in beside him; kissLean brings her face to his.
+  embrace: {
+    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.55 }, { axis: [0, 0, -1], angle: 1.02 }],
+    L_Upperarm: [{ axis: [-1, 0, 0], angle: 0.50 }, { axis: [0, 0, -1], angle: 1.06 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.95, osc: { amp: 0.05, speed: 0.9 } }],
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.90, osc: { amp: 0.05, speed: 0.85 } }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.32 }], L_Hand: [{ axis: [0, 0, -1], angle: 0.30 }],
+    R_Clavicle: [{ axis: [0, 0, -1], angle: 0.08 }], L_Clavicle: [{ axis: [0, 0, -1], angle: 0.08 }],
+    Spine02: [{ axis: [0, 0, -1], angle: 0.10, osc: { amp: 0.03, speed: 1.1 } }],
+    Head: [{ axis: [-0.5, 0, -0.87], angle: 0.20, osc: { amp: 0.02, speed: 0.7 } }]
+  },
+  cuddleSit: { ...HER_LEG_SIT,
+    Spine02: [{ axis: [0, 0, -1], angle: 0.12, osc: { amp: 0.025, speed: 0.9 } }],
+    Head: [{ axis: [-0.5, 0, -0.87], angle: 0.24 }],
+    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.52 }, { axis: [0, 0, -1], angle: 0.72 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.85 }],
+    L_Upperarm: [{ axis: [0, 0, -1], angle: 0.42 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.55 }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.28 }], L_Hand: [{ axis: [0, 0, -1], angle: 0.24 }] },
+  cuddleLie: {
+    L_Calf: [{ axis: [0, 0, 1], angle: 0.22 }], R_Calf: [{ axis: [0, 0, 1], angle: 0.16 }],
+    Spine02: [{ axis: [0, 0, -1], angle: 0.06, osc: { amp: 0.02, speed: 0.8 } }],
+    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.30 }, { axis: [0, 0, -1], angle: 0.88 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.65 }],
+    L_Upperarm: [{ axis: [0, 0, -1], angle: 0.18 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.38 }],
+    Head: [{ axis: [-0.5, 0, -0.87], angle: 0.20 }] },
+  kissLean: {
+    Spine02: [{ axis: [0, 0, -1], angle: 0.22 }],
+    Head: [{ axis: [-0.5, 0, -0.87], angle: 0.30 }],
+    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.42 }, { axis: [0, 0, -1], angle: 0.78 }],
+    L_Upperarm: [{ axis: [-1, 0, 0], angle: 0.40 }, { axis: [0, 0, -1], angle: 0.82 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.72 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.68 }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.26 }], L_Hand: [{ axis: [0, 0, -1], angle: 0.24 }] },
   heart: {
     R_Upperarm: [{ axis: [0, 0, -1], angle: 0.9 }, { axis: [1, 0, 0], angle: 0.4 }],
     L_Upperarm: [{ axis: [0, 0, -1], angle: 0.9 }, { axis: [-1, 0, 0], angle: 0.4 }],
@@ -1250,6 +1290,38 @@ const TONY_POSES = {
   cheekkiss: { yOff: 0, bones: {
     R_Upperarm: [{ axis: [0, 0, -1], angle: 0.55 }], R_Forearm: [{ axis: [0, 0, -1], angle: 0.7 }],
     Spine02: [{ axis: [0, 0, -1], angle: 0.3 }], Head: [{ axis: [-0.5, 0, -0.87], angle: 0.42 }] } },
+  // 2.4.88 — his side of the embrace: arms wrap around her,
+  // forearms fold in across her back, head dips toward hers, a
+  // slow sway so the hold breathes instead of freezing.
+  embrace: { yOff: 0, bones: {
+    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.58 }, { axis: [0, 0, -1], angle: 1.0 }],
+    L_Upperarm: [{ axis: [-1, 0, 0], angle: 0.54 }, { axis: [0, 0, -1], angle: 1.04 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.92, osc: { amp: 0.05, speed: 0.9 } }],
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.88, osc: { amp: 0.05, speed: 0.85 } }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.3 }], L_Hand: [{ axis: [0, 0, -1], angle: 0.28 }],
+    Spine02: [{ axis: [0, 0, -1], angle: 0.13, osc: { amp: 0.03, speed: 1.1 } }],
+    Head: [{ axis: [-0.5, 0, -0.87], angle: 0.24, osc: { amp: 0.02, speed: 0.7 } }] } },
+  cuddleSit: { yOff: -0.40, bones: { ...TONY_LEG_SIT,
+    Spine02: [{ axis: [0, 0, -1], angle: 0.10, osc: { amp: 0.025, speed: 0.9 } }],
+    Head: [{ axis: [-0.5, 0, -0.87], angle: 0.16 }],
+    L_Upperarm: [{ axis: [1, 0, 0], angle: 0.88 }, { axis: [0, 0, -1], angle: 0.30 }],
+    L_Forearm: [{ axis: [0, 0, -1], angle: 0.55 }],
+    R_Upperarm: [{ axis: [0, 0, -1], angle: 0.45 }], R_Forearm: [{ axis: [0, 0, -1], angle: 0.6 }],
+    L_Hand: [{ axis: [0, 0, -1], angle: 0.26 }], R_Hand: [{ axis: [0, 0, -1], angle: 0.24 }] } },
+  cuddleLie: { yOff: 0, tiltX: -Math.PI / 2 + 0.16, bones: {
+    L_Calf: [{ axis: [0, 0, 1], angle: 0.2 }], R_Calf: [{ axis: [0, 0, 1], angle: 0.18 }],
+    Spine02: [{ axis: [0, 0, -1], angle: 0.05, osc: { amp: 0.02, speed: 0.8 } }],
+    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.35 }, { axis: [0, 0, -1], angle: 0.85 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.6 }],
+    L_Upperarm: [{ axis: [0, 0, -1], angle: 0.16 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.34 }],
+    Head: [{ axis: [-0.5, 0, -0.87], angle: 0.18 }] } },
+  kissLean: { yOff: 0, bones: {
+    Spine02: [{ axis: [0, 0, -1], angle: 0.3 }],
+    Head: [{ axis: [-0.5, 0, -0.87], angle: 0.4 }],
+    R_Upperarm: [{ axis: [1, 0, 0], angle: 0.45 }, { axis: [0, 0, -1], angle: 0.8 }],
+    L_Upperarm: [{ axis: [-1, 0, 0], angle: 0.43 }, { axis: [0, 0, -1], angle: 0.84 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.7 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.66 }],
+    R_Hand: [{ axis: [0, 0, -1], angle: 0.26 }], L_Hand: [{ axis: [0, 0, -1], angle: 0.24 }] } },
   skate: { yOff: 0, bones: {
     L_Thigh: [{ axis: [0, 0, -1], angle: 0.3 }], R_Thigh: [{ axis: [0, 0, -1], angle: 0.3 }],
     L_Calf: [{ axis: [0, 0, 1], angle: 0.38 }], R_Calf: [{ axis: [0, 0, 1], angle: 0.38 }],
@@ -1703,8 +1775,9 @@ class BuiltInAvatar extends BillboardAvatar {
     this.refreshOutfit();
   }
 
-  setWeapon(name) {
+  setWeapon(name, level) {
     this.weaponWanted = hasWeapon3D(name) ? name : "none";
+    this.weaponLevel = Math.max(0, Math.min(5, level | 0)); // 2.4.88: upgrade level rides along
     this.refreshWeapon();
   }
 
@@ -1749,8 +1822,15 @@ class BuiltInAvatar extends BillboardAvatar {
     if (haloStyle && haloStyle.id !== "none") {
       this._haloGroup = buildHalo(haloStyle);
       const head = scene.getObjectByName("Head");
-      if (head) { this._haloGroup.position.set(0, 0.17, 0.01); head.add(this._haloGroup); }
-      else { this._haloGroup.position.set(0.006, 0.99, 0.05); scene.add(this._haloGroup); }
+      // 2.4.88: halo floats ABOVE her head (Tony: "halo in her
+      // head"). Measured on her GLB: head top is 0.234 above the
+      // Head bone; the old 0.17 sat inside her hair. Base lift
+      // 0.29 leaves clear air; strongly tilted rings dip ~0.04 on
+      // the low side, so they ride higher still. The gentle bob
+      // (±0.012) never sinks it back into her hair.
+      const lift = (haloStyle.tilt || 0) >= 0.4 ? 0.335 : 0.29;
+      if (head) { this._haloGroup.position.set(0, lift, 0.01); head.add(this._haloGroup); }
+      else { this._haloGroup.position.set(0.006, 1.05, 0.05); scene.add(this._haloGroup); }
       this._haloBaseY = this._haloGroup.position.y;
     }
   }
@@ -1769,13 +1849,14 @@ class BuiltInAvatar extends BillboardAvatar {
   refreshWeapon() {
     if (!this.model || !this.rigged) return;
     const name = this.model.visible ? this.weaponWanted || "none" : "none";
-    if (name === this.weaponApplied) return;
+    const key = name + "|" + (this.weaponLevel | 0); // 2.4.88: level changes rebuild the design
+    if (key === this.weaponApplied) return;
     this.clearExtras("weaponMeshes");
     const base = this.baseSkin();
     try {
-      for (const mesh of buildWeapon(base, name)) { base.parent.add(mesh); this.weaponMeshes.push(mesh); }
+      for (const mesh of buildWeapon(base, name, this.weaponLevel | 0)) { base.parent.add(mesh); this.weaponMeshes.push(mesh); }
     } catch (error) { console.warn("3D weapon unavailable.", error); }
-    this.weaponApplied = name;
+    this.weaponApplied = key;
   }
 
   applyOutfitMap(map, name) {
@@ -1818,7 +1899,9 @@ class BuiltInAvatar extends BillboardAvatar {
         let base = null;
         if (spec && (spec.top || spec.bottom || spec.shoes)) {
           try {
-            base = await buildOutfitTexture(this.originalMaps[0], spec, OUTFIT_MASK, OUTFIT_OVERLAY);
+            // 2.4.88: the cut follows the top she is actually wearing —
+            // undress stages wear the lingerie top, so they take its cut.
+            base = await buildOutfitTexture(this.originalMaps[0], spec, OUTFIT_MASK, OUTFIT_OVERLAY, OUTFIT_SHAPE, stage > 0 ? "lingerie_black_lace" : name);
           } catch (firstError) {
             // 2.4.44: the full-size canvas repaint can fail on iOS
             // Safari (memory), and that failure used to leave her stuck
@@ -1826,7 +1909,7 @@ class BuiltInAvatar extends BillboardAvatar {
             // at half size — a quarter of the pixels — before giving
             // up; a softer texture beats no outfit at all.
             console.warn("3D outfit repaint failed at full size; trying half size.", firstError);
-            base = await buildOutfitTextureDownscaled(this.originalMaps[0], spec, OUTFIT_MASK, OUTFIT_OVERLAY);
+            base = await buildOutfitTextureDownscaled(this.originalMaps[0], spec, OUTFIT_MASK, OUTFIT_OVERLAY, OUTFIT_SHAPE, stage > 0 ? "lingerie_black_lace" : name);
             this.outfitDownscaled = true;
           }
         }
@@ -4728,6 +4811,7 @@ export function createWorld(opts) {
   let tonyJoin = null; // {spot, pose, place, phase:"walking"|"joined", private}
   function tonyJoinClear() {
     tonyJoin = null;
+    togetherSeq = null; // 2.4.88: stepping back ends the sequence too
     if (tonyAvatar) tonyAvatar.setJoinPose(null);
   }
   // Join her at a spot (or wherever she is, spot null) in a pose. The
@@ -4765,20 +4849,142 @@ export function createWorld(opts) {
   // her, and they hug / hold / cheek-kiss with both bodies in it.
   // kind: "hug" | "hold" | "cheekkiss". private=true (bed/cuddle
   // holds) is never sent to the live room, same as the bed join.
+  // 2.4.88 — rebuilt as a real sequence (Tony: "i dont move she
+  // just holds out her arms"). Cause: her pose started instantly
+  // while his join pose waited on a path arrival that could fail
+  // (the approach point sat at a fixed +z offset, sometimes inside
+  // furniture), and 0.48 m was too far to read as an embrace. Now:
+  // approach (he walks to her front, she turns to face him) ->
+  // step-in (he closes to 0.34 m, both sets of arms rise together)
+  // -> embrace (arms wrap, sway + breathing, kiss leans in) ->
+  // release (arms lower, he steps back). The step-in always lands:
+  // if the walk stalls, the sequence closes the last distance
+  // itself, so he always ends up holding her. Cuddle settles on
+  // the couch or in bed with both posed together; sleep is the
+  // bed cuddle, private as before.
+  let togetherSeq = null;
   function togetherPose(kind, opts) {
     opts = opts || {};
-    if (!TONY_POSES[kind]) return { ok: false, error: "unknown" };
+    if (!tonyAvatar || !tonyAvatar.model) return { ok: false, error: "not-here" };
+    if (remoteTargets.tony) return { ok: false, error: "remote" };
+    if (skate.riders.has("tony")) return { ok: false, error: "skating" };
+    const ms = opts.ms || 30000;
+    // Bed cuddle / sleep together: both lie facing each other.
+    if (kind === "sleep" || (kind === "cuddle" && (opts.bed || her.spot === "bed" || her.pose === "lie"))) {
+      if (her.spot !== "bed") goToSpot("bed");
+      const r = tonyJoinAt("bed", "cuddleLie");
+      if (r.ok) {
+        setPose("cuddleLie", ms + 5000);
+        togetherSeq = { kind, phase: "settle", t: 0, ms, private: true };
+      }
+      return r;
+    }
+    // Couch cuddle: both sit, his arm around her, her head toward him.
+    if (kind === "cuddle" && (her.spot === "couch" || her.spot === "tv" || her.pose === "sit")) {
+      const r = tonyJoinAt("couch", "cuddleSit");
+      if (r.ok) {
+        setPose("cuddleSit", ms + 5000);
+        togetherSeq = { kind, phase: "settle", t: 0, ms, private: !!opts.private };
+      }
+      return r;
+    }
+    if (!["hug", "hold", "cheekkiss", "kiss", "cuddle"].includes(kind)) return { ok: false, error: "unknown" };
+    const dist = kind === "cheekkiss" || kind === "kiss" ? 0.36 : 0.34;
     const fx = Math.sin(her.heading), fz = Math.cos(her.heading);
-    const dist = kind === "cheekkiss" ? 0.42 : 0.48;
+    // Approach from his side, clamped into her front hemisphere so
+    // he never walks through her back or the furniture behind her.
+    let dx = tony.pos.x - her.pos.x, dz = tony.pos.z - her.pos.z;
+    const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+    if (dx * fx + dz * fz < 0.25) { dx = fx; dz = fz; }
+    const approach = { x: her.pos.x + dx * 0.85, z: her.pos.z + dz * 0.85 };
+    const embrace = { x: her.pos.x + fx * dist, z: her.pos.z + fz * dist };
     const place = {
-      x: her.pos.x + fx * dist, z: her.pos.z + fz * dist,
-      heading: Math.atan2(her.pos.x - (her.pos.x + fx * dist), her.pos.z - (her.pos.z + fz * dist)),
-      pose: kind, private: !!opts.private
+      x: embrace.x, z: embrace.z,
+      heading: Math.atan2(her.pos.x - embrace.x, her.pos.z - embrace.z),
+      pose: "embrace", private: !!opts.private
     };
-    if (her.pose === "lie") { place.y = 0.7; }
-    const r = tonyJoinAt(her.spot || null, kind, place);
-    if (r.ok) setPose(kind, opts.ms || 30000);
-    return r;
+    if (her.pose === "lie") place.y = 0.7;
+    tonyJoin = { spot: her.spot || null, pose: "embrace", place, phase: "walking", private: !!opts.private };
+    tonyAvatar.setJoinPose("embrace");
+    tony.emoteLeft = 0; tony.heartPending = false;
+    if (tony.arriveCb) tony.arriveCb(false);
+    tony.path = planPathFrom(tony.pos.x, tony.pos.z, approach.x, approach.z, null);
+    tony.arriveCb = null;
+    togetherSeq = { kind, phase: "approach", t: 0, ms, approach, embrace, dist, private: !!opts.private, sx: tony.pos.x, sz: tony.pos.z, leaned: false, unleaned: false };
+    return { ok: true, spot: tonyJoin.spot, pose: "embrace", private: !!opts.private };
+  }
+  // The sequence driver, run from Tony's tick. Returns true while
+  // the sequence owns his position/pose weight.
+  function stepTogether(dt, t) {
+    const sq = togetherSeq;
+    if (!sq) return false;
+    sq.t += dt;
+    if (sq.phase === "settle") {
+      // couch/bed cuddle: the join system owns placement; the
+      // sequence just holds the moment and lets go on time.
+      if (sq.t * 1000 > sq.ms) { togetherSeq = null; }
+      return false;
+    }
+    const fx = Math.sin(her.heading), fz = Math.cos(her.heading);
+    if (sq.phase === "approach") {
+      // She turns to face him as he comes (only when she is free
+      // to turn — never mid-walk of her own).
+      if (!her.path || !her.path.length) her.heading = Math.atan2(tony.pos.x - her.pos.x, tony.pos.z - her.pos.z);
+      const d = Math.hypot(tony.pos.x - sq.approach.x, tony.pos.z - sq.approach.z);
+      const pathDone = !tony.path || !tony.path.length;
+      if (d < 0.14 || (pathDone && sq.t > 0.8) || sq.t > 7) {
+        sq.phase = "stepin"; sq.t = 0; sq.sx = tony.pos.x; sq.sz = tony.pos.z;
+        tony.path = []; tony.moving = false;
+        if (tonyJoin) tonyJoin.phase = "joined";
+        // Her arms rise as he steps in — together, not before him.
+        setPose("embrace", sq.ms + 5000);
+        tonyAvatar.setJoinPose("embrace");
+      }
+      return true;
+    }
+    if (sq.phase === "stepin") {
+      const f = Math.min(1, sq.t / 0.9), e = f * f * (3 - 2 * f);
+      const ex = her.pos.x + fx * sq.dist, ez = her.pos.z + fz * sq.dist;
+      tony.pos.x = sq.sx + (ex - sq.sx) * e;
+      tony.pos.z = sq.sz + (ez - sq.sz) * e;
+      tony.moving = false;
+      if (tonyJoin) tonyJoin.place.heading = Math.atan2(her.pos.x - tony.pos.x, her.pos.z - tony.pos.z);
+      if (f >= 1) { sq.phase = "embrace"; sq.t = 0; }
+      return true;
+    }
+    if (sq.phase === "embrace") {
+      // Glued at embrace distance, swaying gently together.
+      const sway = Math.sin(t * 1.1) * 0.008;
+      tony.pos.x = her.pos.x + fx * sq.dist + fz * sway;
+      tony.pos.z = her.pos.z + fz * sq.dist - fx * sway;
+      tony.moving = false;
+      if (tonyJoin) tonyJoin.place.heading = Math.atan2(her.pos.x - tony.pos.x, her.pos.z - tony.pos.z);
+      if ((sq.kind === "cheekkiss" || sq.kind === "kiss") && !sq.leaned && sq.t > 1.0) {
+        sq.leaned = true;
+        setPose("kissLean", 3000);
+        tonyAvatar.setJoinPose("kissLean");
+      }
+      if (sq.leaned && !sq.unleaned && sq.t > 3.8) {
+        sq.unleaned = true;
+        setPose("embrace", Math.max(1500, sq.ms - sq.t * 1000));
+        tonyAvatar.setJoinPose("embrace");
+      }
+      if (sq.t * 1000 > sq.ms) {
+        sq.phase = "release"; sq.t = 0; sq.sx = tony.pos.x; sq.sz = tony.pos.z;
+        setPose("embrace", 900); // her arms lower as he steps back
+      }
+      return true;
+    }
+    if (sq.phase === "release") {
+      const back = { x: her.pos.x + fx * 0.75, z: her.pos.z + fz * 0.75 };
+      const f = Math.min(1, sq.t / 0.8), e = f * f * (3 - 2 * f);
+      tony.pos.x = sq.sx + (back.x - sq.sx) * e;
+      tony.pos.z = sq.sz + (back.z - sq.sz) * e;
+      tony.moving = false;
+      if (f >= 1) { togetherSeq = null; tonyJoinClear(); }
+      return true;
+    }
+    return false;
   }
   function tonyLeaveJoin() {
     if (!tonyJoin) return false;
@@ -6268,6 +6474,9 @@ export function createWorld(opts) {
       } else {
         stepGuestPath(tony, dt);
       }
+      // 2.4.88: the together sequence owns his closing steps once
+      // he is near her — step-in, embrace, release.
+      const togetherOwns = stepTogether(dt, t);
       // Builder World (2.4.22): he stands on built shapes too. While
       // joined, the seat/bed owns his height instead (below).
       if (!tonyJoin || tonyJoin.phase !== "joined") {
@@ -6292,7 +6501,11 @@ export function createWorld(opts) {
       // eases out when he gets up, walks off, or an emote clip plays.
       const remoteJoinPose = remoteTargets.tony && tonyAvatar.joinPose ? TONY_POSES[tonyAvatar.joinPose] : null;
       const joinSpec = tonyJoin && tonyJoin.phase === "joined" ? TONY_POSES[tonyJoin.pose] : remoteJoinPose;
-      const joinWant = joinSpec && !tony.moving && tony.emoteLeft <= 0 ? 1 : 0;
+      // 2.4.88: during step-in/embrace the sequence forces the wrap
+      // pose on — his arms rise with hers instead of waiting on an
+      // arrival flag; release eases it back out.
+      const seqWrap = togetherSeq && (togetherSeq.phase === "stepin" || togetherSeq.phase === "embrace");
+      const joinWant = seqWrap ? 1 : joinSpec && !tony.moving && tony.emoteLeft <= 0 ? 1 : 0;
       tonyAvatar.joinWeight += (joinWant - tonyAvatar.joinWeight) * Math.min(1, dt * 3.2);
       if (Math.abs(joinWant - tonyAvatar.joinWeight) < 0.005) tonyAvatar.joinWeight = joinWant;
       const jw = tonyAvatar.joinWeight;
@@ -6476,7 +6689,7 @@ export function createWorld(opts) {
     setModelEnabled: (enabled) => avatar.setModelEnabled?.(enabled),
     setModelOutfit: (name, stage) => avatar.setOutfit?.(name, stage),
     setModelLook: (look) => avatar.setLook?.(look),
-    setModelWeapon: (name) => avatar.setWeapon?.(name),
+    setModelWeapon: (name, level) => avatar.setWeapon?.(name, level),
     setWings: (s) => avatar.setWings?.(s),
     setHalo: (s) => avatar.setHalo?.(s),
     setAccessories: (p) => avatar.setAccessories?.(p),
