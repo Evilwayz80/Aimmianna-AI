@@ -5,6 +5,7 @@
 // Plain words, goth, Tony's register. No AI-code/brain content, no Emmi.
 
 import { CREATURES as DATA_CREATURES, TYPE_CHART as DATA_TYPE_CHART, CLASSES as DATA_CLASSES } from './rpg-data.js';
+import { gearStats as systemsGearStats } from './rpg-systems.js'; // 2.4.89: epic gear stats fight for real
 
 // ---------------------------------------------------------------------------
 // Fallbacks — if the data file is missing a field, use these instead of crashing.
@@ -146,7 +147,12 @@ function classOf(member) {
 
 function makeFighter(member, idx) {
   const level = (member && member.level) || 1;
-  const maxHp = (member && member.maxHp) || (60 + level * 12);
+  // 2.4.89: epic gear stats ride into battle — attack feeds atk,
+  // health feeds maxHp, armor/toughness cut damage, dodge slips
+  // hits, spirit powers specials, recover heals each round,
+  // glamour crits and earns Style Points.
+  const gs = (member && member.gearStats) || {};
+  const maxHp = ((member && member.maxHp) || (60 + level * 12)) + (gs.health || 0);
   const cls = classOf(member);
   return {
     id: (member && member.id) || ('fighter' + idx),
@@ -155,10 +161,22 @@ function makeFighter(member, idx) {
     clsName: cls.name || 'Twilight All-Rounder',
     level,
     xp: (member && member.xp) || 0,
-    hp: (member && member.hp != null) ? member.hp : maxHp,
+    hp: Math.min(maxHp, (member && member.hp != null) ? member.hp : maxHp),
     maxHp,
     mp: (member && member.mp != null) ? member.mp : 20,
-    atk: (member && member.atk) || (10 + level * 2),
+    atk: ((member && member.atk) || (10 + level * 2)) + Math.round((gs.attack || 0) * 0.4),
+    specialStat: gs.special || 0,
+    armor: gs.armor || 0,
+    toughness: gs.toughness || 0,
+    spirit: gs.spirit || 0,
+    dodge: gs.dodge || 0,
+    recover: gs.recover || 0,
+    glamour: gs.glamour || 0,
+    style: gs.style || 0,
+    setName: gs.setName || '',
+    setPieces: gs.setPieces || 0,
+    setSpecialName: (gs.setPieces >= 3 && gs.specialName) ? gs.specialName : '',
+    setSpecialDesc: gs.specialDesc || '',
     type: (member && member.type) || 'charm',
     skills: (member && member.skills) || (cls.skills ? cls.skills.slice() : []),
     gear: (member && member.gear) || {},
@@ -252,6 +270,7 @@ function createEngine(partyDefs, enemyDefs, opts) {
     bound: [],              // creatures caught with Bind this battle
     activeIdx: 0,
     lastCombo: null,
+    styleEarned: 0, // 2.4.89: Style Points earned this battle (combos, crits, set specials)
     rng: opts.rng || Math.random,
   };
 
@@ -280,12 +299,24 @@ function createEngine(partyDefs, enemyDefs, opts) {
   function dealDamage(attacker, target, basePower, moveType, opts2) {
     opts2 = opts2 || {};
     const mult = typeMultiplier(moveType || attacker.type, target.type);
+    if (mult === 0) return { dmg: 0, mult, dodged: false, crit: false };
+    // 2.4.89: dodge slips the hit entirely.
+    if ((target.dodge || 0) > 0 && engine.rng() < Math.min(0.35, target.dodge * 0.004)) {
+      return { dmg: 0, mult, dodged: true, crit: false };
+    }
     let dmg = Math.max(1, Math.round(basePower * mult * (opts2.scale || 1) * (1 + (target.juggle || 0) * JUGGLE_BONUS)));
-    if (mult === 0) dmg = 0;
+    // Glamour crit: shine that hits harder, and earns Style.
+    let crit = false;
+    if ((attacker.glamour || 0) > 0 && engine.rng() < Math.min(0.2, attacker.glamour * 0.002)) {
+      crit = true; dmg = Math.round(dmg * 1.5); engine.styleEarned += 2;
+    }
+    // Armor + toughness soften every hit that lands.
+    const guard = (target.armor || 0) + (target.toughness || 0) * 0.5;
+    if (guard > 0) dmg = Math.max(1, Math.round(dmg * 100 / (100 + guard)));
     if (target.blocking && !opts2.ignoreBlock) dmg = Math.floor(dmg / 2);
     target.hp = Math.max(0, target.hp - dmg);
     if (target.hp <= 0) target.alive = false;
-    return { dmg, mult };
+    return { dmg, mult, dodged: false, crit };
   }
 
   function checkCombo(fighter) {
@@ -311,14 +342,18 @@ function createEngine(partyDefs, enemyDefs, opts) {
     if (fighter.comboSeq.length > 6) fighter.comboSeq.shift();
     const combo = checkCombo(fighter);
     const hitIdx = combo ? combo.seq.length - 1 : 0;
-    const scale = combo ? (combo.scale[hitIdx] || combo.scale[combo.scale.length - 1]) : 1;
+    let scale = combo ? (combo.scale[hitIdx] || combo.scale[combo.scale.length - 1]) : 1;
+    // 2.4.89: spirit powers spell strikes; combos earn Style Points.
+    if (kind === 'special') scale *= 1 + (fighter.spirit || 0) * 0.01 + (fighter.specialStat || 0) * 0.004;
+    if (combo) engine.styleEarned += 3;
     const base = fighter.atk * MOVE_POWER[kind];
-    const moveType = kind === 'special' ? fighter.type : fighter.type;
-    const { dmg, mult } = dealDamage(fighter, target, base, moveType, { scale });
+    const moveType = fighter.type;
+    const { dmg, mult, dodged, crit } = dealDamage(fighter, target, base, moveType, { scale });
+    if (dodged) { say(target.name + ' slips aside — ' + fighter.name + "'s hit whiffs past."); return true; }
     target.juggle = Math.min((target.juggle || 0) + 1, JUGGLE_CAP);
     fighter.meter = Math.min(METER_FULL, fighter.meter + METER_PER_HIT + (combo ? 8 : 0));
     const kindWord = kind === 'light' ? 'quick strike' : kind === 'heavy' ? 'heavy hit' : 'spell strike';
-    let msg = fighter.name + ' lands a ' + kindWord + ' on ' + target.name + ' for ' + dmg + ' damage.';
+    let msg = fighter.name + ' lands a ' + kindWord + ' on ' + target.name + ' for ' + dmg + ' damage.' + (crit ? ' Glamour crit — it shines!' : '');
     const tw = typeWord(mult);
     if (tw) msg += ' ' + tw;
     if (target.juggle > 1) msg += ' Juggle x' + target.juggle + ' — still in the air.';
@@ -503,10 +538,12 @@ function createEngine(partyDefs, enemyDefs, opts) {
       : null;
     const moveType = (move && move.type) || enemy.type;
     const power = enemy.atk * (move ? (move.power || 15) / 15 : 1);
-    const { dmg, mult } = dealDamage(enemy, fighter, power, moveType, {});
+    const { dmg, mult, dodged } = dealDamage(enemy, fighter, power, moveType, {});
+    if (dodged) { say(fighter.name + ' dodges — ' + enemy.name + "'s hit slides past the glamour."); return; }
     fighter.meter = Math.max(0, fighter.meter - METER_HIT_LOSS);
     fighter.juggle = 0;
     let msg = enemy.name + (move ? ' uses ' + (move.name || 'Strike') : ' strikes') + ' ' + fighter.name + ' for ' + dmg + ' damage.';
+    if ((fighter.armor || 0) + (fighter.toughness || 0) > 0) msg += ' (Armor softened it.)';
     if (fighter.blocking) msg += ' (Blocked — half damage.)';
     const tw = typeWord(mult);
     if (tw) msg += ' ' + tw;
@@ -530,7 +567,17 @@ function createEngine(partyDefs, enemyDefs, opts) {
 
     switch (action) {
       case 'light': case 'heavy': case 'special': {
-        if (action === 'special' && fighter.meter >= METER_FULL) {
+        if (action === 'special' && fighter.meter >= METER_FULL && fighter.setSpecialName && target) {
+          // 2.4.89: a complete epic set fires its special attack.
+          say(fighter.name + "'s " + fighter.setName + " blazes — " + fighter.setSpecialName + '!');
+          const power = fighter.atk * 2.6 * (1 + (fighter.spirit || 0) * 0.015) + (fighter.specialStat || 0) * 0.8;
+          const r = dealDamage(fighter, target, power, fighter.type, {});
+          engine.styleEarned += 5;
+          say(fighter.setSpecialName + ' lands on ' + target.name + ' for ' + r.dmg + ' damage.' + (r.crit ? ' Glamour crit!' : ''));
+          if (!target.alive) { say(target.name + ' goes down.'); target.juggle = 0; }
+          acted = true; hitLanded = r.dmg > 0;
+          fighter.meter = 0;
+        } else if (action === 'special' && fighter.meter >= METER_FULL) {
           say(fighter.name + "'s combo meter is full — unleashing the signature!");
           acted = useSignature(fighter, target);
           fighter.meter = 0;
@@ -634,6 +681,14 @@ function createEngine(partyDefs, enemyDefs, opts) {
       }
     }
     fighter.blocking = false;
+    // 2.4.89: Recover gear mends its wearer every round.
+    for (const f of party) {
+      if (f.alive && f.hp > 0 && (f.recover || 0) > 0 && f.hp < f.maxHp) {
+        const heal = Math.max(1, Math.round(f.recover * 0.3));
+        f.hp = Math.min(f.maxHp, f.hp + heal);
+        say(f.name + "'s gear mends them — +" + heal + ' HP (Recover).');
+      }
+    }
     engine.turns += 1;
     checkEnd();
     return acted;
@@ -668,7 +723,9 @@ function createEngine(partyDefs, enemyDefs, opts) {
       if (engine.rng() < 0.08 + dropBonus + summerBonus) drops.push('rare_trinket');
     }
     const friendshipGain = 1 + party.reduce((s, f) => s + (affinityFor(f).friendship || 0), 0);
-    return { gold, xp: totalXp, drops, friendship: Math.round(friendshipGain), bound: engine.bound.slice() };
+    // 2.4.89: Style Points — battle flair plus the party's gear Style.
+    const stylePoints = engine.styleEarned + Math.round(party.reduce((s, f) => s + (f.style || 0), 0) / 10) + 5;
+    return { gold, xp: totalXp, drops, friendship: Math.round(friendshipGain), bound: engine.bound.slice(), stylePoints };
   }
 
   // --- XP, levels, evolution --------------------------------------------------
@@ -819,12 +876,18 @@ export function createBattle(api) {
 
   function start(enemyDefs) {
     const s = readSave();
-    const partyDefs = Array.isArray(s.party) && s.party.length ? s.party : [
+    const partyDefsRaw = Array.isArray(s.party) && s.party.length ? s.party : [
       { id: 'tony', name: 'Tony', cls: 'trainer', level: 1 },
       { id: 'autumn', name: 'Autumn', cls: 'harmony', level: 1 },
       { id: 'aimmianna', name: 'Aimmianna', cls: 'twilight', level: 1 },
       { id: 'summer', name: 'Summer', cls: 'collector', level: 1 },
     ];
+    // 2.4.89: epic gear stats computed from the save ride into battle.
+    const partyDefs = partyDefsRaw.map((m) => {
+      let gs = null;
+      try { gs = systemsGearStats(s, m.id); } catch (e) { gs = null; }
+      return gs ? { ...m, gearStats: gs } : m;
+    });
     const friendshipTotal = s.friendship
       ? Object.values(s.friendship).reduce((a, b) => a + (typeof b === 'number' ? b : 0), 0)
       : 0;
@@ -879,7 +942,8 @@ export function createBattle(api) {
         s.friendship[f.id] = (s.friendship[f.id] || 0) + gain;
       }
       s.inventory = Object.assign(s.inventory || {}, eng.engine.inventory);
-      toast('Won the fight! +' + (engine.rewards.gold || 0) + ' gold, +' + (engine.rewards.xp || 0) + ' XP.');
+      s.stylePoints = (s.stylePoints || 0) + (engine.rewards.stylePoints || 0); // 2.4.89
+      toast('Won the fight! +' + (engine.rewards.gold || 0) + ' gold, +' + (engine.rewards.xp || 0) + ' XP, +' + (engine.rewards.stylePoints || 0) + ' Style Points.');
     }
 
     if (result === 'lose') {
