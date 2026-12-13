@@ -835,7 +835,7 @@ function pattern(kind, x, y, base, alt, out, ov) {
     case "leather": shine = 1.05 + 0.2 * Math.sin(x * 0.04) * Math.sin(y * 0.05); break;
     case "fuzzy": shine = 0.7 + 0.6 * hash(x, y); break;
     case "cargo": shine = (y % 64) < 2 ? 0.6 : 1; break;
-    case "ripped": { const r = hash(x >> 4, y >> 3); if (r > 0.95 && ((x & 15) > 3) && ((y & 7) > 1)) { out[3] = 1; return; } shine = 0.85 + 0.3 * hash(x >> 2, y); break; }
+    case "ripped": { const r = hash(x >> 4, y >> 3); if (r > 0.95 && ((x & 15) > 3) && ((y & 7) > 1)) { out[3] = 1; return; } shine = 0.85 + 0.3 * hash(x >> 2, y); if (r > 0.9) shine *= ((x + y) % 3 === 0) ? 1.35 : 0.72; else if (r > 0.84 && (x % 5) === 0) shine *= 1.22; break; } // 2.4.89: frayed pale threads + shadowed torn edges around each hole
     case "corset": {
       // 2.4.45: the old code painted a red grid everywhere
       // (x%24 / y%18) - that was the "no design like the picture"
@@ -1104,6 +1104,52 @@ function pattern(kind, x, y, base, alt, out, ov) {
       if ((x % 31) === 0 || (y % 31) === 0) shine *= 0.85; // patch stitch borders
     } else if (kind === "velvet" || kind === "velvetTrim") {
       shine *= 0.97 + 0.07 * Math.sin(y * 0.04); // velvet pile bands
+    }
+    /* 2.4.89 — ULTRA detail pass (Tony: "clothes look like cardboard
+       cutouts... straps, chains, studs, spikes, cuffs, hats, rips,
+       lace, sparkle — detailed style, less generic"). Texture half
+       of the fix; raised 3D straps/chains/studs/cuffs/hats ride
+       her bones in buildUltraDetail below. Everything here stays
+       cloth-only (this block never runs on bare skin):
+       - two crossing fold fields + a soft top-light so cloth
+         shades and folds with her body instead of reading flat;
+       - seam highlight beside the stitch rows, so seams sit
+         raised on the cloth;
+       - strap shadow bands with a lit top edge on strap-bearing
+         kinds (corset, leather, shorts, cargo);
+       - stud/spike glints in ordered rows on stud-bearing kinds;
+       - layered lace: a second finer mesh + scallop light;
+       - sequin/sparkle: denser glints + tiny cross sparkles;
+       - denim/ripped: whisker fade lines + fray light. */
+    shine *= 0.93 + 0.07 * Math.sin(x * 0.05 + Math.sin(y * 0.013) * 2.2) + 0.05 * Math.sin(y * 0.09 + x * 0.004); // crossing fold fields
+    shine *= 0.97 + 0.06 * Math.sin((x - y) * 0.006); // broad top-light sweep
+    if (((y + 2) % 42) < 1 && (x % 8) < 5) shine *= 1.14; // raised seam highlight
+    if (((x + 2) % 56) < 1 && (y % 8) < 5) shine *= 1.12;
+    if (kind === "corset" || kind === "leather" || kind === "shorts" || kind === "cargo") {
+      const band = (y % 64); // strap shadow bands with a lit top edge
+      if (band < 3) shine *= 1.18; else if (band < 10) shine *= 0.8; else if (band < 13) shine *= 0.92;
+      if (band >= 4 && band < 6 && (x % 18) < 3) shine *= 1.5; // buckle glints on the strap
+    }
+    if (kind === "corset" || kind === "leather" || kind === "cargo" || kind === "shorts" || kind === "tattered") {
+      if ((y % 48) < 3 && (x % 24) < 3) shine *= 1.55; // stud row glints
+      if ((y % 48) >= 3 && (y % 48) < 5 && (x % 24) < 3) shine *= 0.7; // stud shadow
+    }
+    if (kind === "lace" || kind === "fishnet" || kind === "velvetTrim") {
+      if (((x + y) % 7) === 0 || ((x - y + 700) % 7) === 0) shine *= 1.1; // second finer lace mesh
+      if (Math.sin(x * 0.42) > 0.86 && (y % 26) < 5) shine *= 1.22; // scallop light
+      if (Math.sin(x * 0.42 + 1.2) > 0.9 && (y % 26) >= 5 && (y % 26) < 9) shine *= 0.88; // layered lace shadow
+    }
+    if (kind === "sequin" || kind === "satin" || kind === "velvetTrim") {
+      if (hash(x, y) > 0.972) shine *= 1.9; // denser sparkle glints
+      if (hash(x >> 1, y >> 1) > 0.994) shine *= 2.2; // cross sparkles
+    }
+    if (kind === "ripped" || kind === "tattered" || kind === "shorts") {
+      if (Math.abs(Math.sin(x * 0.08 + y * 0.02)) > 0.965) shine *= 1.16; // denim whisker fade
+      if (hash(x >> 3, y >> 4) > 0.93 && (x % 4) === 0) shine *= 1.3; // fray thread light
+    }
+    if (kind === "knit" || kind === "cardigan") {
+      if ((x % 13) < 2) shine *= 0.9; // rib columns between cables
+      if ((y % 17) < 2) shine *= 1.06; // row light
     }
   }
   out[0] = c[0]; out[1] = c[1]; out[2] = c[2]; out[3] = 0; out[4] = shine;
@@ -1623,6 +1669,7 @@ function clothMaterial(hex, opts = {}) {
 // studs. (A full pattern() port is not needed — these are drawn, not
 // repainted.)
 function clothPatternMaterial(kind, base, alt) {
+  if (typeof document === "undefined") return new THREE.MeshLambertMaterial({ color: new THREE.Color(base) }); // headless guard
   const S = 256, cv = document.createElement("canvas");
   cv.width = S; cv.height = S;
   const g = cv.getContext("2d");
@@ -1730,6 +1777,23 @@ function rigidGeometry(skeleton, boneName, geo) {
   geo.setAttribute("skinWeight", new THREE.Float32BufferAttribute(new Array(n * 4).fill(0).map((_, k) => (k % 4 ? 0 : 1)), 4));
   return geo;
 }
+/* 2.4.89: two-bone blended skinning for ultra-detail pieces that
+   cross a joint or hang between bones (chains, straps, cuffs,
+   lace layers). weightFn(x, y, z) returns bone B's share 0..1, so
+   a hanging chain is anchored at the hip and free at the thigh —
+   it sways with her walk instead of riding rigid like cardboard. */
+function blendGeometry(skeleton, geo, boneA, boneB, weightFn) {
+  const a = boneIndex(skeleton, boneA), b = boneIndex(skeleton, boneB);
+  const p = geo.attributes.position, n = p.count;
+  const si = new Array(n * 4).fill(0), sw = new Array(n * 4).fill(0);
+  for (let i = 0; i < n; i++) {
+    const w = Math.max(0, Math.min(1, weightFn(p.getX(i), p.getY(i), p.getZ(i), i) || 0));
+    si[i * 4] = a; si[i * 4 + 1] = b; sw[i * 4] = 1 - w; sw[i * 4 + 1] = w;
+  }
+  geo.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(si, 4));
+  geo.setAttribute("skinWeight", new THREE.Float32BufferAttribute(sw, 4));
+  return geo;
+}
 
 /* 2.4.72 — REAL BOOTS. Shoes used to be only a colour repaint of the
    baked boot shape, so she "always stays same boots" (Tony). Now the
@@ -1753,6 +1817,7 @@ const BOOT_STYLES = {
   sandal:    { top: 0.055, sole: 0.020, heel: 0.014, toe: 0.105 }
 };
 function bootMaterial(style, color, accent) {
+  if (typeof document === "undefined") return new THREE.MeshLambertMaterial({ color: new THREE.Color(color) }); // headless guard
   const S = 256, cv = document.createElement("canvas");
   cv.width = S; cv.height = S;
   const g = cv.getContext("2d");
@@ -1958,7 +2023,294 @@ function buildBoots(base, spec, body) {
   return list;
 }
 
-export function buildGarments(base, spec, body) {
+/* -------------------------------------------------------------- ultra detail (2.4.89)
+   Tony: "clothes look like cardboard cutouts moving when she
+   does... straps, chains, studs, spikes, cuffs, hats, rips/tears,
+   lace, sparkle — detailed style, less generic... i just want to
+   get wardrobe right." The texture pass (pattern()) shades cloth;
+   THIS pass builds the raised 3D detail on her figure: straps
+   with buckles, hanging chain swags, stud/spike rows, wrist
+   cuffs and arm warmers, layered lace, frayed rip strips,
+   sparkle gems that glint as she moves, outfit hats, boot
+   chains. Every piece is skinned — straps to the torso bones,
+   chains and cuffs BLENDED across joints so they sway and bend
+   with her walk and poses instead of riding rigid. Driven per
+   outfit by its spec + id (outfitDetailProfile), so a corset
+   outfit gets straps and studs, a lace set gets layered lace,
+   a ripped set gets fray — the picture's detail, on her body. */
+export function outfitDetailProfile(spec, outfitId = "") {
+  const id = String(outfitId || "").toLowerCase();
+  const top = (spec && spec.top) || [], bot = (spec && spec.bottom) || [], sk = spec && spec.skirt;
+  const tk = top[1] || "", bk = bot[1] || "";
+  const has = (...ws) => ws.some((w) => id.indexOf(w) !== -1);
+  const p = { straps: false, chains: false, studs: false, spikes: false, cuffs: false, hat: null, rips: false, lace: false, sparkle: false, buckles: false, armWarmers: false, thighStrap: false };
+  if (tk === "corset" || has("corset", "buckle", "bondage", "harness", "strap")) { p.straps = true; p.buckles = true; p.studs = true; }
+  if (tk === "leather" || bk === "cargo" || has("leather", "bondage", "punk", "rock", "apocalypse", "biker")) { p.straps = true; p.studs = true; p.spikes = true; p.buckles = true; }
+  if (bk === "shorts" || bk === "cargo" || has("shorts", "chain")) p.chains = true;
+  if (sk && (sk.chain || sk.pattern === "studs")) { p.chains = true; p.studs = true; }
+  if (has("chain")) p.chains = true;
+  if (tk === "lace" || bk === "lace" || (sk && (sk.pattern === "lace" || sk.laceTrim)) || has("lace")) p.lace = true;
+  if (tk === "sequin" || tk === "satin" || has("sequin", "sparkle", "glitter", "crystal", "star", "shimmer")) p.sparkle = true;
+  if (bk === "ripped" || tk === "tattered" || bk === "tattered" || has("ripped", "torn", "distress", "tattered")) p.rips = true;
+  if (has("spike", "spiked", "stud")) { p.studs = true; p.spikes = true; }
+  if (has("cuff", "warmer", "sleeve")) { p.cuffs = true; p.armWarmers = true; }
+  if (tk === "knit" || tk === "cardigan" || has("sweater", "hoodie", "knit")) p.armWarmers = true;
+  if (has("thigh", "garter", "stocking")) p.thighStrap = true;
+  if (spec && spec.hat) p.hat = "witch";
+  else if (has("witch")) p.hat = "witch";
+  else if (has("beanie", "winter", "snow")) p.hat = "beanie";
+  else if (has("cap", "skate", "skater")) p.hat = "cap";
+  else if (has("beret", "paris")) p.hat = "beret";
+  else if (has("crown", "princess", "royal", "queen")) p.hat = "crown";
+  else if (has("cowboy", "western")) p.hat = "cowboy";
+  else if (has("cat", "kitty", "neko")) p.hat = "catears";
+  else if (has("maid")) p.hat = "maid";
+  else if (has("bunny")) p.hat = "bunny";
+  // Her base black lace set stays exactly itself — lace + a soft
+  // sparkle only, no straps/hats added to the undress floor.
+  if (id === "lingerie_black_lace") return { straps: false, chains: false, studs: false, spikes: false, cuffs: false, hat: null, rips: false, lace: true, sparkle: true, buckles: false, armWarmers: false, thighStrap: false };
+  if (spec && spec.bikini) { p.straps = true; p.buckles = true; p.sparkle = true; p.chains = false; p.cuffs = false; p.spikes = false; }
+  // Less generic: every outfit carries SOME raised detail.
+  if (!p.straps && !p.chains && !p.studs && !p.lace && !p.sparkle) { p.straps = true; p.studs = true; p.buckles = true; }
+  return p;
+}
+function buildUltraDetail(base, spec, body, outfitId) {
+  const list = [];
+  if (!base?.isSkinnedMesh || !spec) return list;
+  const sk = base.skeleton;
+  const B = body || BODY;
+  const cx = B.cx, cz = B.cz;
+  const p = outfitDetailProfile(spec, outfitId);
+  const top = spec.top || [], bot = spec.bottom || [];
+  const topHex = top[0] || "#121014", altHex = top[2] || bot[2] || "#c0c0c8";
+  const strapMat = clothMaterial("#17101a", { shine: true });
+  const buckleMat = metal("#c8ccd4");
+  const goldMat = metal("#c9a24a");
+  const chainMat = metal("#c8ccd4");
+  const laceMat = clothPatternMaterial("lace", topHex, altHex);
+  const push = (geo, mat, glint) => {
+    if (geo.computeVertexNormals) geo.computeVertexNormals();
+    const m = skinned(base, geo, mat);
+    if (glint != null) m.userData.glint = glint;
+    list.push(m);
+  };
+  const rigid = (bone, geo, mat, glint) => push(rigidGeometry(sk, bone, geo), mat, glint);
+  const blend = (a, b, fn, geo, mat, glint) => push(blendGeometry(sk, geo, a, b, fn), mat, glint);
+  const sph = (bone, r, x, y, z, mat, glint) => { const g = new THREE.SphereGeometry(r, 10, 8); g.translate(x, y, z); rigid(bone, g, mat, glint); };
+  // ---- straps with buckles + studs (waist, chest, shoulders) ----
+  const strapBand = (y, r, bone, boneB, opts = {}) => {
+    const g = new THREE.TorusGeometry(r, 0.009, 8, 36);
+    g.rotateX(Math.PI / 2); g.scale(1, 1, 0.9); g.translate(cx, y, cz - 0.02);
+    if (boneB) blend(bone, boneB, (x, yy) => Math.max(0, Math.min(1, (y + 0.02 - yy) / 0.05)), g, strapMat);
+    else rigid(bone, g, strapMat);
+    if (opts.buckle !== false) {
+      const b = new THREE.BoxGeometry(0.03, 0.022, 0.007);
+      b.translate(cx, y, cz - 0.02 + r * 0.9 + 0.006);
+      rigid(bone, b, buckleMat);
+      const pin = new THREE.BoxGeometry(0.004, 0.016, 0.009);
+      pin.translate(cx, y, cz - 0.02 + r * 0.9 + 0.007);
+      rigid(bone, pin, goldMat);
+    }
+    if (p.studs) for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      sph(bone, 0.0042, cx + Math.cos(a) * (r + 0.004), y, cz - 0.02 + Math.sin(a) * (r * 0.9 + 0.004), buckleMat, i * 0.7);
+    }
+    if (p.spikes && opts.spikes) for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + 0.3;
+      const sp = new THREE.ConeGeometry(0.004, 0.014, 6);
+      sp.rotateX(Math.PI / 2); sp.rotateY(-a);
+      sp.translate(cx + Math.cos(a) * (r + 0.008), y, cz - 0.02 + Math.sin(a) * (r * 0.9 + 0.008));
+      rigid(bone, sp, buckleMat);
+    }
+  };
+  if (p.straps) {
+    strapBand(0.545, 0.104, "Hip", "Waist", { spikes: p.spikes });       // waist strap
+    strapBand(0.632, 0.09, "Spine02", "Spine01", {});                    // underbust strap
+    for (const s of [1, -1]) {                                           // shoulder straps
+      const g = new THREE.BoxGeometry(0.02, 0.1, 0.006);
+      g.rotateZ(s * -0.22); g.translate(cx + s * 0.055, 0.678, cz + 0.045);
+      rigid("Spine02", g, strapMat);
+      const b = new THREE.BoxGeometry(0.02, 0.016, 0.007);
+      b.translate(cx + s * 0.062, 0.645, cz + 0.052);
+      rigid("Spine02", b, buckleMat);
+      if (p.spikes) for (let i = 0; i < 3; i++) {
+        const sp = new THREE.ConeGeometry(0.004, 0.014, 6);
+        sp.rotateX(Math.PI / 2); sp.translate(cx + s * (0.048 + i * 0.008), 0.7 - i * 0.012, cz + 0.055);
+        rigid("Spine02", sp, buckleMat);
+      }
+    }
+  }
+  if (p.thighStrap) for (const s of [1, -1]) {
+    const bone = s > 0 ? "L_Thigh" : "R_Thigh", calf = s > 0 ? "L_Calf" : "R_Calf";
+    const g = new THREE.TorusGeometry(0.052, 0.007, 8, 24);
+    g.rotateX(Math.PI / 2); g.translate(cx + s * 0.045, 0.365, cz - 0.012);
+    blend(bone, calf, (x, y) => Math.max(0, Math.min(1, (0.38 - y) / 0.08)), g, strapMat);
+    const b = new THREE.BoxGeometry(0.02, 0.016, 0.006);
+    b.translate(cx + s * 0.045, 0.365, cz + 0.042);
+    rigid(bone, b, buckleMat);
+  }
+  // ---- hanging chains (blended Hip -> Thigh so they sway) ----
+  if (p.chains) {
+    const swag = (side) => {
+      const thigh = side > 0 ? "L_Thigh" : "R_Thigh";
+      const x0 = cx + side * 0.095, x1 = cx + side * 0.02, x2 = cx + side * 0.075;
+      const y0 = 0.535, y1 = 0.465, y2 = 0.405, z0 = cz + 0.045, z1 = cz + 0.085, z2 = cz + 0.05;
+      const N = 11;
+      for (let i = 0; i <= N; i++) {
+        const t = i / N, u = 1 - t;
+        const x = u * u * x0 + 2 * u * t * x1 + t * t * x2;
+        const y = u * u * y0 + 2 * u * t * y1 + t * t * y2;
+        const z = u * u * z0 + 2 * u * t * z1 + t * t * z2;
+        const link = new THREE.TorusGeometry(0.0075, 0.0024, 6, 12);
+        link.rotateY(i % 2 ? 0.6 : -0.6); link.rotateX(0.3);
+        link.translate(x, y, z);
+        blend("Hip", thigh, (lx, ly) => Math.max(0, Math.min(1, (0.535 - ly) / 0.13)), link, chainMat, i * 0.5);
+      }
+      sph(thigh, 0.007, x2, y2 - 0.012, z2, goldMat, 2); // charm at the low end
+    };
+    swag(1); swag(-1);
+    // chest chain between the shoulder straps
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8, x = cx - 0.055 + t * 0.11, y = 0.655 - Math.sin(t * Math.PI) * 0.028;
+      const link = new THREE.TorusGeometry(0.0055, 0.002, 6, 10);
+      link.rotateY(i % 2 ? 0.5 : -0.5); link.translate(x, y, cz + 0.058);
+      rigid("Spine02", link, chainMat, i * 0.6);
+    }
+  }
+  // ---- cuffs + arm warmers ----
+  if (p.cuffs || p.lace || p.armWarmers) {
+    for (const s of [1, -1]) {
+      const fore = s > 0 ? "L_Forearm" : "R_Forearm", hand = s > 0 ? "L_Hand" : "R_Hand";
+      const wx = s * 0.152, wy = 0.505, wz = 0.05;
+      if (p.armWarmers) {
+        const g = new THREE.CylinderGeometry(0.033, 0.036, 0.1, 18, 1, true);
+        g.translate(wx, wy + 0.055, wz);
+        blend(fore, hand, (x, y) => Math.max(0, Math.min(1, (0.56 - y) / 0.1)), g, top[1] === "stripes" ? clothPatternMaterial("stripes", topHex, altHex) : clothMaterial(topHex));
+      }
+      if (p.cuffs || p.lace) {
+        const g = new THREE.CylinderGeometry(0.032, 0.035, 0.03, 18, 1, true);
+        g.translate(wx, wy, wz);
+        blend(fore, hand, (x, y) => Math.max(0, Math.min(1, (0.52 - y) / 0.05)), g, p.lace ? laceMat : strapMat);
+        if (p.spikes) for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          const sp = new THREE.ConeGeometry(0.0038, 0.012, 6);
+          sp.rotateX(Math.PI / 2); sp.rotateY(-a);
+          sp.translate(wx + Math.cos(a) * 0.036, wy, wz + Math.sin(a) * 0.036);
+          rigid(fore, sp, buckleMat);
+        }
+        if (p.studs) for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2 + 0.4;
+          sph(fore, 0.0036, wx + Math.cos(a) * 0.035, wy + 0.012, wz + Math.sin(a) * 0.035, buckleMat, i);
+        }
+      }
+    }
+  }
+  // ---- layered lace ----
+  if (p.lace) {
+    const collar = new THREE.TorusGeometry(0.066, 0.009, 8, 28);
+    collar.rotateX(Math.PI / 2); collar.translate(cx, 0.698, cz - 0.025);
+    rigid("Spine02", collar, laceMat);
+    if (spec.skirt) {
+      const s2 = spec.skirt, yLow = LEN[s2.len] ?? 0.35, flare = FLARE[s2.len] ?? 0.05;
+      const legMax = s2.len === "gown" ? 0.8 : 0.9;
+      push(skirtGeometry(sk, { yLow, flare, folds: (s2.folds || 9) + 4, legMax, from: 0.76, shell: 1.055, rows: 3, body: B }), laceMat);
+    }
+    if (bot[1] === "thighhigh") for (const s of [1, -1]) {
+      const bone = s > 0 ? "L_Thigh" : "R_Thigh";
+      const g = new THREE.TorusGeometry(0.053, 0.008, 8, 24);
+      g.rotateX(Math.PI / 2); g.translate(cx + s * 0.045, 0.39, cz - 0.012);
+      rigid(bone, g, laceMat);
+    }
+  }
+  // ---- frayed rips: hanging torn strips + threads (skin shows
+  // through the texture holes; these are the raised torn edges) ----
+  if (p.rips) {
+    for (const s of [1, -1]) {
+      const thigh = s > 0 ? "L_Thigh" : "R_Thigh", calf = s > 0 ? "L_Calf" : "R_Calf";
+      const denim = clothMaterial(bot[0] && bot[0] !== "skin" ? bot[0] : topHex);
+      for (let i = 0; i < 4; i++) {
+        const g = new THREE.BoxGeometry(0.009, 0.045 + (i % 2) * 0.02, 0.0025);
+        g.rotateX(0.25 + i * 0.06); g.rotateZ((i - 1.5) * 0.12);
+        g.translate(cx + s * 0.045 + (i - 1.5) * 0.012, 0.3 - (i % 2) * 0.03, cz + 0.04);
+        blend(thigh, calf, (x, y) => Math.max(0, Math.min(1, (0.32 - y) / 0.1)), g, denim);
+        const th = new THREE.CylinderGeometry(0.0012, 0.0012, 0.03, 4);
+        th.translate(cx + s * 0.045 + (i - 1.5) * 0.012, 0.275 - (i % 2) * 0.03, cz + 0.045);
+        blend(thigh, calf, (x, y) => Math.max(0, Math.min(1, (0.3 - y) / 0.1)), th, clothMaterial("#d8d0c0"));
+      }
+    }
+  }
+  // ---- sparkle gems (glint animated by the world tick) ----
+  if (p.sparkle) {
+    const gem = (bone, x, y, z, phase) => {
+      const g = new THREE.OctahedronGeometry(0.006, 0);
+      g.scale(1, 1.4, 0.6); g.translate(x, y, z);
+      rigid(bone, g, metal(altHex === "#c0c0c8" ? "#e8c85a" : altHex, altHex === "#c0c0c8" ? "#e8c85a" : altHex), phase);
+    };
+    gem("Spine02", cx, 0.632, cz + 0.075, 0);
+    gem("Hip", cx, 0.545, cz + 0.085, 1.3);
+    gem("Spine02", cx - 0.05, 0.66, cz + 0.06, 2.1);
+    gem("Spine02", cx + 0.05, 0.66, cz + 0.06, 3.4);
+    if (spec.skirt) for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.4;
+      gem("Hip", cx + Math.cos(a) * 0.1, 0.42, cz - 0.02 + Math.sin(a) * 0.095, i * 0.9);
+    }
+  }
+  // ---- outfit hat (spec.hat witch is built in buildGarments) ----
+  if (p.hat && !spec.hat) {
+    const hatMat = clothMaterial(topHex);
+    const hy = 0.935, hz = 0.05;
+    if (p.hat === "cowboy") {
+      const brim = new THREE.CylinderGeometry(0.16, 0.165, 0.01, 32); brim.scale(1, 1, 1.15); brim.translate(cx, hy, hz); rigid("Head", brim, hatMat);
+      const crown = new THREE.SphereGeometry(0.075, 18, 12); crown.scale(1, 0.75, 1.1); crown.translate(cx, hy + 0.035, hz); rigid("Head", crown, hatMat);
+      const band = new THREE.CylinderGeometry(0.077, 0.08, 0.02, 24, 1, true); band.translate(cx, hy + 0.012, hz); rigid("Head", band, clothMaterial(altHex));
+    } else if (p.hat === "catears") {
+      const band = new THREE.TorusGeometry(0.082, 0.008, 8, 24, Math.PI); band.rotateY(Math.PI / 2); band.translate(cx, 0.9, hz); rigid("Head", band, hatMat);
+      for (const s of [1, -1]) { const ear = new THREE.ConeGeometry(0.024, 0.05, 4); ear.rotateZ(s * -0.25); ear.translate(cx + s * 0.055, 0.975, hz); rigid("Head", ear, hatMat); const inner = new THREE.ConeGeometry(0.012, 0.03, 4); inner.rotateZ(s * -0.25); inner.translate(cx + s * 0.055, 0.97, hz + 0.012); rigid("Head", inner, clothMaterial("#f2a8c4")); }
+    } else if (p.hat === "maid") {
+      const band = new THREE.TorusGeometry(0.08, 0.01, 8, 24, Math.PI); band.rotateY(Math.PI / 2); band.translate(cx, 0.905, hz); rigid("Head", band, clothMaterial("#f4f0ea"));
+      for (const s of [1, -1]) { const g = new THREE.ConeGeometry(0.018, 0.04, 4); g.rotateZ(s * 1.35); g.scale(1, 1, 0.45); g.translate(cx + s * 0.03, 0.96, hz + 0.01); rigid("Head", g, clothMaterial("#f4f0ea")); }
+    } else if (p.hat === "bunny") {
+      const band = new THREE.TorusGeometry(0.082, 0.008, 8, 24, Math.PI); band.rotateY(Math.PI / 2); band.translate(cx, 0.9, hz); rigid("Head", band, hatMat);
+      for (const s of [1, -1]) { const ear = new THREE.CylinderGeometry(0.014, 0.018, 0.11, 10); ear.rotateZ(s * -0.18); ear.translate(cx + s * 0.045, 1.0, hz); rigid("Head", ear, hatMat); const tip = new THREE.SphereGeometry(0.015, 10, 8); tip.translate(cx + s * 0.055, 1.055, hz); rigid("Head", tip, hatMat); }
+    } else if (p.hat === "beanie") {
+      const g = new THREE.SphereGeometry(0.088, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55); g.scale(1, 0.85, 1); g.translate(cx, 0.905, hz); rigid("Head", g, hatMat);
+      const band = new THREE.CylinderGeometry(0.089, 0.09, 0.024, 24, 1, true); band.translate(cx, 0.912, hz); rigid("Head", band, clothMaterial(altHex));
+    } else if (p.hat === "cap") {
+      const g = new THREE.SphereGeometry(0.086, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.5); g.scale(1, 0.8, 1.05); g.translate(cx, 0.908, hz); rigid("Head", g, hatMat);
+      const brim = new THREE.CylinderGeometry(0.075, 0.075, 0.006, 20, 1, false, -0.7, 1.4); brim.scale(1, 1, 1.3); brim.translate(cx, 0.918, hz + 0.04); rigid("Head", brim, clothMaterial(altHex));
+    } else if (p.hat === "beret") {
+      const g = new THREE.SphereGeometry(0.095, 20, 12); g.scale(1.05, 0.32, 1.05); g.rotateZ(0.18); g.translate(cx + 0.01, 0.945, hz); rigid("Head", g, hatMat);
+      sph("Head", 0.008, cx + 0.01, 0.975, hz, hatMat);
+    } else if (p.hat === "crown") {
+      const band = new THREE.CylinderGeometry(0.062, 0.066, 0.026, 20, 1, true); band.translate(cx, 0.955, hz); rigid("Head", band, goldMat);
+      for (let i = 0; i < 6; i++) { const t = (i / 6) * Math.PI * 2; const sp = new THREE.ConeGeometry(0.009, 0.03, 4); sp.translate(cx + Math.cos(t) * 0.062, 0.982, hz + Math.sin(t) * 0.062); rigid("Head", sp, goldMat); }
+      sph("Head", 0.007, cx, 0.955, hz + 0.065, metal("#8a5cff", "#8a5cff"), 1);
+    } else if (p.hat === "witch") {
+      const brim = new THREE.CylinderGeometry(0.21, 0.215, 0.012, 40); brim.translate(cx, hy, hz); rigid("Head", brim, hatMat);
+      const cone = new THREE.ConeGeometry(0.115, 0.27, 32, 6, true); cone.translate(cx, hy + 0.135, hz); rigid("Head", cone, hatMat);
+      const band = new THREE.CylinderGeometry(0.113, 0.116, 0.03, 32, 1, true); band.translate(cx, hy + 0.02, hz); rigid("Head", band, clothMaterial(altHex));
+    }
+  }
+  // ---- boot chains + toe studs ----
+  const bStyle = (spec.boots && spec.boots.style) || "";
+  if (bStyle === "platform" || bStyle === "chunky" || bStyle === "knee" || bStyle === "thighhigh") {
+    for (const s of [1, -1]) {
+      const calf = s > 0 ? "L_Calf" : "R_Calf", foot = s > 0 ? "L_Foot" : "R_Foot";
+      const ax = cx + s * 0.036, az = cz - 0.032;
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2;
+        const link = new THREE.TorusGeometry(0.006, 0.002, 6, 10);
+        link.rotateY(i % 2 ? 0.6 : -0.6);
+        link.translate(ax + Math.cos(a) * 0.042, 0.095, az + Math.sin(a) * 0.044);
+        blend(calf, foot, (x, y) => Math.max(0, Math.min(1, (0.11 - y) / 0.05)), link, chainMat, i * 0.4);
+      }
+      for (let i = 0; i < 3; i++) sph(foot, 0.004, ax + (i - 1) * 0.016, 0.045, az + 0.075, buckleMat, i);
+    }
+  }
+  return list;
+}
+
+export function buildGarments(base, spec, body, outfitId) {
   // body: the WEARER's radius profile (BODY = Aimmianna's by default).
   // A guest with a different build needs her own profile or the skirt
   // sits on the wrong axis and her legs poke out (Autumn, 2.4.39).
@@ -2090,6 +2442,10 @@ export function buildGarments(base, spec, body) {
       list.push(skinned(base, rigidGeometry(sk, "Hip", strap), metal("#c8ccd4")));
     }
   }
+  // 2.4.89: ultra-detail pieces (straps/chains/studs/cuffs/hats/
+  // lace/rips/sparkle) ride her bones on top of the garments.
+  try { for (const m of buildUltraDetail(base, spec, body, outfitId)) list.push(m); }
+  catch (e) { console.warn("Ultra wardrobe detail unavailable; base garments still show.", e); }
   return list;
 }
 
@@ -2375,7 +2731,17 @@ export const WEAPONS_3D = {
   // exotic
   claws:   { label: "Crow Claws", type: "claws", tier: "epic", desc: "Three curved claws from a black gauntlet — her little crow's gift", blade: "#d9dde6", edge: "#5d2a8f", gem: "#5d2a8f", grip: "#14101c", guard: "#c9a24a", len: 0.14 },
   chakram: { label: "Halo Chakram", type: "chakram", tier: "legendary", desc: "A ring blade like a fallen halo, gold and sharp", blade: "#e8c85a", edge: "#ffd97a", gem: "#e8a83a", grip: "#3a2a12", guard: "#c9a24a", len: 0.16 },
-  chain_whip: { label: "Chain of Thorns", type: "whip", tier: "rare", desc: "A chain whip ending in a thorned weight", blade: "#8a8a96", edge: "#9c0c1a", gem: "#9c0c1a", grip: "#241418", guard: "#5a4a52", len: 0.4 }
+  chain_whip: { label: "Chain of Thorns", type: "whip", tier: "rare", desc: "A chain whip ending in a thorned weight", blade: "#8a8a96", edge: "#9c0c1a", gem: "#9c0c1a", grip: "#241418", guard: "#5a4a52", len: 0.4 },
+  // 2.4.89: oversized epic designs — Final Fantasy / Quest 64 scale,
+  // glamorous shine, each with its own special attack.
+  moonfall_greatsword: { label: "Moonfall Greatsword", type: "greatsword", tier: "mythic", desc: "A cathedral-wide moonsteel greatsword wreathed in violet starlight", blade: "#e8ecf6", edge: "#b49bff", gem: "#8a5cff", grip: "#1c1428", guard: "#c9a24a", len: 0.62, special: "Moonfall Waltz", specialDesc: "A spinning moonlit arc that strikes every foe and leaves starlight burning on them" },
+  starlight_rapier: { label: "Starlight Rapier", type: "rapier", tier: "legendary", desc: "A needle of fallen starlight with a rose-gold guard", blade: "#f4f6ff", edge: "#ffd97a", gem: "#e8a83a", grip: "#241428", guard: "#c9a24a", len: 0.44, special: "Starfall Pierce", specialDesc: "Seven starlight thrusts in one breath; the last one always finds the weak point" },
+  rose_reaper: { label: "Rose Reaper Scythe", type: "scythe", tier: "legendary", desc: "A tall scythe grown from black roses, petals drifting off the blade", blade: "#e8e2f4", edge: "#f0506e", gem: "#b01a30", grip: "#140a18", guard: "#8c1020", len: 0.64, special: "Petal Requiem", specialDesc: "A sweeping harvest of rose petals that heals her for part of the damage dealt" },
+  celestial_staff: { label: "Celestial Staff", type: "staff", tier: "mythic", desc: "A towering staff crowned with a caged miniature moon", blade: "#b49bff", edge: "#e8e2ff", gem: "#a55eea", grip: "#2a2438", guard: "#c9a24a", len: 0.62, special: "Lunar Benediction", specialDesc: "Moonlight mends the whole party and raises Spirit for the rest of the battle" },
+  dragon_axe: { label: "Dragonbone Axe", type: "axe", tier: "legendary", desc: "An axe hewn from a dragon's rib, ember-heart still beating in the head", blade: "#e8dcc8", edge: "#ff7a3a", gem: "#ff5a2a", grip: "#3a2418", guard: "#6b4428", len: 0.42, special: "Ember Cleave", specialDesc: "A cleaving blow that cracks armor and leaves embers burning in the wound" },
+  halo_bow: { label: "Halo Longbow", type: "bow", tier: "mythic", desc: "A bow bent from a fallen halo, strung with light itself", blade: "#f0e6c8", edge: "#ffd97a", gem: "#e8a83a", grip: "#3a2a12", guard: "#c9a24a", len: 0.68, special: "Judgment Rain", specialDesc: "A volley of halo-lit arrows rains over every enemy on the field" },
+  crystal_chakram: { label: "Crystal Chakram", type: "chakram", tier: "mythic", desc: "A ring of living crystal that sings as it spins", blade: "#bfe0ea", edge: "#4ad8c8", gem: "#1a9a8a", grip: "#14242c", guard: "#c9a24a", len: 0.24, special: "Tide Song", specialDesc: "The chakram orbits her, striking twice and raising her Dodge" },
+  void_daggers: { label: "Void Twin Fangs", type: "twin", tier: "mythic", desc: "Twin void-black fangs that leave violet afterimages", blade: "#14101c", edge: "#a55eea", gem: "#a55eea", grip: "#0a0812", guard: "#5d2a8f", len: 0.22, special: "Void Waltz", specialDesc: "A blink-step flurry — she is everywhere at once, and hard to hit after" }
 };
 export const hasWeapon3D = (name) => Object.prototype.hasOwnProperty.call(WEAPONS_3D, name);
 export const WEAPON_MAX_LEVEL = 5;
@@ -2395,7 +2761,20 @@ export function buildWeapon(base, name, level) {
   const right = W.type !== "bow" && W.type !== "crossbow";
   const gx = right ? -0.118 : 0.12, gy = 0.405, gz = 0.075;  // where her fist closes
   const bone = right ? "R_Hand" : "L_Hand";
-  const add = (geo, mat) => { geo.computeVertexNormals(); list.push(skinned(base, rigidGeometry(sk, bone, geo), mat)); };
+  // 2.4.89: oversized epic scale (Tony: "weapons bigger, standout,
+  // exquisite, oversized Final Fantasy / Quest 64 style"). The
+  // whole design scales around her fist by tier + upgrade level,
+  // so a mythic blade towers over her and even a dagger reads
+  // big and glamorous instead of a toy.
+  const epicScale = 1.12 + rank * 0.24 + lvl * 0.06 + ((W.len || 0.3) < 0.2 ? 0.35 : 0);
+  const add = (geo, mat, glint) => {
+    geo.translate(-gx, -gy, -gz); geo.scale(epicScale, epicScale, epicScale); geo.translate(gx, gy, gz);
+    geo.computeVertexNormals();
+    const m = skinned(base, rigidGeometry(sk, bone, geo), mat);
+    if (glint != null) m.userData.glint = glint;
+    list.push(m);
+    return m;
+  };
   const at = (geo, x, y, z) => { geo.translate(gx + x, gy + y, gz + z); return geo; };
   const bladeM = metal(W.blade), edgeM = metal(W.edge, W.edge), gripM = metal(W.grip), guardM = metal(W.guard), gemM = metal(W.gem, W.gem);
   const glowEdge = power >= 2, hasGem = power >= 1, hasRunes = power >= 4, hasShards = power >= 6, hasAura = power >= 8;
@@ -2638,6 +3017,254 @@ export function buildWeapon(base, name, level) {
       break;
     }
     default: swordLike(W.len || 0.3, 0.013, 0, 0.07); break;
+  }
+  // 2.4.89: glamour shine — a halo ring + orbiting sparkle gems
+  // that glint as she moves (the world tick animates userData.glint
+  // materials). Epic and up always shine; upgrades bring it sooner.
+  if (power >= 2) {
+    const midY = W.type === "staff" || W.type === "orb" || W.type === "scythe" ? 0.3 : -0.22;
+    const ring = new THREE.TorusGeometry(0.055 + rank * 0.008, 0.0028, 6, 36);
+    ring.rotateX(Math.PI / 2.6);
+    add(at(ring, 0, midY, 0), edgeM, 0);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.4;
+      const s = new THREE.OctahedronGeometry(0.008, 0);
+      s.scale(1, 1.8, 0.5);
+      add(at(s, Math.cos(a) * 0.065, midY + Math.sin(a * 2) * 0.025, Math.sin(a) * 0.065), gemM, i * 1.1);
+    }
+    if (power >= 5) {
+      const crown = new THREE.TorusGeometry(0.035, 0.0022, 6, 28);
+      crown.rotateX(Math.PI / 3);
+      add(at(crown, 0, midY + 0.09, 0), guardM, 2.2);
+    }
+  }
+  return list;
+}
+
+/* -------------------------------------------------------------- epic gear (2.4.89)
+   Tony: "unique epic gear, high-design glamorous big standout
+   shine; abilities special when matching set pieces; stats —
+   Armor/defence, toughness, spirit with abilities, dodge,
+   Health, Recover; complete set + weapon special armor bonus
+   adds Glamour, bonuses, special Attack, Special, Style Points."
+   Sets pair a weapon with armor + trinket; wearing 2 pieces
+   grants the 2-piece bonus, the full set grants the special
+   attack + Glamour surge. Stats feed the collection screen and
+   Emberfall battles (rpg-data mirrors these numbers). */
+export const GEAR_STAT_KEYS = ["attack", "special", "armor", "toughness", "spirit", "dodge", "health", "recover", "glamour", "style"];
+export const GEAR_STAT_LABELS = { attack: "Attack", special: "Special", armor: "Armor", toughness: "Toughness", spirit: "Spirit", dodge: "Dodge", health: "Health", recover: "Recover", glamour: "Glamour", style: "Style Points" };
+const TYPE_SPECIALS = {
+  sword: ["Moonlit Arc", "A crescent arc of moonlight that cuts through guard"],
+  katana: ["Crimson Draw", "One draw, one cut — bonus damage to a fresh foe"],
+  rapier: ["Rose Thrust", "A precise thrust that ignores part of the foe's armor"],
+  dagger: ["Vampire Kiss", "A quick strike that returns a little health to her"],
+  twin: ["Twin Waltz", "Two blades, two hits, and a step out of reach"],
+  greatsword: ["Cathedral Slam", "An overhead slam that shakes the whole field"],
+  gunblade: ["Trigger Break", "Blade and shot together — a burst that cracks armor"],
+  axe: ["Ember Cleave", "A cleaving blow that leaves embers burning"],
+  hammer: ["Gravemace Drop", "A crushing drop that staggers the foe"],
+  mace: ["Thorn Flurry", "A flurry of flanged strikes"],
+  spear: ["Starfall Dive", "A diving spear strike from above"],
+  halberd: ["Reaper Sweep", "A wide sweep that hits every foe in reach"],
+  trident: ["Tide Surge", "A surge of deep-sea force that pushes foes back"],
+  staff: ["Amethyst Bloom", "Violet magic blooms — damage and a Spirit lift"],
+  wand: ["Star Spark", "A bright spark of raw magic"],
+  orb: ["Ember Nova", "The orb erupts in a nova of embers"],
+  scepter: ["Night Decree", "A royal decree of violet night-magic"],
+  scythe: ["Soul Harvest", "A harvesting sweep that feeds on the fallen"],
+  bow: ["Nightshade Volley", "A volley of silver-strung arrows"],
+  crossbow: ["Gravebolt", "A grave-iron bolt that pierces armor"],
+  claws: ["Crow Rend", "Three raking slashes from her crow's gift"],
+  chakram: ["Halo Orbit", "The ring blade orbits, striking twice"],
+  whip: ["Thorn Lash", "A lashing chain that leaves thorns behind"]
+};
+export function weaponStats(name, level = 0) {
+  const W = WEAPONS_3D[name];
+  if (!W || name === "none") return { attack: 0, special: 0, armor: 0, toughness: 0, spirit: 0, dodge: 0, health: 0, recover: 0, glamour: 0, style: 0, specialName: "", specialDesc: "" };
+  const rank = (WEAPON_TIERS[W.tier] || WEAPON_TIERS.common).rank;
+  const lvl = Math.max(0, Math.min(WEAPON_MAX_LEVEL, level | 0));
+  const typeBase = { greatsword: 22, scythe: 20, halberd: 20, hammer: 19, axe: 18, katana: 17, sword: 16, spear: 16, trident: 17, gunblade: 17, rapier: 15, twin: 15, bow: 15, crossbow: 15, claws: 14, dagger: 12, mace: 13, staff: 12, orb: 13, scepter: 12, chakram: 14, whip: 13, wand: 9 }[W.type] || 12;
+  const magic = ["staff", "wand", "orb", "scepter"].indexOf(W.type) !== -1;
+  const sp = W.special ? [W.special, W.specialDesc || ""] : (TYPE_SPECIALS[W.type] || ["Special Attack", "A signature strike"]);
+  return {
+    attack: typeBase + rank * 4 + lvl * 2,
+    special: (magic ? 18 : 10) + rank * 5 + lvl * 3,
+    armor: rank * 2 + lvl,
+    toughness: rank * 2 + lvl,
+    spirit: (magic ? 14 : 5) + rank * 3 + lvl * 2,
+    dodge: (W.type === "rapier" || W.type === "twin" || W.type === "dagger" || W.type === "claws" ? 8 : 2) + rank + lvl,
+    health: rank * 6 + lvl * 4,
+    recover: rank + lvl,
+    glamour: rank * 7 + lvl * 2 + (rank >= 3 ? 10 : 0),
+    style: rank * 12 + lvl * 5,
+    specialName: sp[0], specialDesc: sp[1]
+  };
+}
+export const GEAR_SETS_3D = {
+  moonsteel: { label: "Moonsteel Regalia", weapon: "moonfall_greatsword", armorName: "Moonsteel Plate", trinketName: "Moonstone Charm", color: "#d9dde6", accent: "#8a5cff", gem: "#8a5cff", desc: "Silver moonsteel plate over violet silk, crowned with a moonstone circlet", stats: { armor: 22, toughness: 16, spirit: 14, dodge: 6, health: 42, recover: 5, glamour: 30, style: 36 }, bonus2: { armor: 6, glamour: 8 }, bonus3: { special: 12, glamour: 14, style: 20 }, specialName: "Moonfall Waltz", specialDesc: "Full set: her special becomes a spinning moonlit arc striking every foe" },
+  crimson_rose: { label: "Crimson Rose Court", weapon: "katana", armorName: "Rose Thorn Armor", trinketName: "Blood Rose Brooch", color: "#2a0f16", accent: "#c01535", gem: "#b01a30", desc: "Black thorned plate with crimson rose enamel and a blood-red brooch", stats: { armor: 16, toughness: 12, spirit: 10, dodge: 14, health: 30, recover: 7, glamour: 26, style: 34 }, bonus2: { dodge: 6, recover: 3 }, bonus3: { special: 10, recover: 5, style: 18 }, specialName: "Petal Requiem", specialDesc: "Full set: her special harvests rose petals and heals her" },
+  emberfall: { label: "Emberfall Oracle", weapon: "orb_staff", armorName: "Ember Oracle Robes", trinketName: "Ember Heart", color: "#3a1a12", accent: "#ff7a3a", gem: "#ff5a2a", desc: "Ember-threaded robes with gold oracle rings and a living ember heart", stats: { armor: 12, toughness: 10, spirit: 26, dodge: 8, health: 34, recover: 8, glamour: 28, style: 32 }, bonus2: { spirit: 8, recover: 3 }, bonus3: { special: 14, spirit: 8, style: 18 }, specialName: "Ember Nova", specialDesc: "Full set: her special erupts as an ember nova over all foes" },
+  soulharvest: { label: "Soulharvest Reaper", weapon: "soul_scythe", armorName: "Reaper Shroud Plate", trinketName: "Soul Gem", color: "#140a18", accent: "#f0506e", gem: "#f0506e", desc: "Void-black reaper plate, soul-gems burning pink at the shoulders", stats: { armor: 18, toughness: 14, spirit: 18, dodge: 10, health: 38, recover: 6, glamour: 32, style: 40 }, bonus2: { spirit: 6, glamour: 8 }, bonus3: { special: 12, health: 16, style: 22 }, specialName: "Soul Harvest", specialDesc: "Full set: her special reaps every foe and feeds on the fallen" },
+  starfall: { label: "Starfall Vanguard", weapon: "spear", armorName: "Starfall Mail", trinketName: "Fallen Star Pendant", color: "#2a2438", accent: "#aac8e8", gem: "#7ab8e8", desc: "Midnight mail inlaid with fallen-star silver, a star pendant at her throat", stats: { armor: 20, toughness: 18, spirit: 12, dodge: 12, health: 40, recover: 5, glamour: 24, style: 30 }, bonus2: { toughness: 6, dodge: 4 }, bonus3: { special: 10, armor: 6, style: 16 }, specialName: "Starfall Dive", specialDesc: "Full set: her special dives from the stars onto the strongest foe" },
+  nightshade: { label: "Nightshade Huntress", weapon: "halo_bow", armorName: "Nightshade Leathers", trinketName: "Halo Feather", color: "#1c1420", accent: "#ffd97a", gem: "#e8a83a", desc: "Black huntress leathers with gold halo trim and a feather of light", stats: { armor: 14, toughness: 12, spirit: 12, dodge: 18, health: 30, recover: 6, glamour: 30, style: 38 }, bonus2: { dodge: 7, style: 8 }, bonus3: { special: 12, dodge: 6, style: 20 }, specialName: "Judgment Rain", specialDesc: "Full set: her special rains halo-lit arrows over every foe" },
+  buster: { label: "Buster Colossus", weapon: "buster", armorName: "Colossus Plate", trinketName: "Materia Core", color: "#3a3440", accent: "#b49bff", gem: "#8a5cff", desc: "Massive riveted plate with glowing materia cores — built to match the blade", stats: { armor: 26, toughness: 22, spirit: 8, dodge: 4, health: 52, recover: 4, glamour: 22, style: 28 }, bonus2: { armor: 7, toughness: 5 }, bonus3: { special: 10, health: 18, style: 16 }, specialName: "Cathedral Slam", specialDesc: "Full set: her special slams the field and staggers every foe" }
+};
+export function gearSetTotals(setId, pieces, weaponLevel = 0) {
+  const set = GEAR_SETS_3D[setId];
+  const zero = { attack: 0, special: 0, armor: 0, toughness: 0, spirit: 0, dodge: 0, health: 0, recover: 0, glamour: 0, style: 0 };
+  if (!set) return { ...zero, pieces: 0, specialName: "", specialDesc: "" };
+  const has = { weapon: !!(pieces && pieces.weapon), armor: !!(pieces && pieces.armor), trinket: !!(pieces && pieces.trinket) };
+  const count = (has.weapon ? 1 : 0) + (has.armor ? 1 : 0) + (has.trinket ? 1 : 0);
+  const out = { ...zero, pieces: count, specialName: "", specialDesc: "" };
+  const addStats = (src, scale = 1) => { for (const k of GEAR_STAT_KEYS) if (src && src[k]) out[k] += Math.round(src[k] * scale); };
+  if (has.weapon) addStats(weaponStats(set.weapon, weaponLevel));
+  if (has.armor) addStats(set.stats, 0.75);
+  if (has.trinket) addStats(set.stats, 0.35);
+  if (count >= 2) addStats(set.bonus2);
+  if (count >= 3) { addStats(set.bonus3); out.specialName = set.specialName; out.specialDesc = set.specialDesc; }
+  else if (has.weapon) { const ws = weaponStats(set.weapon, weaponLevel); out.specialName = ws.specialName; out.specialDesc = ws.specialDesc; }
+  return out;
+}
+/* Equipped armor ON her figure: pauldrons, chest plate, belt +
+   tassets, a cape that blends spine->hip so it flows when she
+   walks, a circlet, arm guards, and floating glamour shards. */
+export function buildGearArmor(base, setId) {
+  const list = [];
+  const set = GEAR_SETS_3D[setId];
+  if (!base?.isSkinnedMesh || !set) return list;
+  const sk = base.skeleton;
+  const plate = metal(set.color);
+  const trim = metal(set.accent, set.accent);
+  const gemM = metal(set.gem, set.gem);
+  const capeMat = clothMaterial(set.color);
+  const push = (geo, mat, glint) => { geo.computeVertexNormals(); const m = skinned(base, geo, mat); if (glint != null) m.userData.glint = glint; list.push(m); };
+  const rigid = (bone, geo, mat, glint) => push(rigidGeometry(sk, bone, geo), mat, glint);
+  const blend = (a, b, fn, geo, mat, glint) => push(blendGeometry(sk, geo, a, b, fn), mat, glint);
+  for (const s of [1, -1]) {
+    const sh = s > 0 ? "L_UpperArm" : "R_UpperArm";
+    const pauldron = new THREE.SphereGeometry(0.052, 16, 12);
+    pauldron.scale(1.15, 0.75, 1.15); pauldron.translate(0.006 + s * 0.105, 0.715, 0.04);
+    rigid(sh, pauldron, plate);
+    const rim = new THREE.TorusGeometry(0.05, 0.005, 6, 20);
+    rim.rotateX(Math.PI / 2); rim.translate(0.006 + s * 0.105, 0.7, 0.04);
+    rigid(sh, rim, trim, s);
+    const spike = new THREE.ConeGeometry(0.008, 0.03, 6);
+    spike.translate(0.006 + s * 0.105, 0.755, 0.04);
+    rigid(sh, spike, trim);
+    const guard = new THREE.CylinderGeometry(0.03, 0.032, 0.07, 14, 1, true);
+    guard.translate(s * 0.148, 0.55, 0.05);
+    rigid(s > 0 ? "L_Forearm" : "R_Forearm", guard, plate);
+    const tasset = new THREE.BoxGeometry(0.07, 0.09, 0.008);
+    tasset.rotateX(0.15); tasset.translate(0.006 + s * 0.07, 0.47, 0.085);
+    blend("Hip", s > 0 ? "L_Thigh" : "R_Thigh", (x, y) => Math.max(0, Math.min(1, (0.5 - y) / 0.08)), tasset, plate);
+  }
+  const chest = new THREE.CylinderGeometry(0.095, 0.085, 0.11, 24, 1, true, Math.PI * 0.18, Math.PI * 0.64);
+  chest.rotateY(Math.PI / 2); chest.scale(1, 1, 0.92); chest.translate(0.006, 0.645, 0.04);
+  rigid("Spine02", chest, plate);
+  const chestGem = new THREE.OctahedronGeometry(0.014, 0);
+  chestGem.scale(1, 1.4, 0.6); chestGem.translate(0.006, 0.645, 0.125);
+  rigid("Spine02", chestGem, gemM, 0);
+  const belt = new THREE.TorusGeometry(0.104, 0.01, 8, 32);
+  belt.rotateX(Math.PI / 2); belt.scale(1, 1, 0.9); belt.translate(0.006, 0.545, 0.04);
+  rigid("Hip", belt, trim, 1);
+  const buckle = new THREE.OctahedronGeometry(0.013, 0);
+  buckle.scale(1, 1.3, 0.6); buckle.translate(0.006, 0.545, 0.135);
+  rigid("Hip", buckle, gemM, 2);
+  const cape = new THREE.BoxGeometry(0.17, 0.34, 0.006);
+  cape.translate(0.006, 0.55, -0.055);
+  blend("Spine02", "Hip", (x, y) => Math.max(0, Math.min(1, (0.72 - y) / 0.3)), cape, capeMat);
+  const circlet = new THREE.TorusGeometry(0.068, 0.004, 6, 28);
+  circlet.rotateX(Math.PI / 2.2); circlet.translate(0.006, 0.93, 0.05);
+  rigid("Head", circlet, trim, 3);
+  const circletGem = new THREE.OctahedronGeometry(0.009, 0);
+  circletGem.translate(0.006, 0.925, 0.115);
+  rigid("Head", circletGem, gemM, 4);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + 0.5;
+    const shard = new THREE.OctahedronGeometry(0.009, 0);
+    shard.scale(1, 1.9, 0.5);
+    shard.translate(0.006 + Math.cos(a) * 0.13, 0.72 + Math.sin(a * 2) * 0.03, 0.04 + Math.sin(a) * 0.11);
+    rigid("Spine02", shard, gemM, i * 1.3);
+  }
+  return list;
+}
+
+/* -------------------------------------------------------------- hand props (2.4.89)
+   Pose assignments carry props she actually holds: a book, a
+   mug, a flower, a phone, an umbrella, a plush, a microphone, a
+   camera, a heart, a star wand. Skinned to her hand bone like
+   her weapons, so they move with her pose. */
+export const HAND_PROPS_3D = {
+  none: { label: "No prop" },
+  book: { label: "Book" },
+  mug: { label: "Coffee mug" },
+  flower: { label: "Rose" },
+  phone: { label: "Phone" },
+  umbrella: { label: "Umbrella" },
+  plush: { label: "Plush crow" },
+  mic: { label: "Microphone" },
+  camera: { label: "Camera" },
+  heart: { label: "Heart" },
+  starwand: { label: "Star wand" },
+  fan: { label: "Lace fan" },
+  teacup: { label: "Teacup" }
+};
+export function buildHandProp(base, propId) {
+  const list = [];
+  if (!base?.isSkinnedMesh || !propId || propId === "none" || !HAND_PROPS_3D[propId]) return list;
+  const sk = base.skeleton;
+  const gx = -0.118, gy = 0.405, gz = 0.075; // her right fist, same anchor as weapons
+  const add = (geo, mat, glint) => { geo.computeVertexNormals(); const m = skinned(base, rigidGeometry(sk, "R_Hand", geo), mat); if (glint != null) m.userData.glint = glint; list.push(m); };
+  const at = (geo, x, y, z) => { geo.translate(gx + x, gy + y, gz + z); return geo; };
+  if (propId === "book") {
+    add(at(new THREE.BoxGeometry(0.07, 0.095, 0.014), 0, -0.01, 0.045), clothMaterial("#5c1022"));
+    add(at(new THREE.BoxGeometry(0.062, 0.087, 0.016), 0.002, -0.01, 0.046), clothMaterial("#efe6d4"));
+    add(at(new THREE.BoxGeometry(0.004, 0.087, 0.017), 0, -0.01, 0.046), clothMaterial("#c9a24a"));
+  } else if (propId === "mug" || propId === "teacup") {
+    add(at(new THREE.CylinderGeometry(0.02, 0.016, 0.028, 16), 0, -0.005, 0.04), clothMaterial(propId === "mug" ? "#8c1020" : "#efe6d4", { shine: true }));
+    add(at(new THREE.TorusGeometry(0.011, 0.003, 6, 14, Math.PI), 0.022, -0.005, 0.04), clothMaterial(propId === "mug" ? "#8c1020" : "#efe6d4"));
+    add(at(new THREE.CylinderGeometry(0.017, 0.017, 0.003, 16), 0, 0.01, 0.04), clothMaterial("#3a2418"));
+  } else if (propId === "flower") {
+    add(at(new THREE.CylinderGeometry(0.002, 0.002, 0.09, 6), 0, 0.02, 0.03), clothMaterial("#2a5a2a"));
+    add(at(new THREE.SphereGeometry(0.014, 12, 10), 0, 0.07, 0.03), clothMaterial("#b01a30"));
+    add(at(new THREE.SphereGeometry(0.009, 10, 8), 0, 0.078, 0.036), clothMaterial("#f0506e"));
+    add(at(new THREE.ConeGeometry(0.008, 0.02, 6).rotateZ(0.8), 0.012, 0.02, 0.03), clothMaterial("#2a5a2a"));
+  } else if (propId === "phone") {
+    add(at(new THREE.BoxGeometry(0.032, 0.06, 0.005), 0, -0.005, 0.04), clothMaterial("#121014", { shine: true }));
+    const screen = clothMaterial("#8a5cff"); screen.emissive.set("#8a5cff"); screen.emissiveIntensity = 0.9;
+    add(at(new THREE.BoxGeometry(0.027, 0.052, 0.006), 0, -0.005, 0.04), screen, 1);
+  } else if (propId === "umbrella") {
+    add(at(new THREE.CylinderGeometry(0.003, 0.003, 0.3, 8), 0, 0.08, 0.02), clothMaterial("#2a2a30"));
+    const canopy = new THREE.ConeGeometry(0.13, 0.05, 16, 1, true);
+    add(at(canopy, 0, 0.24, 0.02), clothMaterial("#5d2a8f"));
+    add(at(new THREE.SphereGeometry(0.008, 8, 6), 0, 0.27, 0.02), metal("#c9a24a"), 2);
+  } else if (propId === "plush") {
+    add(at(new THREE.SphereGeometry(0.028, 14, 12), 0, -0.01, 0.045), clothMaterial("#17101a"));
+    add(at(new THREE.SphereGeometry(0.018, 12, 10), 0, 0.022, 0.05), clothMaterial("#17101a"));
+    add(at(new THREE.ConeGeometry(0.006, 0.02, 6).rotateX(Math.PI / 2), 0, 0.02, 0.07), clothMaterial("#e8a83a"));
+    add(at(new THREE.SphereGeometry(0.004, 8, 6), -0.008, 0.026, 0.065), clothMaterial("#f0506e"), 1);
+    add(at(new THREE.SphereGeometry(0.004, 8, 6), 0.008, 0.026, 0.065), clothMaterial("#f0506e"), 2);
+  } else if (propId === "mic") {
+    add(at(new THREE.CylinderGeometry(0.006, 0.007, 0.07, 10), 0, 0.01, 0.03), clothMaterial("#1c1a20", { shine: true }));
+    add(at(new THREE.SphereGeometry(0.016, 14, 12), 0, 0.055, 0.03), metal("#8a8a96"), 1);
+  } else if (propId === "camera") {
+    add(at(new THREE.BoxGeometry(0.05, 0.032, 0.02), 0, -0.005, 0.045), clothMaterial("#1c1a20", { shine: true }));
+    add(at(new THREE.CylinderGeometry(0.011, 0.011, 0.012, 14).rotateX(Math.PI / 2), 0, -0.005, 0.06), metal("#3a3440"), 1);
+    add(at(new THREE.BoxGeometry(0.01, 0.006, 0.006), 0.015, 0.014, 0.045), metal("#c8ccd4"));
+  } else if (propId === "heart") {
+    const h = new THREE.SphereGeometry(0.02, 14, 12); h.scale(1, 1.1, 0.55);
+    add(at(h, 0, 0.01, 0.04), metal("#b01a30", "#f0506e"), 0);
+    add(at(new THREE.ConeGeometry(0.014, 0.025, 10).rotateX(Math.PI), 0, -0.015, 0.04), metal("#b01a30", "#f0506e"), 1);
+  } else if (propId === "starwand") {
+    add(at(new THREE.CylinderGeometry(0.0025, 0.0035, 0.14, 8), 0, 0.03, 0.03), clothMaterial("#efe6d4"));
+    const star = new THREE.OctahedronGeometry(0.016, 0); star.scale(1, 1.5, 0.4);
+    add(at(star, 0, 0.11, 0.03), metal("#e8c85a", "#ffd97a"), 0);
+    add(at(new THREE.TorusGeometry(0.02, 0.002, 6, 18).rotateX(Math.PI / 2.5), 0, 0.11, 0.03), metal("#c9a24a"), 2);
+  } else if (propId === "fan") {
+    const fan = new THREE.CylinderGeometry(0.055, 0.055, 0.003, 16, 1, false, -0.6, 1.2);
+    fan.rotateX(Math.PI / 2);
+    add(at(fan, 0, 0.01, 0.04), clothPatternMaterial("lace", "#121014", "#c0c0c8"));
+    add(at(new THREE.BoxGeometry(0.006, 0.03, 0.004), 0, -0.02, 0.04), metal("#c9a24a"));
   }
   return list;
 }
