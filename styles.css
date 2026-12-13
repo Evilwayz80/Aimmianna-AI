@@ -1209,3 +1209,56 @@ body.wallpaper .sp-dock, body.wallpaper .tv-ov.pip { bottom: calc(var(--safe-b) 
 .weapon-row { display: flex; gap: 8px; }
 .weapon-row .wide-btn { flex: 1; }
 .weapon-upgrade:disabled { opacity: 0.45; }
+
+/* ---------- 2.4.89: bigger chat box (Tony: "so i can see what im typing") ---------- */
+.chat-row { align-items: flex-end; flex-wrap: wrap; }
+.chat-row textarea#chatInput {
+  flex: 1 1 180px; margin: 0; min-height: 58px; max-height: 160px;
+  font-size: 17px; line-height: 1.45; padding: 10px 12px;
+  resize: none; overflow-y: auto; border-radius: 14px;
+  direction: ltr; unicode-bidi: plaintext;
+}
+.chat-row #sendBtn { min-height: 52px; padding: 0 18px; font-size: 16px; align-self: flex-end; }
+.chat-row #micBtn, .chat-row #attachBtn { align-self: flex-end; margin-bottom: 8px; }
+.chat-row #emojiBtn, .chat-row #fileBtn, .chat-row #lookBtn, .chat-row #voiceNoteBtn { align-self: flex-end; margin-bottom: 4px; }
+
+/* ---------- 2.4.89: 3D viewer + assignments ---------- */
+.viewer-pad { margin-top: 8px; }
+.viewer-pad input[type="range"] { width: 100%; min-height: 36px; }
+.assignment-card { border: 1px solid var(--border); border-radius: 12px; padding: 10px; background: rgba(255,255,255,0.03); text-align: left; }
+.assignment-card.active { border-color: var(--gold, #d8a84a); background: #2a1e16; }
+.assignment-card b { display: block; font-size: 15px; margin-bottom: 2px; }
+.assignment-card span { display: block; font-size: 12px; color: var(--muted, #b8a8b8); line-height: 1.35; }
+.assignment-card .style-pts { color: var(--gold, #d8a84a); font-weight: 700; }
+
+/* ---------- 2.4.89: epic gear stats + sets ---------- */
+.gear-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; margin: 8px 0; }
+.gear-stat { border: 1px solid var(--border); border-radius: 10px; padding: 7px 9px; background: rgba(255,255,255,0.03); text-align: center; }
+.gear-stat b { display: block; font-size: 17px; color: var(--gold, #d8a84a); }
+.gear-stat span { display: block; font-size: 11px; color: var(--muted, #b8a8b8); text-transform: uppercase; letter-spacing: 0.04em; }
+.gear-special { grid-column: 1 / -1; border-color: var(--gold, #d8a84a); }
+.gear-special b { font-size: 15px; }
+.gear-special span { text-transform: none; letter-spacing: 0; font-size: 12px; }
+.gear-set-card { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: rgba(255,255,255,0.03); margin-bottom: 8px; }
+.gear-set-card.equipped { border-color: var(--gold, #d8a84a); background: #2a1e16; box-shadow: 0 0 14px rgba(216,168,74,0.25); }
+.gear-set-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gear-set-head b { font-size: 16px; }
+.gear-set-pieces { font-size: 13px; color: var(--muted, #b8a8b8); margin: 4px 0; line-height: 1.45; }
+.gear-set-pieces .on { color: var(--gold, #d8a84a); font-weight: 700; }
+.gear-set-bonus { font-size: 12px; color: var(--muted, #b8a8b8); margin: 2px 0 8px; line-height: 1.45; }
+.weapon-stats { font-size: 12px; color: var(--muted, #b8a8b8); margin: 2px 0 6px; line-height: 1.5; }
+.weapon-stats b { color: var(--gold, #d8a84a); }
+
+/* ---------- 2.4.89: 3D wall album stage ---------- */
+.album-stage { width: 100%; height: 340px; perspective: 900px; overflow: hidden; position: relative; touch-action: pan-y; }
+.album-track { position: absolute; inset: 0; transform-style: preserve-3d; }
+.album-card {
+  position: absolute; left: 50%; top: 50%; width: 220px; height: 280px;
+  margin: -140px 0 0 -110px; border-radius: 12px; overflow: hidden;
+  border: 2px solid var(--gold, #d8a84a); background: #1a0f1c;
+  box-shadow: 0 14px 34px rgba(0,0,0,0.55); backface-visibility: hidden;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+.album-card img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.album-card .album-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 6px 8px; font-size: 12px; color: #f3e8d8; background: linear-gradient(transparent, rgba(10,4,14,0.85)); text-align: center; }
+.album-stage.dragging .album-card { transition: none; }
