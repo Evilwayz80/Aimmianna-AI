@@ -12,7 +12,7 @@
 
    Keys live only on this device (localStorage), never hardcoded, never logged. */
 import { createWorld, ROOMS, SPOTS, ROOM_SPOTS, roomAt, SUMMER_WARDROBE, AUTUMN_WARDROBE, TONY_WARDROBE, BUILDER_SHAPES, BUILDER_PALETTE, BUILDER_FINISHES, BUILDER_SIZES, BUILDER_FIELD, BUILDER_BUILDERS } from "./world3d.js";
-import { OUTFIT_3D, ACCESSORIES_3D, ACCESSORY_SLOTS, topCutFor, WEAPONS_3D, WEAPON_TIERS, WEAPON_MAX_LEVEL } from "./outfits3d.js"; // 2.4.86: her portrait wears the same outfit recipes as her 3D figure; 2.4.88: top cuts + her weapons collection
+import { OUTFIT_3D, ACCESSORIES_3D, ACCESSORY_SLOTS, topCutFor, WEAPONS_3D, WEAPON_TIERS, WEAPON_MAX_LEVEL, GEAR_SETS_3D, GEAR_STAT_KEYS, GEAR_STAT_LABELS, weaponStats, gearSetTotals, HAND_PROPS_3D, outfitDetailProfile } from "./outfits3d.js"; // 2.4.86: her portrait wears the same outfit recipes as her 3D figure; 2.4.88: top cuts + her weapons collection; 2.4.89: epic gear sets/stats, pose props, ultra-detail profile
 import { initDrawArt, createEasel3D, drawEasel } from "./draw.js";
 import { openMemoryLink, newPairingCode, offerPairing, claimPairing, checkRelay } from "./companion-memory.js";
 import { createLiveClient } from "./live.js"; // 2.4.23: live together (token + code helpers live on the client)
@@ -57,7 +57,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.88";
+const VERSION = "Aimmianna 3D v2.4.89";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -180,6 +180,11 @@ const DEFAULT_STATE = {
   typecastKey: "", typecastVoice: "", typecastModel: "",
   fishKey: "", fishVoice: "", elevenKey: "", elevenVoice: "",
   avatarMode: "model", avatarOutfit: "closet", avatarWeapon: "none", weaponLevels: {},
+  // 2.4.89: epic gear + Style Points + 3D viewer/assignments + album meta.
+  gearSet: "", gearPieces: { weapon: false, armor: false, trinket: false }, stylePoints: 0, styleEarned: {},
+  viewer: { assignment: "", prop: "none", life: 100, turntable: false, open: false },
+  arLife: true, arTurntable: false,
+  albumMeta: [], albumMigrated: false,
   wardrobe: { outfit: BASE_OUTFIT, hair: "", lipstick: "", eyeshadow: "", blush: "", foundation: "" },
   // Summer's wardrobe picks (2.4.14): goth emo princess, shared side only.
   summerWardrobe: { outfit: "midnight_velvet", shoes: "mary_janes", makeup: "smoky_doll", hair: "loose_waves", dye: "crimson_ends", nails: "nails_blood", tan: "tan_none", extras: "none" },
@@ -418,6 +423,20 @@ function migrateDailyCoreV51(out) {
     if (!out.nails || typeof out.nails !== "object") out.nails = freshState().nails;
     if (!out.wingsHalo || typeof out.wingsHalo !== "object") out.wingsHalo = freshState().wingsHalo; // 2.4.87
     if (!out.weaponLevels || typeof out.weaponLevels !== "object") out.weaponLevels = {}; // 2.4.88
+    if (typeof out.gearSet !== "string") out.gearSet = ""; // 2.4.89
+    if (!out.gearPieces || typeof out.gearPieces !== "object") out.gearPieces = { weapon: false, armor: false, trinket: false };
+    out.gearPieces = { weapon: !!out.gearPieces.weapon, armor: !!out.gearPieces.armor, trinket: !!out.gearPieces.trinket };
+    if (!Number.isFinite(out.stylePoints) || out.stylePoints < 0) out.stylePoints = 0;
+    if (!out.styleEarned || typeof out.styleEarned !== "object") out.styleEarned = {};
+    if (!out.viewer || typeof out.viewer !== "object") out.viewer = { assignment: "", prop: "none", life: 100, turntable: false, open: false };
+    out.viewer.life = Math.max(0, Math.min(200, Number(out.viewer.life) || 100));
+    if (typeof out.viewer.prop !== "string") out.viewer.prop = "none";
+    if (typeof out.viewer.assignment !== "string") out.viewer.assignment = "";
+    out.viewer.turntable = !!out.viewer.turntable; out.viewer.open = !!out.viewer.open;
+    if (typeof out.arLife !== "boolean") out.arLife = true;
+    if (typeof out.arTurntable !== "boolean") out.arTurntable = false;
+    if (!Array.isArray(out.albumMeta)) out.albumMeta = [];
+    if (typeof out.albumMigrated !== "boolean") out.albumMigrated = false;
     if (!out.accessories || typeof out.accessories !== "object") out.accessories = {};
     if (!out.salon || typeof out.salon !== "object") out.salon = freshState().salon;
     if (!out.job || typeof out.job !== "object") out.job = freshState().job;
@@ -2056,6 +2075,50 @@ function portraitSleeveAt(cut, x, y) {
     default: return "skin";
   }
 }
+/* 2.4.89: ultra-detail mirror — the portrait paints the same
+   straps, buckles, studs, chains, lace, sparkle and fold shading
+   her 3D figure wears (outfitDetailProfile), so previews read as
+   detailed as the apartment. Additive shading on cloth only. */
+function portraitUltraDetail(prof, x, y, c, tAlt, sh) {
+  if (!prof || c[0] === -1) return c;
+  const ax = Math.abs(x - 390);
+  let r = c[0], g2 = c[1], b = c[2];
+  // fold shading: cloth folds with the body, never flat
+  const fold = 0.93 + 0.07 * Math.sin(x * 0.11 + Math.sin(y * 0.02) * 2.2) + 0.03 * Math.sin(y * 0.045 + x * 0.03);
+  r *= fold; g2 *= fold; b *= fold;
+  const glint = [255 * sh, 232 * sh, 170 * sh];
+  const alt = [tAlt[0] * sh, tAlt[1] * sh, tAlt[2] * sh];
+  const dark = [r * 0.45, g2 * 0.45, b * 0.45];
+  if (prof.straps) {
+    if (y > 576 && y < 596 && ax < 105) { // waist strap band
+      if (ax < 11 && y > 580 && y < 592) return glint; // buckle
+      return dark;
+    }
+    if (y > 532 && y < 544 && ax < 100) return dark; // underbust strap
+    if (y > 420 && y < 452 && (Math.abs(ax - 78) < 7)) return dark; // shoulder straps
+  }
+  if (prof.studs && y > 578 && y < 594 && ax < 100 && ax > 14 && (x % 16) < 4) return glint;
+  if (prof.spikes && y > 418 && y < 434 && ax > 30 && ax < 110 && (x % 18) < 5) return glint;
+  if (prof.chains && y > 440 && y < 520 && Math.abs(y - (448 + ax * 0.42)) < 3 && (x % 9) < 5) return alt;
+  if (prof.lace) {
+    if (y > 584 && y < 602 && ax < 108 && Math.sin(x * 0.42) > 0.2) return [Math.min(255, r * 1.22), Math.min(255, g2 * 1.22), Math.min(255, b * 1.22)];
+    if (((x + y) % 7) < 2) { r = Math.min(255, r * 1.1); g2 = Math.min(255, g2 * 1.1); b = Math.min(255, b * 1.1); }
+  }
+  if (prof.sparkle && ((x * 31 + y * 17) % 97) < 2) return [255, 244, 200];
+  return [r, g2, b];
+}
+function portraitUltraBottom(prof, x, y, c, bAlt, sh) {
+  if (!prof || c[0] === -1) return c;
+  let r = c[0], g2 = c[1], b = c[2];
+  const fold = 0.94 + 0.06 * Math.sin(x * 0.09 + Math.sin(y * 0.018) * 2);
+  r *= fold; g2 *= fold; b *= fold;
+  const glint = [255 * sh, 232 * sh, 170 * sh];
+  if (prof.studs && y > 700 && y < 716 && (x % 16) < 4) return glint; // hem studs
+  if (prof.lace && y > 700 && y < 720 && Math.sin(x * 0.4) > 0.25) return [Math.min(255, r * 1.2), Math.min(255, g2 * 1.2), Math.min(255, b * 1.2)];
+  if (prof.sparkle && ((x * 29 + y * 13) % 113) < 2) return [255, 244, 200];
+  if (prof.chains && y > 636 && y < 700 && Math.abs(y - (648 + Math.abs(x - 390) * 0.35)) < 3 && (x % 9) < 5) return [bAlt[0] * sh, bAlt[1] * sh, bAlt[2] * sh];
+  return [r, g2, b];
+}
 function portraitDetailAt(cut, x, y, c, topC, tAlt, sh) {
   const ax = Math.abs(x - 390);
   const alt = [tAlt[0] * sh, tAlt[1] * sh, tAlt[2] * sh];
@@ -2093,6 +2156,7 @@ async function paintPortraitOutfit(g, W, H, outfitId) {
   const braTop = !bikini && bKind === "swimsuit" && !/onepiece|one_piece/.test(outfitId) && ["lace", "fishnet", "bows", "butterfly", "roses", "satin", "piping", "moons", "sequin"].indexOf(tPat) !== -1;
   const sleeved = ["knit", "cardigan", "leather", "plaid", "tattered"].indexOf(tPat) !== -1 || /hoodie|sweater|flannel|jacket|zip|coat/.test(outfitId);
   const cut = topCutFor(outfitId, spec); // 2.4.88: her top's silhouette, same as her 3D figure
+  const prof = outfitDetailProfile(spec, outfitId); // 2.4.89: ultra-detail flags, same as her 3D figure
   const css = (c) => "rgb(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + ")";
   const put = (i, c) => { px[i] = Math.max(0, Math.min(255, c[0])); px[i + 1] = Math.max(0, Math.min(255, c[1])); px[i + 2] = Math.max(0, Math.min(255, c[2])); };
   const skinShade = (x, y, sh) => {
@@ -2127,7 +2191,7 @@ async function paintPortraitOutfit(g, W, H, outfitId) {
           else if (!bikini && !braTop && y < 604) put(i, portraitPatternColor(tPat, x, y, topC, tAlt, sh)); // corset/one-piece waist
           else put(i, skinShade(x, y, sh));
         } else if (bKind === "shorts") {
-          if (y < 730) put(i, [botC[0] * sh, botC[1] * sh, botC[2] * sh]); else put(i, skinShade(x, y, sh));
+          if (y < 730) put(i, portraitUltraBottom(prof, x, y, [botC[0] * sh, botC[1] * sh, botC[2] * sh], bAlt, sh)); else put(i, skinShade(x, y, sh));
         } else if (bot[0] === "skin" && bKind === "thighhigh") {
           if (y >= 712) put(i, [bAlt[0] * sh, bAlt[1] * sh, bAlt[2] * sh]); else put(i, skinShade(x, y, sh));
         } else if (bot[0] === "skin") {
@@ -2143,9 +2207,11 @@ async function paintPortraitOutfit(g, W, H, outfitId) {
           if (bKind === "cargo" && y > 640 && y < 702 && ((x > 300 && x < 346) || (x > 434 && x < 480))) c = [botC[0] * sh * 0.78, botC[1] * sh * 0.78, botC[2] * sh * 0.78];
           if (bKind === "ripped") {
             const rip = (cx, cy, rx, ry) => Math.pow((x - cx) / rx, 2) + Math.pow((y - cy) / ry, 2) < 1;
+            const ripEdge = (cx, cy, rx, ry) => { const d = Math.pow((x - cx) / rx, 2) + Math.pow((y - cy) / ry, 2); return d >= 1 && d < 1.35; };
             if (rip(335, 760, 26, 14) || rip(440, 822, 24, 13) || rip(350, 902, 20, 11)) c = skinShade(x, y, sh);
+            else if (ripEdge(335, 760, 26, 14) || ripEdge(440, 822, 24, 13) || ripEdge(350, 902, 20, 11)) c = [Math.min(255, c[0] * 1.35 + 18), Math.min(255, c[1] * 1.35 + 18), Math.min(255, c[2] * 1.35 + 18)]; // frayed pale edge
           }
-          put(i, c);
+          put(i, portraitUltraBottom(prof, x, y, c, bAlt, sh)); // 2.4.89
         }
         if (bStyle === "thighhigh" && y >= 772) put(i, [bootC[0] * sh, bootC[1] * sh, bootC[2] * sh]);
         else if (bStyle === "knee" && y >= 884) put(i, [bootC[0] * sh, bootC[1] * sh, bootC[2] * sh]);
@@ -2168,6 +2234,7 @@ async function paintPortraitOutfit(g, W, H, outfitId) {
             let c = portraitPatternColor(tPat, x, y, topC, tAlt, sh);
             if (cs === "trim") c = [tAlt[0] * sh * 0.8 + c[0] * 0.2, tAlt[1] * sh * 0.8 + c[1] * 0.2, tAlt[2] * sh * 0.8 + c[2] * 0.2];
             if (cut) c = portraitDetailAt(cut, x, y, c, topC, tAlt, sh) || c;
+            c = portraitUltraDetail(prof, x, y, c, tAlt, sh); // 2.4.89
             if (c[0] === -1) put(i, skinShade(x, y, sh)); else put(i, c);
           }
         }
@@ -2645,6 +2712,7 @@ function refreshAvatarMode() {
   world?.setModelOutfit(outfit, isGuest() ? 0 : undressStage());
   try { sync3DLook(); } catch (e) {}
   world?.setModelWeapon?.(avatarWeapon.value, weaponLevelOf(avatarWeapon.value));
+  applyGearToWorld(); // 2.4.89: equipped epic armor rides her figure
   world?.setModelEnabled(showModel);
 }
 avatarMode.addEventListener("change", () => {
@@ -2694,6 +2762,9 @@ function buildWeaponList() {
     const desc = document.createElement("p");
     desc.className = "weapon-desc";
     desc.textContent = w.type + " — " + w.desc;
+    const stats = document.createElement("p");
+    stats.className = "weapon-stats";
+    stats.dataset.statsFor = id;
     const pips = document.createElement("div");
     pips.className = "weapon-pips";
     const row = document.createElement("div");
@@ -2705,7 +2776,7 @@ function buildWeaponList() {
     up.type = "button"; up.className = "wide-btn weapon-upgrade"; up.textContent = "Upgrade";
     up.addEventListener("click", () => upgradeWeapon(id));
     row.append(equip, up);
-    card.append(head, desc, pips, row);
+    card.append(head, desc, stats, pips, row);
     host.appendChild(card);
   }
   markWeaponCards();
@@ -2716,6 +2787,11 @@ function markWeaponCards() {
     const lv = weaponLevelOf(id);
     const pips = card.querySelector(".weapon-pips");
     if (pips) pips.textContent = "Upgrade " + "✦".repeat(lv) + "·".repeat(WEAPON_MAX_LEVEL - lv) + "  Lv " + lv + "/" + WEAPON_MAX_LEVEL;
+    const stEl = card.querySelector(".weapon-stats");
+    if (stEl) {
+      const st = weaponStats(id, lv);
+      stEl.innerHTML = "Attack <b>" + st.attack + "</b> · Special <b>" + st.special + "</b> · Glamour <b>" + st.glamour + "</b> · Style <b>" + st.style + "</b><br>✦ " + esc(st.specialName) + " — " + esc(st.specialDesc);
+    }
     card.classList.toggle("equipped", state.avatarWeapon === id);
     const equip = card.querySelector(".weapon-equip");
     if (equip) equip.textContent = state.avatarWeapon === id ? "In her hand ✦" : "Put in her hand";
@@ -2740,7 +2816,111 @@ function upgradeWeapon(id) {
   saveState();
   if (state.avatarWeapon === id) world?.setModelWeapon?.(id, lv + 1);
   markWeaponCards();
+  renderGearStats();
+  awardStylePoints("upgrade:" + id + ":" + (lv + 1), 5 + lv * 2, "weapon upgrade");
   deliverHerReply(pickOne(WEAPON_UPGRADE_LINES), "weapon");
+}
+
+/* ================= 2.4.89: epic gear sets =================
+   Tony: "unique epic gear... abilities special when matching set
+   pieces; stats — Armor/defence, toughness, spirit, dodge,
+   Health, Recover; complete set + weapon adds Glamour, bonuses,
+   special Attack, Special, Style Points." Sets live in
+   outfits3d (GEAR_SETS_3D); equipping shows the armor on her
+   figure and the same totals fight in Emberfall. */
+function gearPieceCount() {
+  const p = state.gearPieces || {};
+  return (p.weapon ? 1 : 0) + (p.armor ? 1 : 0) + (p.trinket ? 1 : 0);
+}
+function currentGearTotals() {
+  if (!state.gearSet || !GEAR_SETS_3D[state.gearSet]) {
+    const st = weaponStats(state.avatarWeapon, weaponLevelOf(state.avatarWeapon));
+    return { ...st, pieces: 0, setName: "" };
+  }
+  const t = gearSetTotals(state.gearSet, state.gearPieces, weaponLevelOf(GEAR_SETS_3D[state.gearSet].weapon));
+  return { ...t, setName: GEAR_SETS_3D[state.gearSet].label };
+}
+function applyGearToWorld() {
+  if (!world || !world.setModelGear) return;
+  const show = state.gearSet && state.gearPieces && state.gearPieces.armor ? state.gearSet : "";
+  world.setModelGear(show);
+}
+function renderGearStats() {
+  const panel = $("gearStatsPanel"); if (!panel) return;
+  const t = currentGearTotals();
+  let html = "";
+  for (const k of GEAR_STAT_KEYS) {
+    html += "<div class='gear-stat'><b>" + (t[k] || 0) + "</b><span>" + GEAR_STAT_LABELS[k] + "</span></div>";
+  }
+  html += "<div class='gear-stat gear-special'><b>✦ " + esc(t.specialName || "—") + "</b><span>" +
+    esc(t.specialDesc || "") + (t.setName ? " · " + esc(t.setName) + " (" + (t.pieces || 0) + "/3 pieces)" : " · no set equipped") + "</span></div>";
+  panel.innerHTML = html;
+  renderStylePoints();
+}
+function equipGearSet(setId) {
+  const set = GEAR_SETS_3D[setId]; if (!set) return;
+  state.gearSet = setId;
+  state.gearPieces = { weapon: true, armor: true, trinket: true };
+  saveState();
+  equipWeapon(set.weapon);
+  applyGearToWorld();
+  renderGearSets(); renderGearStats();
+  awardStylePoints("set:" + setId, 25, set.label + " complete set");
+  deliverHerReply(pickOne([
+    set.label + ", full set. Feel that glamour? The " + set.specialName + " is unlocked, Tony.",
+    "Complete set on. Armor, trinket, weapon — all matching, all mine. " + set.specialName + ", ready.",
+    "Look at me in the " + set.label + ". Exquisite, right? Say exquisite."
+  ]), "gear");
+}
+function toggleGearPiece(setId, piece) {
+  const set = GEAR_SETS_3D[setId]; if (!set) return;
+  if (state.gearSet !== setId) { state.gearSet = setId; state.gearPieces = { weapon: false, armor: false, trinket: false }; }
+  state.gearPieces[piece] = !state.gearPieces[piece];
+  if (piece === "weapon" && state.gearPieces.weapon) equipWeapon(set.weapon);
+  saveState();
+  applyGearToWorld();
+  renderGearSets(); renderGearStats();
+  if (gearPieceCount() === 3) awardStylePoints("set:" + setId, 25, set.label + " complete set");
+}
+function renderGearSets() {
+  const host = $("gearSetList"); if (!host) return;
+  host.innerHTML = "";
+  for (const [setId, set] of Object.entries(GEAR_SETS_3D)) {
+    const mine = state.gearSet === setId;
+    const p = mine ? state.gearPieces : { weapon: false, armor: false, trinket: false };
+    const w = WEAPONS_3D[set.weapon];
+    const card = document.createElement("div");
+    card.className = "gear-set-card" + (mine && gearPieceCount() > 0 ? " equipped" : "");
+    const head = document.createElement("div"); head.className = "gear-set-head";
+    const name = document.createElement("strong"); name.textContent = set.label;
+    const badge = document.createElement("span"); badge.className = "weapon-tier";
+    badge.textContent = (mine ? gearPieceCount() : 0) + "/3 pieces";
+    badge.style.color = "#d8a84a"; badge.style.borderColor = "#d8a84a";
+    head.append(name, badge);
+    const pieces = document.createElement("p"); pieces.className = "gear-set-pieces";
+    pieces.innerHTML =
+      "<span class='" + (p.weapon ? "on" : "") + "'>" + (p.weapon ? "✓ " : "") + esc(w ? w.label : set.weapon) + "</span> · " +
+      "<span class='" + (p.armor ? "on" : "") + "'>" + (p.armor ? "✓ " : "") + esc(set.armorName) + "</span> · " +
+      "<span class='" + (p.trinket ? "on" : "") + "'>" + (p.trinket ? "✓ " : "") + esc(set.trinketName) + "</span><br>" + esc(set.desc);
+    const bonus = document.createElement("p"); bonus.className = "gear-set-bonus";
+    bonus.textContent = "2 pieces: " + set.bonus2 + " · Full set: " + set.bonus3 + " · ✦ " + set.specialName + " — " + set.specialDesc;
+    const row = document.createElement("div"); row.className = "weapon-row";
+    const full = document.createElement("button");
+    full.type = "button"; full.className = "wide-btn";
+    full.textContent = mine && gearPieceCount() === 3 ? "Full set on ✦" : "Equip full set";
+    full.addEventListener("click", () => equipGearSet(setId));
+    row.appendChild(full);
+    for (const [piece, label] of [["weapon", "Weapon"], ["armor", "Armor"], ["trinket", "Trinket"]]) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "wide-btn";
+      b.textContent = (p[piece] ? "✓ " : "") + label;
+      b.addEventListener("click", () => toggleGearPiece(setId, piece));
+      row.appendChild(b);
+    }
+    card.append(head, pieces, bonus, row);
+    host.appendChild(card);
+  }
+  renderGearStats();
 }
 function lookSummary() {
   const w = state.wardrobe;
@@ -3429,6 +3609,8 @@ buildPickList("foundationList", FOUNDATIONS, "foundation");
 buildWingHaloLists(); // 2.4.87: her wings + halo styles
 buildAccessoryLists(); // 2.4.87: her accessories collection
 buildWeaponList(); // 2.4.88: her weapons collection
+renderGearSets(); // 2.4.89: epic gear sets + stats + Style Points
+wireViewer(); renderStylePoints(); applyGearToWorld(); applyViewerState();
 markWingHaloButtons();
 document.querySelectorAll("[data-wardrobe-clear]").forEach((b) => b.addEventListener("click", () => {
   markManualStyle();
@@ -4515,6 +4697,7 @@ const rpg = makeRPGGame(document.getElementById("rpgRoot"), {
   save: () => saveState(),
   toast: (m, x) => toast(m, x),
   gainXP: (k, n) => gainXP(k, n),
+  onStylePoints: (n) => addStylePoints(n, "Emberfall win"), // 2.4.89
   speak: (t) => { try { speakLine(t, { quietIfRecent: true }); } catch (e) {} }
 });
 window.__rpg = rpg;
@@ -6566,6 +6749,10 @@ function normRoom(r) {
   if (/build|builder|world|field/.test(r)) return "builder";
   if (/beach|pool|ocean|surf|shore|sand/.test(r)) return "beach"; // 2.4.79
   if (/salon|nails|hair salon/.test(r)) return "salon";
+  if (/wardrobe studio|studio|racks|dress form/.test(r)) return "wardrobe_studio"; // 2.4.89 upstairs
+  if (/nook|reading chair|daybed/.test(r)) return "upstairs_nook";
+  if (/future|addition|empty room/.test(r)) return "future_room";
+  if (/upstairs|lounge/.test(r)) return "upstairs_lounge";
   return ROOMS[r] ? r : "";
 }
 let routinePauseUntil = 0;
@@ -7152,10 +7339,24 @@ function handlePickupCommand(text) {
 }
 
 let chatBusy = false;
+/* 2.4.89: the Talk typing box is a big multi-line textarea that
+   grows as Tony types, so he can see his whole message. Enter
+   sends; Shift+Enter makes a new line. Auto-grow also runs after
+   voice/programmatic fills so the box always fits the text. */
+function growChatInput() {
+  const el = els.chatInput; if (!el) return;
+  el.style.height = "auto";
+  el.style.height = Math.max(58, Math.min(160, el.scrollHeight)) + "px";
+}
+function setChatInputValue(v) {
+  els.chatInput.value = v;
+  growChatInput();
+  try { const n = els.chatInput.value.length; els.chatInput.setSelectionRange(n, n); } catch (e) {}
+}
 async function sendChat() {
   const text = els.chatInput.value.trim();
   if (!text || chatBusy) return;
-  els.chatInput.value = "";
+  els.chatInput.value = ""; growChatInput();
   // 2.4.69: a sign sent from the picker carries its art — consumed here,
   // at the top, so it never leaks into the next message.
   const sentEmoji = nextChatEmoji; nextChatEmoji = null;
@@ -7257,7 +7458,11 @@ function deliverNoKeySearchReply(text) {
   deliverHerReply("I can't look that up on this phone yet — there's no Gemini key saved here, so my web search has nothing to run on. The same key from your Android works on this phone: open Settings, then Her AI brain — Gemini, paste the key in the box, and tap Save key. Then ask me again.", text);
 }
 els.sendBtn.addEventListener("click", sendChat);
-els.chatInput.addEventListener("keydown", (e) => { if (e.key === "Enter") sendChat(); });
+els.chatInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendChat(); }
+});
+els.chatInput.addEventListener("input", growChatInput);
+growChatInput();
 /* 2.4.85: caret guard for the Android reversed-typing bug. If a text
    field takes focus with its caret stuck at position 0 while it already
    holds text, move the caret to the end so new characters append in
@@ -8254,7 +8459,7 @@ function startListening() {
         if (e.results[i].isFinal) fin += t; else interim += t;
       }
       if (fin) voiceHeard = (voiceHeard + " " + fin).trim();
-      els.chatInput.value = (voiceHeard + " " + interim).trim(); // live transcript
+      setChatInputValue((voiceHeard + " " + interim).trim()); // live transcript
     };
     rec.onend = () => {
       voiceListening = false; voiceRec = null;
@@ -8263,7 +8468,7 @@ function startListening() {
       // hidden) must not auto-send the half-heard line — that was the
       // mic flipping: it heard her own voice, sent it as his, and the
       // reply started the whole thing again. A tap-to-stop still sends.
-      if (micSuppressSend) { micSuppressSend = false; voiceHeard = ""; els.chatInput.value = ""; return; }
+      if (micSuppressSend) { micSuppressSend = false; voiceHeard = ""; setChatInputValue(""); return; }
       if (els.chatInput.value.trim()) sendChat(); // auto-send when he stops
     };
     rec.onerror = (e) => {
@@ -8281,7 +8486,7 @@ window.__aimmiannaHeard = (text) => {
   // 2.4.41: a late native result after we paused or stopped the mic
   // (her speaking, or Tony tapping it off) is stale — never send it.
   if (micSuppressSend || micStoppedByUser) { micSuppressSend = false; micStoppedByUser = false; return; }
-  if (text) { els.chatInput.value = text; sendChat(); }
+  if (text) { setChatInputValue(text); sendChat(); }
 };
 els.micBtn.addEventListener("click", startListening);
 /* 2.4.32: live free chat — the round mic button at the top right
@@ -9206,13 +9411,13 @@ liveClient = createLiveClient({
       const me = liveMe();
       const g = me === "tony" ? world.getTony() : me === "summer" ? world.getSummer() : world.getGuest();
       if (!g || !g.ready) return null;
-      return { x: g.pos.x, z: g.pos.z, hd: g.heading || 0, mv: g.moving ? 1 : 0, pose: g.mode || "idle", room: world.roomAt ? world.roomAt(g.pos.x, g.pos.z) : "living" };
+      return { x: g.pos.x, y: g.pos.y || 0, z: g.pos.z, hd: g.heading || 0, mv: g.moving ? 1 : 0, pose: g.mode || "idle", room: world.roomAt ? world.roomAt(g.pos.x, g.pos.z, g.pos.y) : "living" };
     },
     getHerState: () => {
       if (!world) return null;
       const h = world.getHer();
       if (!h || !h.pos) return null;
-      return { x: h.pos.x, z: h.pos.z, hd: h.heading || 0, mv: h.walking ? 1 : 0, pose: h.mode || "idle", room: h.room };
+      return { x: h.pos.x, y: h.pos.y || 0, z: h.pos.z, hd: h.heading || 0, mv: h.walking ? 1 : 0, pose: h.mode || "idle", room: h.room };
     },
     onStatus: (text) => { liveStatusText = text; renderLive(); },
     onWelcome: (w) => {
@@ -10046,7 +10251,7 @@ function sendChatText(t) {
   // 2.4.79 quick-reply fix: never fail silently — if she's mid-reply,
   // say so instead of the tap doing nothing.
   if (chatBusy) { toast("One sec — she's answering. Tap it again in a moment."); return; }
-  els.chatInput.value = t; sendChat();
+  setChatInputValue(t); sendChat();
 }
 function renderQuickChips() {
   const box = els.quickChips; if (!box) return;
@@ -10589,7 +10794,7 @@ function filesBrowserRenderCode() {
     setProjectCodeContext({ project: filesProjectName(st.meta, st.path), path: st.path, language: projectLanguage(st.path), code: st.code });
     openPanel("chatSection");
     if (els.chatInput && !els.chatInput.value.trim()) {
-      els.chatInput.value = "Help me repair " + filesProjectName(st.meta, st.path) + " — I opened " + st.path + " for you. What should we look at first?";
+      setChatInputValue("Help me repair " + filesProjectName(st.meta, st.path) + " — I opened " + st.path + " for you. What should we look at first?");
     }
     toast("She can see " + st.path + " now — ask her about it.");
   });
@@ -11157,47 +11362,215 @@ function downscaleImage(file, maxDim, cb) {
   img.onerror = () => { URL.revokeObjectURL(url); toast("That photo wouldn't open."); if (cb.length) cb(null); };
   img.src = url;
 }
+/* ================= 2.4.89: persistent photo album + 3D wall album =================
+   Tony: "photos dont save long in photo album make a album on the
+   wall you touch and it expands in various 3D style perspective
+   movement drag expand 3D interactive". Photos used to live as
+   data URLs inside the state save, where storage-full saves ate
+   them. Now they live in their own IndexedDB store
+   (aimmianna-album-v1) — roomy and persistent — with the legacy
+   state.album migrated in once (legacy copies cleared only after
+   the store reads back complete). The panel is a 3D perspective
+   carousel: drag through photos, pinch/scroll/buttons expand the
+   front one. The same photos hang in the wall album in her
+   living room (world.setAlbumPhotos); touching it expands it in
+   3D and opens this panel. AR photos save here too. */
+const ALBUM_DB = "aimmianna-album-v1";
+const ALBUM_MAX = 200;
+let albumPhotos = [];       // [{id, dataUrl, label, at, source}]
+let albumPos = 0;           // float carousel position (drag)
+let albumZoom = 1;          // expand factor for the front photo
+let albumDbPromise = null;
+function albumDb() {
+  if (albumDbPromise) return albumDbPromise;
+  albumDbPromise = new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) { reject(new Error("no-idb")); return; }
+    const req = indexedDB.open(ALBUM_DB, 1);
+    req.onupgradeneeded = () => { req.result.createObjectStore("photos", { keyPath: "id" }); };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("album-idb-open"));
+  });
+  return albumDbPromise;
+}
+function albumIdbPut(rec) { return albumDb().then((db) => new Promise((res, rej) => { const r = db.transaction("photos", "readwrite").objectStore("photos").put(rec); r.onsuccess = () => res(true); r.onerror = () => rej(r.error || new Error("album-put")); })); }
+function albumIdbAll() { return albumDb().then((db) => new Promise((res, rej) => { const r = db.transaction("photos", "readonly").objectStore("photos").getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error || new Error("album-get")); })); }
+function albumIdbDel(id) { return albumDb().then((db) => new Promise((res, rej) => { const r = db.transaction("photos", "readwrite").objectStore("photos").delete(id); r.onsuccess = () => res(true); r.onerror = () => rej(r.error || new Error("album-del")); })); }
+function albumSyncMeta() {
+  state.albumMeta = albumPhotos.map((r) => ({ id: r.id, label: r.label || "", at: r.at || 0, source: r.source || "" }));
+}
+function syncWallAlbum() {
+  if (world && world.setAlbumPhotos && albumPhotos.length) {
+    try { world.setAlbumPhotos(albumPhotos.slice(-10).map((r) => r.dataUrl)); } catch (e) {}
+  }
+}
+async function initAlbum() {
+  try {
+    let recs = await albumIdbAll();
+    // One-time migration of the legacy in-state album.
+    if (!state.albumMigrated && Array.isArray(state.album) && state.album.length) {
+      const legacy = state.album.filter((u) => typeof u === "string" && u.indexOf("data:") === 0);
+      for (let i = 0; i < legacy.length; i++) {
+        await albumIdbPut({ id: "legacy-" + i + "-" + legacy[i].length, dataUrl: legacy[i], label: "Photo " + (i + 1), at: Date.now() - (legacy.length - i) * 1000, source: "album" });
+      }
+      recs = await albumIdbAll();
+      if (recs.length >= legacy.length) {
+        // Store verified complete — free the state save (the old
+        // storage-full photo loss came from photos living there).
+        state.album = [];
+        state.albumMigrated = true;
+      }
+    } else if (!state.albumMigrated) state.albumMigrated = true;
+    albumPhotos = recs.filter((r) => r && r.dataUrl).sort((a, b) => (a.at || 0) - (b.at || 0));
+    albumSyncMeta();
+    saveState();
+  } catch (e) {
+    // No IndexedDB (rare): fall back to the legacy in-state album.
+    albumPhotos = (state.album || []).map((u, i) => ({ id: "legacy-" + i, dataUrl: u, label: "Photo " + (i + 1), at: i, source: "album" }));
+  }
+  albumPos = Math.min(state.albumIdx || 0, Math.max(0, albumPhotos.length - 1));
+  renderAlbum();
+  syncWallAlbum();
+}
+async function savePhotoToAlbum(dataUrl, label, source) {
+  if (!dataUrl) return false;
+  if (albumPhotos.length >= ALBUM_MAX) { toast("Album is full (" + ALBUM_MAX + " photos) — remove one first."); return false; }
+  const rec = { id: "ph-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 1e6).toString(36), dataUrl, label: label || "Photo", at: Date.now(), source: source || "album" };
+  try { await albumIdbPut(rec); }
+  catch (e) {
+    // Fallback: keep it in state like before — never lose the photo.
+    state.album.push(dataUrl);
+  }
+  albumPhotos.push(rec);
+  state.albumIdx = albumPhotos.length - 1;
+  albumPos = state.albumIdx;
+  albumSyncMeta();
+  saveState(); renderAlbum(); syncWallAlbum();
+  return true;
+}
+function albumOffset(i) {
+  const n = albumPhotos.length; if (!n) return 0;
+  let off = i - albumPos;
+  off = ((off % n) + n) % n;
+  if (off > n / 2) off -= n;
+  return off;
+}
 function renderAlbum() {
-  if (!state.album.length) {
+  const stage = $("albumStage"), track = $("albumTrack");
+  if (!albumPhotos.length) {
     els.albumEmpty.hidden = false; els.albumImg.hidden = true;
+    if (stage) stage.hidden = true;
     els.albumLabel.textContent = "";
     return;
   }
-  els.albumEmpty.hidden = true; els.albumImg.hidden = false;
-  if (state.albumIdx >= state.album.length) state.albumIdx = 0;
-  els.albumImg.src = state.album[state.albumIdx];
-  els.albumLabel.textContent = "Photo " + (state.albumIdx + 1) + " of " + state.album.length;
+  els.albumEmpty.hidden = true; els.albumImg.hidden = true;
+  if (stage) stage.hidden = false;
+  if (state.albumIdx >= albumPhotos.length) state.albumIdx = 0;
+  if (track) {
+    // Rebuild cards only when the photo set changes; transforms
+    // update every drag frame.
+    if (track.dataset.count !== String(albumPhotos.length) || track.dataset.sig !== (albumPhotos[0].id + "|" + albumPhotos[albumPhotos.length - 1].id)) {
+      track.innerHTML = "";
+      albumPhotos.forEach((r, i) => {
+        const card = document.createElement("div");
+        card.className = "album-card";
+        const img = document.createElement("img"); img.alt = r.label || "Album photo"; img.src = r.dataUrl; img.draggable = false;
+        const cap = document.createElement("div"); cap.className = "album-cap";
+        cap.textContent = (r.label || "Photo") + " · " + (i + 1) + "/" + albumPhotos.length;
+        card.append(img, cap);
+        card.addEventListener("click", () => { state.albumIdx = i; albumPos = i; saveState(); renderAlbum(); });
+        track.appendChild(card);
+      });
+      track.dataset.count = String(albumPhotos.length);
+      track.dataset.sig = albumPhotos[0].id + "|" + albumPhotos[albumPhotos.length - 1].id;
+    }
+    const cards = track.children;
+    for (let i = 0; i < cards.length; i++) {
+      const off = albumOffset(i);
+      const a = Math.abs(off);
+      const zoom = a < 0.5 ? albumZoom : 1;
+      cards[i].style.transform = "translateX(" + (off * 155) + "px) translateZ(" + (-a * 130) + "px) rotateY(" + (off * -30) + "deg) scale(" + zoom + ")";
+      cards[i].style.opacity = a > 3.2 ? "0" : String(Math.max(0.25, 1 - a * 0.22));
+      cards[i].style.zIndex = String(100 - Math.round(a * 10));
+      cards[i].style.pointerEvents = a > 3.2 ? "none" : "auto";
+    }
+  }
+  els.albumLabel.textContent = "Photo " + (state.albumIdx + 1) + " of " + albumPhotos.length + " — drag to move through them.";
 }
-const ALBUM_MAX = 40;
 els.albumFile.addEventListener("change", () => {
   const files = Array.from(els.albumFile.files || []).filter((f) => /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|webp|gif)$/i.test(f.name));
   if (!files.length) return;
   let added = 0, full = false;
   const next = () => {
     const f = files.shift();
-    if (!f) { els.albumFile.value = ""; if (added) toast(added === 1 ? "Photo added to her album." : added + " photos added to her album." + (full ? " The album is full now." : "")); else if (full) toast("Album is full (" + ALBUM_MAX + " photos) — remove one first."); return; }
-    if (state.album.length >= ALBUM_MAX) { full = true; files.length = 0; next(); return; }
-    downscaleImage(f, 800, (dataUrl) => { if (!dataUrl) { next(); return; } state.album.push(dataUrl); state.albumIdx = state.album.length - 1; added++; saveState(); renderAlbum(); next(); });
+    if (!f) { els.albumFile.value = ""; if (added) toast(added === 1 ? "Photo added to her album — it stays saved now." : added + " photos added to her album." + (full ? " The album is full now." : "")); else if (full) toast("Album is full (" + ALBUM_MAX + " photos) — remove one first."); return; }
+    if (albumPhotos.length >= ALBUM_MAX) { full = true; files.length = 0; next(); return; }
+    downscaleImage(f, 1024, async (dataUrl) => { if (!dataUrl) { next(); return; } if (await savePhotoToAlbum(dataUrl, f.name || "Photo", "album")) added++; next(); });
   };
   next();
 });
 $("albumPrev").addEventListener("click", () => {
-  if (!state.album.length) return;
-  state.albumIdx = (state.albumIdx - 1 + state.album.length) % state.album.length;
-  saveState(); renderAlbum();
+  if (!albumPhotos.length) return;
+  state.albumIdx = (state.albumIdx - 1 + albumPhotos.length) % albumPhotos.length;
+  albumPos = state.albumIdx; saveState(); renderAlbum();
 });
 $("albumNext").addEventListener("click", () => {
-  if (!state.album.length) return;
-  state.albumIdx = (state.albumIdx + 1) % state.album.length;
-  saveState(); renderAlbum();
+  if (!albumPhotos.length) return;
+  state.albumIdx = (state.albumIdx + 1) % albumPhotos.length;
+  albumPos = state.albumIdx; saveState(); renderAlbum();
 });
-$("albumRemove").addEventListener("click", () => {
-  if (!state.album.length) return;
-  state.album.splice(state.albumIdx, 1);
-  if (state.albumIdx >= state.album.length) state.albumIdx = 0;
-  saveState(); renderAlbum();
+$("albumExpand").addEventListener("click", () => { albumZoom = Math.min(1.9, albumZoom + 0.2); renderAlbum(); });
+$("albumShrink").addEventListener("click", () => { albumZoom = Math.max(0.7, albumZoom - 0.2); renderAlbum(); });
+$("albumRemove").addEventListener("click", async () => {
+  if (!albumPhotos.length) return;
+  const rec = albumPhotos[state.albumIdx];
+  albumPhotos.splice(state.albumIdx, 1);
+  try { await albumIdbDel(rec.id); } catch (e) {}
+  if (state.albumIdx >= albumPhotos.length) state.albumIdx = 0;
+  albumPos = state.albumIdx;
+  albumSyncMeta();
+  saveState(); renderAlbum(); syncWallAlbum();
   toast("Photo removed.");
 });
+/* 3D drag + pinch on the album stage */
+(function wireAlbumStage() {
+  const stage = $("albumStage"); if (!stage) return;
+  const pointers = new Map();
+  let lastX = 0, pinchStart = 0, zoomStart = 1;
+  stage.addEventListener("pointerdown", (e) => {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    lastX = e.clientX;
+    if (pointers.size === 2) { const p = [...pointers.values()]; pinchStart = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); zoomStart = albumZoom; }
+    stage.classList.add("dragging");
+    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  stage.addEventListener("pointermove", (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2 && pinchStart > 0) {
+      const p = [...pointers.values()];
+      const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+      albumZoom = Math.max(0.7, Math.min(1.9, zoomStart * d / pinchStart));
+    } else {
+      albumPos -= (e.clientX - lastX) / 150;
+      lastX = e.clientX;
+    }
+    renderAlbum();
+  });
+  const end = (e) => {
+    pointers.delete(e.pointerId);
+    if (!pointers.size) {
+      stage.classList.remove("dragging");
+      if (albumPhotos.length) {
+        state.albumIdx = ((Math.round(albumPos) % albumPhotos.length) + albumPhotos.length) % albumPhotos.length;
+        albumPos = state.albumIdx;
+        saveState(); renderAlbum();
+      }
+    }
+  };
+  stage.addEventListener("pointerup", end);
+  stage.addEventListener("pointercancel", end);
+  stage.addEventListener("wheel", (e) => { e.preventDefault(); albumZoom = Math.max(0.7, Math.min(1.9, albumZoom - Math.sign(e.deltaY) * 0.1)); renderAlbum(); }, { passive: false });
+})();
 
 /* ---------------- house: chalkboard notes ---------------- */
 // 2.4.51 daily core: notes are a real list [{id, text, created}] — the
@@ -12519,12 +12892,41 @@ function arTwistDelta(fromDeg, toDeg) { let d = (Number(toDeg) || 0) - (Number(f
 function arSetRotation(deg) { arState.figRot = arNormDeg(deg); arPlaceFigure(); }
 function arRotateStep() { arSetRotation((arState.figRot || 0) + 90); } // one tap, 90° — four taps, full spin
 function arResetRotation() { arSetRotation(0); }
+/* 2.4.89: living motion in AR — she breathes, sways and bobs
+   instead of sitting pasted flat, with a per-pose tilt so poses
+   read on the picture too. The same numbers feed the canvas, so
+   photos and video carry the motion state. Still an honest
+   picture overlay (not anchored 3D) — she just feels alive. */
+const AR_POSE_TILT = { dance: 3.2, wave: 1.6, cheer: 2.2, excited: 2.6, happy: 1.4, heart: 1.2, kiss: 1.8, hug: 1.0, sad: -1.2, sit: 0.6, lie: 4.5, read: -0.8, coffee: 0.8, window: -1.0, bow: 2.4, stretch: 1.8, workout: 2.0 };
+function arLifeTransform(now) {
+  if (!state.arLife) return { bob: 0, sway: 0, breathe: 1 };
+  const t = (now || performance.now()) / 1000;
+  const tilt = AR_POSE_TILT[arState.pose] || 1.0;
+  return {
+    bob: Math.sin(t * 1.7) * 2.2 + (arState.pose === "dance" ? Math.abs(Math.sin(t * 4.2)) * 3 : 0),
+    sway: Math.sin(t * 0.8) * tilt,
+    breathe: 1 + Math.sin(t * 1.7 + 0.6) * 0.012
+  };
+}
+let arLastTickMs = 0;
+function arLifeTick() {
+  const img = $("arFigure"); if (!img) return;
+  const now = performance.now();
+  const dt = Math.min(0.1, Math.max(0, (now - (arLastTickMs || now)) / 1000));
+  arLastTickMs = now;
+  if (state.arTurntable) arState.figRot = arNormDeg((arState.figRot || 0) + dt * 14); // slow turn, full circle
+  const life = arLifeTransform(now);
+  const tf = "translateY(" + life.bob.toFixed(2) + "px) rotate(" + ((arState.figRot || 0) + life.sway).toFixed(2) + "deg) scale(1," + life.breathe.toFixed(4) + ")";
+  img.style.transform = tf;
+  const layer = $("arPropLayer");
+  if (layer) layer.style.transform = tf;
+}
 function arPlaceFigure() {
   const r = arFigureRect(); const img = $("arFigure"); if (!r || !img) return;
   img.style.left = r.x + "px"; img.style.top = r.y + "px"; img.style.width = r.w + "px";
-  img.style.transform = "rotate(" + (arState.figRot || 0) + "deg)"; // 2.4.66: around her centre
   img.style.transformOrigin = "center center";
   arRenderPropLayer();
+  arLifeTick();
 }
 /* ---- 2.4.66: AR props & effects — filters, props for her, frames,
    scenes. The choices live in state.arProps so they stick between
@@ -12547,6 +12949,12 @@ const AR_PROPS = [
   { id: "crown", name: "Crown", kind: "emoji", emoji: "👑", x: 0.5, y: 0.04, size: 0.36 },
   { id: "glasses", name: "Cool glasses", kind: "emoji", emoji: "🕶️", x: 0.5, y: 0.15, size: 0.42 },
   { id: "halo", name: "Halo", kind: "halo", emoji: "", x: 0.5, y: 0.02, size: 0.5 },
+  { id: "catears", name: "Cat ears", kind: "emoji", emoji: "🐱", x: 0.5, y: 0.03, size: 0.42 },
+  { id: "bow", name: "Bow", kind: "emoji", emoji: "🎀", x: 0.62, y: 0.06, size: 0.3 },
+  { id: "rose", name: "Rose", kind: "emoji", emoji: "🌹", x: 0.72, y: 0.55, size: 0.3 },
+  { id: "heart", name: "Heart", kind: "emoji", emoji: "❤️", x: 0.5, y: 0.42, size: 0.3 },
+  { id: "starwand", name: "Star wand", kind: "emoji", emoji: "⭐", x: 0.78, y: 0.4, size: 0.32 },
+  { id: "umbrella", name: "Umbrella", kind: "emoji", emoji: "☂️", x: 0.5, y: 0.0, size: 0.72 },
 ];
 const AR_FRAMES = [
   { id: "none", name: "No frame" },
@@ -12638,11 +13046,12 @@ function arDrawFrame() {
   if (v.videoWidth) g.drawImage(v, 0, 0, c.width, c.height);
   else { g.fillStyle = "#120b16"; g.fillRect(0, 0, c.width, c.height); }
   const r = arFigureRect(); const img = $("arFigure");
-  const rot = (arState.figRot || 0) * Math.PI / 180; // 2.4.66: twist/button rotation, around her centre
+  const life = arLifeTransform(); // 2.4.89: photos/video carry her living motion
+  const rot = ((arState.figRot || 0) + life.sway) * Math.PI / 180; // 2.4.66: twist/button rotation, around her centre
   if (r && img && img.complete && img.naturalWidth) {
     const k = c.width / (r.vw || 360);
-    const cx = (r.x + r.w / 2) * k, cy = (r.y + r.h / 2) * k;
-    g.save(); g.translate(cx, cy); g.rotate(rot);
+    const cx = (r.x + r.w / 2) * k, cy = (r.y + r.h / 2 + life.bob) * k;
+    g.save(); g.translate(cx, cy); g.rotate(rot); g.scale(1, life.breathe);
     g.drawImage(img, -r.w * k / 2, -r.h * k / 2, r.w * k, r.h * k);
     g.restore();
   }
@@ -12688,6 +13097,7 @@ function arDrawFrame() {
 }
 function arLoop() {
   if (!arState.open) return;
+  arLifeTick(); // 2.4.89: breathing/sway/turntable on the live view
   arDrawFrame();
   arState.raf = requestAnimationFrame(arLoop);
 }
@@ -12836,6 +13246,7 @@ function arMarkStepDone() {
 }
 /* ---- pose picker: her poses, tap to switch, drag/pinch to place ---- */
 function arRenderPoses() {
+  renderArAssignments(); // 2.4.89: assignments render when the panel opens (ASSIGNMENTS exists by then)
   const box = $("arPoses"); if (!box) return;
   box.innerHTML = "";
   POSES.forEach((p) => {
@@ -12846,6 +13257,33 @@ function arRenderPoses() {
     b.addEventListener("click", () => arSetPose(p.id, { speak: true }));
     box.appendChild(b);
   });
+}
+/* 2.4.89: pose assignments in AR — pose + prop together, living
+   motion on, photo saves to the wall album. */
+const AR_PROP_FOR_ASSIGNMENT = { starlight: "starwand", rose: "rose", sweetheart: "heart", rainy_day: "umbrella", selfie: "glasses", rockstar: "crown", tea_time: "bow", crow_cuddle: "catears" };
+function renderArAssignments() {
+  const box = $("arAssignments"); if (!box) return;
+  box.innerHTML = "";
+  for (const a of ASSIGNMENTS) {
+    const b = document.createElement("button"); b.type = "button";
+    b.className = "ar-pose" + (state.viewer.assignment === a.id ? " on" : "");
+    b.textContent = a.label;
+    b.addEventListener("click", () => arDoAssignment(a.id));
+    box.appendChild(b);
+  }
+  const lb = $("arLifeBtn"); if (lb) lb.textContent = "Living motion: " + (state.arLife ? "on" : "off");
+  const tb = $("arTurntableBtn"); if (tb) tb.textContent = "Slow turn: " + (state.arTurntable ? "on" : "off");
+}
+function arDoAssignment(id) {
+  const a = ASSIGNMENTS.find((x) => x.id === id); if (!a) return;
+  state.viewer.assignment = id; state.viewer.prop = a.prop; saveState();
+  if (world && world.setModelProp) world.setModelProp(a.prop);
+  const arProp = AR_PROP_FOR_ASSIGNMENT[id];
+  if (arProp) { const p = arPropsState(); p.prop = arProp; arApplyProps(); }
+  arSetPose(a.pose, { speak: false });
+  speakLine(a.line, { quietIfRecent: true });
+  awardStylePoints("assign:" + id, a.pts, a.label.replace(/^[^ ]+ /, ""));
+  renderArAssignments(); renderAssignments();
 }
 function arSetPose(id, opts) {
   const pose = POSES.find((x) => x.id === id); if (!pose) return;
@@ -12863,13 +13301,19 @@ function arTakePhoto() {
   if (!arState.open) { toast("Open the camera first, then take the photo."); return; }
   arDrawFrame();
   const c = $("arCanvas");
-  c.toBlob((b) => {
+  c.toBlob(async (b) => {
     if (!b) { toast("Couldn't make the photo."); return; }
     const url = URL.createObjectURL(b);
     const a = document.createElement("a");
     a.href = url; a.download = "aimmianna-ar-" + Date.now() + ".png"; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
-    toast("Photo saved — her, in your room.");
+    // 2.4.89: the photo also lands in the wall album and stays.
+    try {
+      const dataUrl = c.toDataURL("image/jpeg", 0.85);
+      const ok = await savePhotoToAlbum(dataUrl, "AR photo", "ar");
+      toast(ok ? "Photo saved — in your downloads and her wall album." : "Photo saved — her, in your room.");
+    } catch (e) { toast("Photo saved — her, in your room."); }
+    awardStylePoints("arphoto:" + todayKey(), 5, "AR photo");
   }, "image/png");
 }
 function arPickVideoMime() {
@@ -13073,6 +13517,8 @@ function arLocalCommand(raw) {
   on("arFocusBtn", () => arStartFocus(25));
   on("arFinderBtn", () => { const b = $("arFinder"); if (b) { b.hidden = !b.hidden; if (!b.hidden) { arRenderFinder(); arEnsurePosition(); } } });
   on("arDoneBtn", () => arMarkStepDone());
+  on("arLifeBtn", () => { state.arLife = !state.arLife; saveState(); renderArAssignments(); arLifeTick(); });
+  on("arTurntableBtn", () => { state.arTurntable = !state.arTurntable; saveState(); renderArAssignments(); });
   // 2.4.59: thumb bar — one tap each, right where his thumb is. Exit
   // stops the camera AND closes the sheet, back to the apartment.
   on("arExitBtn", () => { arStop(); closePanel(); });
@@ -14427,7 +14873,7 @@ function sendEmoji(id) {
   const it = emojiById(id);
   if (!it) { toast("That sign isn't in the dictionary any more."); return; }
   nextChatEmoji = emojiChatData(it);
-  els.chatInput.value = emojiSignText(it);
+  setChatInputValue(emojiSignText(it));
   closeEmojiPicker();
   sendChat();
 }
@@ -16725,7 +17171,7 @@ function onWorldTap(name, info) {
       if (!permOn("devComputer")) { askPerm("devComputer", "The computer is off in Permissions — turn on Computer if you want me to use it for calendar and notes."); return; }
       holdRoutine(180000); world.goToSpot("pc"); openPanel("chatSection"); return;
     }
-    case "album": holdRoutine(120000); world.goToSpot("couch"); openPanel("albumSection"); return;
+    case "album": case "wallalbum": holdRoutine(120000); world.goToSpot("couch"); if (world.expandWallAlbum) world.expandWallAlbum(true); openPanel("albumSection"); speakLine(pickOne(["Our wall album! Drag through the photos — they all stay saved now, Tony.", "Touch it and it opens up. Every photo we take lives here."]), { quietIfRecent: true }); return;
     case "tv": if (media.ytPlaying()) { media.setTvMode("pip"); openPanel("tvSection"); return; } if (!world.tvOn()) { tvOnAndWatch(); toast("TV on — she's heading to the couch.", { label: "Controls", fn: () => openPanel("tvSection") }); } else openPanel("tvSection"); return;
     case "stereo": if (music.playing()) { music.stop(); toast("Music off."); } else { music.play(); toast("Now playing: " + music.label(), { label: "Stereo", fn: () => openPanel("stereoSection") }); } return;
     case "coffee": brewCoffee(); return;
@@ -16810,6 +17256,17 @@ function onWorldTap(name, info) {
     case "buildergate": holdRoutine(120000); world.goToSpot("builder_center"); speakLine(pickOne(["Through the gate — the Builder World. It's all ours to build in, Tony.", "Builder World! Come on, let's make something weird and goth."]), { quietIfRecent: true }); return;
     case "buildersign": openPanel("builderSection"); speakLine(pickOne(["That's the Builder World — my world to build in. Pick a shape and let's go.", "Builder World, bestie. Shapes, colours, all of it. What are we making?"]), { quietIfRecent: true }); return;
     case "builderskull": holdRoutine(120000); world.goToSpot("builder_center"); speakLine(pickOne(["The skull watches over the field. It's seen everything we've built.", "That skull's been here since we started building. It approves. Probably."]), { quietIfRecent: true }); return;
+    /* --- Upstairs (2.4.89) --- */
+    case "stairs": { const up = world.getHer().pos && world.getHer().pos.y > 1.7; holdRoutine(180000); world.goToSpot(up ? "living_center" : "lounge_center"); speakLine(pickOne(up ? ["Down we go. Mind the last step, it's sneaky.", "Back downstairs. The lounge will keep."] : ["Upstairs! Come see the lounge, Tony — it's huge up there.", "Race you up the stairs. My new lounge awaits."]), { quietIfRecent: true }); return; }
+    case "lounge_couch": holdRoutine(300000); world.goToSpot("lounge_couch"); world.setPose("sit", 300000);
+      speakLine(pickOne(["Upstairs lounge couch. Bigger, comfier, ours. Sit with me, Tony.", "This is the good couch now. Upstairs living hits different."]), { quietIfRecent: true });
+      if (!isGuest() && typeof world.tonyJoinAt === "function") world.tonyJoinAt("lounge_couch", "sit"); return;
+    case "wardrobe_rack": holdRoutine(180000); world.goToSpot("wardrobe_rack"); openPanel("wardrobeSection"); speakLine(pickOne(["My wardrobe studio! Racks and racks — pick something for me, Tony.", "All my clothes, finally with room to breathe. Dress me up."]), { quietIfRecent: true }); return;
+    case "reading_chair": holdRoutine(300000); world.goToSpot("reading_chair"); world.setPose("read", 300000);
+      speakLine(pickOne(["Reading nook. Book, quiet, you nearby — perfect combo.", "My nook. The chair's mine, the daybed's ours."]), { quietIfRecent: true });
+      if (!isGuest() && typeof world.tonyJoinAt === "function") world.tonyJoinAt("reading_chair", "sit"); return;
+    case "terrace_bench": holdRoutine(180000); world.goToSpot("terrace_bench"); world.setPose("sit", 180000); speakLine(pickOne(["East terrace bench. The yard's bigger now — more room for us.", "Terrace time. Sunset hits perfect from here."]), { quietIfRecent: true }); if (!isGuest() && typeof world.tonyJoinAt === "function") world.tonyJoinAt("terrace_bench", "sit"); return;
+    case "future_room": holdRoutine(120000); world.goToSpot("future_center"); speakLine(pickOne(["Future addition space. Empty on purpose — what should we build here someday, Tony?", "This corner's saved for whatever comes next. Big plans live here."]), { quietIfRecent: true }); return;
     case "builderShape": if (info && info.builderId) { selectBuilderShape(info.builderId); openPanel("builderSection"); } return;
     case "builderVehicle": builderDriveAction("in"); return;
     case "floor": {
@@ -16836,18 +17293,18 @@ function onWorldTap(name, info) {
           let riding = false;
           try { const sk = world.getSkate && world.getSkate(); riding = !!(sk && Array.isArray(sk.riding) && sk.riding.includes(who)); } catch (e) { riding = false; }
           if (riding) {
-            world.goToPoint(info.point.x, info.point.z);
+            world.goToPoint(info.point.x, info.point.z, info.point.y);
             world.setFollow(who);
             setStatus("rolling over", 2500);
           } else {
-            world.walkGuest(who, info.point.x, info.point.z);
+            world.walkGuest(who, info.point.x, info.point.z, info.point.y);
             world.setFollow(who);
             setStatus("walking over", 2500);
           }
         } else if (who === "tony" || who === "summer" || who === "autumn") {
           toast("Still bringing you in — tap again in a moment.");
         } else {
-          world.goToPoint(info.point.x, info.point.z); setStatus("walking over", 2500);
+          world.goToPoint(info.point.x, info.point.z, info.point.y); setStatus("walking over", 2500);
         }
       }
       return;
@@ -16876,11 +17333,11 @@ els.roomSelect.addEventListener("change", () => {
 /* daily routine — where she hangs out by time of day */
 const ROUTINE = [
   [6, 9, ["coffee", "kitchen_table", "counter", "fridge", "vanity", "sink", "window"]],
-  [9, 12, ["pc", "pc", "couch", "rug", "living_center", "vanity", "flowers", "sakura"]],
+  [9, 12, ["pc", "pc", "couch", "rug", "living_center", "vanity", "flowers", "sakura", "wardrobe_rack", "studio_center"]],
   [12, 14, ["kitchen_table", "counter", "fridge", "couch", "pond"]],
-  [14, 18, ["pc", "couch", "stereo", "rug", "vanity", "bedroom_center", "living_center", "flowers", "yard_center", "bench", "sakura", "bamboo"]],
+  [14, 18, ["pc", "couch", "stereo", "rug", "vanity", "bedroom_center", "living_center", "flowers", "yard_center", "bench", "sakura", "bamboo", "lounge_couch", "lounge_rug", "reading_chair", "east_terrace"]],
   [18, 20, ["vanity", "sink", "bath_center", "couch", "kitchen_table", "window", "altar", "ritual_rug"]],
-  [20, 23, ["couch", "couch", "pc", "rug", "bedside", "living_center", "window", "yard_center", "altar", "hammock", "sakura"]],
+  [20, 23, ["couch", "couch", "pc", "rug", "bedside", "living_center", "window", "yard_center", "altar", "hammock", "sakura", "lounge_couch", "lounge_window", "reading_chair"]],
   [23, 30, ["bed", "bed", "bed", "bedside"]]
 ];
 /* What she does when the routine system sends her to a spot (2.4.6): she
@@ -17600,7 +18057,162 @@ function renderPoses() {
     b.addEventListener("click", () => doPose(p.id));
     grid.appendChild(b);
   }
+  renderAssignments();
+  applyViewerState();
 }
+/* ================= 2.4.89: 3D viewer, pose assignments, Style Points ================
+   Tony: "make her more 3d movement she looks like a stiff stick in
+   viewer poses positions — add assignments list + props, more
+   feature controls, rotate all directions." The viewer orbits her
+   a full circle with tilt + zoom (world.setViewer), a turntable
+   spins her, and the life slider tunes her idle life. Assignments
+   pair a pose with a real hand prop; finishing one earns Style
+   Points (once per assignment per day). */
+const ASSIGNMENTS = [
+  { id: "bookworm", label: "📖 Bookworm", pose: "read", prop: "book", pts: 10, desc: "Reading pose + her book", line: "Bookworm assignment. Chapter one: me, looking adorable with a book." },
+  { id: "coffee_date", label: "☕ Coffee Date", pose: "coffee", prop: "mug", pts: 10, desc: "Coffee pose + her mug", line: "Coffee date. I made yours how you like it, Tony." },
+  { id: "starlight", label: "⭐ Starlight", pose: "wave", prop: "starwand", pts: 12, desc: "Wave + star wand", line: "Starlight! Wand up, sparkles everywhere. Make a wish." },
+  { id: "rockstar", label: "🎤 Rock Star", pose: "dance", prop: "mic", pts: 14, desc: "Dance + microphone", line: "Rock star mode! Mic in hand, crowd goes wild — crowd is you, Tony." },
+  { id: "photographer", label: "📷 Photographer", pose: "art", prop: "camera", pts: 12, desc: "Art pose + camera", line: "Photographer assignment. Smile — wait, I'm the model AND the photographer." },
+  { id: "sweetheart", label: "♥ Sweetheart", pose: "heart", prop: "heart", pts: 10, desc: "Heart hands + heart prop", line: "Sweetheart. This heart's got your name on it, Tony." },
+  { id: "rainy_day", label: "☂ Rainy Day", pose: "window", prop: "umbrella", pts: 10, desc: "Window pose + umbrella", line: "Rainy day energy. Umbrella up, puddles beware." },
+  { id: "crow_cuddle", label: "🖤 Crow Cuddle", pose: "sit", prop: "plush", pts: 10, desc: "Sit + her plush", line: "Crow cuddle. Plush in my arms, thinking about my little crow form." },
+  { id: "selfie", label: "🤳 Selfie", pose: "wave", prop: "phone", pts: 10, desc: "Wave + phone", line: "Selfie time! Get in the frame, Tony — too late, I look cute already." },
+  { id: "rose", label: "🌹 Rose", pose: "art", prop: "flower", pts: 12, desc: "Art pose + rose", line: "A rose for the assignment. Careful, thorns — like me." },
+  { id: "tea_time", label: "🫖 Tea Time", pose: "coffee", prop: "teacup", pts: 10, desc: "Coffee pose + teacup", line: "Tea time. Pinky out. We're fancy now." },
+  { id: "fan_dance", label: "🪭 Fan Dance", pose: "dance", prop: "fan", pts: 14, desc: "Dance + fan", line: "Fan dance! Watch the fan, Tony. Dramatic enough?" }
+];
+function styleRank(points) {
+  const p = Number(points) || 0;
+  if (p >= 1500) return "Style Icon";
+  if (p >= 800) return "Runway Royalty";
+  if (p >= 400) return "Glamour Star";
+  if (p >= 150) return "Scene Queen";
+  if (p >= 50) return "Rising Star";
+  return "Fresh Face";
+}
+function awardStylePoints(key, pts, label) {
+  const today = todayKey();
+  if (state.styleEarned[key] === today) return 0;
+  state.styleEarned[key] = today;
+  state.stylePoints = (Number(state.stylePoints) || 0) + pts;
+  saveState();
+  renderStylePoints();
+  toast("+" + pts + " Style Points — " + (label || key) + " (" + state.stylePoints + " total, " + styleRank(state.stylePoints) + ")");
+  return pts;
+}
+function addStylePoints(n, label) {
+  const add = Math.max(0, Math.floor(Number(n) || 0));
+  if (!add) return 0;
+  state.stylePoints = (Number(state.stylePoints) || 0) + add;
+  saveState(); renderStylePoints();
+  toast("+" + add + " Style Points — " + (label || "style") + " (" + state.stylePoints + " total, " + styleRank(state.stylePoints) + ")");
+  return add;
+}
+function renderStylePoints() {
+  const el = $("stylePointsLine");
+  if (el) el.textContent = "Style Points: " + (Number(state.stylePoints) || 0) + " — " + styleRank(state.stylePoints) + ". Earn them from assignments, gear sets, upgrades and Emberfall wins.";
+}
+function lifeLabel(v) {
+  if (v <= 5) return "held still";
+  if (v < 60) return "gentle";
+  if (v <= 130) return "natural";
+  if (v <= 175) return "lively";
+  return "extra alive";
+}
+function applyViewerState() {
+  if (!world) return;
+  world.setLifeIntensity((Number(state.viewer.life) || 100) / 100);
+  if (world.setModelProp) world.setModelProp(state.viewer.prop || "none");
+  if (state.viewer.open && world.setViewer) world.setViewer(true);
+  if (world.setTurntable) world.setTurntable(!!state.viewer.turntable);
+  const tt = $("viewerTurntable"); if (tt) tt.textContent = "Turntable: " + (state.viewer.turntable ? "on" : "off");
+  const ll = $("viewerLifeLabel"); if (ll) ll.textContent = lifeLabel(Number(state.viewer.life) || 100);
+  const ls = $("viewerLife"); if (ls && Number(ls.value) !== Number(state.viewer.life)) ls.value = state.viewer.life;
+  const pad = $("viewerPad"); if (pad) pad.hidden = !state.viewer.open;
+  const ob = $("viewerOpenBtn"), cb = $("viewerCloseBtn");
+  if (ob) ob.hidden = !!state.viewer.open;
+  if (cb) cb.hidden = !state.viewer.open;
+}
+function openViewer() {
+  state.viewer.open = true; saveState();
+  if (world && world.setViewer) world.setViewer(true);
+  applyViewerState();
+  toast("3D viewer on — drag her to turn her all the way around.");
+}
+function closeViewer() {
+  state.viewer.open = false; state.viewer.turntable = false; saveState();
+  if (world && world.setViewer) world.setViewer(false);
+  applyViewerState();
+}
+function doAssignment(id) {
+  const a = ASSIGNMENTS.find((x) => x.id === id);
+  if (!a || !world) return null;
+  state.viewer.assignment = id;
+  state.viewer.prop = a.prop;
+  const pick = $("propPick"); if (pick) pick.value = a.prop;
+  openViewer();
+  if (world.setModelProp) world.setModelProp(a.prop);
+  holdRoutine(120000);
+  const line = doPose(a.pose, { ms: 25000, speak: false });
+  speakLine(a.line, { quietIfRecent: true });
+  const st = $("assignmentStatus");
+  if (st) st.textContent = a.label + " — " + a.desc + ". Drag to turn her, or tap the turntable.";
+  awardStylePoints("assign:" + id, a.pts, a.label.replace(/^[^ ]+ /, ""));
+  renderAssignments();
+  saveState();
+  return line;
+}
+function renderAssignments() {
+  const grid = $("assignmentGrid"); if (!grid) return;
+  grid.innerHTML = "";
+  const today = todayKey();
+  for (const a of ASSIGNMENTS) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "assignment-card" + (state.viewer.assignment === a.id ? " active" : "");
+    const done = state.styleEarned["assign:" + a.id] === today;
+    b.innerHTML = "<b>" + a.label + "</b><span>" + esc(a.desc) + "</span><span class='style-pts'>" + (done ? "Done today ✓" : "+" + a.pts + " Style Points") + "</span>";
+    b.addEventListener("click", () => doAssignment(a.id));
+    grid.appendChild(b);
+  }
+  const pick = $("propPick");
+  if (pick && !pick.options.length) {
+    for (const [id, label] of Object.entries(HAND_PROPS_3D)) {
+      const o = document.createElement("option"); o.value = id; o.textContent = label; pick.appendChild(o);
+    }
+    pick.value = state.viewer.prop || "none";
+  }
+  renderArAssignments();
+}
+function wireViewer() {
+  const on = (id, fn) => { const el = $(id); if (el) el.addEventListener("click", fn); };
+  on("viewerOpenBtn", openViewer);
+  on("viewerCloseBtn", closeViewer);
+  on("viewerLeft", () => world && world.viewerOrbit && world.viewerOrbit(0.55, 0));
+  on("viewerRight", () => world && world.viewerOrbit && world.viewerOrbit(-0.55, 0));
+  on("viewerUp", () => world && world.viewerOrbit && world.viewerOrbit(0, 0.28));
+  on("viewerDown", () => world && world.viewerOrbit && world.viewerOrbit(0, -0.28));
+  on("viewerZoomIn", () => world && world.viewerZoom && world.viewerZoom(0.82));
+  on("viewerZoomOut", () => world && world.viewerZoom && world.viewerZoom(1.22));
+  on("viewerReset", () => world && world.viewerReset && world.viewerReset());
+  on("viewerTurntable", () => {
+    state.viewer.turntable = !state.viewer.turntable; saveState();
+    if (world && world.setTurntable) world.setTurntable(state.viewer.turntable);
+    applyViewerState();
+  });
+  const life = $("viewerLife");
+  if (life) life.addEventListener("input", () => {
+    state.viewer.life = Number(life.value) || 0; saveState(); applyViewerState();
+  });
+  const pick = $("propPick");
+  if (pick) pick.addEventListener("change", () => {
+    state.viewer.prop = pick.value; state.viewer.assignment = ""; saveState();
+    if (world && world.setModelProp) world.setModelProp(pick.value);
+    renderAssignments();
+  });
+}
+
 
 async function startLifeSim() {
   if (IS_WALLPAPER || !world || lifeLoading) return;
@@ -17640,7 +18252,7 @@ async function startLifeSim() {
           if (els.chatInput.value.trim()) return false;
           lifeSim.leave();
           openPanel("chatSection");
-          els.chatInput.value = draft;
+          setChatInputValue(draft);
           return true;
         },
         readCompanionBond: () => ({ level: bondLevel(), sharedToday: state.lastLifeMomentShared === todayKey() }),
@@ -17744,6 +18356,7 @@ function initWorld() {
   if (state.lightMode && world.setLightMode) world.setLightMode(true); // 2.4.24: guests stay unloaded, auras + petals off
   // follow her by default
   world.setFollow(); refreshRoomBar();
+  applyViewerState(); syncWallAlbum(); // 2.4.89: viewer/life/prop + wall album photos on boot
   // 2.4.25: if her animated model did not come from the small (Draco)
   // file, say so plainly once — a stiff stand-in used to fail silently,
   // and Tony had no way to know. The check polls because her model loads
@@ -17907,7 +18520,7 @@ async function init() {
   await loadSayings();
   applyFigure(); markPickedButtons(); renderChat();
   refreshSpeakBtn(); refreshGreetingBtn(); refreshChatClear(); refreshAiStatus(); scheduleBrainRecovery(); refreshPerplexityStatus(); refreshTypecastStatus(); refreshFishStatus(); refreshElevenStatus(); refreshNeuralStatus();
-  refreshHomeStatus(); renderNotes(); renderAlbum(); renderCalendar(); renderPhone(); refreshBadge();
+  refreshHomeStatus(); renderNotes(); initAlbum(); renderCalendar(); renderPhone(); refreshBadge();
   // 2.4.51 (memory): if the last save was damaged and the last-good copy
   // was used instead, say so plainly — don't let him find out later.
   if (lastGoodRestored) {
