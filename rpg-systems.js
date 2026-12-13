@@ -36,6 +36,7 @@ export function ensureSave(S) {
   S.collections = obj(S.collections);
   S.flags = obj(S.flags);
   if (typeof S.gold !== 'number') S.gold = 0;
+  if (typeof S.stylePoints !== 'number' || S.stylePoints < 0) S.stylePoints = 0; // 2.4.89
   if (!S.area) S.area = 'emberfall_town';
   if (typeof S.chapter !== 'number') S.chapter = 1;
   if (!S.pos) S.pos = { x: 0, y: 0 };
@@ -232,7 +233,32 @@ function gearDef(gearId) {
   return Object.assign({}, fb || {}, data || {});
 }
 function gearSlot(def) { return (def && (def.slot || def.type)) || 'trinket'; }
-function gearStatMap(def) { return obj(def && (def.stats || def.bonuses || def.statBonus)); }
+function gearStatMap(def) {
+  // 2.4.89: full stat block; legacy atk/def mirror into attack/armor
+  // so every piece of gear — old and epic — counts in battle.
+  const out = { ...obj(def && (def.stats || def.bonuses || def.statBonus)) };
+  if (def && typeof def.atk === 'number' && typeof out.attack !== 'number') out.attack = def.atk;
+  if (def && typeof def.def === 'number' && typeof out.armor !== 'number') out.armor = def.def;
+  if (typeof out.defense === 'number' && typeof out.armor !== 'number') out.armor = out.defense;
+  return out;
+}
+// 2.4.89: matching set bonuses. 2 pieces wake the set; all 3 unlock
+// the special attack and the full glamour bonus.
+export const GEAR_SET_BONUSES = {
+  moonsteel: { name: 'Moonsteel Regalia', bonus2: { glamour: 6, spirit: 4 }, bonus3: { attack: 6, style: 8 }, specialName: 'Moonfall Waltz', specialDesc: 'A spinning moonlit waltz of cuts — spirit makes every step land harder.' },
+  crimson_rose: { name: 'Crimson Rose Regalia', bonus2: { dodge: 5, glamour: 5 }, bonus3: { attack: 5, style: 8 }, specialName: 'Crimson Petal Cut', specialDesc: 'One perfect draw-cut through a storm of rose petals.' },
+  emberfall: { name: 'Emberfall Regalia', bonus2: { spirit: 6, recover: 4 }, bonus3: { special: 6, style: 8 }, specialName: 'Emberfall Nova', specialDesc: 'The orb bursts into a falling star of embers.' },
+  soulharvest: { name: 'Soulharvest Regalia', bonus2: { spirit: 6, toughness: 4 }, bonus3: { attack: 6, style: 8 }, specialName: 'Soul Harvest', specialDesc: 'The scythe reaps light itself — spirit feeds the harvest.' },
+  starfall: { name: 'Starfall Regalia', bonus2: { dodge: 5, glamour: 5 }, bonus3: { special: 5, style: 8 }, specialName: 'Starfall Lance', specialDesc: 'A lance of falling starlight, thrown true.' },
+  nightshade: { name: 'Nightshade Regalia', bonus2: { dodge: 6, glamour: 5 }, bonus3: { attack: 5, style: 8 }, specialName: 'Halo Rain', specialDesc: 'A rain of halo-lit arrows from a clear night sky.' },
+  buster: { name: 'Buster Regalia', bonus2: { toughness: 6, health: 10 }, bonus3: { attack: 7, style: 8 }, specialName: 'Buster Break', specialDesc: 'One enormous overhead break. Doors, shields, gloom — split.' },
+};
+export function addStylePoints(S, n) {
+  ensureSave(S);
+  const add = Math.max(0, Math.floor(n || 0));
+  S.stylePoints += add;
+  return S.stylePoints;
+}
 
 // Equip a piece of gear from the inventory onto a party member.
 // The old piece goes back into the bag. Returns {ok, msg}.
@@ -294,15 +320,35 @@ export function gearStats(S, charId) {
   const m = S ? member(S, charId) : null;
   const def = classDef(m ? m.cls : DEFAULT_CLASS[who]);
   const base = (def && def.base) || { maxHp: 30, maxMp: 10, attack: 5, defense: 5, magic: 5, speed: 5 };
-  const totals = { maxHp: base.maxHp || 30, maxMp: base.maxMp || 10, attack: base.attack || 0, defense: base.defense || 0, magic: base.magic || 0, speed: base.speed || 0 };
+  const totals = { maxHp: base.maxHp || 30, maxMp: base.maxMp || 10, attack: base.attack || 0, defense: base.defense || 0, magic: base.magic || 0, speed: base.speed || 0,
+    // 2.4.89 epic stat block
+    special: 0, armor: 0, toughness: 0, spirit: 0, dodge: 0, health: 0, recover: 0, glamour: 0, style: 0,
+    setName: '', setPieces: 0, specialName: '', specialDesc: '' };
   if (m) {
+    const setCounts = {};
     for (const slot of ['weapon', 'armor', 'trinket']) {
       const g = m.gear && m.gear[slot] ? gearDef(m.gear[slot]) : null;
       if (!g) continue;
       for (const [k, v] of Object.entries(gearStatMap(g))) {
         if (typeof v === 'number') totals[k] = (totals[k] || 0) + v;
       }
+      if (g.set) setCounts[g.set] = (setCounts[g.set] || 0) + 1;
+      if (g.special && g.special.name && !totals.specialName) { totals.specialName = g.special.name; totals.specialDesc = g.special.desc || ''; }
     }
+    // Set bonuses: the best-matching set wins.
+    let bestSet = '', bestCount = 0;
+    for (const [setId, n] of Object.entries(setCounts)) if (n > bestCount) { bestCount = n; bestSet = setId; }
+    if (bestSet && GEAR_SET_BONUSES[bestSet]) {
+      const sb = GEAR_SET_BONUSES[bestSet];
+      totals.setName = sb.name; totals.setPieces = bestCount;
+      if (bestCount >= 2) for (const [k, v] of Object.entries(sb.bonus2)) totals[k] = (totals[k] || 0) + v;
+      if (bestCount >= 3) {
+        for (const [k, v] of Object.entries(sb.bonus3)) totals[k] = (totals[k] || 0) + v;
+        totals.specialName = sb.specialName; totals.specialDesc = sb.specialDesc;
+      }
+    }
+    totals.maxHp += totals.health || 0;
+    totals.defense = (totals.defense || 0) + (totals.armor || 0);
   }
   return totals;
 }
