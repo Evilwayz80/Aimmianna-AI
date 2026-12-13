@@ -12,6 +12,7 @@
 
    Keys live only on this device (localStorage), never hardcoded, never logged. */
 import { createWorld, ROOMS, SPOTS, ROOM_SPOTS, roomAt, SUMMER_WARDROBE, AUTUMN_WARDROBE, TONY_WARDROBE, BUILDER_SHAPES, BUILDER_PALETTE, BUILDER_FINISHES, BUILDER_SIZES, BUILDER_FIELD, BUILDER_BUILDERS } from "./world3d.js";
+import { OUTFIT_3D } from "./outfits3d.js"; // 2.4.86: her portrait wears the same outfit recipes as her 3D figure
 import { initDrawArt, createEasel3D, drawEasel } from "./draw.js";
 import { openMemoryLink, newPairingCode, offerPairing, claimPairing, checkRelay } from "./companion-memory.js";
 import { createLiveClient } from "./live.js"; // 2.4.23: live together (token + code helpers live on the client)
@@ -56,7 +57,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.85";
+const VERSION = "Aimmianna 3D v2.4.86";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -635,7 +636,7 @@ const els = {};
  "greetingAutoBtn","greetingBtn","voiceStatus","speechVoice","aiStatus","brainStatus","perplexityStatus","typecastStatus","fishStatus",
  "elevenStatus","neuralStatus","memoryView","memoryToggle","careStatus","careCounts","careStage",
  "careFigure","careBath","careBubbles","careSteam","careSparkle","toast","toastMsg","toastAct",
- "wardrobePreview","wardrobeMsg","summerWardrobeStatus","summerWardrobeMsg","autumnWardrobeStatus","autumnWardrobeMsg","tonyWardrobeStatus","tonyWardrobeMsg","gameStatus","memoryGrid","emberField","emberTarget",
+ "wardrobePreview","wardrobeMsg","outfitPicture","outfitPictureImg","outfitPictureCap","outfitPictureBtn","summerWardrobeStatus","summerWardrobeMsg","autumnWardrobeStatus","autumnWardrobeMsg","tonyWardrobeStatus","tonyWardrobeMsg","gameStatus","memoryGrid","emberField","emberTarget",
  "emberHint","diceFace","diceResult","tvFile","tvPlayer","tvStatus","stereoFile",
  "stereoPlayer","stereoStatus","musicMood","albumView","albumImg","albumEmpty",
  "albumLabel","albumFile","noteInput","noteList","bedtimeTime","bedtimeStatus",
@@ -1904,14 +1905,285 @@ function makeupFile(kind) {
   const list = { lipstick: LIPSTICKS, eyeshadow: EYESHADOWS, blush: BLUSHES, foundation: FOUNDATIONS }[kind];
   const c = byId(list, id); return c ? c.file : null;
 }
+/* 2.4.86 — her portrait wears the outfit; the flat product picture
+   never covers her again. Cause of the broken preview Tony saw:
+   lookLayers used the outfit's catalogue picture as the portrait
+   base. For the 22 outfits whose picture IS a render of her wearing
+   it, that works. For the other 160 the picture is Tony's flat
+   product photo (nobody in it), so the preview pasted the product
+   photo over her body and the hair/makeup mask layers left only her
+   eyes and lips peeking above it. Fix: product-picture outfits are
+   painted onto her own portrait figure with the same OUTFIT_3D
+   recipe her 3D figure wears (top/bottom/shoes colours and
+   patterns, skirt shape, bikini cups, boots) — she is wearing it,
+   in her colours, with her shading. The product picture stays
+   available as the small "The picture" view under the preview and
+   on the closet cards. The 22 her-render outfits keep their render
+   as the base, untouched. */
+const HER_RENDER_OUTFITS = new Set(["goth_velvet_dress", "grunge_flannel", "pastel_goth", "dark_hoodie", "burgundy_dress", "cozy_knit", "streetwear", "goth_corset", "lounge_satin", "violet_velvet_dress", "crimson_emo_hoodie", "purple_grunge_flannel", "violet_corset_gown", "lilac_pastel_goth", "midnight_plum_dress", "oxblood_knit", "violet_rose_streetwear", "gold_trim_satin", "witch_moon", "vampire_gown", "goth_beach", "ghost_hunter"]);
+const PORTRAIT_MASKS_SRC = ASSETS + "portraits/portrait-masks.png"; // R top / G bottom / B shoes, value = shading
+const PORTRAIT_ARMS_SRC = ASSETS + "portraits/portrait-arms.png"; // R arms (sleeves), value = shading
+const PORTRAIT_SKIN = [242, 178, 146];
+function hexRGB(c, fallback) {
+  if (!c || c === "skin") return fallback || PORTRAIT_SKIN;
+  const n = parseInt(String(c).replace("#", ""), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function portraitPatternColor(pat, x, y, base, alt, shade) {
+  // Returns [r,g,b] for a top/sleeve pixel: base colour, pattern applied,
+  // shading kept so her folds still read.
+  let c = base;
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  switch (pat) {
+    case "plaid": if ((x % 68) < 34 || (y % 68) < 34) c = mix(base, alt, 0.55); break;
+    case "stripes": if ((y % 44) < 22) c = alt; break;
+    case "knit": if ((y % 6) < 2) c = mix(base, [0, 0, 0], 0.10); break;
+    case "lace": if (((x + y) % 14) < 3) c = mix(base, alt, 0.35); break;
+    case "fishnet": if (((x + y) % 16) < 2 || ((x - y) % 16) < 2) c = mix(base, alt, 0.6); break;
+    case "corset":
+      if (Math.abs(x - 390) < 6 || Math.abs(x - 332) < 4 || Math.abs(x - 448) < 4) c = alt;
+      else if ((y % 28) < 4 && Math.abs(x - 390) < 17) c = mix(base, alt, 0.7);
+      break;
+    case "cardigan": if (Math.abs(x - 390) < 22) c = alt; break;
+    case "piping": if (y < 410 || y > 550) c = alt; break;
+    case "check": if ((((x / 26) | 0) + ((y / 26) | 0)) % 2) c = mix(base, alt, 0.5); break;
+    case "roses": case "moons": case "bows": {
+      const cx = ((x / 46) | 0) * 46 + 23, cy = ((y / 46) | 0) * 46 + 23;
+      const d = Math.hypot(x - cx, y - cy);
+      if (pat === "roses" && d < 7) c = alt;
+      else if (pat === "moons" && d < 8 && Math.hypot(x - cx - 4, y - cy - 2) > 7) c = alt;
+      else if (pat === "bows" && Math.abs(x - cx) + Math.abs(y - cy) < 8) c = alt;
+      break;
+    }
+    case "sequin": if ((((x * 31 + y * 17) % 53) < 2)) c = alt; break;
+    case "tattered": if ((((x * 13 + y * 29) % 71) < 9)) c = mix(base, [0, 0, 0], 0.35); break;
+    case "velvet": case "satin": case "leather":
+      shade *= 1 + 0.10 * Math.sin((x + y) / 90); break;
+  }
+  return [c[0] * shade, c[1] * shade, c[2] * shade];
+}
+function drawPortraitGlyph(g, pat, cx, cy, s, color, bg) {
+  // Chest graphic for graphic* tops — a simple shape in the accent
+  // colour, the portrait twin of the 3D graphic patterns.
+  g.save(); g.fillStyle = color; g.strokeStyle = color;
+  const ell = (x, y, rx, ry, rot) => { g.beginPath(); g.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2); g.fill(); };
+  if (pat === "graphicSkull") {
+    ell(cx, cy - s * 0.1, s * 0.42, s * 0.46); g.fillRect(cx - s * 0.26, cy + s * 0.22, s * 0.52, s * 0.26);
+    g.fillStyle = bg; ell(cx - s * 0.17, cy - s * 0.12, s * 0.11, s * 0.14); ell(cx + s * 0.17, cy - s * 0.12, s * 0.11, s * 0.14);
+    g.fillRect(cx - s * 0.05, cy + s * 0.05, s * 0.1, s * 0.16);
+  } else if (pat === "graphicMoon") {
+    ell(cx, cy, s * 0.44, s * 0.44); g.fillStyle = bg; ell(cx + s * 0.2, cy - s * 0.12, s * 0.38, s * 0.38);
+    g.fillStyle = color; ell(cx + s * 0.34, cy - s * 0.3, s * 0.07, s * 0.07);
+  } else if (pat === "graphicStar") {
+    g.beginPath();
+    for (let i = 0; i < 10; i++) { const r = i % 2 ? s * 0.2 : s * 0.46, a = -Math.PI / 2 + i * Math.PI / 5; const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r; i ? g.lineTo(px, py) : g.moveTo(px, py); }
+    g.closePath(); g.fill();
+  } else if (pat === "graphicRose") {
+    ell(cx, cy, s * 0.3, s * 0.3); ell(cx - s * 0.22, cy + s * 0.1, s * 0.2, s * 0.2); ell(cx + s * 0.22, cy + s * 0.1, s * 0.2, s * 0.2);
+    g.fillStyle = bg; ell(cx, cy, s * 0.13, s * 0.13);
+  } else if (pat === "graphicWings") {
+    ell(cx - s * 0.34, cy - s * 0.06, s * 0.4, s * 0.17, -0.5); ell(cx + s * 0.34, cy - s * 0.06, s * 0.4, s * 0.17, 0.5);
+    ell(cx - s * 0.28, cy + s * 0.2, s * 0.3, s * 0.13, -0.35); ell(cx + s * 0.28, cy + s * 0.2, s * 0.3, s * 0.13, 0.35);
+    ell(cx, cy, s * 0.1, s * 0.22);
+  } else if (pat === "graphicPaw") {
+    ell(cx, cy + s * 0.14, s * 0.26, s * 0.2);
+    ell(cx - s * 0.3, cy - s * 0.12, s * 0.1, s * 0.13); ell(cx - s * 0.1, cy - s * 0.24, s * 0.1, s * 0.13);
+    ell(cx + s * 0.1, cy - s * 0.24, s * 0.1, s * 0.13); ell(cx + s * 0.3, cy - s * 0.12, s * 0.1, s * 0.13);
+  } else if (pat === "butterfly") {
+    ell(cx - s * 0.22, cy - s * 0.14, s * 0.22, s * 0.16, -0.4); ell(cx + s * 0.22, cy - s * 0.14, s * 0.22, s * 0.16, 0.4);
+    ell(cx - s * 0.18, cy + s * 0.16, s * 0.16, s * 0.12, 0.4); ell(cx + s * 0.18, cy + s * 0.16, s * 0.16, s * 0.12, -0.4);
+    ell(cx, cy, s * 0.06, s * 0.24);
+  }
+  g.restore();
+}
+async function paintPortraitOutfit(g, W, H, outfitId) {
+  const spec = OUTFIT_3D[outfitId];
+  if (!spec) return;
+  const [masksImg, armsImg] = await Promise.all([loadImg(PORTRAIT_MASKS_SRC), loadImg(PORTRAIT_ARMS_SRC)]);
+  const mc = document.createElement("canvas"); mc.width = W; mc.height = H;
+  const mg = mc.getContext("2d", { willReadFrequently: true });
+  mg.drawImage(masksImg, 0, 0, W, H);
+  const md = mg.getImageData(0, 0, W, H).data;
+  mg.clearRect(0, 0, W, H); mg.drawImage(armsImg, 0, 0, W, H);
+  const ad = mg.getImageData(0, 0, W, H).data;
+  const idata = g.getImageData(0, 0, W, H), px = idata.data;
+  const top = spec.top || ["#121014"], topC = hexRGB(top[0]), tPat = top[1] || "", tAlt = hexRGB(top[2], topC);
+  const bot = spec.bottom || ["skin"], bKind = bot[1] || "", botC = hexRGB(bot[0]), bAlt = hexRGB(bot[2], botC);
+  const shoeC = hexRGB((spec.shoes || ["#121014"])[0]);
+  const boots = spec.boots || {}, bStyle = boots.style || "";
+  const bootC = hexRGB(boots.color, shoeC), bootAlt = hexRGB(boots.accent, bootC);
+  const bikini = spec.bikini || null;
+  const braTop = !bikini && bKind === "swimsuit" && !/onepiece|one_piece/.test(outfitId) && ["lace", "fishnet", "bows", "butterfly", "roses", "satin", "piping", "moons", "sequin"].indexOf(tPat) !== -1;
+  const sleeved = ["knit", "cardigan", "leather", "plaid", "tattered"].indexOf(tPat) !== -1 || /hoodie|sweater|flannel|jacket|zip|coat/.test(outfitId);
+  const css = (c) => "rgb(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + ")";
+  const put = (i, c) => { px[i] = Math.max(0, Math.min(255, c[0])); px[i + 1] = Math.max(0, Math.min(255, c[1])); px[i + 2] = Math.max(0, Math.min(255, c[2])); };
+  const skinShade = (x, y, sh) => {
+    let s = 0.78 + sh * 0.28;
+    s += 0.07 * Math.exp(-Math.pow((x - 340) / 30, 2)) + 0.07 * Math.exp(-Math.pow((x - 432) / 30, 2)); // leg light
+    if (y > 862 && y < 902) s *= 0.97; // knee shadow
+    return [PORTRAIT_SKIN[0] * s, PORTRAIT_SKIN[1] * s, PORTRAIT_SKIN[2] * s];
+  };
+  const inCup = (x, y, ry) => (Math.pow((x - 350) / 47, 2) + Math.pow((y - 494) / ry, 2) < 1) || (Math.pow((x - 430) / 47, 2) + Math.pow((y - 494) / ry, 2) < 1);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      const mT = md[i], mS = md[i + 2], mA = ad[i];
+      let mB = md[i + 1];
+      // Waistband strip: her tank hem + jeans waistband pixels sit
+      // between the top and bottom masks; without this a pink hem
+      // line showed at her waist on every painted outfit. Treat
+      // pinkish/dark-neutral strip pixels (never hair) as bottom.
+      if (!mB && !mA && y >= 558 && y < 594 && x > 292 && x < 490) {
+        const r0 = px[i], g0 = px[i + 1], b0 = px[i + 2];
+        const lum0 = (r0 + g0 + b0) / 3, sat0 = Math.max(r0, g0, b0) - Math.min(r0, g0, b0);
+        if ((r0 > 170 && g0 > 115 && r0 - g0 > 30) || (lum0 < 85 && sat0 < 60)) mB = 217; // shade 0.85
+      }
+      if (mB) {
+        const sh = mB / 255;
+        if (bikini || bKind === "swimsuit") {
+          const brief = y < 708 && !(y > 648 && (x < 320 + (y - 648) * 0.55 || x > 460 - (y - 648) * 0.55));
+          const bsh = 0.82 + sh * 0.22; // flattened: jeans button/pocket shading must not ghost through a brief
+          if (brief) put(i, [botC[0] * bsh, botC[1] * bsh, botC[2] * bsh]);
+          else if (!bikini && !braTop && y < 604) put(i, portraitPatternColor(tPat, x, y, topC, tAlt, sh)); // corset/one-piece waist
+          else put(i, skinShade(x, y, sh));
+        } else if (bKind === "shorts") {
+          if (y < 730) put(i, [botC[0] * sh, botC[1] * sh, botC[2] * sh]); else put(i, skinShade(x, y, sh));
+        } else if (bot[0] === "skin" && bKind === "thighhigh") {
+          if (y >= 712) put(i, [bAlt[0] * sh, bAlt[1] * sh, bAlt[2] * sh]); else put(i, skinShade(x, y, sh));
+        } else if (bot[0] === "skin") {
+          put(i, skinShade(x, y, sh));
+        } else if (bKind === "stripes") {
+          const c = ((y / 24 | 0) % 2) ? bAlt : botC; put(i, [c[0] * sh, c[1] * sh, c[2] * sh]);
+        } else if (bKind === "thighhigh") {
+          const c = y >= 712 ? bAlt : botC; put(i, [c[0] * sh, c[1] * sh, c[2] * sh]);
+        } else {
+          let c = [botC[0] * sh, botC[1] * sh, botC[2] * sh];
+          if (bKind === "lace" && ((x + y) % 14) < 3) c = [bAlt[0] * sh, bAlt[1] * sh, bAlt[2] * sh];
+          if (bKind === "piping" && (Math.abs(x - 322) < 3 || Math.abs(x - 458) < 3)) c = [bAlt[0] * sh, bAlt[1] * sh, bAlt[2] * sh];
+          if (bKind === "cargo" && y > 640 && y < 702 && ((x > 300 && x < 346) || (x > 434 && x < 480))) c = [botC[0] * sh * 0.78, botC[1] * sh * 0.78, botC[2] * sh * 0.78];
+          if (bKind === "ripped") {
+            const rip = (cx, cy, rx, ry) => Math.pow((x - cx) / rx, 2) + Math.pow((y - cy) / ry, 2) < 1;
+            if (rip(335, 760, 26, 14) || rip(440, 822, 24, 13) || rip(350, 902, 20, 11)) c = skinShade(x, y, sh);
+          }
+          put(i, c);
+        }
+        if (bStyle === "thighhigh" && y >= 772) put(i, [bootC[0] * sh, bootC[1] * sh, bootC[2] * sh]);
+        else if (bStyle === "knee" && y >= 884) put(i, [bootC[0] * sh, bootC[1] * sh, bootC[2] * sh]);
+      }
+      if (mT) {
+        const sh = mT / 255;
+        if (bikini === "bandeau") {
+          if (y >= 452 && y < 532) put(i, portraitPatternColor(tPat, x, y, topC, tAlt, sh)); else put(i, skinShade(x, y, sh));
+        } else if (bikini) {
+          if (inCup(x, y, 42) || (y >= 522 && y < 546)) put(i, portraitPatternColor(tPat, x, y, topC, tAlt, sh)); else put(i, skinShade(x, y, sh));
+        } else if (braTop) {
+          if (inCup(x, y, 50) || (y >= 530 && y < 554)) put(i, portraitPatternColor(tPat, x, y, topC, tAlt, sh)); else put(i, skinShade(x, y, sh));
+        } else {
+          const scoop = !sleeved && Math.pow((x - 390) / 60, 2) + Math.pow((y - 398) / 44, 2) < 1;
+          if (scoop) put(i, skinShade(x, y, sh)); else put(i, portraitPatternColor(tPat, x, y, topC, tAlt, sh));
+        }
+      }
+      if (mA && sleeved && y < 758) put(i, portraitPatternColor(tPat, x, y, topC, tAlt, mA / 255));
+      if (mS) {
+        const sh = mS / 255;
+        if (bStyle === "sandal") {
+          if ((y > 1078 && y < 1094) || (y > 1144 && y < 1160)) put(i, [shoeC[0] * sh, shoeC[1] * sh, shoeC[2] * sh]);
+          else put(i, skinShade(x, y, sh));
+        } else {
+          let c = [shoeC[0] * sh, shoeC[1] * sh, shoeC[2] * sh];
+          if ((bStyle === "platform" || bStyle === "chunky" || bStyle === "sneaker") && y > 1154) c = [shoeC[0] * sh * 0.6 + 34, shoeC[1] * sh * 0.6 + 34, shoeC[2] * sh * 0.6 + 34];
+          if (bStyle === "fuzzy" && y > 1140) c = [shoeC[0] * sh * 0.7 + 60, shoeC[1] * sh * 0.7 + 58, shoeC[2] * sh * 0.7 + 56];
+          if (bStyle === "heel" && y > 1060 && y < 1082) c = [bootAlt[0] * sh, bootAlt[1] * sh, bootAlt[2] * sh];
+          put(i, c);
+        }
+      }
+    }
+  }
+  g.putImageData(idata, 0, 0);
+  // --- vector pieces over the repaint: skirt, straps, graphic, trims ---
+  const sk = spec.skirt;
+  if (sk) {
+    const skC = hexRGB(sk.color), alpha = sk.sheer ? 1 - sk.sheer : 1;
+    const hem = { mini: 744, knee: 874, gown: 1150, sarong: 806 }[sk.len] || 744;
+    const hw = { mini: 140, knee: 154, gown: 180, sarong: 134 }[sk.len] || 140;
+    const ragged = sk.ragged || sk.pattern === "tattered";
+    g.save(); g.globalAlpha = alpha;
+    g.beginPath();
+    if (sk.len === "sarong") { g.moveTo(326, 566); g.lineTo(456, 584); g.lineTo(390 + hw, hem); g.lineTo(390 - hw, hem - 26); }
+    else {
+      g.moveTo(324, 568); g.lineTo(456, 568); g.lineTo(390 + hw, hem);
+      if (ragged) { for (let fx = 390 + hw; fx > 390 - hw; fx -= 26) { g.lineTo(fx - 13, hem - 16); g.lineTo(fx - 26, hem); } }
+      else g.lineTo(390 - hw, hem);
+    }
+    g.closePath(); g.fillStyle = css(skC); g.fill(); g.clip();
+    if (sk.under) { g.fillStyle = css(hexRGB(sk.under)); g.beginPath(); g.moveTo(390, hem - 190); g.lineTo(390 + hw * 0.42, hem); g.lineTo(390 - hw * 0.42, hem); g.closePath(); g.fill(); }
+    const folds = sk.folds || 10;
+    for (let f = 0; f <= folds; f++) {
+      const tx = 324 + 132 * f / folds, fx = 390 - hw + 2 * hw * f / folds;
+      const s = f % 2 ? 1.16 : 0.84;
+      g.strokeStyle = css([skC[0] * s, skC[1] * s, skC[2] * s]); g.lineWidth = 3;
+      g.beginPath(); g.moveTo(tx, 572); g.lineTo(fx, hem - 4); g.stroke();
+    }
+    if (sk.pattern === "plaid") {
+      g.strokeStyle = css(hexRGB(sk.patternAlt, skC)); g.globalAlpha = alpha * 0.45; g.lineWidth = 6;
+      for (let yy = 584; yy < hem; yy += 34) { g.beginPath(); g.moveTo(390 - hw, yy); g.lineTo(390 + hw, yy); g.stroke(); }
+      for (let xx = 390 - hw; xx < 390 + hw; xx += 34) { g.beginPath(); g.moveTo(xx, 570); g.lineTo(xx, hem); g.stroke(); }
+      g.globalAlpha = alpha;
+    } else if (sk.pattern === "lace") {
+      g.fillStyle = css(hexRGB(sk.patternAlt, skC)); g.globalAlpha = alpha * 0.5;
+      for (let yy = 588; yy < hem - 8; yy += 18) for (let xx = 390 - hw + 8; xx < 390 + hw - 8; xx += 18) { g.beginPath(); g.arc(xx + ((yy / 18 | 0) % 2) * 9, yy, 2.4, 0, Math.PI * 2); g.fill(); }
+      g.globalAlpha = alpha;
+    } else if (sk.pattern === "stripes") {
+      g.fillStyle = css(hexRGB(sk.patternAlt, skC)); g.globalAlpha = alpha * 0.6;
+      for (let yy = 592; yy < hem; yy += 44) g.fillRect(390 - hw, yy, 2 * hw, 20);
+      g.globalAlpha = alpha;
+    } else if (sk.pattern === "studs") {
+      g.fillStyle = "#c0c0c8";
+      for (let xx = 390 - hw + 10; xx < 390 + hw - 6; xx += 24) { g.beginPath(); g.arc(xx, hem - 16, 3, 0, Math.PI * 2); g.fill(); }
+    }
+    if (sk.chain) { g.strokeStyle = "#c0c0c8"; g.lineWidth = 3; g.beginPath(); g.arc(390, 560, 86, 0.25, Math.PI - 0.25); g.stroke(); }
+    g.restore();
+    if (sk.trim) { g.strokeStyle = css(hexRGB(sk.trim)); g.lineWidth = 5; g.beginPath(); g.moveTo(390 - hw, hem - 3); g.lineTo(390 + hw, hem - 3); g.stroke(); }
+    if (sk.laceTrim) { g.fillStyle = css(hexRGB(sk.laceTrim)); for (let xx = 390 - hw + 6; xx < 390 + hw - 4; xx += 15) { g.beginPath(); g.arc(xx, hem - 4, 4.5, 0, Math.PI * 2); g.fill(); } }
+  }
+  if (bikini && bikini !== "bandeau" || braTop) {
+    g.strokeStyle = css(topC); g.lineWidth = 7; g.lineCap = "round";
+    g.beginPath(); g.moveTo(332, 458); g.lineTo(324, 400); g.stroke();
+    g.beginPath(); g.moveTo(448, 458); g.lineTo(456, 400); g.stroke();
+  }
+  if (["graphicSkull", "graphicMoon", "graphicStar", "graphicRose", "graphicWings", "graphicPaw", "butterfly"].indexOf(tPat) !== -1 && !bikini && !braTop) {
+    drawPortraitGlyph(g, tPat, 390, 498, 66, css(tAlt), css(topC));
+  }
+  if (spec.choker) { g.fillStyle = "#121014"; g.fillRect(358, 394, 64, 14); g.fillStyle = css(bootAlt); g.beginPath(); g.arc(390, 412, 4, 0, Math.PI * 2); g.fill(); }
+  if (spec.collar) { g.fillStyle = css(hexRGB(spec.collar)); g.beginPath(); g.moveTo(350, 390); g.lineTo(430, 390); g.lineTo(390, 434); g.closePath(); g.fill(); }
+  if (spec.bellychain) { g.fillStyle = "#c0c0c8"; for (let xx = 322; xx <= 458; xx += 12) { g.beginPath(); g.arc(xx, 592 + Math.sin((xx - 322) / 136 * Math.PI) * 10, 2.6, 0, Math.PI * 2); g.fill(); } }
+  if (spec.flashlight) { g.fillStyle = "#2a2a30"; g.fillRect(462, 636, 16, 34); g.fillStyle = "#e8e2b8"; g.beginPath(); g.arc(470, 632, 6, 0, Math.PI * 2); g.fill(); }
+}
+function refreshOutfitPicture() {
+  if (!els.outfitPictureImg) return;
+  const o = byId(OUTFITS, state.wardrobe.outfit);
+  if (o) {
+    els.outfitPictureImg.src = ASSETS + o.file;
+    els.outfitPictureImg.alt = "The picture for " + o.label;
+    if (els.outfitPictureCap) els.outfitPictureCap.textContent = "The picture: " + o.label + " — she wears it above.";
+    if (els.outfitPicture) els.outfitPicture.hidden = false;
+  } else if (els.outfitPicture) els.outfitPicture.hidden = true;
+}
+if (els.outfitPictureBtn) els.outfitPictureBtn.addEventListener("click", () => {
+  const big = els.outfitPicture.classList.toggle("big");
+  els.outfitPictureBtn.textContent = big ? "Hide the picture" : "See the picture bigger";
+});
 function lookLayers() {
   const w = state.wardrobe, layers = [];
   const o = byId(OUTFITS, w.outfit);
-  const base = o ? ASSETS + o.file : BASE_FIGURE;
+  // 2.4.86: her-render outfits keep their render; every other outfit
+  // is painted onto her figure (paintId), never pasted as a product photo.
+  const paintId = o && !HER_RENDER_OUTFITS.has(o.id) && OUTFIT_3D[o.id] ? o.id : null;
+  const base = paintId ? BASE_FIGURE : o ? ASSETS + o.file : BASE_FIGURE;
   const h = byId(HAIRS, w.hair);
   if (h && HAIR_MASK[h.id]) layers.push({ src: ASSETS + h.file, mask: ASSETS + "masks/" + HAIR_MASK[h.id] + ".png" });
   ["foundation", "blush", "eyeshadow", "lipstick"].forEach((k) => { const f = makeupFile(k); if (f) layers.push({ src: ASSETS + f, mask: ASSETS + "masks/" + MAKEUP_MASK[k] + ".png" }); });
-  return { base, layers };
+  return { base, layers, paintId };
 }
 let lookGen = 0, lookURL = "";
 async function composeLook() {
@@ -1923,7 +2195,8 @@ async function composeLook() {
   try { localStorage.setItem("aimmianna_pick_crumb", JSON.stringify({ at: Date.now(), step: "portrait", name: state.wardrobe.outfit || "" })); } catch (e) {}
   const clearPortraitCrumb = () => { try { const raw = localStorage.getItem("aimmianna_pick_crumb"); if (raw && JSON.parse(raw).step === "portrait") localStorage.removeItem("aimmianna_pick_crumb"); } catch (e) {} };
   const gen = ++lookGen;
-  const { base, layers } = lookLayers();
+  const { base, layers, paintId } = lookLayers();
+  refreshOutfitPicture(); // 2.4.86: the small "The picture" view follows the pick
   let img;
   try { img = await loadImg(base); } catch (e) { try { img = await loadImg(BASE_FIGURE); } catch (e2) {
     // 2.4.20: fail LOUD — the portrait used to stay on the old picture with
@@ -1934,7 +2207,15 @@ async function composeLook() {
   } }
   const W = img.naturalWidth || 768, H = img.naturalHeight || 1190;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-  const g = cv.getContext("2d"); g.drawImage(img, 0, 0, W, H);
+  const g = cv.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H);
+  if (paintId) {
+    // 2.4.86: paint the outfit onto her figure. If the painting files
+    // fail, she still shows as herself (never the product photo) and
+    // the panel says so plainly.
+    try { await paintPortraitOutfit(g, W, H, paintId); }
+    catch (e) { if (els.wardrobeMsg) els.wardrobeMsg.textContent = "Her outfit painting didn't load — she's showing in her usual look. Close the app fully and reopen it to retry."; }
+    if (gen !== lookGen) { clearPortraitCrumb(); return; }
+  }
   if (layers.length) {
     const tmp = document.createElement("canvas"); tmp.width = W; tmp.height = H; const t = tmp.getContext("2d");
     let failedLayers = 0;
@@ -2965,6 +3246,12 @@ function closetCarouselEl(items) {
     card.className = "car-card" + (off === 0 ? " center" : " side" + (off > 0 ? " r" : ""));
     const im = document.createElement("img"); im.alt = ""; im.loading = "lazy"; im.src = ASSETS + it.c.file;
     im.addEventListener("error", () => im.remove());
+    // 2.4.86: the centre card is the try-on — it shows HER wearing it
+    // (mirrors the sticky preview), not the flat product picture.
+    if (off === 0 && els.wardrobePreview) {
+      im.src = els.wardrobePreview.src;
+      new MutationObserver(() => { im.src = els.wardrobePreview.src; }).observe(els.wardrobePreview, { attributes: true, attributeFilter: ["src"] });
+    }
     const nm = document.createElement("span"); nm.className = "car-name"; nm.textContent = it.c.label;
     card.append(im, nm);
     card.setAttribute("aria-label", (off === 0 ? "Trying on " : "Try on ") + it.c.label);
