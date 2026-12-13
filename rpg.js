@@ -250,6 +250,7 @@ export function makeRPGGame(container, deps) {
             toast("The Hollow Herald falls — a crown shard drops from the dark.");
           }
           gainXP("rpg", 5);
+          if (deps.onStylePoints && res.rewards && res.rewards.stylePoints) { try { deps.onStylePoints(res.rewards.stylePoints); } catch (e) {} } // 2.4.89
         }
         refreshQuests();
         save();
@@ -410,7 +411,15 @@ export function makeRPGGame(container, deps) {
         const g = m.gear && m.gear[slot];
         html += esc(slot) + ": " + esc(g ? (GEAR_BY_ID[g] || {}).name || g : "—") + " ";
       }
-      html += "</small></div>";
+      html += "</small><br>";
+      // 2.4.89: epic stat panel — the same numbers that fight in battle.
+      try {
+        const gs = SYS.gearStats(s, m.id);
+        html += "<small>Attack <b>" + gs.attack + "</b> · Special <b>" + (gs.special || 0) + "</b> · Armor <b>" + (gs.armor || 0) + "</b> · Toughness <b>" + (gs.toughness || 0) + "</b> · Spirit <b>" + (gs.spirit || 0) + "</b> · Dodge <b>" + (gs.dodge || 0) + "</b> · Health <b>" + (gs.health || 0) + "</b> · Recover <b>" + (gs.recover || 0) + "</b> · Glamour <b>" + (gs.glamour || 0) + "</b> · Style <b>" + (gs.style || 0) + "</b></small><br>";
+        if (gs.setName) html += "<small>Set: <b>" + esc(gs.setName) + "</b> (" + gs.setPieces + "/3)" + (gs.setPieces >= 3 ? " — special ready: ✦ " + esc(gs.specialName) : gs.setPieces >= 2 ? " — set bonus active" : "") + "</small><br>";
+        else if (gs.specialName) html += "<small>✦ " + esc(gs.specialName) + "</small><br>";
+      } catch (e) { /* stats panel is additive; never break the party tab */ }
+      html += "</div>";
     }
     // Gear in the bag, to equip
     const bagGear = Object.keys(s.inventory || {}).filter((id) => GEAR_BY_ID[id] && s.inventory[id] > 0);
@@ -427,7 +436,7 @@ export function makeRPGGame(container, deps) {
   }
 
   function bagHtml(s) {
-    let html = "<p><b>" + (s.gold || 0) + " gold</b></p>";
+    let html = "<p><b>" + (s.gold || 0) + " gold</b> · <b>" + (s.stylePoints || 0) + " Style Points</b></p><p class=\"help\">Style Points come from combos, glamour crits, set specials and wins — they also count on her Style Points total in the Wardrobe.</p>";
     const items = Object.keys(s.inventory || {}).filter((id) => s.inventory[id] > 0);
     html += "<h4>Items</h4>";
     if (!items.length) html += "<p class=\"help\">Nothing yet — go gather, win fights, finish quests.</p>";
