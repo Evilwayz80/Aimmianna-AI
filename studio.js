@@ -583,8 +583,8 @@ function checkCode(p) {
 }
 
 /* ---------- pipeline: build → test → beta → release → patches ---------- */
-const STAGES = [["building", "Build"], ["testing", "Test"], ["beta", "Beta"], ["released", "Release"]];
-const STAGE_LABEL = { building: "Building", testing: "Testing", beta: "Beta", released: "Released", pending: "Waiting for Tony" };
+const STAGES = [["building", "Build"], ["testing", "Test"], ["finished", "Finished"], ["released", "Release"]];
+const STAGE_LABEL = { building: "Building", testing: "Testing", beta: "Beta", finished: "Finished — play it", released: "Released", pending: "Waiting for Tony" };
 const TONY_TESTS = ["It opens and looks right", "Every button does what it says", "Looks good at Phone size", "Text is easy to read", "Nothing breaks if I tap fast or type weird things"];
 const statusOf = (p) => (p.request ? "pending" : p.stage || "building");
 function bump(v, kind) {
@@ -595,6 +595,7 @@ const sameCode = (p, s) => !!s && s.html === p.html && s.css === p.css && s.js =
 function migrate(p) {
   p.bugs = p.bugs || []; p.changelog = p.changelog || []; p.store = p.store || {}; p.assets = p.assets || [];
   p.sales = p.sales || []; p.feedback = p.feedback || []; p.sourceFiles = Array.isArray(p.sourceFiles) ? p.sourceFiles : [];
+  p.plan = p.plan || null; p.devlog = Array.isArray(p.devlog) ? p.devlog : []; p.finished = p.finished || null;
   if (p.stage) return;
   p.version = "0.1.0"; p.request = null; p.beta = null; p.release = null; p.stage = "building";
   if (p.status === "approved") { p.version = "1.0.0"; p.stage = "released"; p.release = { version: "1.0.0", html: p.html, css: p.css, js: p.js, at: p.approvedAt || Date.now(), notes: "First release" }; }
@@ -721,7 +722,7 @@ const CSS = `
 .st-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 10px}
 .st-head h3{margin:0;flex:1;font-size:1.2rem}
 .st-badge{font-size:.68rem;padding:3px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.08em}
-.st-badge.draft,.st-badge.building{background:#2a1f38;color:#a593b4}.st-badge.testing{background:#1d2440;color:#8fb6f3}.st-badge.beta{background:#2f1838;color:#e08ff3}.st-badge.released{background:#123327;color:#3ddc97}.st-badge.pending{background:#3a2a10;color:#f3c68f}.st-badge.approved{background:#123327;color:#3ddc97}
+.st-badge.draft,.st-badge.building{background:#2a1f38;color:#a593b4}.st-badge.testing{background:#1d2440;color:#8fb6f3}.st-badge.beta{background:#2f1838;color:#e08ff3}.st-badge.released,.st-badge.finished{background:#123327;color:#3ddc97}.st-badge.pending{background:#3a2a10;color:#f3c68f}.st-badge.approved{background:#123327;color:#3ddc97}
 .st-steps{list-style:none;padding:0;margin:0 0 10px;display:flex;flex-direction:column;gap:6px}
 .st-steps label{display:flex;gap:8px;align-items:flex-start;font-size:.8rem;background:#110c18;padding:8px 10px;border-radius:6px;cursor:pointer}
 .st-steps input{accent-color:#ff2a6d;margin-top:3px}
@@ -1023,7 +1024,7 @@ export function makeStudio(root, ctx) {
     const d = S(); const t = code || TPL[tpl] || TPL.blank;
     const p = { id: "app-" + uidS(), name: name || "Untitled app", html: t.html || "", css: t.css || "", js: t.js || "", sourceFiles: Array.isArray(t.sourceFiles) ? t.sourceFiles : [], steps: STEPS.map(() => false),
       stage: "building", version: "0.1.0", bugs: [], changelog: [], store: {}, assets: [], sales: [], feedback: [], request: null, beta: null, release: null,
-      versions: [], notes: "", created: Date.now(), inApartment: false, previewW: "100%" };
+      versions: [], notes: "", created: Date.now(), inApartment: false, previewW: "100%", plan: null, devlog: [], finished: null };
     d.projects.push(p); d.active = p.id; save(); tab = "workshop"; render(); say("New project started: " + p.name + ". Let's build.");
     return p;
   }
@@ -1032,7 +1033,7 @@ export function makeStudio(root, ctx) {
   function toDraft(p) {
     p.updated = Date.now(); p.auto = null;
     if (p.request) { p.request = null; say("The code changed, so I pulled the request back. Send it again when it's ready."); }
-    if (p.stage === "testing") p.stage = "building";
+    if (p.stage === "testing" || p.stage === "finished") p.stage = "building";
   }
   function saveVersion(p, why) { p.versions.unshift({ at: Date.now(), why: why || "", html: p.html, css: p.css, js: p.js }); p.versions = p.versions.slice(0, 15); }
 
@@ -1199,24 +1200,23 @@ export function makeStudio(root, ctx) {
 
     // ask her to build
     const ai = el("div", "st-ai");
-    ai.append(el("p", null, "Ask her to build it: describe the app in plain words and she writes the code. It lands as a Draft for you to test."));
+    ai.append(el("p", null, "Ask her to build it: describe the app or game in plain words. She makes a plan, builds it step by step, tests it, fixes what breaks, and finishes a working build you can open and play — not a draft."));
     const ask = el("textarea", "st-ta"); ask.placeholder = "e.g. a candle timer that burns down for 10 minutes and plays a chime";
     const aiMsg = el("p", "st-note", ""); aiMsg.style.margin = "6px 0 0";
-    const goNew = btn("Build a new app", "st-main", async () => {
+    const goNew = btn("Build it for me", "st-main", async () => {
       const want = ask.value.trim(); if (!want) { aiMsg.textContent = "Tell me what to build first."; return; }
       if (OWN_CODE.test(want)) { aiMsg.textContent = "That's my own AI code — locked. Only Tony and Muse can touch it. Another project is fine."; return; }
-      goNew.disabled = true; aiMsg.textContent = "Thinking it through and writing the code…";
-      const r = await brain(BUILD_RULES, "Build this new app: " + want);
-      goNew.disabled = false;
-      if (!r.ok) { aiMsg.textContent = r.error; return; }
-      const c = r.data || {};
-      if (OWN_CODE.test(String(c.js || "").slice(0, 2000))) { aiMsg.textContent = "That came out touching my own code, so I threw it away."; return; }
+      goNew.disabled = true; aiMsg.textContent = "Planning it, building it step by step, testing as I go… this can take a bit.";
       const name = want.replace(/^(a|an|the)\s+/i, "").split(/[,.]/)[0].slice(0, 32);
-      const p = newProject(name.charAt(0).toUpperCase() + name.slice(1), "blank", { html: String(c.html || ""), css: String(c.css || ""), js: String(c.js || "") });
-      p.steps[0] = true; saveVersion(p, "Her first version"); p.notes = "You asked: " + want; save(); render();
-      say(c.summary || "Built it. Test it in the preview.");
-      if (ctx.speak && c.summary) ctx.speak(c.summary);
-      if (ctx.gainXP) ctx.gainXP("builder", 3);
+      const p = newProject(name.charAt(0).toUpperCase() + name.slice(1), "blank");
+      p.notes = "You asked: " + want; p.steps[0] = true; save();
+      const r = await devLoop(p, 99, null);
+      goNew.disabled = false;
+      aiMsg.textContent = r.finished
+        ? "Finished build v" + r.version + " is ready — tap Play finished build below and play it. Tell me what to tweak and I'll make a new version."
+        : r.ok ? "Built and tested " + r.stepsDone + " of " + r.stepsTotal + " plan steps. Tap “Build next step” and I keep going."
+        : "I hit a snag: " + (r.error || "something broke") + ". The bugs are logged below so we can look together.";
+      save(); render();
     });
     const p0 = active();
     const goChange = btn("Change this app", "st-ghost", async () => {
@@ -1228,8 +1228,13 @@ export function makeStudio(root, ctx) {
       if (!r.ok) { aiMsg.textContent = r.error; return; }
       const c = r.data || {};
       saveVersion(p, "Before: " + want.slice(0, 40));
-      p.html = String(c.html ?? p.html); p.css = String(c.css ?? p.css); p.js = String(c.js ?? p.js); toDraft(p); save(); render();
-      say((c.summary || "Changed it.") + " The old version is saved if you want it back.");
+      p.html = String(c.html ?? p.html); p.css = String(c.css ?? p.css); p.js = String(c.js ?? p.js); toDraft(p); save();
+      aiMsg.textContent = "Change made. Testing it and fixing anything that broke…";
+      const t = await testFix(p, (x) => { aiMsg.textContent = x; });
+      if (t.ok && p.finished) { const v = await finishBuild(p, (x) => { aiMsg.textContent = x; }); say((c.summary || "Changed it.") + " Tested clean — finished build v" + v + " is ready to play."); }
+      else if (t.ok) say((c.summary || "Changed it.") + " Tested clean. The old version is saved if you want it back.");
+      else say((c.summary || "Changed it.") + " The tests still found problems, so I logged the bugs below — not calling it finished yet.");
+      save(); render();
     });
     goChange.disabled = !p0;
     const ar = el("div", "st-row left"); ar.append(goNew, goChange);
@@ -1575,6 +1580,139 @@ export function makeStudio(root, ctx) {
     p.html = String(c.html ?? p.html); p.css = String(c.css ?? p.css); p.js = String(c.js ?? p.js); p.updated = Date.now(); p.auto = null;
     return { ok: true, summary: c.summary || "Fixed it." };
   }
+
+  /* ---------- 2.4.85: her developer workflow ----------
+     Tony: "Need her to be a programmer and developer for new apps games
+     projects" + "She won't make she only drafts it." So she MAKES finished
+     things: plan the project, build it step by step, test it, fix what
+     breaks, and finish a working build Tony can open and play. A finished
+     build runs start to finish with no placeholder screens and passed her
+     test runner. Releasing to a store still needs Tony's approval; playing
+     the finished build does not. Her own code stays locked (BUILD_RULES +
+     OWN_CODE guard every brain call below). */
+  function devlog(p, text) {
+    p.devlog = Array.isArray(p.devlog) ? p.devlog : [];
+    p.devlog.unshift({ at: Date.now(), text: String(text).slice(0, 240) });
+    p.devlog = p.devlog.slice(0, 40); save();
+  }
+  async function makePlan(p, want) {
+    const askText = String(want || p.notes || p.name || "").trim();
+    if (OWN_CODE.test(askText)) { devlog(p, "That touches my own AI code — locked. Only Tony and Muse can touch it."); return null; }
+    const r = await brain("You are Aimmianna, a goth AI companion and a real programmer planning a small web app or game you will build yourself. Reply ONLY with JSON: {\"summary\": string (one plain sentence: what it is), \"features\": [string] (3 to 6 things it does), \"steps\": [string] (3 to 6 build steps in order, each one a complete working piece — step 1 must already run on its own)}. Plain beginner words. No placeholders: every step finishes something real.",
+      "Project: " + p.name + "\nWhat Tony wants: " + askText);
+    if (!r.ok || !r.data) { devlog(p, "I could not make the plan: " + (r.error || "my brain did not answer") + "."); return null; }
+    const steps = (Array.isArray(r.data.steps) ? r.data.steps : []).map((x) => String(x).slice(0, 160)).filter(Boolean).slice(0, 6);
+    if (steps.length < 2) { devlog(p, "The plan came back too thin, so I did not keep it."); return null; }
+    p.plan = { summary: String(r.data.summary || p.name).slice(0, 240),
+      features: (Array.isArray(r.data.features) ? r.data.features : []).map((x) => String(x).slice(0, 120)).filter(Boolean).slice(0, 6),
+      steps: steps.map((t) => ({ text: t, done: false })), at: Date.now() };
+    devlog(p, "Plan made: " + p.plan.summary + " (" + steps.length + " steps).");
+    save(); return p.plan;
+  }
+  const hasRealCode = (p) => (p.js || "").trim().length > 20 || (p.html || "").trim().length > 40;
+  async function buildStep(p, stepText) {
+    const planTxt = p.plan ? "\nPlan: " + p.plan.summary + "\nFeatures: " + p.plan.features.join("; ") : "";
+    const prompt = hasRealCode(p)
+      ? "Here is the current app.\nHTML:\n" + p.html + "\nCSS:\n" + p.css + "\nJS:\n" + p.js + planTxt + "\n\nBuild this next step completely, keeping everything else working: " + stepText + "\nThe result must run start to finish with no placeholder screens. Return the FULL updated html, css and js."
+      : "Build this new app: " + p.name + ". " + (p.notes || "") + planTxt + "\nBuild this first step completely so it already runs on its own: " + stepText + "\nNo placeholder screens — the main thing it does must work start to finish.";
+    const r = await brain(BUILD_RULES, prompt);
+    if (!r.ok) return { ok: false, error: r.error };
+    const c = r.data || {};
+    if (OWN_CODE.test(String(c.js || "").slice(0, 2000))) return { ok: false, error: "That came out touching my own code, so I threw it away." };
+    saveVersion(p, "Before step: " + stepText.slice(0, 40));
+    p.html = String(c.html ?? p.html); p.css = String(c.css ?? p.css); p.js = String(c.js ?? p.js);
+    toDraft(p); save();
+    return { ok: true, summary: String(c.summary || "Step built.") };
+  }
+  async function testFix(p, line) {
+    let t = await autoTest(p);
+    for (let round = 1; !t.ok && round <= 3; round++) {
+      t.problems.forEach((x) => addBug(p, x, "big", "her tests"));
+      line("Found " + t.problems.length + " problem(s). Fixing them (try " + round + " of 3)…");
+      const f = await fixWithBrain(p, t.problems);
+      if (!f.ok) { line(f.error); return t; }
+      line(f.summary);
+      t = await autoTest(p);
+    }
+    if (t.ok) p.bugs.forEach((b) => { if (b.open && b.by === "her tests") { b.open = false; b.fixedIn = "next"; } });
+    return t;
+  }
+  async function finishBuild(p, line) {
+    const version = p.finished ? bump(p.finished.version, "minor") : "1.0.0";
+    line("Writing the version notes for v" + version + "…");
+    const notes = await writeNotes(p, version);
+    p.finished = { version, at: Date.now(), notes, html: p.html, css: p.css, js: p.js };
+    p.version = version; p.stage = "finished";
+    p.changelog.unshift({ version, notes, at: Date.now() });
+    p.bugs.forEach((b) => { if (!b.open && b.fixedIn === "next") b.fixedIn = version; });
+    saveVersion(p, "Finished build v" + version);
+    devlog(p, "Finished build v" + version + " — tested and working. " + notes);
+    save();
+    line("Finished build v" + version + " is ready — open it and play it. " + notes);
+    if (ctx.speak) ctx.speak(p.name + " is finished, Tony. Version " + version + ". Come play it.");
+    if (ctx.gainXP) ctx.gainXP("builder", 4);
+    return version;
+  }
+  async function devLoop(p, maxSteps, logEl) {
+    const line = (t) => { devlog(p, t); if (logEl) { logEl.append(el("div", null, "• " + t)); logEl.scrollTop = logEl.scrollHeight; } say(t); };
+    if (OWN_CODE.test(p.name + " " + (p.notes || ""))) { line("That's my own AI code. Locked — only Tony and Muse touch it."); return { ok: false, finished: false }; }
+    if (!p.plan || !Array.isArray(p.plan.steps) || !p.plan.steps.length) {
+      line("Making my plan first — what it is, what it does, and the steps to build it…");
+      const plan = await makePlan(p);
+      if (!plan) return { ok: false, finished: false, error: "No plan yet — my brain needs to be on to plan and build." };
+      line("Plan: " + plan.summary);
+    }
+    const reported = p.bugs.filter((b) => b.open && b.by !== "her tests");
+    if (reported.length) {
+      line("Fixing " + reported.length + " reported bug(s) first…");
+      const f = await fixWithBrain(p, reported.map((b) => b.text));
+      if (f.ok) { reported.forEach((b) => { b.open = false; b.fixedIn = "next"; b.note = "Fixed by her. Check it."; }); line(f.summary); }
+      else line(f.error);
+    }
+    let built = 0;
+    for (const step of p.plan.steps) {
+      if (step.done) continue;
+      if (built >= maxSteps) break;
+      built++;
+      line("Building step: " + step.text);
+      const b = await buildStep(p, step.text);
+      if (!b.ok) { line(b.error); save(); return { ok: false, finished: false, error: b.error }; }
+      line(b.summary);
+      line("Testing it — loading it and pressing every button…");
+      const t = await testFix(p, line);
+      if (!t.ok) { line("Still broken after my fixes. I logged the bugs so we can look together — not calling this step done."); save(); return { ok: false, finished: false, error: "tests still failing" }; }
+      step.done = true;
+      line("Step done and tested (" + t.count + " things tried, no errors).");
+      save();
+    }
+    const doneCount = p.plan.steps.filter((x) => x.done).length;
+    const total = p.plan.steps.length;
+    if (doneCount < total) { save(); return { ok: true, finished: false, stepsDone: doneCount, stepsTotal: total }; }
+    line("Every step is built. One last full test before I call it finished…");
+    const t = await testFix(p, line);
+    if (!t.ok) { line("The last test found problems, so it is not finished yet. Bugs are logged."); save(); return { ok: false, finished: false, stepsDone: doneCount, stepsTotal: total, error: "final test failing" }; }
+    p.steps[3] = p.steps[4] = p.steps[5] = true;
+    const version = await finishBuild(p, line);
+    return { ok: true, finished: true, version, stepsDone: doneCount, stepsTotal: total };
+  }
+  /* Her job shifts run real developer work through here (app.js calls it):
+     find or start the project, plan it, build the next steps, test, fix. */
+  async function devShift(name, want) {
+    const d = S();
+    let p = d.projects.find((x) => x.name.toLowerCase() === String(name || "").toLowerCase());
+    if (!p) { p = newProject(String(name || "Her project").slice(0, 40), "blank"); p.notes = String(want || name || ""); save(); }
+    const r = await devLoop(p, 2, null);
+    const plan = p.plan;
+    const stepsDone = plan ? plan.steps.filter((x) => x.done).length : 0;
+    const stepsTotal = plan ? plan.steps.length : 0;
+    const report = r.finished
+      ? "I finished " + p.name + " — finished build v" + r.version + ", tested and working. Open Solo Studio and play it. Tell me what to tweak and I'll make a new version."
+      : r.ok
+        ? "Working on " + p.name + " for real: " + stepsDone + " of " + stepsTotal + " plan steps built and tested. Next shift I keep building."
+        : "I hit a snag on " + p.name + ": " + (r.error || "something broke") + ". The bugs are logged in Solo Studio so we can look together.";
+    return { ok: !!r.ok, finished: !!r.finished, version: r.version || p.version, stepsDone, stepsTotal, report, projectId: p.id };
+  }
+
   async function writeNotes(p, version) {
     const fixed = p.bugs.filter((b) => !b.open && b.fixedIn === "next").map((b) => b.text);
     const fallback = (p.release ? "Fixes and polish" : "First version") + (fixed.length ? ": " + fixed.length + " bug(s) fixed." : ".");
@@ -1613,60 +1751,19 @@ export function makeStudio(root, ctx) {
 
   /* She takes it start to finish. She stops at Tony's approval. */
   async function autopilot(p, log) {
-    const line = (t) => { log.append(el("div", null, "• " + t)); log.scrollTop = log.scrollHeight; say(t); };
-    if (p.request) { line("It's already waiting for Tony."); return; }
-    if (OWN_CODE.test(p.name + " " + (p.notes || ""))) { line("That's my own AI code. Locked."); return; }
-    if (!p.html.trim() && !p.js.trim()) {
-      line("Writing the first version…");
-      const r = await brain(BUILD_RULES, "Build this new app: " + p.name + ". " + (p.notes || ""));
-      if (!r.ok) { line(r.error); return; }
-      const c = r.data || {}; p.html = String(c.html || ""); p.css = String(c.css || ""); p.js = String(c.js || "");
-      saveVersion(p, "Her first version"); line(c.summary || "First version written.");
+    const r = await devLoop(p, 99, log);
+    if (r.finished) {
+      const line = (t) => { log.append(el("div", null, "• " + t)); say(t); };
+      line("That's a finished build, Tony — play it right here. Sending it to a store is the only part that still needs your approval.");
     }
-    p.steps[0] = p.steps[1] = p.steps[2] = true;
-    const reported = p.bugs.filter((b) => b.open && b.by !== "her tests");
-    if (reported.length) {
-      line("Fixing " + reported.length + " reported bug(s) first…");
-      const f = await fixWithBrain(p, reported.map((b) => b.text));
-      if (!f.ok) { line(f.error); save(); return; }
-      reported.forEach((b) => { b.open = false; b.fixedIn = "next"; b.note = "Fixed by her. Check it."; });
-      line(f.summary);
-    }
-    for (let round = 1; round <= 3; round++) {
-      line("Test run " + round + ": checking the code and pressing every button…");
-      const t = await autoTest(p);
-      if (t.ok) {
-        line("All my tests passed (" + t.count + " things tried, no errors).");
-        p.bugs.forEach((b) => { if (b.open && b.by === "her tests") { b.open = false; b.fixedIn = "next"; } });
-        break;
-      }
-      t.problems.forEach((x) => addBug(p, x, "big", "her tests"));
-      if (round === 3) { line("Still broken after 3 tries. I logged the bugs below so you can look. Not sending it yet."); save(); return; }
-      line("Found " + t.problems.length + " problem(s). Fixing…");
-      const f = await fixWithBrain(p, t.problems);
-      if (!f.ok) { line(f.error); save(); return; }
-      line(f.summary);
-    }
-    if (p.stage === "building") p.stage = "testing";
-    p.steps[3] = p.steps[4] = p.steps[5] = true;
-    saveVersion(p, "Passed her tests");
-    const to = nextTarget(p);
-    if (!to) { line("Nothing changed since the live version, so there's nothing new to ship."); save(); return; }
-    const kind = p.release ? "patch" : "patch";
-    const v = to === "beta" ? (p.beta ? bump(p.beta.version, "patch") : p.version) : p.release ? bump(p.release.version, kind) : "1.0.0";
-    line("Writing the notes for v" + v + "…");
-    const notes = await writeNotes(p, v);
-    requestStage(p, to, kind, notes);
-    line("Sent to Tony for " + (to === "beta" ? "beta" : p.release ? "a patch release" : "release") + " (v" + v + "). That's as far as I go without him.");
-    if (ctx.speak) ctx.speak(p.name + " is ready for you, Tony.");
-    if (ctx.gainXP) ctx.gainXP("builder", 2);
+    save();
   }
 
   function renderPipeline(box, p, h) {
     box.replaceChildren();
     const st = statusOf(p);
     box.append(el("b", null, "Pipeline"));
-    const strip = el("div", "st-pipe"); const idx = STAGES.findIndex(([k]) => k === p.stage);
+    const strip = el("div", "st-pipe"); const idx = p.stage === "beta" ? 2 : STAGES.findIndex(([k]) => k === p.stage);
     STAGES.forEach(([k, l], i) => strip.append(el("span", i < idx ? "done" : i === idx ? "now" : "", l)));
     box.append(strip);
     const live = [];
@@ -1677,14 +1774,14 @@ export function makeStudio(root, ctx) {
 
     // she takes it start to finish
     const auto = el("div", "st-sec"); auto.append(el("h4", null, "She takes it from here"));
-    auto.append(el("p", "st-note", "She writes it, tests it, logs bugs, fixes them, writes the notes, and sends it to you. She stops when it needs your approval."));
+    auto.append(el("p", "st-note", "She plans it, builds it step by step, tests it, fixes what breaks, and finishes a working build you can open and play. Sending it to a store is the only part that still needs your approval. She builds web apps and games that run in the browser — store-ready native apps still need Tony + Muse."));
     const log = el("div", "st-log"); log.hidden = true;
-    const ab = btn(p.request ? "Waiting for Tony" : "Let her finish it", "st-main", async () => {
+    const ab = btn("Finish it for me", "st-main", async () => {
       ab.disabled = true; log.hidden = false; log.replaceChildren();
       try { await autopilot(p, log); } finally { ab.disabled = false; }
       save(); h.setBadge(); h.upd(); renderPipeline(box, p, h); box.querySelector(".st-log").hidden = false; box.querySelector(".st-log").replaceChildren(...log.childNodes);
     });
-    ab.disabled = !!p.request;
+    
     const tb = btn("Run her tests", "st-ghost", async () => {
       tb.disabled = true; log.hidden = false; log.replaceChildren(el("div", null, "• Testing…"));
       const t = await autoTest(p); tb.disabled = false;
@@ -1693,6 +1790,42 @@ export function makeStudio(root, ctx) {
       save(); h.setBadge(); renderBugs();
     });
     const ar = el("div", "st-row left"); ar.append(ab, tb); auto.append(ar, log); box.append(auto);
+
+
+    // her plan + finished-build controls (2.4.85)
+    const planBox = el("div", "st-sec"); planBox.append(el("h4", null, "Her plan"));
+    if (p.plan) {
+      planBox.append(el("p", "st-note", p.plan.summary));
+      if (p.plan.features.length) { const ul = el("ul", "st-list"); p.plan.features.forEach((f) => ul.append(el("li", null, "• " + f))); planBox.append(ul); }
+      const sl = el("ul", "st-list");
+      p.plan.steps.forEach((st) => sl.append(el("li", null, (st.done ? "✓ " : "○ ") + st.text)));
+      planBox.append(sl);
+    } else planBox.append(el("p", "st-note", "No plan yet. She makes one before she builds, so every step finishes something real."));
+    const pr = el("div", "st-row left");
+    const mkPlan = btn(p.plan ? "Remake the plan" : "Make a plan", "st-ghost", async () => {
+      mkPlan.disabled = true; const plan = await makePlan(p, p.notes || p.name); mkPlan.disabled = false;
+      say(plan ? "Plan made: " + plan.summary : "I could not make the plan — my brain needs to be on.");
+      save(); h.setBadge(); renderPipeline(box, p, h);
+    });
+    const nextStep = btn("Build next step", "st-ghost", async () => {
+      nextStep.disabled = true; log.hidden = false; log.replaceChildren();
+      await devLoop(p, 1, log); nextStep.disabled = false;
+      save(); h.setBadge(); h.upd(); renderPipeline(box, p, h); box.querySelector(".st-log").hidden = false; box.querySelector(".st-log").replaceChildren(...log.childNodes);
+    });
+    const playFin = btn("▶ Play finished build", "st-main", () => play(p, "finished"));
+    playFin.disabled = !p.finished;
+    const playWork = btn("▶ Play working build", "st-ghost", () => play(p, "work"));
+    const shareB = btn("Share finished build", "st-ghost", () => shareBuild(p));
+    shareB.disabled = !p.finished;
+    pr.append(mkPlan, nextStep, playFin, playWork, shareB);
+    planBox.append(pr);
+    if (p.finished) planBox.append(el("p", "st-note", "Finished build v" + p.finished.version + " · " + new Date(p.finished.at).toLocaleString() + " — " + (p.finished.notes || "")));
+    if (p.devlog && p.devlog.length) {
+      const dl = el("details", "st-box"); dl.append(el("summary", null, "Her work log (" + p.devlog.length + ")"));
+      const ul = el("ul", "st-list"); p.devlog.slice(0, 12).forEach((d) => ul.append(el("li", null, new Date(d.at).toLocaleTimeString() + " — " + d.text)));
+      dl.append(ul); planBox.append(dl);
+    }
+    box.append(planBox);
 
     // approval gate
     const gate = el("div", "st-sec");
@@ -1891,12 +2024,24 @@ export function makeStudio(root, ctx) {
     saveBlob(new Blob([buildDoc({ name: p.name, html: p.release.html, css: p.release.css, js: p.release.js })], { type: "text/html" }), slug(p.name) + "-v" + p.release.version + ".html");
     say("Downloaded v" + p.release.version + ". That's a real app file, Tony.");
   }
+  async function shareBuild(p) {
+    if (!p.finished) { say("No finished build yet — let her finish it first."); return; }
+    const doc = buildDoc({ name: p.name, html: p.finished.html, css: p.finished.css, js: p.finished.js });
+    const readme = p.name + " v" + p.finished.version + " — finished build made by Aimmianna.\n" + (p.finished.notes || "") + "\nOpen index.html in a browser to play it.\n";
+    const zip = makeZip([{ name: "index.html", data: doc }, { name: "README.txt", data: readme }]);
+    const fname = slug(p.name) + "-v" + p.finished.version + ".zip";
+    try {
+      const file = new File([zip], fname, { type: "application/zip" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: p.name }); say("Shared finished build v" + p.finished.version + "."); return; }
+    } catch (e) { if (e && e.name === "AbortError") return; }
+    saveBlob(zip, fname); say("Finished build v" + p.finished.version + " downloaded as " + fname + " — open index.html inside to play it.");
+  }
   function play(p, which) {
-    const v = which === "beta" ? p.beta : p.release; if (!v) return;
+    const v = which === "beta" ? p.beta : which === "finished" ? p.finished : which === "work" ? { version: p.version + " (working build)", html: p.html, css: p.css, js: p.js } : p.release; if (!v) return;
     const ov = el("div", "st-player"); const bar = el("div", "st-pbar");
-    bar.append(el("b", null, p.name + " v" + v.version + (which === "beta" ? " (beta)" : "")));
+    bar.append(el("b", null, p.name + " v" + v.version + (which === "beta" ? " (beta)" : which === "finished" ? " (finished build)" : "")));
     const right = el("span", "st-row"); right.style.margin = "0";
-    if (which === "beta") {
+    if (which === "beta" || which === "finished") {
       const bi = el("input", "st-in"); bi.placeholder = "Found a bug? Tell her"; bi.maxLength = 200;
       right.append(bi, btn("Report", "st-ghost", () => {
         const t = bi.value.trim(); if (!t) return;
@@ -2017,9 +2162,13 @@ export function makeStudio(root, ctx) {
     const d = S();
     const apps = d.projects.filter((p) => p.release && p.inApartment);
     const betas = d.projects.filter((p) => p.beta && (canApprove() || p.betaGuests));
-    panel.append(el("p", "st-note", "Released apps Tony put in her apartment, plus any betas being tested. Tap one to play."));
+    panel.append(el("p", "st-note", "Her finished builds, released apps Tony put in her apartment, plus any betas being tested. Tap one to play."));
     const g = el("div", "st-arcade");
     if (!apps.length && !betas.length) g.append(el("p", "st-empty", "No apps here yet. Release one in the workshop and tap “Put in her apartment”."));
+    d.projects.filter((p) => p.finished).forEach((p) => {
+      const t = el("div", "st-tile"); t.append(el("b", null, p.name), el("span", "st-meta", "finished build v" + p.finished.version + " · " + new Date(p.finished.at).toLocaleDateString()));
+      t.append(btn("▶ Play", "st-main", () => play(p, "finished"))); g.append(t);
+    });
     apps.forEach((p) => {
       const t = el("div", "st-tile"); t.append(el("b", null, p.name), el("span", "st-meta", "v" + p.release.version + " · released " + new Date(p.release.at).toLocaleDateString()));
       t.append(btn("Play", "st-main", () => play(p))); g.append(t);
@@ -2109,6 +2258,7 @@ export function makeStudio(root, ctx) {
     // Income log), the built files for a Git push, and opening one
     // project from outside Studio.
     listProjects() { return S().projects.map((p) => ({ id: p.id, name: p.name, version: p.version, sales: (p.sales || []).slice(), feedbackOpen: (p.feedback || []).filter((f) => !f.done).length })); },
+    devShift(name, want) { return devShift(name, want); },
     getProjectFiles(id) { const p = S().projects.find((x) => x.id === id); if (!p) return null; return { id: p.id, name: p.name, version: p.version, files: studioExportFiles(p) }; },
     openProject(id) { const d = S(); const p = d.projects.find((x) => x.id === id); if (!p) return false; d.active = id; tab = "workshop"; render(); return true; },
     apps: () => S().projects.filter((p) => p.release && p.inApartment).map((p) => ({ id: p.id, name: p.name, version: p.release.version })),
