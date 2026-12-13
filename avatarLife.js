@@ -28,7 +28,7 @@
 //     stays SMALL (hundredths of a radian) — it adds life on top of the
 //     clip, it never fights it.
 
-export const LIFE_BONE_NAMES = ["Spine01", "Spine02", "Waist", "Hip", "Head", "NeckTwist01", "NeckTwist02"];
+export const LIFE_BONE_NAMES = ["Spine01", "Spine02", "Waist", "Hip", "Head", "NeckTwist01", "NeckTwist02", "L_UpperArm", "R_UpperArm", "L_Forearm", "R_Forearm", "L_Clavicle", "R_Clavicle"];
 
 // Head nod axis, same convention as POSE_BONES in world3d.js.
 const HEAD_NOD_AXIS = [-0.5, 0, -0.87];
@@ -70,7 +70,11 @@ function modeWeights(mode) {
     case "bath":
       return { breathe: 0.5, head: 0, shift: 0 };
     default:
-      return { breathe: 0.4, head: 0, shift: 0 };
+      // 2.4.89: viewer/pose modes (wave, heart, dance, assignments...)
+      // used to fall here with breathing only — she read as a stiff
+      // stick (Tony). Poses now keep head turns, weight shifts and
+      // arm life at reduced strength so every pose stays alive.
+      return { breathe: 0.85, head: 0.75, shift: 0.65 };
   }
 }
 
@@ -110,6 +114,10 @@ export function computeIdleLife(t, dt, state, opts) {
   const talking = !!opts.talking;
   const rand = opts.rand || Math.random;
   const w = modeWeights(mode);
+  // 2.4.89: viewer "life" intensity (0 = still, 1 = normal, up to
+  // 2 = extra lively for photo assignments). Scales every turn.
+  const lifeScale = clampN(opts.life, 0, 2, 1);
+  w.breathe *= lifeScale; w.head *= lifeScale; w.shift *= lifeScale;
 
   // Talk weight ramps so the nod fades in/out over ~0.25 s.
   const wantTalk = talking ? 1 : 0;
@@ -165,6 +173,27 @@ export function computeIdleLife(t, dt, state, opts) {
     push("Head", [1, 0, 0], Math.sin(t * 0.5) * 0.012 * w.head);
   }
 
+  // ---- Arm + shoulder life (2.4.89): shoulders rise with the
+  // breath, arms sway a whisper out of phase, forearms drift —
+  // the difference between a person holding a pose and a stick.
+  // Amplitudes stay tiny (hundredths of a radian) so pose bones
+  // still own the gesture; this only keeps it breathing.
+  if (w.breathe > 0) {
+    const shoulder = Math.sin(t * breathRate) * 0.012 * w.breathe;
+    push("L_Clavicle", [0, 0, 1], shoulder);
+    push("R_Clavicle", [0, 0, 1], shoulder);
+    const swayL = Math.sin(t * 0.9) * 0.014 * w.breathe;
+    const swayR = Math.sin(t * 0.9 + 2.1) * 0.014 * w.breathe;
+    push("L_UpperArm", [1, 0, 0], swayL);
+    push("R_UpperArm", [1, 0, 0], swayR);
+    push("L_Forearm", [0, 0, 1], Math.sin(t * 0.7 + 0.8) * 0.01 * w.breathe);
+    push("R_Forearm", [0, 0, 1], Math.sin(t * 0.7 + 2.9) * 0.01 * w.breathe);
+    // Hair rides the Head bone, so a soft extra head roll at a
+    // different rate reads as hair sway following her turns.
+    push("Head", [1, 0, 0], Math.sin(t * 0.83 + 0.6) * 0.008 * w.head);
+    push("NeckTwist02", [1, 0, 0], Math.sin(t * 0.83) * 0.006 * w.head);
+  }
+
   // ---- Talk reactions: rhythmic head nods on the nod axis. No jaw or
   // mouth motion exists on this GLB (see header), so the nod + the
   // faster breathing above are the visible talk cues.
@@ -182,7 +211,7 @@ export function nextWanderDwell(rand) {
   return 18 + (rand || Math.random)() * 30;
 }
 
-const INDOOR_ROOMS = ["bedroom", "living", "kitchen", "bathroom", "ritual"];
+const INDOOR_ROOMS = ["bedroom", "living", "kitchen", "bathroom", "ritual", "wardrobe_studio", "upstairs_lounge", "upstairs_nook", "future_room"]; // 2.4.89: upstairs wanders like downstairs
 // Central band for indoor rooms: keeps her off the top/bottom screen
 // edges in room view, so she never covers the top buttons (Follow Her,
 // Rooms, attach, mic) or the bottom nav (Talk/Phone/Wardrobe/Care/
