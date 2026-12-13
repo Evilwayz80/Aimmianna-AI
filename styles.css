@@ -1198,3 +1198,14 @@ body.wallpaper .sp-dock, body.wallpaper .tv-ov.pip { bottom: calc(var(--safe-b) 
 .emoji-dict-name { font-size: 15px; font-weight: 700; }
 .emoji-dict-meaning { font-size: 13px; color: var(--muted); }
 .emoji-dict-acts { display: flex; flex-direction: column; gap: 6px; flex: none; }
+
+/* 2.4.88 — her weapons collection */
+.weapon-card { border: 1px solid var(--line, #3a2a3a); border-radius: 12px; padding: 10px 12px; background: rgba(255,255,255,0.03); }
+.weapon-card.equipped { border-color: var(--gold, #d8a84a); background: #2a1e16; }
+.weapon-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.weapon-tier { border: 1px solid; border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.weapon-desc { margin: 4px 0 6px; font-size: 13px; color: var(--muted, #b8a8b8); }
+.weapon-pips { font-size: 13px; letter-spacing: 0.08em; margin-bottom: 8px; }
+.weapon-row { display: flex; gap: 8px; }
+.weapon-row .wide-btn { flex: 1; }
+.weapon-upgrade:disabled { opacity: 0.45; }
