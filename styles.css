@@ -415,6 +415,10 @@ video, audio { width: 100%; margin: 8px 0; border-radius: 10px; }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 body { font-family: var(--font-body); position: fixed; inset: 0; user-select: none; -webkit-user-select: none; }
 input, textarea, select, .sheet-body p, .bubble { user-select: text; -webkit-user-select: text; }
+/* 2.4.85: every text field types left-to-right, characters in order.
+   :where() keeps this at zero specificity so deliberate rules (centered
+   PIN entry) still win. */
+:where(input, textarea, select) { direction: ltr; unicode-bidi: normal; text-align: left; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 h2, h3 { font-family: var(--font-display); letter-spacing: 0.02em; }
 h3 { color: var(--gold); font-size: 15px; }
@@ -559,7 +563,12 @@ body.sheet-open #dock { transform: translateX(-50%) translateY(140%); opacity: 0
   transform: translateY(105%); transition: transform .38s cubic-bezier(.2,.8,.2,1);
   display: flex; flex-direction: column;
 }
-.sheet.open { transform: translateY(0); }
+/* 2.4.85: the open sheet carries NO transform. Android Chrome's keyboard
+   sticks the caret at the start of text inputs inside transformed
+   ancestors, so typed letters piled up backwards ("typing in reverse").
+   translateY(0) still counts as transformed; none does not. The slide
+   still animates (transform-to-none interpolates through identity). */
+.sheet.open { transform: none; }
 .sheet.tall { height: min(86vh, 900px); height: min(86dvh, 900px); }
 .sheet-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 6px; border-bottom: 1px solid rgba(58,43,69,.6); }
 .sheet-head h2 { flex: 1; margin: 0; font-size: 17px; color: var(--pink); text-align: center; }
@@ -589,7 +598,7 @@ body.chat-first #sheet {
   left: 0; right: 0; bottom: 0; top: 0;
   width: auto; max-width: none; height: 100dvh; max-height: none;
   border-radius: 0; border: none;
-  transform: translateY(0);
+  transform: none; /* 2.4.85: see .sheet.open — no transform, no reversed typing */
 }
 body.chat-first .sheet-body { padding-bottom: calc(var(--safe-b) + 12px); }
 body.chat-first #chatSection.active { display: flex; flex-direction: column; height: 100%; }
