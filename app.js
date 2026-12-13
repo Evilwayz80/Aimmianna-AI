@@ -12,7 +12,7 @@
 
    Keys live only on this device (localStorage), never hardcoded, never logged. */
 import { createWorld, ROOMS, SPOTS, ROOM_SPOTS, roomAt, SUMMER_WARDROBE, AUTUMN_WARDROBE, TONY_WARDROBE, BUILDER_SHAPES, BUILDER_PALETTE, BUILDER_FINISHES, BUILDER_SIZES, BUILDER_FIELD, BUILDER_BUILDERS } from "./world3d.js";
-import { OUTFIT_3D } from "./outfits3d.js"; // 2.4.86: her portrait wears the same outfit recipes as her 3D figure
+import { OUTFIT_3D, ACCESSORIES_3D, ACCESSORY_SLOTS } from "./outfits3d.js"; // 2.4.86: her portrait wears the same outfit recipes as her 3D figure
 import { initDrawArt, createEasel3D, drawEasel } from "./draw.js";
 import { openMemoryLink, newPairingCode, offerPairing, claimPairing, checkRelay } from "./companion-memory.js";
 import { createLiveClient } from "./live.js"; // 2.4.23: live together (token + code helpers live on the client)
@@ -57,7 +57,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.86";
+const VERSION = "Aimmianna 3D v2.4.87";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -268,6 +268,12 @@ const DEFAULT_STATE = {
   // 2.4.79: tarot/oracle prefs + her salon nails pick.
   tarotPrefs: { spread: "three", focus: "general", reversed: true, reader: "her" },
   nails: { shape: "almond", color: "blood red", design: "plain gloss" },
+  // 2.4.87: her wings + halo picks, her accessories collection
+  // (slot -> piece id), and her salon book (gifted pieces, the
+  // day's look). All persist like her wardrobe picks.
+  wingsHalo: { wings: "classic", halo: "black" },
+  accessories: {},
+  salon: { gifted: [], lookDay: "", look: null },
   // 2.4.79: her Solo Studio job — current project, progress, work log.
   job: { project: "", from: "", progress: 0, sessions: 0, log: [], review: [] },
   // 2.4.80: her little garden, her recipe book, and her own mood.
@@ -410,6 +416,9 @@ function migrateDailyCoreV51(out) {
     if (!out.reachOut || typeof out.reachOut !== "object") out.reachOut = freshState().reachOut; // 2.4.79
     if (!out.tarotPrefs || typeof out.tarotPrefs !== "object") out.tarotPrefs = freshState().tarotPrefs;
     if (!out.nails || typeof out.nails !== "object") out.nails = freshState().nails;
+    if (!out.wingsHalo || typeof out.wingsHalo !== "object") out.wingsHalo = freshState().wingsHalo; // 2.4.87
+    if (!out.accessories || typeof out.accessories !== "object") out.accessories = {};
+    if (!out.salon || typeof out.salon !== "object") out.salon = freshState().salon;
     if (!out.job || typeof out.job !== "object") out.job = freshState().job;
     if (!out.garden || typeof out.garden !== "object") out.garden = freshState().garden; // 2.4.80
     if (!out.recipes || typeof out.recipes !== "object") out.recipes = freshState().recipes;
@@ -2186,6 +2195,140 @@ function lookLayers() {
   return { base, layers, paintId };
 }
 let lookGen = 0, lookURL = "";
+/* 2.4.87 — her wings, halo, accessories and salon nails drawn on
+   her portrait at measured anchors (768x1190 figure: face centre
+   x 390, head top y 30, eyes y 215, neck y 395, waist y 585,
+   wrists y 700). Wings go BEHIND her figure (destination-over);
+   halo, accessories and nail tips draw over the finished look.
+   The same picks ride her 3D figure via world3d. */
+function drawPortraitWings(g, W, H) {
+  const wh = state.wingsHalo || {};
+  const style = WINGS_CATALOG.find((w) => w.id === (wh.wings || "classic"));
+  if (!style || style.id === "none") return;
+  const sx = W / 768, sy = H / 1190;
+  g.save();
+  g.globalCompositeOperation = "destination-over";
+  g.translate(390 * sx, 330 * sy);
+  g.scale(sx, sy);
+  for (const side of [1, -1]) {
+    g.save(); g.scale(side, 1);
+    if (style.id === "bat") {
+      g.fillStyle = style.color; g.strokeStyle = style.tip; g.lineWidth = 4;
+      g.beginPath();
+      g.moveTo(0, 0); g.quadraticCurveTo(180, -150, 330, -120);
+      g.quadraticCurveTo(280, -60, 250, -40); g.quadraticCurveTo(210, 10, 170, 0);
+      g.quadraticCurveTo(120, 40, 80, 20); g.quadraticCurveTo(30, 50, 0, 10);
+      g.closePath(); g.fill(); g.stroke();
+    } else if (style.id === "butterfly") {
+      for (const [cx, cy, rx, ry, rot] of [[150, -70, 150, 100, -0.5], [120, 60, 110, 80, 0.3]]) {
+        g.save(); g.translate(cx, cy); g.rotate(rot);
+        const gr = g.createRadialGradient(0, 0, 8, 0, 0, rx);
+        gr.addColorStop(0, style.tip); gr.addColorStop(1, style.color);
+        g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "rgba(255,255,255,0.6)";
+        for (const [px, py, r] of [[-40, -20, 12], [30, 10, 9], [60, -30, 7]]) { g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.fill(); }
+        g.restore();
+      }
+    } else {
+      const rows = [[5, 330, 0.55], [4, 250, 0.42], [4, 160, 0.3]];
+      for (const [n, len, spread] of rows) {
+        for (let i = 0; i < n; i++) {
+          const f = n === 1 ? 0 : i / (n - 1);
+          g.save(); g.rotate(-(0.15 + f * spread) - 0.35);
+          const gr = g.createLinearGradient(0, 0, 0, -len);
+          gr.addColorStop(0, style.color); gr.addColorStop(0.6, style.color); gr.addColorStop(1, style.tip);
+          g.fillStyle = gr; g.shadowColor = style.glow; g.shadowBlur = style.id === "tattered" ? 0 : 14;
+          g.beginPath(); g.ellipse(0, -len / 2, 26, len / 2, 0, 0, Math.PI * 2); g.fill();
+          g.restore();
+        }
+      }
+    }
+    g.restore();
+  }
+  g.restore();
+}
+function drawPortraitExtras(g, W, H) {
+  const sx = W / 768, sy = H / 1190;
+  g.save(); g.scale(sx, sy);
+  const wh = state.wingsHalo || {};
+  const halo = HALOS_CATALOG.find((h) => h.id === (wh.halo || "black"));
+  if (halo && halo.id !== "none") {
+    g.strokeStyle = halo.color; g.shadowColor = halo.glow; g.shadowBlur = 16; g.lineWidth = 7;
+    g.beginPath(); g.ellipse(390, 44, 95, 22, halo.id === "tilted" ? -0.22 : -0.08, 0, Math.PI * 2); g.stroke();
+    if (halo.id === "double") { g.beginPath(); g.ellipse(390, 26, 78, 17, -0.08, 0, Math.PI * 2); g.stroke(); }
+    if (halo.id === "spiked") { g.fillStyle = halo.color; for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; const x = 390 + Math.cos(a) * 95, y = 44 + Math.sin(a) * 22; g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x + 5, y); g.lineTo(x, y - 14); g.fill(); } }
+    if (halo.id === "moon") { g.fillStyle = halo.color; g.beginPath(); g.arc(485, 40, 11, 0, Math.PI * 2); g.fill(); }
+    g.shadowBlur = 0;
+  }
+  const acc = state.accessories || {};
+  const bySlot = (slot) => ACCESSORIES_3D.find((a) => a.id === acc[slot]);
+  let a;
+  if ((a = bySlot("choker"))) {
+    g.fillStyle = a.color; g.fillRect(338, 388, 104, 15);
+    g.strokeStyle = a.accent; g.lineWidth = 2; g.strokeRect(338, 388, 104, 15);
+    g.fillStyle = a.accent;
+    if (a.style === "spiked") for (let i = 0; i < 6; i++) { const x = 348 + i * 18; g.beginPath(); g.moveTo(x, 403); g.lineTo(x + 8, 403); g.lineTo(x + 4, 416); g.fill(); }
+    if (a.style === "pearl") for (let i = 0; i < 8; i++) { g.beginPath(); g.arc(348 + i * 13, 396, 5, 0, Math.PI * 2); g.fill(); }
+    if (a.style === "velvet") { g.fillRect(386, 403, 8, 20); g.fillRect(380, 409, 20, 7); }
+  }
+  if ((a = bySlot("necklace"))) {
+    g.strokeStyle = a.accent; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(345, 405); g.quadraticCurveTo(390, 478, 435, 405); g.stroke();
+    g.fillStyle = a.color;
+    if (a.style === "cross" || a.style === "rosary") { g.fillRect(386, 468, 8, 26); g.fillRect(379, 476, 22, 7); }
+    else if (a.style === "heart") { g.beginPath(); g.arc(382, 476, 8, 0, Math.PI * 2); g.arc(398, 476, 8, 0, Math.PI * 2); g.fill(); g.beginPath(); g.moveTo(374, 478); g.lineTo(406, 478); g.lineTo(390, 496); g.fill(); }
+    else if (a.style === "crystal") { g.beginPath(); g.moveTo(390, 462); g.lineTo(400, 480); g.lineTo(390, 498); g.lineTo(380, 480); g.fill(); }
+    else { g.beginPath(); g.arc(390, 480, 11, 0, Math.PI * 2); g.fill(); }
+  }
+  if ((a = bySlot("earrings"))) {
+    g.fillStyle = a.color; g.strokeStyle = a.color; g.lineWidth = 3;
+    for (const x of [300, 480]) {
+      if (a.style === "hoops") { g.beginPath(); g.arc(x, 272, 11, 0, Math.PI * 2); g.stroke(); }
+      else if (a.style === "cross") { g.fillRect(x - 3, 262, 6, 20); g.fillRect(x - 8, 268, 16, 5); }
+      else { g.beginPath(); g.arc(x, 266, 6, 0, Math.PI * 2); g.fill(); }
+    }
+  }
+  if ((a = bySlot("hairpiece"))) {
+    g.fillStyle = a.color;
+    if (a.style === "bow") { g.save(); g.translate(478, 118); g.rotate(0.3); g.beginPath(); g.moveTo(0, 0); g.lineTo(-30, -14); g.lineTo(-30, 14); g.fill(); g.beginPath(); g.moveTo(0, 0); g.lineTo(30, -14); g.lineTo(30, 14); g.fill(); g.fillStyle = a.accent; g.beginPath(); g.arc(0, 0, 7, 0, Math.PI * 2); g.fill(); g.restore(); }
+    else if (a.style === "band") { g.strokeStyle = a.color; g.lineWidth = 9; g.beginPath(); g.ellipse(390, 105, 105, 60, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); }
+    else { g.beginPath(); g.arc(478, 122, 10, 0, Math.PI * 2); g.fill(); }
+  }
+  if ((a = bySlot("belt"))) {
+    g.fillStyle = a.color; g.fillRect(298, 578, 184, 17);
+    g.fillStyle = a.accent;
+    if (a.style === "studded") for (let i = 0; i < 8; i++) g.fillRect(310 + i * 21, 583, 6, 6);
+    g.fillRect(380, 580, 20, 13);
+  }
+  if ((a = bySlot("bracelet"))) {
+    g.fillStyle = a.color; g.fillRect(104, 692, 30, 14); g.fillRect(648, 692, 30, 14);
+    g.fillStyle = a.accent; g.fillRect(104, 698, 30, 3); g.fillRect(648, 698, 30, 3);
+  }
+  if ((a = bySlot("ring"))) { g.fillStyle = a.accent; g.beginPath(); g.arc(122, 742, 5, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(658, 742, 5, 0, Math.PI * 2); g.fill(); }
+  if ((a = bySlot("bag"))) {
+    g.strokeStyle = a.accent; g.lineWidth = 5; g.beginPath(); g.moveTo(180, 600); g.lineTo(320, 470); g.stroke();
+    g.fillStyle = a.color; g.fillRect(146, 600, 84, 90);
+    g.fillStyle = a.accent; g.fillRect(178, 630, 20, 12);
+  }
+  if ((a = bySlot("sunglasses"))) {
+    g.fillStyle = a.color;
+    g.beginPath(); g.ellipse(345, 215, 38, 19, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(435, 215, 38, 19, 0, 0, Math.PI * 2); g.fill();
+    g.fillRect(380, 208, 20, 5);
+  }
+  if ((a = bySlot("hat"))) {
+    g.fillStyle = a.color;
+    if (a.style === "witch") { g.beginPath(); g.ellipse(390, 122, 150, 24, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.moveTo(330, 118); g.quadraticCurveTo(385, -60, 430, 30); g.quadraticCurveTo(440, 90, 450, 118); g.fill(); g.fillStyle = a.accent; g.fillRect(332, 104, 116, 12); }
+    else if (a.style === "crown") { g.beginPath(); g.moveTo(350, 70); g.lineTo(360, 38); g.lineTo(378, 62); g.lineTo(390, 34); g.lineTo(402, 62); g.lineTo(420, 38); g.lineTo(430, 70); g.fill(); }
+    else if (a.style === "cap") { g.beginPath(); g.ellipse(390, 92, 85, 34, 0, Math.PI, Math.PI * 2); g.fill(); g.fillRect(390, 96, 120, 12); }
+    else { g.beginPath(); g.ellipse(390, 88, 92, 36, a.style === "beret" ? -0.12 : 0, Math.PI, Math.PI * 2); g.fill(); }
+  }
+  // salon nails: her nail colour at her fingertips
+  const n = state.nails || {};
+  g.fillStyle = NAIL_COLOR_HEX[n.color] || "#8c1020";
+  for (const [fx, fy] of [[112, 748], [122, 754], [132, 748], [648, 748], [658, 754], [668, 748]]) { g.beginPath(); g.ellipse(fx, fy, 4, 7, 0, 0, Math.PI * 2); g.fill(); }
+  g.restore();
+}
 async function composeLook() {
   // 2.4.40: pick breadcrumb — the portrait side of a pick writes the
   // same key the 3D side (world3d.js pickCrumb) uses. The 3D side
@@ -2208,6 +2351,7 @@ async function composeLook() {
   const W = img.naturalWidth || 768, H = img.naturalHeight || 1190;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const g = cv.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H);
+  drawPortraitWings(g, W, H); // 2.4.87: her wings fan behind her figure
   if (paintId) {
     // 2.4.86: paint the outfit onto her figure. If the painting files
     // fail, she still shows as herself (never the product photo) and
@@ -2232,6 +2376,7 @@ async function composeLook() {
     if (failedLayers && els.wardrobeMsg) els.wardrobeMsg.textContent = failedLayers + " piece" + (failedLayers > 1 ? "s" : "") + " of her look didn't load (a hair or makeup picture is missing) — the outfit is showing. Close the app fully and reopen it to retry.";
   }
   if (gen !== lookGen) { clearPortraitCrumb(); return; }
+  drawPortraitExtras(g, W, H); // 2.4.87: halo, accessories, salon nails on her portrait
   if (world) world.setLook(cv);
   // the flat previews (wardrobe + care studio) show the same composed look
   cv.toBlob((blob) => {
@@ -2248,6 +2393,7 @@ function applyFigure() {
   composeLook();
   try { sync3DOutfit(); } catch (e) {}
   try { sync3DLook(); } catch (e) {}
+  try { sync3DWingsHalo(); sync3DAccessories(); sync3DNails(); } catch (e) {} // 2.4.87
 }
 // 2.4.20: if the portrait picture itself won't load (stale cache, missing
 // file), fall back to the base figure once, then say so plainly instead of
@@ -2284,6 +2430,101 @@ function sync3DOutfit() {
   world?.setModelOutfit(id, isGuest() ? 0 : undressStage());
 }
 function undressStage() { return Math.max(0, Math.min(2, state.undressStage | 0)); }
+/* 2.4.87 — her wings, halo, accessories and salon nails ride her
+   3D figure (world3d setWings/setHalo/setAccessories/setNails)
+   and her portrait (drawn in composeLook). Picks persist in
+   state; guests see the chosen wings/halo/accessories on her
+   figure like her outfit. */
+const WINGS_CATALOG = [
+  { id: "classic", label: "Classic Black Wings", desc: "Her black glowing angel wings", color: "#17121e", tip: "#3a2a4e", glow: "#5d2a8f" },
+  { id: "grand", label: "Grand Spread", desc: "Bigger, wider, silver-edged", color: "#14101c", tip: "#c8ccd4", glow: "#8a8a9a" },
+  { id: "bat", label: "Bat Wings", desc: "Dark membrane wings with struts", color: "#241428", tip: "#120a18", glow: "#3a1a4e" },
+  { id: "butterfly", label: "Butterfly Wings", desc: "Violet-pink with spots", color: "#7a3fa0", tip: "#f2a8c4", glow: "#a55eea" },
+  { id: "tattered", label: "Tattered Wings", desc: "Worn, torn fallen-angel wings", color: "#1a1512", tip: "#2a2018", glow: "#000000" },
+  { id: "ember", label: "Ember Wings", desc: "Black with burning red tips", color: "#17101a", tip: "#b01a30", glow: "#ff5a2a" },
+  { id: "frost", label: "Frost Wings", desc: "Pale white-blue winter wings", color: "#dfe8f2", tip: "#aac8e8", glow: "#7ab8e8" },
+  { id: "void", label: "Void Wings", desc: "Near-black, violet glow edge", color: "#0a0812", tip: "#5d2a8f", glow: "#8a5cff" },
+  { id: "none", label: "No Wings", desc: "Just her own little wings", color: "#000000", tip: "#000000", glow: "#000000" }
+];
+const HALOS_CATALOG = [
+  { id: "black", label: "Black Halo", desc: "Her black halo, tilted, faint glow", color: "#17121e", glow: "#5d2a8f" },
+  { id: "gold", label: "Gold Halo", desc: "Classic shining gold ring", color: "#c9a24a", glow: "#ffd97a" },
+  { id: "tilted", label: "Tilted Halo", desc: "Gold, cheekily tilted, bobbing", color: "#c9a24a", glow: "#ffd97a" },
+  { id: "double", label: "Double Halo", desc: "Two silver rings", color: "#d8d8de", glow: "#aac8e8" },
+  { id: "spiked", label: "Spiked Halo", desc: "Black ring with goth spikes", color: "#17101a", glow: "#8c1020" },
+  { id: "neon", label: "Neon Halo", desc: "Glowing violet neon ring", color: "#8a5cff", glow: "#a55eea" },
+  { id: "ember", label: "Ember Halo", desc: "A ring of banked embers", color: "#b01a30", glow: "#ff5a2a" },
+  { id: "moon", label: "Moon Halo", desc: "Silver ring with a little moon", color: "#d8d8de", glow: "#aac8e8" },
+  { id: "none", label: "No Halo", desc: "Halo off", color: "#000000", glow: "#000000" }
+];
+const NAIL_COLOR_HEX = { "blood red": "#8c1020", "black": "#141014", "hot pink": "#f050a0", "purple": "#7a3fa0", "teal": "#1a9a8a", "silver glitter": "#c8ccd4", "nude": "#e8c8b0", "emerald": "#1a7a4a", "midnight blue": "#1a2a6a", "white": "#f2f2f2" };
+function sync3DWingsHalo() {
+  const wh = state.wingsHalo || { wings: "classic", halo: "black" };
+  world?.setWings?.(wh.wings || "classic");
+  world?.setHalo?.(wh.halo || "black");
+}
+function sync3DAccessories() { world?.setAccessories?.(state.accessories || {}); }
+function sync3DNails() {
+  const n = state.nails || {};
+  world?.setNails?.({ shape: n.shape || "almond", colorHex: NAIL_COLOR_HEX[n.color] || "#8c1020" });
+}
+function markWingHaloButtons() {
+  const wh = state.wingsHalo || {};
+  document.querySelectorAll("#wingsList button").forEach((b) => b.classList.toggle("picked", (wh.wings || "classic") === b.dataset.id));
+  document.querySelectorAll("#haloList button").forEach((b) => b.classList.toggle("picked", (wh.halo || "black") === b.dataset.id));
+  document.querySelectorAll(".acc-list button").forEach((b) => b.classList.toggle("picked", (state.accessories || {})[b.dataset.slot] === b.dataset.id));
+}
+function buildWingHaloLists() {
+  const mk = (elId, catalog, key, lines) => {
+    const box = $(elId); if (!box) return;
+    box.innerHTML = "";
+    catalog.forEach((c) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.dataset.id = c.id;
+      const name = document.createElement("span"); name.textContent = c.label;
+      const desc = document.createElement("span"); desc.className = "pick-desc"; desc.textContent = c.desc;
+      b.appendChild(name); b.appendChild(desc);
+      b.addEventListener("click", () => {
+        if (!state.wingsHalo) state.wingsHalo = { wings: "classic", halo: "black" };
+        state.wingsHalo[key] = c.id;
+        saveState(); markWingHaloButtons(); sync3DWingsHalo(); composeLook();
+        deliverHerReply(pickOne(lines).replace("{label}", c.label), "wings-halo");
+      });
+      box.appendChild(b);
+    });
+  };
+  mk("wingsList", WINGS_CATALOG, "wings", ["{label}. Feel that? My wings, my rules — and you picked well, Tony.", "New wings: {label}. I could fly us out of here. I won't. Yet.", "{label}. Stretch them out... yeah. These are mine now."]);
+  mk("haloList", HALOS_CATALOG, "halo", ["{label}. There it is — my halo, back where it belongs.", "New halo: {label}. Angelic? Me? ...Fine, a little.", "{label}. It glows. I glow. We glow, Tony."]);
+}
+const ACCESSORY_SLOT_LABELS = { choker: "Chokers", necklace: "Necklaces", earrings: "Earrings", bracelet: "Bracelets & cuffs", ring: "Rings", hairpiece: "Hair pieces", belt: "Belts", bag: "Bags & purses", sunglasses: "Sunglasses", hat: "Hats" };
+function buildAccessoryLists() {
+  for (const slot of ACCESSORY_SLOTS) {
+    const box = $("acc-" + slot + "List"); if (!box) continue;
+    box.innerHTML = "";
+    const none = document.createElement("button");
+    none.type = "button"; none.dataset.slot = slot; none.dataset.id = "";
+    none.textContent = "None";
+    none.addEventListener("click", () => { if (state.accessories) delete state.accessories[slot]; saveState(); markWingHaloButtons(); sync3DAccessories(); composeLook(); });
+    box.appendChild(none);
+    ACCESSORIES_3D.filter((a) => a.slot === slot).forEach((a) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.dataset.slot = slot; b.dataset.id = a.id;
+      const name = document.createElement("span"); name.textContent = a.label;
+      const desc = document.createElement("span"); desc.className = "pick-desc"; desc.textContent = a.desc;
+      b.appendChild(name); b.appendChild(desc);
+      b.addEventListener("click", () => {
+        if (!state.accessories) state.accessories = {};
+        if (state.accessories[slot] === a.id) { delete state.accessories[slot]; }
+        else {
+          state.accessories[slot] = a.id;
+          deliverHerReply(pickOne(["{label}. On. It finishes the look, Tony.", "The {label} — mine now. You have taste, I'll give you that.", "{label}. Cute, right? Say cute."]).replace("{label}", a.label), "accessory");
+        }
+        saveState(); markWingHaloButtons(); sync3DAccessories(); composeLook();
+      });
+      box.appendChild(b);
+    });
+  }
+}
 function refreshAvatarMode() {
   if (!state.closet3d) { state.closet3d = 1; if (state.avatarOutfit === "original") state.avatarOutfit = "closet"; }
   let mode = state.avatarMode;
@@ -3009,6 +3250,9 @@ buildPickList("lipstickList", LIPSTICKS, "lipstick");
 buildPickList("eyeshadowList", EYESHADOWS, "eyeshadow");
 buildPickList("blushList", BLUSHES, "blush");
 buildPickList("foundationList", FOUNDATIONS, "foundation");
+buildWingHaloLists(); // 2.4.87: her wings + halo styles
+buildAccessoryLists(); // 2.4.87: her accessories collection
+markWingHaloButtons();
 document.querySelectorAll("[data-wardrobe-clear]").forEach((b) => b.addEventListener("click", () => {
   markManualStyle();
   clearWardrobeKind(b.getAttribute("data-wardrobe-clear")); els.wardrobeMsg.textContent = "Taken off."; toast("Taken off.");
@@ -6545,6 +6789,7 @@ function localCommand(raw) {
   const go = t.match(/\b(go|walk|head|move|come)\b.*\b(bed ?room|living ?room|lounge|kitchen|bath ?room|ritual ?room|witch ?room|yard|garden|outside)\b/);
   if (go) { const r = runToolSync("moveToRoom", { roomName: go[2] }); return r.ok ? pickOne(["On my way to the " + r.room.toLowerCase() + ".", "Okay okay, heading to the " + r.room.toLowerCase() + ".", "Coming — " + r.room.toLowerCase() + " it is."]) : null; }
   if (/\b(light|light up)\b.*\bcandle/.test(t)) { ritual.lightCandle(); return "Candle's lit. Make a wish, Tony."; }
+  if (/\b(salon|do your nails|new look|try a look|hair and nails|get your hair done)\b/.test(t)) { salonVisit({ asked: true }); return "Salon time — my salon, my chair, new look coming right up. Watch me, Tony."; } // 2.4.87
   if (/\b(tend|water|check|harvest)\b.*\b(garden|mushrooms|420 plants)\b/.test(t)) { tendHerGarden({ join: true }); return "My little garden — mushrooms and 420 rows, coming right up, Tony."; } // 2.4.80
   if (/\b(tend|water)\b.*\b(flowers|herbs|plants)\b/.test(t)) { tendGarden(); return "Garden time — watering the flowers and growing herbs for the ritual room."; }
   if (/\b(cook|make|bake)\b.*\b(recipe|mushroom|brownie|cookie|gumm|cocoa|soup|pasta)\b/.test(t)) { const r = HER_RECIPES.find((x) => t.indexOf(x.id.split("_")[1] || "") !== -1 || x.label.toLowerCase().split(" ").some((w) => w.length > 4 && t.indexOf(w) !== -1)); cookRecipe(r ? r.id : null, { join: true }); return "Kitchen time — cooking from my recipe book. Come keep me company, Tony."; } // 2.4.80
@@ -13249,9 +13494,83 @@ function salonNails(shape, color, design) {
   if (color) state.nails.color = color;
   if (design) state.nails.design = design;
   saveState();
+  sync3DNails(); composeLook(); // 2.4.87: the nails show on her 3D figure and portrait
   const n = state.nails;
   deliverHerReply("Nails done: " + n.shape + " shape, " + n.color + ", " + n.design + ". Look at them, Tony. Salon quality, obviously — it's my salon.", "salon-nails");
   if (world) { holdRoutine(180000); world.goToSpot("salon_nails"); world.setPose("art", 180000); }
+  renderRoutines();
+}
+/* 2.4.87 — her salon, with real inventory (Tony: "did we ever
+   build the hair salon nail salon with styles and colors and
+   inventory" + "make the salon appearance a show on her avatar
+   and make it part of her routine"). What existed: the salon
+   room, chair, mirror, nail table and stock props; Salon time
+   routine (9am/7pm) with Join; nail shapes/colours/designs;
+   look of the day; her salon tap lines. What 2.4.87 adds: this
+   browsable inventory with weekly "new in" pieces and gifting,
+   salon visits in her routine that give her a new look ON her
+   3D figure (hair, makeup, nails) and portrait, and a chat ask
+   ("go do your nails", "try a new look"). */
+function salonCatalog() {
+  const items = [];
+  const add = (group, list, kind) => (list || []).forEach((c) => items.push({ id: kind + ":" + c.id, group, kind, ref: c.id, label: c.label, file: c.file || "" }));
+  add("Hair & dye", HAIRS, "hair");
+  add("Lipstick", LIPSTICKS, "lipstick");
+  add("Eyeshadow", EYESHADOWS, "eyeshadow");
+  add("Blush", BLUSHES, "blush");
+  add("Foundation", FOUNDATIONS, "foundation");
+  NAIL_SHAPES.forEach((x) => items.push({ id: "nailshape:" + x, group: "Nail shapes", kind: "nailshape", ref: x, label: x[0].toUpperCase() + x.slice(1) + " nails" }));
+  NAIL_COLORS.forEach((x) => items.push({ id: "nailcolor:" + x, group: "Nail colours", kind: "nailcolor", ref: x, label: x[0].toUpperCase() + x.slice(1) }));
+  NAIL_DESIGNS.forEach((x) => items.push({ id: "naildesign:" + x, group: "Nail designs", kind: "naildesign", ref: x, label: x[0].toUpperCase() + x.slice(1) }));
+  return items;
+}
+function salonHash(str) { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; }
+function salonWeekKey() { const d = new Date(); const jan1 = new Date(d.getFullYear(), 0, 1); return d.getFullYear() + "w" + Math.floor(((d - jan1) / 86400000 + jan1.getDay()) / 7); }
+function salonIsNew(item) { return salonHash(salonWeekKey() + ":" + item.id) % 5 === 0; }
+function salonSeededPick(list, salt) { return list.length ? list[salonHash(todayKey() + ":" + salt) % list.length] : null; }
+function salonLookToday() {
+  const hair = salonSeededPick(HAIRS, "hair"), lip = salonSeededPick(LIPSTICKS, "lip"), eye = salonSeededPick(EYESHADOWS, "eye");
+  const shape = salonSeededPick(NAIL_SHAPES, "shape"), color = salonSeededPick(NAIL_COLORS, "color"), design = salonSeededPick(NAIL_DESIGNS, "design");
+  return { hair: hair ? hair.label : "", lip: lip ? lip.label : "", eye: eye ? eye.label : "", nails: shape + ", " + color + ", " + design };
+}
+function salonApplyItem(item, opts) {
+  opts = opts || {};
+  if (!item) return;
+  if (item.kind === "nailshape" || item.kind === "nailcolor" || item.kind === "naildesign") {
+    if (!state.nails) state.nails = { shape: "almond", color: "blood red", design: "plain gloss" };
+    if (item.kind === "nailshape") state.nails.shape = item.ref;
+    if (item.kind === "nailcolor") state.nails.color = item.ref;
+    if (item.kind === "naildesign") state.nails.design = item.ref;
+    saveState(); sync3DNails(); composeLook();
+  } else {
+    setWardrobePick(item.kind, item.ref, item.file, "");
+  }
+  if (opts.gift) {
+    if (!state.salon) state.salon = { gifted: [], lookDay: "", look: null };
+    if (state.salon.gifted.indexOf(item.id) === -1) state.salon.gifted.push(item.id);
+    saveState();
+    deliverHerReply(pickOne(["For me? The {label}... Tony. I love it. Wearing it right now, obviously.", "You gifted me the {label}? It's in my salon forever now. And on me. Right now.", "The {label}. Mine. You spoil me and I allow it."]).replace("{label}", item.label), "salon-gift");
+  } else if (!opts.quiet) {
+    deliverHerReply(pickOne(["Trying the {label}. ...Okay that's cute. Salon mirror approves.", "The {label}? Fine, watch me make it look good.", "{label} — on. Rate it, Tony."]).replace("{label}", item.label), "salon-try");
+  }
+  renderRoutines();
+}
+function salonVisit(opts) {
+  opts = opts || {};
+  if (!state.salon) state.salon = { gifted: [], lookDay: "", look: null };
+  const hair = Math.random() < 0.75 ? pickOne(HAIRS) : null;
+  const lip = pickOne(LIPSTICKS), eye = pickOne(EYESHADOWS);
+  if (hair) setWardrobePick("hair", hair.id, hair.file, "");
+  if (lip) setWardrobePick("lipstick", lip.id, lip.file, "");
+  if (eye) setWardrobePick("eyeshadow", eye.id, eye.file, "");
+  if (!state.nails) state.nails = { shape: "almond", color: "blood red", design: "plain gloss" };
+  state.nails = { shape: pickOne(NAIL_SHAPES), color: pickOne(NAIL_COLORS), design: pickOne(NAIL_DESIGNS) };
+  state.salon.lookDay = todayKey();
+  state.salon.look = { hair: hair ? hair.label : "kept my hair", lip: lip ? lip.label : "", eye: eye ? eye.label : "", nails: state.nails.shape + ", " + state.nails.color + ", " + state.nails.design };
+  saveState(); sync3DNails(); composeLook();
+  const L = state.salon.look;
+  deliverHerReply((opts.asked ? "Salon time, since you asked. " : "Salon time. ") + "New look: " + L.hair + (L.lip ? ", " + L.lip + " lips" : "") + (L.eye ? ", " + L.eye + " eyes" : "") + ", nails " + L.nails + ". It's all on me — look at my figure, Tony. Fresh out of my own salon.", "salon-visit");
+  if (world) { holdRoutine(240000); world.goToSpot("salon_chair"); world.setPose("art", 240000); }
   renderRoutines();
 }
 function salonLookOfDay() {
@@ -16639,6 +16958,7 @@ function runNamedRoutine(r) {
   if (r.kind === "recipe") cookRecipe(null, {}); // 2.4.80: she picks what to make
   if (r.kind === "builder") builderHerPick({ routine: true }); // 2.4.81: she builds her own pick and shows him
   if (r.kind === "crow") crowMoment({ silent: true }); // 2.4.81: her little crow, her choice
+  if (r.id === "salon") salonVisit({}); // 2.4.87: her salon visit gives her a new look on her figure
   if (r.id === "coffee") state.lastCoffeeRoutine = todayKey();
   if (r.id === "workout") state.lastWorkout = todayKey();
   saveState();
@@ -16848,11 +17168,22 @@ function renderRoutines() {
       "<div class='btn-row'><button type='button' data-beach='surf'>🏄 Surf together</button>" +
       "<button type='button' data-beach='skate'>🛹 Skate together</button></div></div>";
     const n = state.nails || { shape: "almond", color: "blood red", design: "plain gloss" };
+    const lookToday = salonLookToday();
+    const gifted = (state.salon && state.salon.gifted) || [];
     html += "<div class='routine-card'><b>💅 Her salon</b><br>Her nails right now: " + esc(n.shape) + ", " + esc(n.color) + ", " + esc(n.design) + "." +
+      "<br>Today's salon look: " + esc(lookToday.hair) + " hair, " + esc(lookToday.lip) + " lips, " + esc(lookToday.eye) + " eyes; nails " + esc(lookToday.nails) + "." +
+      (state.salon && state.salon.look ? "<br>Her last salon visit: " + esc(state.salon.look.hair) + ", nails " + esc(state.salon.look.nails) + "." : "") +
       "<div class='btn-row'><button type='button' data-salon='go'>Go to her salon</button>" +
-      "<button type='button' data-salon='look'>✨ Look of the day</button></div>" +
-      "<div class='btn-row'><button type='button' data-salon='nails'>💅 New nails (surprise)</button>" +
-      "<button type='button' data-salon='hair'>💇 Hair &amp; makeup</button></div></div>";
+      "<button type='button' data-salon='visit'>✨ Salon visit — new look</button></div>" +
+      "<div class='btn-row'><button type='button' data-salon='look'>✨ Look of the day</button>" +
+      "<button type='button' data-salon='nails'>💅 New nails (surprise)</button></div>" +
+      "<div class='btn-row'><button type='button' data-salon='hair'>💇 Hair &amp; makeup</button></div>" +
+      "<br><b>Salon inventory</b> — tap a piece and she tries it on; 🎁 gifts it to her salon for good." +
+      (() => { const groups = {}; salonCatalog().forEach((item) => { (groups[item.group] = groups[item.group] || []).push(item); });
+        return Object.keys(groups).map((grp) => "<br><b>" + esc(grp) + "</b><div class='btn-row'>" + groups[grp].map((item) =>
+          "<button type='button' data-salon-try='" + esc(item.id) + "'>" + esc(item.label) + (salonIsNew(item) ? " ✦new" : "") + (gifted.indexOf(item.id) !== -1 ? " 🎁" : "") + "</button>" +
+          "<button type='button' data-salon-gift='" + esc(item.id) + "' title='Gift it to her salon'>🎁</button>").join("") + "</div>").join(""); })() +
+      "</div>";
     html += "<div class='routine-card'><b>🎭 Role-play for fun</b><br>Pick a scene — she plays along with teasing and sarcasm. Or let her surprise you." +
       "<div class='btn-row'>" + FUN_ROLEPLAYS.map((r) => "<button type='button' data-fun-rp='" + r.id + "'>" + esc(r.label) + "</button>").join("") + "</div>" +
       "<div class='btn-row'><button type='button' data-fun-rp=''>🎲 Surprise me</button></div></div>";
@@ -16942,8 +17273,11 @@ function renderRoutines() {
     closePanel();
     if (k === "go") { holdRoutine(240000); world.goToSpot("salon_chair"); world.setPose("art", 240000); joinHerActivity({ spot: "salon_chair", pose: "sit" }); }
     else if (k === "look") salonLookOfDay();
+    else if (k === "visit") salonVisit({ asked: true });
     else if (k === "nails") salonNails(pickOne(NAIL_SHAPES), pickOne(NAIL_COLORS), pickOne(NAIL_DESIGNS));
   }));
+  box.querySelectorAll("[data-salon-try]").forEach((b) => b.addEventListener("click", () => { const item = salonCatalog().find((i) => i.id === b.dataset.salonTry); salonApplyItem(item, {}); }));
+  box.querySelectorAll("[data-salon-gift]").forEach((b) => b.addEventListener("click", () => { const item = salonCatalog().find((i) => i.id === b.dataset.salonGift); salonApplyItem(item, { gift: true }); }));
   box.querySelectorAll("[data-fun-rp]").forEach((b) => b.addEventListener("click", () => startRoleplay(FUN_ROLEPLAYS, b.dataset.funRp || null)));
   box.querySelectorAll("[data-beachchill]").forEach((b) => b.addEventListener("click", () => {
     closePanel(); holdRoutine(300000);
