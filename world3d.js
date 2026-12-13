@@ -8,7 +8,7 @@
    The shared avatar starts with the wardrobe portrait and can swap to the
    bundled 3D model without changing navigation, camera or wallpaper input. */
 import * as THREE from "./vendor/three.module.min.js";
-import { OUTFIT_3D, hasOutfit3D, buildOutfitTexture, buildOutfitTextureDownscaled, buildLookTexture, buildGarments, buildWeapon, hasWeapon3D, captureBindSkin, undressSpec, AUTUMN_BODY, SUMMER_BODY, buildAccessories, buildNails } from "./outfits3d.js";
+import { OUTFIT_3D, hasOutfit3D, buildOutfitTexture, buildOutfitTextureDownscaled, buildLookTexture, buildGarments, buildWeapon, hasWeapon3D, captureBindSkin, undressSpec, AUTUMN_BODY, SUMMER_BODY, buildAccessories, buildNails, buildGearArmor, buildHandProp, GEAR_SETS_3D, HAND_PROPS_3D } from "./outfits3d.js";
 import { remoteLookahead } from "./live.js"; // 2.4.23: network target smoothing for remote figures
 import { createLifeState, computeIdleLife, pickWanderTarget, nextWanderDwell, LIFE_BONE_NAMES } from "./avatarLife.js"; // 2.4.58: idle life + wandering (pure math; FK-verified on the real GLB)
 
@@ -389,7 +389,7 @@ export const ROOMS = {
   kitchen:  { id: "kitchen",  label: "Kitchen",     x0: 4,   x1: 10 },
   bathroom: { id: "bathroom", label: "Bathroom",    x0: 10,  x1: 15 },
   ritual:   { id: "ritual",   label: "Ritual Room", x0: 15,  x1: 20.5 },
-  yard:     { id: "yard",     label: "Yard",        x0: 4,   x1: 10 },
+  yard:     { id: "yard",     label: "Yard",        x0: 1.6, x1: 12.4 }, // 2.4.89: side terraces widen the yard
   // Skate park (2.4.20): a real outdoor place south of the yard, past the
   // yard fence — concrete, half pipe, bowl, rails, ramps. Same 3D style
   // as the apartment, part of her world, not a side game.
@@ -405,8 +405,19 @@ export const ROOMS = {
   salon:    { id: "salon",    label: "Her Salon",   x0: 20.5, x1: 26 },
   // Her little garden (2.4.80): east of the beach — mushroom beds and
   // 420 rows she tends as part of her life, decorated her way.
-  garden:   { id: "garden",   label: "Her Garden",  x0: 12.5, x1: 19.5 }
+  garden:   { id: "garden",   label: "Her Garden",  x0: 12.5, x1: 19.5 },
+  // Upstairs (2.4.89): a whole second floor over the west half of
+  // the house — a big open lounge (the bigger living room), her
+  // wardrobe studio, a reading nook with a daybed, and a framed
+  // future-addition room left clear for whatever comes next.
+  wardrobe_studio: { id: "wardrobe_studio", label: "Wardrobe Studio", x0: -14, x1: -6, y: 3.4, floor: 2 },
+  upstairs_lounge: { id: "upstairs_lounge", label: "Upstairs Lounge", x0: -6, x1: 4, y: 3.4, floor: 2 },
+  upstairs_nook:   { id: "upstairs_nook",   label: "Upstairs Nook",   x0: 4, x1: 10, y: 3.4, floor: 2 },
+  future_room:     { id: "future_room",     label: "Future Addition", x0: 10, x1: 15, y: 3.4, floor: 2 }
 };
+const FLOOR2_Y = 3.4;
+const UPSTAIRS_ORDER = ["wardrobe_studio", "upstairs_lounge", "upstairs_nook", "future_room"];
+export function spotFloorY(s) { return (s && ROOMS[s.room] && ROOMS[s.room].y) || 0; }
 const ROOM_ORDER = ["bedroom", "living", "kitchen", "bathroom", "ritual", "salon"]; // 2.4.79: + her salon
 const Z_BACK = -4, Z_FRONT = 3.4, WALL_H = 3.4, HALL_Z = 1.9;
 
@@ -471,22 +482,53 @@ export const SPOTS = {
   garden_path:    { room: "garden",   x: 16.0,  z: 28.2 },
   mushroom_beds:  { room: "garden",   x: 14.6,  z: 30.2, pose: "water" },
   herb_rows:      { room: "garden",   x: 17.4,  z: 30.2, pose: "water" },
-  garden_bench:   { room: "garden",   x: 16.0,  z: 32.08, pose: "sit", y: 0.10, heading: 0 }
+  garden_bench:   { room: "garden",   x: 16.0,  z: 32.08, pose: "sit", y: 0.10, heading: 0 },
+  // Upstairs spots (2.4.89) — y in a spot is the pose height above
+  // its floor; spotFloorY adds the floor itself.
+  stairs_bottom:  { room: "living",   x: 3.6,   z: 1.9 },
+  stairs_top:     { room: "upstairs_lounge", x: -1.0, z: 1.9 },
+  lounge_center:  { room: "upstairs_lounge", x: -1.0, z: 0.9 },
+  lounge_couch:   { room: "upstairs_lounge", x: -3.44, z: 0.27, pose: "sit", y: 0.18, heading: 2.96 },
+  lounge_rug:     { room: "upstairs_lounge", x: 0.8,  z: -1.2, pose: "dance" },
+  lounge_window:  { room: "upstairs_lounge", x: 2.6,  z: 2.4, pose: "window" },
+  studio_center:  { room: "wardrobe_studio", x: -10.2, z: 0.7 },
+  wardrobe_rack:  { room: "wardrobe_studio", x: -12.4, z: -2.3, pose: "art" },
+  studio_vanity:  { room: "wardrobe_studio", x: -7.6,  z: -2.5, pose: "art" },
+  dress_form:     { room: "wardrobe_studio", x: -9.8,  z: -1.4, pose: "art" },
+  nook_center:    { room: "upstairs_nook", x: 7.0,  z: 0.7 },
+  reading_chair:  { room: "upstairs_nook", x: 8.7,  z: -2.1, pose: "read", y: 0.15, heading: 0 },
+  daybed:         { room: "upstairs_nook", x: 5.5,  z: -2.3, pose: "lie", y: 0.5, heading: Math.PI / 2 },
+  future_center:  { room: "future_room", x: 12.5, z: 0.7 },
+  // Bigger yard (2.4.89): west + east terraces.
+  west_terrace:   { room: "yard",     x: 2.8,   z: 5.8 },
+  east_terrace:   { room: "yard",     x: 11.1,  z: 5.8 },
+  terrace_bench:  { room: "yard",     x: 11.1,  z: 7.0, pose: "sit", y: 0.12, heading: 0 }
 };
 export const ROOM_SPOTS = {
   bedroom: ["bedside", "vanity", "nightstand", "bedroom_center", "bed", "window"],
   living: ["couch", "pc", "stereo", "rug", "living_center", "tv"],
   kitchen: ["coffee", "fridge", "counter", "kitchen_table", "gate"],
   bathroom: ["sink", "bath_center", "tub"],
-  yard: ["yard_center", "pond", "flowers", "bench", "sakura", "hammock", "bamboo"],
+  yard: ["yard_center", "pond", "flowers", "bench", "sakura", "hammock", "bamboo", "west_terrace", "east_terrace", "terrace_bench"],
   ritual: ["ritual_center", "altar", "ritual_rug", "ritual_mirror", "staff"],
   park: ["park_center", "halfpipe", "rail", "bowl", "ramp"],
   builder: ["builder_center"],
   beach: ["beach_center", "towel", "shore", "surf", "pool", "pool_deck", "barista_bar", "smoke_lounge", "stargaze"],
   salon: ["salon_chair", "salon_nails", "salon_center"],
-  garden: ["garden_center", "garden_path", "mushroom_beds", "herb_rows", "garden_bench"]
+  garden: ["garden_center", "garden_path", "mushroom_beds", "herb_rows", "garden_bench"],
+  wardrobe_studio: ["studio_center", "wardrobe_rack", "studio_vanity", "dress_form"],
+  upstairs_lounge: ["lounge_center", "lounge_couch", "lounge_rug", "lounge_window", "stairs_top"],
+  upstairs_nook: ["nook_center", "reading_chair", "daybed"],
+  future_room: ["future_center"]
 };
-export function roomAt(x, z) {
+export function roomAt(x, z, y) {
+  // 2.4.89: upstairs shares downstairs x/z — the floor height
+  // decides. Anything at second-floor height inside the upstairs
+  // footprint is an upstairs room.
+  if (y != null && y >= FLOOR2_Y - 1.2 && x >= -14 && x < 15 && z != null && z <= Z_FRONT) {
+    for (const id of UPSTAIRS_ORDER) { const r = ROOMS[id]; if (x >= r.x0 && x < r.x1) return id; }
+    return "upstairs_lounge";
+  }
   // Builder World (2.4.22) sits south of the park (z > 17.5, x 2..12) —
   // check it before the park, which shares the same x range further north.
   // The beach (2.4.79) sits south of the Builder World (z > 26.5).
@@ -497,7 +539,7 @@ export function roomAt(x, z) {
   // before the yard, which shares the same x range closer to the house.
   if (z != null && z > 8.2 && x >= 3 && x < 11) return "park";
   // The yard shares the kitchen's x range but sits outside the front (z > 3.4).
-  if (z != null && z > Z_FRONT && z <= 8.2 && x >= 4 && x < 10) return "yard";
+  if (z != null && z > Z_FRONT && z <= 8.2 && x >= 1.6 && x < 12.4) return "yard"; // 2.4.89: terraces included
   for (const id of ROOM_ORDER) { const r = ROOMS[id]; if (x >= r.x0 && x < r.x1) return id; }
   return x < 0 ? "bedroom" : "bathroom";
 }
@@ -1780,6 +1822,30 @@ class BuiltInAvatar extends BillboardAvatar {
     this.weaponLevel = Math.max(0, Math.min(5, level | 0)); // 2.4.88: upgrade level rides along
     this.refreshWeapon();
   }
+  // 2.4.89: equipped epic gear armor + pose-assignment hand props
+  // ON her figure, rebuilt like her weapon when the pick changes.
+  setGear(setId) { this.gearWanted = GEAR_SETS_3D[setId] ? setId : null; this.refreshGear(); }
+  refreshGear() {
+    if (!this.model || !this.rigged) return;
+    const key = this.model.visible ? (this.gearWanted || "") : "";
+    if (key === this.gearApplied) return;
+    this.clearExtras("gearMeshes");
+    const base = this.baseSkin();
+    try { for (const mesh of buildGearArmor(base, key || null)) { base.parent.add(mesh); this.gearMeshes.push(mesh); } }
+    catch (e) { console.warn("3D gear armor unavailable.", e); }
+    this.gearApplied = key;
+  }
+  setProp(propId) { this.propWanted = HAND_PROPS_3D[propId] ? propId : "none"; this.refreshProp(); }
+  refreshProp() {
+    if (!this.model || !this.rigged) return;
+    const key = this.model.visible ? (this.propWanted || "none") : "none";
+    if (key === this.propApplied) return;
+    this.clearExtras("propMeshes");
+    const base = this.baseSkin();
+    try { for (const mesh of buildHandProp(base, key)) { base.parent.add(mesh); this.propMeshes.push(mesh); } }
+    catch (e) { console.warn("3D hand prop unavailable.", e); }
+    this.propApplied = key;
+  }
 
   /* 2.4.87 — her wings, halo, accessories and salon nails ON the
      3D figure (Tony: wings variety, halo variety + restore the
@@ -1879,6 +1945,8 @@ class BuiltInAvatar extends BillboardAvatar {
     if (!this.model) { this.notifyOutfitState(); return; }
     if (!this.rigged) { this.retryAnimatedModel(); this.notifyOutfitState(); return; }
     this.refreshWeapon();
+    this.refreshGear(); // 2.4.89: equipped armor rides along with outfit refreshes
+    this.refreshProp();
     const name = this.model.visible ? this.outfitWanted || "original" : "original";
     const stage = name === "original" ? 0 : (this.outfitStage | 0);
     const lookKey = this.lookKey || "";
@@ -1954,7 +2022,7 @@ class BuiltInAvatar extends BillboardAvatar {
       const base = this.baseSkin();
       await tick();
       pickCrumb("garments", name);
-      for (const mesh of buildGarments(base, spec)) { base.parent.add(mesh); this.garmentMeshes.push(mesh); }
+      for (const mesh of buildGarments(base, spec, undefined, stage > 0 ? "lingerie_black_lace" : name)) { base.parent.add(mesh); this.garmentMeshes.push(mesh); }
       // 2.4.40: a dress that should have a skirt but built none says so
       // and tries once more — the Goth Velvet Dress showed no skirt on
       // her 3D figure in the 2.4.39 browser test while its spec and the
@@ -1962,7 +2030,7 @@ class BuiltInAvatar extends BillboardAvatar {
       // too, the miss is recorded instead of failing silently.
       if (spec?.skirt && this.garmentMeshes.length === 0) {
         console.warn("3D dress built no skirt for " + name + "; rebuilding once.");
-        for (const mesh of buildGarments(base, spec)) { base.parent.add(mesh); this.garmentMeshes.push(mesh); }
+        for (const mesh of buildGarments(base, spec, undefined, stage > 0 ? "lingerie_black_lace" : name)) { base.parent.add(mesh); this.garmentMeshes.push(mesh); }
         if (this.garmentMeshes.length === 0 && window.__aimmiannaNote) window.__aimmiannaNote("Dress " + name + " built no skirt on the 3D figure.");
       }
       clearPickCrumb();
@@ -2042,7 +2110,7 @@ class BuiltInAvatar extends BillboardAvatar {
     // avatarLife.js (pure, node-tested against the real GLB); this
     // only maps bone names to refs and multiplies the quaternions.
     if (!this.lifeBones || !this.mixer) return;
-    const turns = computeIdleLife(t, dt, this._lifeState, { mode, talking });
+    const turns = computeIdleLife(t, dt, this._lifeState, { mode, talking, life: this.lifeIntensity == null ? 1 : this.lifeIntensity });
     for (const turn of turns) {
       const bone = this.lifeBones[turn.bone];
       if (!bone) continue;
@@ -2155,6 +2223,15 @@ class BuiltInAvatar extends BillboardAvatar {
       this._haloGroup.position.y = (this._haloBaseY ??= this._haloGroup.position.y) + Math.sin(t * 1.9) * bobAmp;
       this._haloGroup.rotation.y = Math.sin(t * 0.7) * 0.12;
     }
+    // 2.4.89: sparkle/glint animation — studs, gems, chains and
+    // glamour shards catch the light as she moves. Each glint
+    // mesh carries a phase; its material's emissive breathes.
+    for (const key of ["garmentMeshes", "weaponMeshes", "gearMeshes", "propMeshes", "accessoryMeshes"]) {
+      for (const mesh of this[key] || []) {
+        if (mesh.userData.glint == null || !mesh.material || mesh.material.emissiveIntensity == null) continue;
+        mesh.material.emissiveIntensity = 0.75 + 0.55 * (0.5 + 0.5 * Math.sin(t * 3.1 + mesh.userData.glint * 1.7));
+      }
+    }
   }
 }
 
@@ -2259,6 +2336,13 @@ export function createWorld(opts) {
   gardenLamp.position.set(16, 3.6, 30);
   scene.add(gardenLamp);
   roomLights.garden = { light: gardenLamp, mode: 1, base: 14, shades: [], glows: [] };
+  // Upstairs (2.4.89): each new room gets its own lamp like the rest.
+  for (const [id, x, def] of [["wardrobe_studio", -10.2, 1], ["upstairs_lounge", -1.0, 1], ["upstairs_nook", 7.0, 2], ["future_room", 12.5, 1]]) {
+    const L = new THREE.PointLight(0xffffff, 14, 11, 1.25);
+    L.position.set(x, FLOOR2_Y + 2.5, -1.2);
+    scene.add(L);
+    roomLights[id] = { light: L, mode: def, base: 14, shades: [], glows: [] };
+  }
 
   /* ------------ shell: floors, walls, partitions */
   const floorTex = {
@@ -2307,10 +2391,162 @@ export function createWorld(opts) {
     cap.position.set(x, WALL_H + 0.2, Z_BACK + len); scene.add(cap);
   }
 
+  /* ------------ upstairs (2.4.89) --------------------------------
+     Tony: "build the apartment up — upstairs rooms; bigger
+     living room, bigger rooms; leave room for future add-ons."
+     A second floor over x -14..15 at y 3.4: her wardrobe studio
+     (west), the big upstairs lounge (the new larger living
+     space), a reading nook with a daybed, and a framed
+     future-addition room left clear. Stairs rise along the
+     living-room hall from x 3.6 to the landing at x -1.0; the
+     floor slab leaves the stairwell open. Downstairs furniture
+     and spots are untouched, so every routine and join keeps
+     working exactly as before. */
+  {
+    const F2 = FLOOR2_Y;
+    const upFloorMat = new THREE.MeshLambertMaterial({ map: planks("#332016", "#2a1a12") });
+    const upSlab = (x0, x1, z0, z1) => {
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), upFloorMat);
+      f.rotation.x = -Math.PI / 2; f.position.set((x0 + x1) / 2, F2 + 0.001, (z0 + z1) / 2);
+      scene.add(f); f.userData.tap = "floor"; tappables.push(f);
+      box(x1 - x0, 0.12, z1 - z0, mat.trim, (x0 + x1) / 2, F2 - 0.06, (z0 + z1) / 2); // slab edge
+    };
+    upSlab(-14, -0.44, Z_BACK, Z_FRONT);          // west of the stairwell (landing included)
+    upSlab(-0.44, 15, Z_BACK, 1.3);              // north of the stairwell
+    upSlab(-0.44, 15, 2.5, Z_FRONT);             // south strip
+    box(29, 0.05, 0.06, mat.gold, 0.5, F2 + 0.02, Z_FRONT); // gold lip along the front edge
+    // back walls + wainscot per upstairs room
+    for (const id of UPSTAIRS_ORDER) {
+      const r = ROOMS[id], w = r.x1 - r.x0, cx = (r.x0 + r.x1) / 2;
+      const wm = new THREE.MeshLambertMaterial({ map: wallTex[id === "wardrobe_studio" ? "bedroom" : id === "upstairs_lounge" ? "living" : id === "upstairs_nook" ? "kitchen" : "ritual"] });
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(w, WALL_H), wm);
+      back.position.set(cx, F2 + WALL_H / 2, Z_BACK); scene.add(back);
+      box(w, 0.9, 0.04, mat.trim, cx, F2 + 0.45, Z_BACK + 0.02);
+      box(w, 0.04, 0.06, mat.gold, cx, F2 + 0.92, Z_BACK + 0.04);
+      box(w, 0.08, 0.08, mat.gold, cx, F2 + WALL_H - 0.04, Z_BACK + 0.04);
+    }
+    // side walls + partitions (same gothic stubs as downstairs)
+    const upSideL = new THREE.Mesh(new THREE.PlaneGeometry(Z_FRONT - Z_BACK, WALL_H), new THREE.MeshLambertMaterial({ map: wallTex.bedroom }));
+    upSideL.rotation.y = Math.PI / 2; upSideL.position.set(-14, F2 + WALL_H / 2, (Z_BACK + Z_FRONT) / 2); scene.add(upSideL);
+    const upSideR = new THREE.Mesh(new THREE.PlaneGeometry(Z_FRONT - Z_BACK, WALL_H), new THREE.MeshLambertMaterial({ map: wallTex.ritual }));
+    upSideR.rotation.y = -Math.PI / 2; upSideR.position.set(15, F2 + WALL_H / 2, (Z_BACK + Z_FRONT) / 2); scene.add(upSideR);
+    for (const x of [-6, 4, 10]) {
+      box(0.16, WALL_H, 3.4, mat.black, x, F2 + WALL_H / 2, Z_BACK + 1.7);
+      box(0.2, 0.08, 3.4, mat.gold, x, F2 + WALL_H - 0.04, Z_BACK + 1.7);
+      box(0.26, WALL_H, 0.26, mat.blackGloss, x, F2 + WALL_H / 2, Z_BACK + 3.4);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.45, 4), mat.gold);
+      cap.position.set(x, F2 + WALL_H + 0.2, Z_BACK + 3.4); scene.add(cap);
+    }
+    // front balcony rail (low, so the dollhouse view stays open)
+    for (let x = -13.8; x <= 14.8; x += 1.4) box(0.06, 0.5, 0.06, mat.darkWood, x, F2 + 0.25, Z_FRONT - 0.05);
+    box(29, 0.05, 0.05, mat.gold, 0.5, F2 + 0.5, Z_FRONT - 0.05);
+    // stairs: 12 steps from the living-room hall up to the landing
+    const stairG = new THREE.Group(); scene.add(stairG);
+    for (let i = 0; i < 12; i++) {
+      const sx = 3.4 - i * 0.32, sy = (i + 1) * (F2 / 12);
+      box(0.34, 0.07, 1.15, mat.darkWood, sx, sy - 0.035, HALL_Z, stairG);
+      box(0.34, sy, 0.06, mat.black, sx, sy / 2, HALL_Z - 0.55, stairG); // riser shadow board
+    }
+    const rail = box(4.4, 0.05, 0.05, mat.gold, 1.35, F2 * 0.5 + 0.85, HALL_Z + 0.58, stairG);
+    rail.rotation.z = Math.atan2(F2, 3.84);
+    for (let i = 0; i < 6; i++) box(0.05, 0.85, 0.05, mat.darkWood, 3.3 - i * 0.75, (i * 0.75 / 3.84) * F2 + 0.42, HALL_Z + 0.58, stairG);
+    // stairwell guard along the open edge upstairs
+    for (let x = -0.3; x <= 3.4; x += 0.75) box(0.05, 0.55, 0.05, mat.darkWood, x, F2 + 0.27, 1.32);
+    box(3.9, 0.05, 0.05, mat.gold, 1.5, F2 + 0.55, 1.32);
+    tagged(stairG, "stairs");
+    // ---- lounge: big couch, rug, coffee table, bookshelf, lamp
+    const loungeG = new THREE.Group(); scene.add(loungeG);
+    box(2.6, 0.42, 0.95, mat.velvet, -3.44, F2 + 0.21, -0.55, loungeG);
+    box(2.6, 0.55, 0.22, mat.velvet, -3.44, F2 + 0.6, -0.98, loungeG);
+    box(0.24, 0.6, 0.95, mat.velvet, -4.62, F2 + 0.3, -0.55, loungeG);
+    box(0.24, 0.6, 0.95, mat.velvet, -2.26, F2 + 0.3, -0.55, loungeG);
+    box(0.6, 0.16, 0.5, mat.pillow, -4.0, F2 + 0.5, -0.6, loungeG);
+    box(0.6, 0.16, 0.5, mat.velvetRed, -2.9, F2 + 0.5, -0.6, loungeG);
+    const loungeRug = new THREE.Mesh(new THREE.CircleGeometry(1.5, 28), mat.rug);
+    loungeRug.rotation.x = -Math.PI / 2; loungeRug.position.set(-1.2, F2 + 0.01, 0.2); loungeG.add(loungeRug);
+    box(1.3, 0.08, 0.6, mat.darkWood, -3.44, F2 + 0.32, 0.55, loungeG);
+    box(1.2, 0.3, 0.5, mat.black, -3.44, F2 + 0.15, 0.55, loungeG);
+    box(2.2, 2.2, 0.3, mat.darkWood, 2.9, F2 + 1.1, -3.7, loungeG);
+    for (let r2 = 0; r2 < 4; r2++) for (let b = 0; b < 6; b++) box(0.22, 0.34, 0.2, [mat.velvetRed, mat.purple, mat.gold, mat.wood][(r2 + b) % 4], 2.15 + b * 0.3, F2 + 0.45 + r2 * 0.5, -3.52, loungeG);
+    cyl(0.05, 0.07, 1.5, mat.steel, 1.4, F2 + 0.75, -3.3, 10, loungeG);
+    cyl(0.22, 0.3, 0.3, mat.velvetRed, 1.4, F2 + 1.6, -3.3, 14, loungeG);
+    tagged(loungeG, "lounge_couch");
+    // ---- wardrobe studio: racks of clothes, vanity, dress form
+    const studioG = new THREE.Group(); scene.add(studioG);
+    for (const rx of [-12.4, -10.6]) {
+      cyl(0.03, 0.03, 1.5, mat.steel, rx - 0.8, F2 + 0.75, -3.2, 8, studioG);
+      cyl(0.03, 0.03, 1.5, mat.steel, rx + 0.8, F2 + 0.75, -3.2, 8, studioG);
+      const bar = cyl(0.025, 0.025, 1.7, mat.steel, rx, F2 + 1.48, -3.2, 8, studioG); bar.rotation.z = Math.PI / 2;
+      for (let c2 = 0; c2 < 6; c2++) box(0.2, 0.75, 0.06, [mat.velvetRed, mat.purple, mat.black, mat.velvet, mat.gold, mat.plush][c2 % 6], rx - 0.65 + c2 * 0.26, F2 + 1.05, -3.2, studioG);
+    }
+    box(1.4, 0.08, 0.5, mat.darkWood, -7.6, F2 + 0.72, -3.4, studioG);
+    box(1.1, 1.1, 0.06, mat.steel, -7.6, F2 + 1.5, -3.62, studioG);
+    box(0.95, 0.95, 0.03, mat.glassDark, -7.6, F2 + 1.5, -3.58, studioG);
+    box(0.5, 0.5, 0.45, mat.velvet, -7.6, F2 + 0.25, -2.9, studioG);
+    const form = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.75, 14), mat.velvetRed);
+    form.position.set(-9.8, F2 + 0.95, -1.4); studioG.add(form);
+    cyl(0.03, 0.03, 0.6, mat.steel, -9.8, F2 + 0.3, -1.4, 8, studioG);
+    cyl(0.2, 0.24, 0.04, mat.darkWood, -9.8, F2 + 0.02, -1.4, 12, studioG);
+    tagged(studioG, "wardrobe_rack");
+    // ---- nook: reading chair, daybed, plant, small shelf
+    const nookG = new THREE.Group(); scene.add(nookG);
+    box(0.85, 0.4, 0.8, mat.velvetRed, 8.7, F2 + 0.2, -2.55, nookG);
+    box(0.85, 0.7, 0.18, mat.velvetRed, 8.7, F2 + 0.55, -2.9, nookG);
+    box(0.5, 0.14, 0.45, mat.pillow, 8.7, F2 + 0.47, -2.5, nookG);
+    box(1.9, 0.35, 0.95, mat.sheet, 5.5, F2 + 0.32, -2.9, nookG);
+    box(1.9, 0.5, 0.15, mat.darkWood, 5.5, F2 + 0.55, -3.35, nookG);
+    box(0.55, 0.14, 0.4, mat.pillow, 4.85, F2 + 0.55, -2.9, nookG);
+    box(1.7, 0.08, 0.85, mat.velvet, 5.6, F2 + 0.52, -2.85, nookG);
+    cyl(0.16, 0.2, 0.3, mat.velvetRed, 9.4, F2 + 0.15, -0.6, 12, nookG);
+    const plantTop = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), M(0x2a5a2a));
+    plantTop.position.set(9.4, F2 + 0.6, -0.6); nookG.add(plantTop);
+    tagged(nookG, "reading_chair");
+    // ---- future addition: framed, outlined, clearly left clear
+    const futG = new THREE.Group(); scene.add(futG);
+    for (const [px, pz] of [[10.3, -3.7], [14.7, -3.7], [10.3, 3.1], [14.7, 3.1]]) box(0.14, 2.6, 0.14, mat.wood, px, F2 + 1.3, pz, futG);
+    box(4.5, 0.05, 0.05, mat.gold, 12.5, F2 + 0.03, -3.7, futG);
+    box(4.5, 0.05, 0.05, mat.gold, 12.5, F2 + 0.03, 3.1, futG);
+    box(0.05, 0.05, 6.8, mat.gold, 10.3, F2 + 0.03, -0.3, futG);
+    box(0.05, 0.05, 6.8, mat.gold, 14.7, F2 + 0.03, -0.3, futG);
+    box(4.5, 0.08, 0.08, mat.wood, 12.5, F2 + 2.6, -3.7, futG);
+    const futSignTex = canvasTex(512, 128, (g, w, h) => {
+      g.fillStyle = "#1a0f15"; g.fillRect(0, 0, w, h);
+      g.strokeStyle = "#b8902e"; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12);
+      g.fillStyle = "#e8d8a8"; g.font = "bold 44px Georgia, serif"; g.textAlign = "center";
+      g.fillText("FUTURE ADDITION", w / 2, h / 2 + 16);
+    });
+    const futSign = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.55), new THREE.MeshBasicMaterial({ map: futSignTex }));
+    futSign.position.set(12.5, F2 + 1.7, -3.6); futG.add(futSign);
+    tagged(futG, "future_room");
+  }
+
   /* ------------ yard (2.4.6): lawn slab, koi pond, flower planters -------- */
-  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 4.8), new THREE.MeshLambertMaterial({ color: 0x1d2b18 }));
+  // 2.4.89: the yard grows — the main lawn widens and west/east
+  // terraces open off it (gaps in the side fences), with a
+  // terrace bench east and a framed future garden plot west.
+  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 4.8), new THREE.MeshLambertMaterial({ color: 0x1d2b18 }));
   lawn.rotation.x = -Math.PI / 2; lawn.position.set(7.0, 0.002, 5.8); scene.add(lawn);
   lawn.userData.tap = "floor"; tappables.push(lawn);
+  box(2.6, 0.06, 4.8, mat.darkWood, 2.9, 0.03, 5.8);  // west terrace deck
+  box(2.6, 0.06, 4.8, mat.darkWood, 11.1, 0.03, 5.8); // east terrace deck
+  // future garden plot outline (west terrace, left clear on purpose)
+  box(1.8, 0.04, 0.06, mat.gold, 2.9, 0.08, 4.3); box(1.8, 0.04, 0.06, mat.gold, 2.9, 0.08, 5.5);
+  box(0.06, 0.04, 1.2, mat.gold, 2.0, 0.08, 4.9); box(0.06, 0.04, 1.2, mat.gold, 3.8, 0.08, 4.9);
+  const terraceBenchG = new THREE.Group(); scene.add(terraceBenchG);
+  box(1.4, 0.07, 0.45, mat.wood, 11.1, 0.47, 7.1, terraceBenchG);
+  box(1.4, 0.5, 0.06, mat.wood, 11.1, 0.75, 7.3, terraceBenchG);
+  for (const dx of [-0.6, 0.6]) box(0.08, 0.44, 0.4, mat.darkWood, 11.1 + dx, 0.25, 7.1, terraceBenchG);
+  box(1.3, 0.06, 0.4, mat.velvet, 11.1, 0.53, 7.08, terraceBenchG);
+  tagged(terraceBenchG, "terrace_bench");
+  for (const [px, pz] of [[2.2, 7.4], [11.9, 4.2]]) {
+    const planter = box(0.9, 0.28, 0.45, mat.darkWood, px, 0.17, pz);
+    planter.userData.tap = "flowers"; tappables.push(planter);
+    for (let i = 0; i < 4; i++) {
+      const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshLambertMaterial({ color: [0xff7ab8, 0xb04bff, 0xffffff, 0xff5a7a][i % 4] }));
+      bloom.position.set(px - 0.3 + i * 0.2, 0.42, pz); scene.add(bloom);
+      bloom.userData.tap = "flowers"; tappables.push(bloom);
+    }
+  }
   const pondWater = cyl(1.15, 1.15, 0.1, new THREE.MeshLambertMaterial({ color: 0x1d4a6e }), 8.2, 0.05, 5.9, 24);
   pondWater.userData.tap = "pond"; tappables.push(pondWater);
   const pondRim = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.09, 8, 28), mat.steel);
@@ -2359,8 +2595,17 @@ export function createWorld(opts) {
   const parkGateBar = box(0.9, 0.05, 0.05, mat.darkWood, 6.65, 0.55, 8.2, parkGateG);
   tagged(parkGateG, "parkgate");
   for (let z = 3.6; z <= 8.2; z += 1.15) { fencePost(4.2, z); fencePost(9.8, z); }
-  fenceRailZ(4.2, 3.4, 8.2, 0.35); fenceRailZ(4.2, 3.4, 8.2, 0.65);
-  fenceRailZ(9.8, 3.4, 8.2, 0.35); fenceRailZ(9.8, 3.4, 8.2, 0.65);
+  // 2.4.89: side fences leave terrace gate gaps (z 5.2..6.4) into
+  // the new west/east terraces; outer rails close the terraces.
+  fenceRailZ(4.2, 3.4, 5.2, 0.35); fenceRailZ(4.2, 3.4, 5.2, 0.65);
+  fenceRailZ(4.2, 6.4, 8.2, 0.35); fenceRailZ(4.2, 6.4, 8.2, 0.65);
+  fenceRailZ(9.8, 3.4, 5.2, 0.35); fenceRailZ(9.8, 3.4, 5.2, 0.65);
+  fenceRailZ(9.8, 6.4, 8.2, 0.35); fenceRailZ(9.8, 6.4, 8.2, 0.65);
+  for (let z = 3.6; z <= 8.2; z += 1.15) { fencePost(1.6, z); fencePost(12.4, z); }
+  fenceRailZ(1.6, 3.4, 8.2, 0.35); fenceRailZ(1.6, 3.4, 8.2, 0.65);
+  fenceRailZ(12.4, 3.4, 8.2, 0.35); fenceRailZ(12.4, 3.4, 8.2, 0.65);
+  fenceRail(1.6, 4.2, 8.2, 0.35); fenceRail(1.6, 4.2, 8.2, 0.65);
+  fenceRail(9.8, 12.4, 8.2, 0.35); fenceRail(9.8, 12.4, 8.2, 0.65);
   fenceRail(4.2, 6.2, 3.4, 0.35); fenceRail(4.2, 6.2, 3.4, 0.65);
   fenceRail(7.1, 9.8, 3.4, 0.35); fenceRail(7.1, 9.8, 3.4, 0.65);
   // The gate: two posts with pointed caps + an arched top rail, tappable.
@@ -3504,6 +3749,82 @@ export function createWorld(opts) {
   glowSprite(0xd4af37, 0.7, -3.7, 0.6, -1.5, null, 0.18);
   tagged(album, "album");
 
+  /* ---- Wall photo album (2.4.89) --------------------------------
+     Tony: "make a album on the wall you touch and it expands in
+     various 3D style perspective movement drag expand 3D
+     interactive". A framed album on the living-room wall showing
+     her real saved photos; touching it opens it in 3D (the frame
+     lifts off the wall, grows, and its side panels swing open)
+     and opens the interactive album panel, where photos drag
+     through in perspective and expand. Photos come from the
+     app's persistent album store via setAlbumPhotos. */
+  const wallAlbum = { group: null, photos: [], open: 0, target: 0, wings: [] };
+  {
+    const wa = new THREE.Group(); wa.position.set(-1.35, 2.05, -3.9); scene.add(wa);
+    wallAlbum.group = wa;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.15, 0.07), mat.darkWood); wa.add(frame);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(1.78, 1.23, 0.03), mat.gold); trim.position.z = -0.02; wa.add(trim);
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(1.56, 1.02), new THREE.MeshLambertMaterial({ color: 0x241020 }));
+    board.position.z = 0.04; wa.add(board);
+    const placeholder = canvasTex(128, 160, (g, w, h) => {
+      g.fillStyle = "#2a1428"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "#ff7ab8"; g.font = "52px serif"; g.textAlign = "center"; g.fillText("♥", w / 2, h / 2 + 6);
+      g.fillStyle = "#e8d8a8"; g.font = "bold 15px Georgia, serif"; g.fillText("Our Photos", w / 2, h - 16);
+    });
+    const photoAt = (parent, x, y) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.52),
+        new THREE.MeshBasicMaterial({ map: placeholder }));
+      m.position.set(x, y, 0.055); parent.add(m); wallAlbum.photos.push(m); return m;
+    };
+    photoAt(wa, -0.5, 0.26); photoAt(wa, 0, 0.26); photoAt(wa, 0.5, 0.26);
+    photoAt(wa, -0.5, -0.3); photoAt(wa, 0, -0.3); photoAt(wa, 0.5, -0.3);
+    // side wings that swing open with the 3D expand
+    for (const s of [-1, 1]) {
+      const wing = new THREE.Group(); wing.position.set(s * 0.85, 0, 0); wa.add(wing);
+      const wp = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.15, 0.05), mat.darkWood);
+      wp.position.x = s * 0.31; wing.add(wp);
+      const photo = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.58), new THREE.MeshBasicMaterial({ map: placeholder }));
+      photo.position.set(s * 0.31, 0.1, 0.035); wing.add(photo); wallAlbum.photos.push(photo);
+      const photo2 = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.4), new THREE.MeshBasicMaterial({ map: placeholder }));
+      photo2.position.set(s * 0.31, -0.36, 0.035); wing.add(photo2); wallAlbum.photos.push(photo2);
+      wing.rotation.y = s * 0.12; // nearly flat against the wall when closed
+      wallAlbum.wings.push({ wing, s });
+    }
+    const waHit = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.5, 0.5), new THREE.MeshBasicMaterial({ visible: false }));
+    waHit.position.z = 0.15; wa.add(waHit);
+    glowSprite(0xff7ab8, 1.6, -1.35, 2.05, -3.6, null, 0.14);
+    tagged(wa, "wallalbum");
+  }
+  function setAlbumPhotos(urls) {
+    const list = (urls || []).filter((u) => typeof u === "string" && u);
+    if (!list.length) return { ok: false, error: "no-photos" };
+    const loader = new THREE.TextureLoader();
+    wallAlbum.photos.forEach((m, i) => {
+      const url = list[i % list.length];
+      loader.load(url, (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        if (m.material.map && m.material.map.isCanvasTexture !== true) m.material.map.dispose();
+        m.material.map = tex; m.material.needsUpdate = true;
+      }, undefined, () => {});
+    });
+    return { ok: true, count: list.length };
+  }
+  function expandWallAlbum(on) {
+    wallAlbum.target = on ? 1 : 0;
+    return { ok: true, open: !!on };
+  }
+  function stepWallAlbum(dt) {
+    const d = wallAlbum.target - wallAlbum.open;
+    if (Math.abs(d) < 0.001) { wallAlbum.open = wallAlbum.target; return; }
+    wallAlbum.open += Math.sign(d) * Math.min(Math.abs(d), dt * 2.2);
+    const o = wallAlbum.open, e = o * o * (3 - 2 * o);
+    const wa = wallAlbum.group;
+    wa.scale.setScalar(1 + e * 0.45);
+    wa.position.z = -3.9 + e * 0.85;
+    wa.rotation.x = -e * 0.1;
+    for (const { wing, s } of wallAlbum.wings) wing.rotation.y = s * (0.12 + e * 0.85);
+  }
+
   // couch, angled toward the TV
   const couch = new THREE.Group(); scene.add(couch);
   box(2.7, 0.42, 0.95, mat.velvet, 0, 0.21, 0, couch);
@@ -4239,7 +4560,7 @@ export function createWorld(opts) {
     if (!t || f.dir !== 0 || f.k < 1) { g.moving = false; return; }
     if (!remotePlaced[who]) {
       // First sight of them: appear where they are (the fade-in covers it).
-      g.pos.x = t.x; g.pos.z = t.z; g.heading = t.hd || 0;
+      g.pos.x = t.x; g.pos.z = t.z; g.pos.y = typeof t.y === "number" ? t.y : 0; g.heading = t.hd || 0;
       remotePlaced[who] = true; g.moving = false; g.remotePose = t.pose; g.remoteSkating = t.pose === "skate";
       return;
     }
@@ -4250,6 +4571,7 @@ export function createWorld(opts) {
       if (step.moving) g.heading = Math.atan2(look.x - g.pos.x, look.z - g.pos.z);
       g.pos.x = step.x; g.pos.z = step.z; g.moving = step.moving;
     }
+    g.pos.y += (((typeof t.y === "number" ? t.y : 0)) - g.pos.y) * Math.min(1, dt * 6); // 2.4.89: their floor
     g.remotePose = t.pose; g.remoteSkating = t.pose === "skate";
   }
   // The walk/idle clip for a figure: standing on a board is a stance,
@@ -4347,7 +4669,7 @@ export function createWorld(opts) {
       try { if (cart.driving) builderDrive("out"); } catch (e) {}
     }
     herRemotePrev = herRemote;
-    herRemote = { x: s.x, z: s.z, hd: s.hd || 0, mv: s.mv ? 1 : 0, pose: s.pose || "idle", room: s.room || "living", at: s.at || Date.now() };
+    herRemote = { x: s.x, y: typeof s.y === "number" ? s.y : 0, z: s.z, hd: s.hd || 0, mv: s.mv ? 1 : 0, pose: s.pose || "idle", room: s.room || "living", at: s.at || Date.now() };
     if (!first && herRemotePrev) {
       const d = Math.hypot(s.x - her.pos.x, s.z - her.pos.z);
       if (d > 8) {
@@ -4806,7 +5128,12 @@ export function createWorld(opts) {
     herb_rows:     { x: 16.65, z: 30.2, heading: Math.PI / 2, pose: "water" },
     garden_bench:  { x: 16.62, z: 32.08, y: -0.05, heading: 0, pose: "sit" },
     salon_nails:   { x: 22.4, z: -2.92, y: -0.02, heading: Math.PI, pose: "sit" },
-    halfpipe:      { x: 5.3, z: 15.2, heading: 0, pose: "skate" }
+    halfpipe:      { x: 5.3, z: 15.2, heading: 0, pose: "skate" },
+    // 2.4.89 upstairs joins (floor height added in tonyJoinAt)
+    lounge_couch:  { x: -2.72, z: 0.27, y: 0.18, heading: 2.96, pose: "sit" },
+    reading_chair: { x: 8.05, z: -2.1, y: 0.15, heading: 0, pose: "sit" },
+    daybed:        { x: 5.5, z: -1.72, y: 0.5, heading: Math.PI / 2, pose: "lie", private: true },
+    terrace_bench: { x: 11.72, z: 7.0, y: 0.12, heading: 0, pose: "sit" }
   };
   let tonyJoin = null; // {spot, pose, place, phase:"walking"|"joined", private}
   function tonyJoinClear() {
@@ -4830,14 +5157,17 @@ export function createWorld(opts) {
       if (spot === "bed") place.private = true;
     }
     const usePose = pose && TONY_POSES[pose] ? pose : place.pose;
+    // 2.4.89: joins work upstairs — the place rides its floor.
+    const joinFloorY = spot && SPOTS[spot] ? spotFloorY(SPOTS[spot]) : (her.pos.y >= FLOOR2_Y - 1.2 ? FLOOR2_Y : 0);
+    place.y = joinFloorY + (place.y || 0);
     tonyJoin = { spot: spot || her.spot || null, pose: usePose, place, phase: "walking", private: !!place.private };
     tonyAvatar.setJoinPose(usePose);
     tony.emoteLeft = 0; tony.heartPending = false;
     // Walk to just in front of the place first, then step into it — he
     // never strides through the couch or the bed to get seated.
     const approach = { x: place.x, z: place.z + (place.pose === "lie" && spot === "bed" ? 1.15 : 0.95) };
-    const pts = planPathFrom(tony.pos.x, tony.pos.z, approach.x, approach.z, null);
-    pts.push(new THREE.Vector3(place.x, 0, place.z));
+    const pts = planPathFrom(tony.pos.x, tony.pos.z, approach.x, approach.z, null, tony.pos.y, joinFloorY);
+    pts.push(new THREE.Vector3(place.x, joinFloorY, place.z));
     if (tony.arriveCb) tony.arriveCb(false);
     tony.path = pts;
     tony.arriveCb = (arrived) => {
@@ -4903,12 +5233,12 @@ export function createWorld(opts) {
       heading: Math.atan2(her.pos.x - embrace.x, her.pos.z - embrace.z),
       pose: "embrace", private: !!opts.private
     };
-    if (her.pose === "lie") place.y = 0.7;
+    if (her.pose === "lie") place.y = (her.pos.y >= FLOOR2_Y - 1.2 ? FLOOR2_Y : 0) + 0.7;
     tonyJoin = { spot: her.spot || null, pose: "embrace", place, phase: "walking", private: !!opts.private };
     tonyAvatar.setJoinPose("embrace");
     tony.emoteLeft = 0; tony.heartPending = false;
     if (tony.arriveCb) tony.arriveCb(false);
-    tony.path = planPathFrom(tony.pos.x, tony.pos.z, approach.x, approach.z, null);
+    tony.path = planPathFrom(tony.pos.x, tony.pos.z, approach.x, approach.z, null, tony.pos.y, her.pos.y >= FLOOR2_Y - 1.2 ? FLOOR2_Y : 0);
     tony.arriveCb = null;
     togetherSeq = { kind, phase: "approach", t: 0, ms, approach, embrace, dist, private: !!opts.private, sx: tony.pos.x, sz: tony.pos.z, leaned: false, unleaned: false };
     return { ok: true, spot: tonyJoin.spot, pose: "embrace", private: !!opts.private };
@@ -5030,6 +5360,56 @@ export function createWorld(opts) {
     if (rider === "tony") return tonyAvatar ? { pos: tony.pos, group: tonyAvatar.group } : null;
     return null;
   }
+  // 2.4.89: real boards, not painted plywood — shaped deck with
+  // kick tails, grippy textured top, graphic underside, proper
+  // trucks (baseplate, kingpin, hanger, axle) and wheels with
+  // hubs, spokes and tread that SPIN while riding (updateSkate).
+  function skateDeckGraphic(s) {
+    const accent = SKATE_ART_ACCENTS[s.art] || "#e8e8e8";
+    return canvasTex(128, 512, (g, w, h) => {
+      g.fillStyle = s.deck || "#8a0f2e"; g.fillRect(0, 0, w, h);
+      g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(0, 0, 10, h); g.fillRect(w - 10, 0, 10, h);
+      if (s.art === "checker") {
+        g.fillStyle = "#111"; const n = 6;
+        for (let y = 0; y < 24; y++) for (let x = 0; x < n; x++) if ((x + y) % 2) g.fillRect(x * w / n, y * h / 24, w / n, h / 24);
+      } else if (s.art === "galaxy") {
+        g.fillStyle = "#1a0b2e"; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 90; i++) { g.fillStyle = ["#fff", accent, "#ffd94a"][i % 3]; g.fillRect((i * 37) % w, (i * 91) % h, 2, 2); }
+        g.fillStyle = accent; g.beginPath(); g.arc(w / 2, h / 2, 26, 0, 7); g.fill();
+      } else if (s.art === "flames") {
+        for (let i = 0; i < 7; i++) {
+          g.fillStyle = i % 2 ? "#ffd94a" : accent; g.beginPath();
+          const fx = 14 + i * 16; g.moveTo(fx, h); g.quadraticCurveTo(fx + 8, h * 0.55, fx + 3, h * 0.32); g.quadraticCurveTo(fx + 14, h * 0.6, fx + 16, h); g.fill();
+        }
+      } else if (s.art === "roses") {
+        for (let i = 0; i < 6; i++) {
+          const rx = w / 2 + (i % 2 ? 22 : -22), ry = 60 + i * 75;
+          g.fillStyle = accent; g.beginPath(); g.arc(rx, ry, 17, 0, 7); g.fill();
+          g.fillStyle = "#7a0a22"; g.beginPath(); g.arc(rx, ry, 9, 0, 7); g.fill();
+          g.fillStyle = "#2a5a2a"; g.beginPath(); g.ellipse(rx + 18, ry + 12, 12, 5, 0.6, 0, 7); g.fill();
+        }
+      } else { // skull (default art too)
+        g.fillStyle = accent; g.beginPath(); g.arc(w / 2, h / 2 - 20, 34, 0, 7); g.fill();
+        g.fillRect(w / 2 - 18, h / 2 + 2, 36, 22);
+        g.fillStyle = "#141014";
+        g.beginPath(); g.arc(w / 2 - 14, h / 2 - 24, 8, 0, 7); g.fill();
+        g.beginPath(); g.arc(w / 2 + 14, h / 2 - 24, 8, 0, 7); g.fill();
+        g.fillRect(w / 2 - 3, h / 2 - 8, 6, 10);
+        for (let i = 0; i < 4; i++) g.fillRect(w / 2 - 14 + i * 8, h / 2 + 8, 3, 12);
+        g.strokeStyle = accent; g.lineWidth = 5;
+        g.beginPath(); g.moveTo(16, 40); g.lineTo(w - 16, 40); g.moveTo(16, h - 40); g.lineTo(w - 16, h - 40); g.stroke();
+      }
+    });
+  }
+  function skateGripTex(s) {
+    return canvasTex(128, 512, (g, w, h) => {
+      g.fillStyle = s.grip === "glow" ? "#3a0a24" : "#161616"; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 2600; i++) {
+        g.fillStyle = s.grip === "glow" ? (i % 5 ? "#ff4fa8" : "#ffd0e8") : (i % 4 ? "#2c2c2c" : "#4a4a4a");
+        g.fillRect((i * 53) % w, (i * 97) % h, 2, 2);
+      }
+    });
+  }
   function buildSkateboard(spec) {
     const s = spec || {};
     const dims = SKATE_BOARD_DIMS[s.shape] || SKATE_BOARD_DIMS.popsicle;
@@ -5037,38 +5417,73 @@ export function createWorld(opts) {
     const L = dims.l * (0.92 + (size - 7.5) * 0.05), W = dims.w;
     const g = new THREE.Group();
     const deckMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(s.deck || "#8a0f2e") });
-    const gripMat = new THREE.MeshLambertMaterial({ color: s.grip === "glow" ? 0xff4fa8 : 0x141414 });
     const truckMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(s.trucks || "#c8c8d0") });
     const wheelMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(s.wheels || "#e8e8e8") });
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(W, 0.03, L), deckMat);
-    deck.position.y = 0; g.add(deck);
-    const grip = new THREE.Mesh(new THREE.BoxGeometry(W * 0.96, 0.008, L * 0.96), gripMat);
-    grip.position.y = 0.019; g.add(grip);
-    // 2.4.21: deck art stripe down the grip, sticker disc on the deck.
+    const steelMat = new THREE.MeshLambertMaterial({ color: 0x8a8a96 });
+    // shaped deck: rounded nose/tail outline, extruded thin
+    const r = W / 2, hl = L / 2 - r;
+    const shape = new THREE.Shape();
+    shape.moveTo(-r, -hl); shape.lineTo(-r, hl); shape.absarc(0, hl, r, Math.PI, 0, true);
+    shape.lineTo(r, -hl); shape.absarc(0, -hl, r, 0, Math.PI, true);
+    const deckGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 1 });
+    deckGeo.rotateX(-Math.PI / 2); deckGeo.translate(0, -0.006, 0);
+    const deck = new THREE.Mesh(deckGeo, deckMat); g.add(deck);
+    const grip = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.94, L * 0.94),
+      new THREE.MeshLambertMaterial({ map: skateGripTex(s) }));
+    grip.rotation.x = -Math.PI / 2; grip.position.y = 0.009; g.add(grip);
+    const underside = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.96, L * 0.96),
+      new THREE.MeshLambertMaterial({ map: skateDeckGraphic(s) }));
+    underside.rotation.x = Math.PI / 2; underside.position.y = -0.009; g.add(underside);
+    // kick tails, angled up at both ends
+    for (const sz of [-1, 1]) {
+      const kick = new THREE.Mesh(new THREE.BoxGeometry(W * 0.9, 0.01, 0.1), deckMat);
+      kick.position.set(0, 0.014, sz * (L / 2 - 0.03)); kick.rotation.x = -sz * 0.32; g.add(kick);
+      const kickGrip = new THREE.Mesh(new THREE.BoxGeometry(W * 0.86, 0.003, 0.09),
+        new THREE.MeshLambertMaterial({ color: s.grip === "glow" ? 0xff4fa8 : 0x161616 }));
+      kickGrip.position.set(0, 0.021, sz * (L / 2 - 0.03)); kickGrip.rotation.x = -sz * 0.32; g.add(kickGrip);
+    }
     if (s.art && SKATE_ART_ACCENTS[s.art]) {
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(W * 0.22, 0.004, L * 0.9),
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(W * 0.2, 0.003, L * 0.86),
         new THREE.MeshLambertMaterial({ color: new THREE.Color(SKATE_ART_ACCENTS[s.art]) }));
-      stripe.position.y = 0.025; g.add(stripe);
+      stripe.position.y = 0.011; g.add(stripe);
     }
     if (s.sticker && SKATE_STICKER_COLOURS[s.sticker]) {
-      const decal = new THREE.Mesh(new THREE.CircleGeometry(0.05, 16),
+      const decal = new THREE.Mesh(new THREE.CircleGeometry(0.045, 16),
         new THREE.MeshLambertMaterial({ color: new THREE.Color(SKATE_STICKER_COLOURS[s.sticker]) }));
-      decal.rotation.x = -Math.PI / 2; decal.position.set(0, 0.028, -L * 0.22); g.add(decal);
+      decal.rotation.x = -Math.PI / 2; decal.position.set(0, 0.012, -L * 0.22); g.add(decal);
     }
+    // trucks + spinning wheels
+    g.userData.wheels = [];
     for (const sz of [-1, 1]) {
-      const tip = new THREE.Mesh(new THREE.BoxGeometry(W, 0.02, 0.08), deckMat);
-      tip.position.set(0, 0.02, sz * (L / 2 - 0.02)); tip.rotation.x = -sz * 0.35; g.add(tip);
-    }
-    for (const sz of [-1, 1]) {
-      const truck = new THREE.Mesh(new THREE.BoxGeometry(W - 0.04, 0.025, 0.05), truckMat);
-      truck.position.set(0, -0.02, sz * (L / 2 - 0.14)); g.add(truck);
+      const tz = sz * (L / 2 - 0.15);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.008, 0.09), truckMat);
+      base.position.set(0, -0.013, tz); g.add(base);
+      const kingpin = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.03, 8), steelMat);
+      kingpin.position.set(0, -0.027, tz); g.add(kingpin);
+      const hanger = new THREE.Mesh(new THREE.BoxGeometry(W - 0.05, 0.016, 0.034), truckMat);
+      hanger.position.set(0, -0.04, tz); g.add(hanger);
+      const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, W - 0.008, 8), steelMat);
+      axle.rotation.z = Math.PI / 2; axle.position.set(0, -0.046, tz); g.add(axle);
       for (const sx of [-1, 1]) {
-        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 10), wheelMat);
-        wheel.rotation.z = Math.PI / 2;
-        wheel.position.set(sx * (W / 2 - 0.03), -0.045, sz * (L / 2 - 0.14)); g.add(wheel);
+        const wheel = new THREE.Group();
+        const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.024, 18), wheelMat);
+        tire.rotation.z = Math.PI / 2; wheel.add(tire);
+        const tread = new THREE.Mesh(new THREE.TorusGeometry(0.033, 0.0035, 6, 20), wheelMat);
+        tread.rotation.y = Math.PI / 2; wheel.add(tread);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.027, 10), steelMat);
+        hub.rotation.z = Math.PI / 2; wheel.add(hub);
+        for (let sp = 0; sp < 3; sp++) {
+          const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.052, 0.006), truckMat);
+          spoke.rotation.x = sp * Math.PI / 3; wheel.add(spoke);
+        }
+        const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.008, 6), steelMat);
+        nut.rotation.z = Math.PI / 2; nut.position.x = sx * 0.016; wheel.add(nut);
+        wheel.position.set(sx * (W / 2 - 0.017), -0.046, tz);
+        wheel.userData.spin = true;
+        g.add(wheel); g.userData.wheels.push(wheel);
       }
     }
-    g.position.set(0, 0.08, 0.02); // 2.4.85: wheels touch the ground (was sunk 0.035)
+    g.position.set(0, 0.08, 0.02); // wheels touch the ground (bottom at 0)
     return g;
   }
   function buildSkates(spec) {
@@ -5076,14 +5491,34 @@ export function createWorld(opts) {
     const g = new THREE.Group();
     const bootMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(s.color || "#8a0f2e") });
     const wheelMat = new THREE.MeshLambertMaterial({ color: new THREE.Color(s.wheels || "#e8e8e8") });
-    // 2.4.21: inline skates run one longer wheel bar; quads keep the short bar.
-    const barLen = s.style === "inline" ? 0.24 : 0.18;
+    const steelMat = new THREE.MeshLambertMaterial({ color: 0x8a8a96 });
+    g.userData.wheels = [];
     for (const sx of [-1, 1]) {
       const boot = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.1, 0.22), bootMat);
-      boot.position.set(sx * 0.09, 0.05, 0.03); g.add(boot);
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, barLen, 8), wheelMat);
-      bar.rotation.z = Math.PI / 2;
-      bar.position.set(sx * 0.09, 0.02, 0.03); g.add(bar);
+      boot.position.set(sx * 0.09, 0.06, 0.03); g.add(boot);
+      const toe = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.05, 0.06), bootMat);
+      toe.position.set(sx * 0.09, 0.045, 0.15); g.add(toe);
+      for (let lc = 0; lc < 3; lc++) {
+        const lace = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.008, 0.014), steelMat);
+        lace.position.set(sx * 0.09, 0.115, -0.01 + lc * 0.045); g.add(lace);
+      }
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, s.style === "inline" ? 0.24 : 0.19), steelMat);
+      frame.position.set(sx * 0.09, 0.028, 0.03); g.add(frame);
+      const wheelZ = s.style === "inline" ? [-0.06, 0.0, 0.06, 0.12] : [-0.04, 0.1];
+      for (const wz of wheelZ) {
+        const wheel = new THREE.Group();
+        const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.014, 12), wheelMat);
+        tire.rotation.z = Math.PI / 2; wheel.add(tire);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.017, 8), steelMat);
+        hub.rotation.z = Math.PI / 2; wheel.add(hub);
+        if (s.style !== "inline") { // quad skates: paired wheels
+          const tire2 = tire.clone(); tire2.position.x = sx * 0.028; wheel.add(tire2);
+          const tire3 = tire.clone(); tire3.position.x = -sx * 0.028; wheel.add(tire3);
+        }
+        wheel.position.set(sx * 0.09, 0.02, 0.03 + wz);
+        wheel.userData.spin = true;
+        g.add(wheel); g.userData.wheels.push(wheel);
+      }
     }
     return g;
   }
@@ -5256,13 +5691,26 @@ export function createWorld(opts) {
     // Her board hides until her 3D model is actually showing (it loads
     // in the background) — re-check every tick while anyone is riding.
     if (skate.riders.size) syncSkateVisibility();
+    // 2.4.89: wheels spin while riding — faster mid-trick.
+    const nowMs = performance.now();
+    const dtS = Math.min(0.05, Math.max(0, (nowMs - (skate._lastMs || nowMs)) / 1000));
+    skate._lastMs = nowMs;
+    if (dtS > 0) {
+      const rate = skate.trick ? 24 : 15;
+      for (const rider of skate.riders) {
+        const bd = skate.boards[rider], sk = skate.skatesMesh[rider];
+        if (bd && bd.userData.wheels) for (const w of bd.userData.wheels) w.rotation.x += rate * dtS;
+        if (sk && sk.userData.wheels) for (const w of sk.userData.wheels) w.rotation.x += rate * 1.4 * dtS;
+      }
+    }
     // 2.4.85: riders stand ON the deck (feet were inside it). Positions
     // are re-copied from pos every tick before this runs, so the lift
     // never accumulates. Grind sets its own absolute height.
+    // 2.4.89: lift matches the new deck top (board 0.08 + grip 0.009).
     for (const rider of skate.riders) {
       if (skate.trick && skate.trick.rider === rider && skate.trick.name === "grind") continue;
       const fig = skateFigure(rider); if (!fig) continue;
-      fig.group.position.y += skate.boards[rider] ? 0.103 : 0.005;
+      fig.group.position.y += skate.boards[rider] ? 0.089 : 0.005;
     }
     const tr = skate.trick;
     if (!tr) { grindSparks.visible = false; return; }
@@ -5865,35 +6313,60 @@ export function createWorld(opts) {
     z = Math.max(-2.9, Math.min(zMax, z));
     return { x, z };
   }
-  function planPathFrom(fx, fz, tx, tz, pose) {
+  // 2.4.89: floor-aware paths. fy/ty are floor heights (0 or
+  // FLOOR2_Y). Crossing floors routes through the hall to the
+  // stair bottom, up the stair run (the walk tick lerps y along
+  // each segment, so she climbs), across the top landing, and
+  // down the upstairs hall. Same-floor upstairs walks use the
+  // upstairs hall at FLOOR2_Y. Downstairs behaviour is unchanged.
+  const STAIR_BOTTOM = { x: 3.6, z: HALL_Z }, STAIR_TOP = { x: -1.0, z: HALL_Z };
+  function planPathFrom(fx, fz, tx, tz, pose, fy = 0, ty = 0) {
     const pts = [];
-    const sameRoom = roomAt(fx, fz) === roomAt(tx, tz) && Math.abs(fx - tx) < 4.5;
+    const fUp = fy >= FLOOR2_Y - 1.2, tUp = ty >= FLOOR2_Y - 1.2;
+    const fY = fUp ? FLOOR2_Y : 0, tY = tUp ? FLOOR2_Y : 0;
+    if (fUp !== tUp) {
+      if (fz < HALL_Z - 0.2) pts.push(new THREE.Vector3(fx, fY, HALL_Z));
+      if (!fUp) {
+        pts.push(new THREE.Vector3(STAIR_BOTTOM.x, 0, HALL_Z));
+        pts.push(new THREE.Vector3(1.4, FLOOR2_Y * 0.5, HALL_Z));
+        pts.push(new THREE.Vector3(STAIR_TOP.x, FLOOR2_Y, HALL_Z));
+      } else {
+        pts.push(new THREE.Vector3(STAIR_TOP.x, FLOOR2_Y, HALL_Z));
+        pts.push(new THREE.Vector3(1.4, FLOOR2_Y * 0.5, HALL_Z));
+        pts.push(new THREE.Vector3(STAIR_BOTTOM.x, 0, HALL_Z));
+      }
+      if (tz < HALL_Z - 0.2 || Math.abs(tx - pts[pts.length - 1].x) > 0.3) pts.push(new THREE.Vector3(tx, tY, HALL_Z));
+      pts.push(new THREE.Vector3(tx, tY, tz));
+      return pts;
+    }
+    const sameRoom = roomAt(fx, fz, fY) === roomAt(tx, tz, tY) && Math.abs(fx - tx) < 4.5;
     if (!sameRoom) {
-      if (fz < HALL_Z - 0.2) pts.push(new THREE.Vector3(fx, 0, HALL_Z));
-      pts.push(new THREE.Vector3(tx, 0, HALL_Z));
+      if (fz < HALL_Z - 0.2) pts.push(new THREE.Vector3(fx, fY, HALL_Z));
+      pts.push(new THREE.Vector3(tx, fY, HALL_Z));
     } else if (pose === "sit" || pose === "lie" || pose === "bath") {
       // step out of the couch/bed/tub first
-      pts.push(new THREE.Vector3(fx + (pose === "lie" ? 2.2 : 0), 0, Math.max(fz, -1.0) + 0.9));
+      pts.push(new THREE.Vector3(fx + (pose === "lie" ? 2.2 : 0), fY, Math.max(fz, -1.0) + 0.9));
     }
-    pts.push(new THREE.Vector3(tx, 0, tz));
+    pts.push(new THREE.Vector3(tx, tY, tz));
     return pts;
   }
-  function planPath(tx, tz) {
-    return planPathFrom(her.pos.x, her.pos.z, tx, tz, her.pose);
+  function planPath(tx, tz, ty = 0) {
+    return planPathFrom(her.pos.x, her.pos.z, tx, tz, her.pose, her.pos.y, ty);
   }
   // 2.4.22 — a guest walks their OWN path. The person logged in on
   // this device controls their own avatar: a floor tap on their device
   // sends THEIR avatar here (see app.js onWorldTap). Nobody is dragged
   // along — the tick below only walks a guest down their own path, or
   // beside Aimmianna while they are riding a board with her.
-  function walkGuest(who, x, z) {
+  function walkGuest(who, x, z, y) {
     const g = who === "autumn" ? guest : who === "summer" ? summer : who === "tony" ? tony : null;
     const av = liveGuestAvatar(who);
     if (!g || !av || !av.model) return Promise.resolve(false);
     const p = clampWalkPoint(x, z);
+    const ty = (y != null && y >= FLOOR2_Y - 1.2 && p.x >= -14 && p.x < 15 && p.z <= Z_FRONT) ? FLOOR2_Y : 0;
     if (who === "tony") tonyJoinClear(); // 2.4.75: tapping away gets him up
     if (g.arriveCb) g.arriveCb(false);
-    g.path = planPathFrom(g.pos.x, g.pos.z, p.x, p.z, null);
+    g.path = planPathFrom(g.pos.x, g.pos.z, p.x, p.z, null, g.pos.y, ty);
     g.emoteLeft = 0; g.heartPending = false;
     return new Promise((resolve) => { g.arriveCb = resolve; });
   }
@@ -5907,8 +6380,8 @@ export function createWorld(opts) {
     const d = Math.hypot(dx, dz);
     if (d > 0.001) g.heading = Math.atan2(dx, dz);
     const step = her.speed * dt;
-    if (d <= step) { g.pos.x = target.x; g.pos.z = target.z; g.path.shift(); }
-    else { g.pos.x += (dx / d) * step; g.pos.z += (dz / d) * step; }
+    if (d <= step) { g.pos.x = target.x; g.pos.z = target.z; g.pos.y = target.y || 0; g.path.shift(); }
+    else { const k = step / d; g.pos.x += dx * k; g.pos.z += dz * k; g.pos.y += ((target.y || 0) - g.pos.y) * k; } // 2.4.89: climb with the segment
     g.moving = g.path.length > 0;
     if (!g.path.length && g.arriveCb) { const cb = g.arriveCb; g.arriveCb = null; cb(true); }
   }
@@ -5921,29 +6394,32 @@ export function createWorld(opts) {
     if (surf.on) surfStop(); // 2.4.79: walking somewhere ends the surf session
     return new Promise((resolve) => {
       if (her.arriveCb) her.arriveCb(false);
-      her.path = planPath(s.x, s.z);
+      her.path = planPath(s.x, s.z, spotFloorY(s));
       her.pendingSpot = name; her.arriveCb = resolve;
-      if (her.pose === "lie" || her.pose === "bath" || her.pose === "sit") her.pos.y = 0;
+      if (her.pose === "lie" || her.pose === "bath" || her.pose === "sit") her.pos.y = her.pos.y >= FLOOR2_Y - 1.2 ? FLOOR2_Y : 0;
       her.pose = null;
     });
   }
-  function goToPoint(x, z) {
+  function goToPoint(x, z, y) {
     if (herRemote) return Promise.resolve(false); // 2.4.23: host drives her
     const p = clampWalkPoint(x, z);
     x = p.x; z = p.z;
+    // 2.4.89: a floor tap carries its height — tapping the
+    // upstairs floor walks her up the stairs to it.
+    const ty = (y != null && y >= FLOOR2_Y - 1.2 && x >= -14 && x < 15 && z <= Z_FRONT) ? FLOOR2_Y : 0;
     if (her.arriveCb) her.arriveCb(false);
-    her.path = planPath(x, z); her.pendingSpot = null; her.pose = null;
+    her.path = planPath(x, z, ty); her.pendingSpot = null; her.pose = null;
     return new Promise((resolve) => { her.arriveCb = resolve; });
   }
   function goToRoom(room) {
     const list = ROOM_SPOTS[room]; if (!list) return Promise.resolve(false);
-    const main = { bedroom: "bedroom_center", living: "living_center", kitchen: "counter", bathroom: "bath_center", ritual: "ritual_center", yard: "yard_center", park: "park_center", builder: "builder_center", beach: "beach_center", salon: "salon_center", garden: "garden_center" }[room]; // 2.4.22: builder was missing — goToRoom("builder") silently resolved false and she stayed put (hub + panel "Go to the Builder World" both call it).
+    const main = { bedroom: "bedroom_center", living: "living_center", kitchen: "counter", bathroom: "bath_center", ritual: "ritual_center", yard: "yard_center", park: "park_center", builder: "builder_center", beach: "beach_center", salon: "salon_center", garden: "garden_center", wardrobe_studio: "studio_center", upstairs_lounge: "lounge_center", upstairs_nook: "nook_center", future_room: "future_center" }[room]; // 2.4.22: builder was missing — goToRoom("builder") silently resolved false and she stayed put (hub + panel "Go to the Builder World" both call it).
     return goToSpot(main);
   }
   function placeAt(name) {
     if (herRemote) return; // 2.4.23: host drives her
     const s = SPOTS[name]; if (!s) return;
-    her.pos.set(s.x, s.y != null ? s.y : (s.pose === "lie" ? 0.68 : 0), s.z); her.path = []; her.spot = name; her.pose = s.pose || null; her.room = s.room;
+    her.pos.set(s.x, spotFloorY(s) + (s.y != null ? s.y : (s.pose === "lie" ? 0.68 : 0)), s.z); her.path = []; her.spot = name; her.pose = s.pose || null; her.room = s.room;
     if (Number.isFinite(s.heading)) her.heading = s.heading;
     avatar.object3d.position.copy(her.pos);
   }
@@ -5977,13 +6453,13 @@ export function createWorld(opts) {
     if (her.pose || her.talking) return; // seated/lying/bathing, or talking
     if (skate.riders.has("aimmianna") || cart.driving) return;
     if (wander.home == null) wander.home = her.spot || "living_center";
-    const room = roomAt(her.pos.x, her.pos.z);
+    const room = roomAt(her.pos.x, her.pos.z, her.pos.y);
     const target = pickWanderTarget(room, her.spot, wander.home, wander.count, SPOTS, ROOM_SPOTS, ROOMS, Math.random);
     if (!target) { wander.nextAt = t + nextWanderDwell(Math.random); return; }
     wander.count += 1;
     wander.onWander = true;
     if (target.spot) goToSpot(target.spot);
-    else goToPoint(target.x, target.z);
+    else goToPoint(target.x, target.z, her.pos.y); // 2.4.89: wander stays on her floor
   }
 
   /* ------------ camera rig */
@@ -5992,6 +6468,7 @@ export function createWorld(opts) {
     pos: camera.position.clone(), look: new THREE.Vector3(-1, 1, -1),
     wantPos: new THREE.Vector3(), wantLook: new THREE.Vector3(),
     yaw: 0, pitch: 0, zoom: 1, page: 0.5,
+    viewer: { on: false, turntable: false }, // 2.4.89: full-orbit viewer/photo mode
     gyro: { on: false, x: 0, y: 0, tx: 0, ty: 0, base: null }
   };
   function viewport() {
@@ -6011,12 +6488,15 @@ export function createWorld(opts) {
         : cam.followWho === "tony" && tonyAvatar ? tonyAvatar.group.position
         : avatar.object3d.position;
       const head = life ? life.player.position : followPos;
-      const lift = life || cam.followWho ? 1.0 : her.pose === "lie" ? 0.6 : her.pose === "bath" ? 0.5 : her.pose === "sit" ? 0.7 : 1.0;
+      // 2.4.89: the follow lift rides her floor height, so the
+      // camera looks at her upstairs exactly like downstairs.
+      const lift = (head.y || 0) + (life || cam.followWho ? 1.0 : her.pose === "lie" ? 0.6 : her.pose === "bath" ? 0.5 : her.pose === "sit" ? 0.7 : 1.0);
       cam.wantLook.set(head.x, lift, head.z - 0.4);
       // tall phone screens: closer and looking a bit more down, so the floor fills
       // the bottom of the screen instead of empty space in front of the dollhouse
-      const dist = (life ? (portrait ? 4.4 : 5.0) : (portrait ? 5.0 : 5.8)) * cam.zoom;
-      const el = (portrait ? 0.5 : 0.34) + cam.pitch;
+      // 2.4.89 viewer: closer in, eye-level base, full orbit range.
+      const dist = (cam.viewer.on ? (portrait ? 3.4 : 4.0) : life ? (portrait ? 4.4 : 5.0) : (portrait ? 5.0 : 5.8)) * cam.zoom;
+      const el = (cam.viewer.on ? 0.18 : portrait ? 0.5 : 0.34) + cam.pitch;
       const yaw = cam.yaw + (cam.page - 0.5) * 0.6; // live wallpaper: home-screen pages pan the view
       cam.wantPos.set(head.x + Math.sin(yaw) * dist * Math.cos(el), lift + Math.sin(el) * dist + 0.4, head.z + Math.cos(yaw) * dist * Math.cos(el));
     } else {
@@ -6028,13 +6508,34 @@ export function createWorld(opts) {
       const fitW = W * (portrait ? 0.7 : 0.98);
       let dist = Math.max((fitW / 2) / Math.tan(hfovHalf), 2.4 / Math.tan(vfov / 2));
       dist = Math.min(dist, portrait ? 15 : 13) * cam.zoom;
-      cam.wantLook.set(cx, 1.05, lookZ);
+      const lookY = (r.y || 0) + 1.05; // 2.4.89: upstairs rooms view at their floor height
+      cam.wantLook.set(cx, lookY, lookZ);
       const el = (portrait ? 0.48 : 0.3) + cam.pitch;
-      cam.wantPos.set(cx + Math.sin(cam.yaw) * dist * Math.cos(el), 1.05 + Math.sin(el) * dist, lookZ + Math.cos(cam.yaw) * dist * Math.cos(el));
+      cam.wantPos.set(cx + Math.sin(cam.yaw) * dist * Math.cos(el), lookY + Math.sin(el) * dist, lookZ + Math.cos(cam.yaw) * dist * Math.cos(el));
     }
   }
-  function setFollow(who) { cam.mode = "follow"; cam.followWho = who || null; cam.room = null; cam.yaw = 0; cam.pitch = 0; cam.zoom = 1; }
-  function setRoomView(room) { if (!ROOMS[room]) return; cam.mode = "room"; cam.room = room; cam.yaw = 0; cam.pitch = 0; cam.zoom = 1; }
+  function setFollow(who) { cam.mode = "follow"; cam.followWho = who || null; cam.room = null; cam.yaw = 0; cam.pitch = 0; cam.zoom = 1; cam.viewer.on = false; cam.viewer.turntable = false; }
+  function setRoomView(room) { if (!ROOMS[room]) return; cam.mode = "room"; cam.room = room; cam.yaw = 0; cam.pitch = 0; cam.zoom = 1; cam.viewer.on = false; cam.viewer.turntable = false; }
+  // 2.4.89 — viewer/photo mode (Tony: "rotate all directions...
+  // more feature controls"): drag orbits her a full circle, tilt
+  // runs floor-to-overhead, pinch/button zoom runs closer and
+  // farther, and a turntable slowly spins her for photos. Normal
+  // follow/wallpaper behaviour is untouched outside the viewer.
+  function setViewer(on) {
+    cam.viewer.on = !!on;
+    if (on) { cam.mode = "follow"; cam.followWho = null; cam.room = null; }
+    else cam.viewer.turntable = false;
+    return cam.viewer.on;
+  }
+  function viewerOrbit(dYaw, dPitch) {
+    cam.yaw = ((cam.yaw + (Number(dYaw) || 0)) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    if (cam.yaw > Math.PI) cam.yaw -= Math.PI * 2;
+    cam.pitch = Math.max(-0.85, Math.min(1.05, cam.pitch + (Number(dPitch) || 0)));
+  }
+  function viewerZoom(f) { cam.zoom = Math.max(0.35, Math.min(2.2, cam.zoom * (Number(f) || 1))); }
+  function viewerReset() { cam.yaw = 0; cam.pitch = 0; cam.zoom = 1; }
+  function setTurntable(on) { cam.viewer.turntable = !!on; return cam.viewer.turntable; }
+  function getViewer() { return { on: cam.viewer.on, turntable: cam.viewer.turntable, yaw: +cam.yaw.toFixed(3), pitch: +cam.pitch.toFixed(3), zoom: +cam.zoom.toFixed(3) }; }
 
   /* gyro parallax */
   function onOrient(e) {
@@ -6103,7 +6604,7 @@ export function createWorld(opts) {
     if (easelActive && easelPaintFn) { easelPaintFn("move", ray, camera, easelNDC(e)); return; }
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (pinchStart > 0) cam.zoom = Math.max(0.55, Math.min(1.6, zoomStart * pinchStart / d));
+      if (pinchStart > 0) cam.zoom = cam.viewer.on ? Math.max(0.35, Math.min(2.2, zoomStart * pinchStart / d)) : Math.max(0.55, Math.min(1.6, zoomStart * pinchStart / d));
       return;
     }
     if (!downInfo) return;
@@ -6111,8 +6612,13 @@ export function createWorld(opts) {
     downInfo.lx = e.clientX; downInfo.ly = e.clientY;
     if (Math.hypot(e.clientX - downInfo.x, e.clientY - downInfo.y) > 8) downInfo.moved = true;
     if (downInfo.moved) {
-      cam.yaw = Math.max(-0.75, Math.min(0.75, cam.yaw - dx * 0.005));
-      cam.pitch = Math.max(-0.2, Math.min(0.45, cam.pitch + dy * 0.004));
+      if (cam.viewer.on) {
+        // 2.4.89: viewer drag orbits a full circle and tilts wide.
+        viewerOrbit(-dx * 0.007, dy * 0.005);
+      } else {
+        cam.yaw = Math.max(-0.75, Math.min(0.75, cam.yaw - dx * 0.005));
+        cam.pitch = Math.max(-0.2, Math.min(0.45, cam.pitch + dy * 0.004));
+      }
     }
   });
   const endPointer = (e) => {
@@ -6134,7 +6640,7 @@ export function createWorld(opts) {
     pointers.delete(e.pointerId); downInfo = null;
     if (easelActive) { easelActive = false; if (easelPaintFn) easelPaintFn("up", ray, camera, null); }
   });
-  canvas.addEventListener("wheel", (e) => { e.preventDefault(); cam.zoom = Math.max(0.55, Math.min(1.6, cam.zoom * (1 + e.deltaY * 0.001))); }, { passive: false });
+  canvas.addEventListener("wheel", (e) => { e.preventDefault(); cam.zoom = cam.viewer.on ? Math.max(0.35, Math.min(2.2, cam.zoom * (1 + e.deltaY * 0.001))) : Math.max(0.55, Math.min(1.6, cam.zoom * (1 + e.deltaY * 0.001))); }, { passive: false });
   canvas.addEventListener("dblclick", () => { cam.yaw = 0; cam.pitch = 0; cam.zoom = 1; });
 
   /* 2.4.70 — touch zones: where on her figure a tap landed, as a
@@ -6246,15 +6752,17 @@ export function createWorld(opts) {
           if (hStep.moving) her.heading = Math.atan2(look.x - her.pos.x, look.z - her.pos.z);
           her.pos.x = hStep.x; her.pos.z = hStep.z;
         }
+        her.pos.y += (((herRemote && herRemote.y) || 0) - her.pos.y) * Math.min(1, dt * 6); // 2.4.89: host's floor
       }
     } else if (her.path.length) {
       const target = her.path[0];
-      tmp.subVectors(target, her.pos); tmp.y = 0;
+      tmp.subVectors(target, her.pos);
+      const dySeg = tmp.y; tmp.y = 0;
       const d = tmp.length();
       if (d > 0.001) her.heading = Math.atan2(tmp.x, tmp.z);
       const step = her.speed * dt;
       if (d <= step) { her.pos.copy(target); her.path.shift(); }
-      else { tmp.multiplyScalar(step / d); her.pos.add(tmp); }
+      else { const k = step / d; tmp.multiplyScalar(k); her.pos.add(tmp); her.pos.y += dySeg * k; } // 2.4.89: y climbs along stair segments
       // screen-space direction for lean
       const camRight = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
       her.moveDir = Math.sign(tmp.dot(camRight));
@@ -6264,7 +6772,7 @@ export function createWorld(opts) {
         her.pose = s && s.pose ? s.pose : null;
         // 2.4.85: the spot's measured seat height + facing (was: lie
         // 0.68, everything else 0 — she sank into every seat).
-        her.pos.y = s && s.y != null ? s.y : (her.pose === "lie" ? 0.68 : 0);
+        her.pos.y = (s ? spotFloorY(s) : (her.pos.y >= FLOOR2_Y - 1.2 ? FLOOR2_Y : 0)) + (s && s.y != null ? s.y : (her.pose === "lie" ? 0.68 : 0));
         if (s && Number.isFinite(s.heading)) her.heading = s.heading;
         const cb = her.arriveCb; her.arriveCb = null;
         if (cb) cb(true);
@@ -6281,14 +6789,14 @@ export function createWorld(opts) {
     // bath, sit on furniture) and skate tricks keep theirs; driving
     // still grounds her, so the cart can climb a ramp too.
     updateCart(dt);
-    if ((!her.pose || cart.driving) && !skate.trick && !crow.on) {
+    if ((!her.pose || cart.driving) && !skate.trick && !crow.on && her.pos.y < FLOOR2_Y - 1.2) {
       const gy = builderGroundAt(her.pos.x, her.pos.z);
       her.pos.y += (gy - her.pos.y) * Math.min(1, dt * 8);
       if (Math.abs(gy - her.pos.y) < 0.005) her.pos.y = gy;
     }
     stepFade(avatar.object3d, her, dt); // 2.4.23: room-jump fade for her
     avatar.object3d.position.copy(her.pos);
-    const nowRoom = roomAt(her.pos.x, her.pos.z);
+    const nowRoom = roomAt(her.pos.x, her.pos.z, her.pos.y);
     if (nowRoom !== lastRoom) { lastRoom = nowRoom; her.room = nowRoom; onRoomChange(nowRoom); }
 
     // pose resolution
@@ -6348,7 +6856,7 @@ export function createWorld(opts) {
         stepGuestPath(guest, dt);
       }
       // Builder World (2.4.22): she stands on built shapes too.
-      const gGround = builderGroundAt(guest.pos.x, guest.pos.z);
+      const gGround = guest.pos.y >= FLOOR2_Y - 1.2 ? FLOOR2_Y : builderGroundAt(guest.pos.x, guest.pos.z);
       guest.pos.y += (gGround - guest.pos.y) * Math.min(1, dt * 8);
       if (Math.abs(gGround - guest.pos.y) < 0.005) guest.pos.y = gGround;
       // A walk cancels an emote — she never glides through a hug.
@@ -6407,7 +6915,7 @@ export function createWorld(opts) {
         stepGuestPath(summer, dt);
       }
       // Builder World (2.4.22): she stands on built shapes too.
-      const sGround = builderGroundAt(summer.pos.x, summer.pos.z);
+      const sGround = summer.pos.y >= FLOOR2_Y - 1.2 ? FLOOR2_Y : builderGroundAt(summer.pos.x, summer.pos.z);
       summer.pos.y += (sGround - summer.pos.y) * Math.min(1, dt * 8);
       if (Math.abs(sGround - summer.pos.y) < 0.005) summer.pos.y = sGround;
       // A walk cancels an emote — she never glides through a hug.
@@ -6480,7 +6988,7 @@ export function createWorld(opts) {
       // Builder World (2.4.22): he stands on built shapes too. While
       // joined, the seat/bed owns his height instead (below).
       if (!tonyJoin || tonyJoin.phase !== "joined") {
-        const tGround = builderGroundAt(tony.pos.x, tony.pos.z);
+        const tGround = tony.pos.y >= FLOOR2_Y - 1.2 ? FLOOR2_Y : builderGroundAt(tony.pos.x, tony.pos.z);
         tony.pos.y += (tGround - tony.pos.y) * Math.min(1, dt * 8);
         if (Math.abs(tGround - tony.pos.y) < 0.005) tony.pos.y = tGround;
       }
@@ -6584,7 +7092,8 @@ export function createWorld(opts) {
     const k = 1 - Math.exp(-dt * (cam.mode === "follow" ? 3.2 : 2.4));
     cam.pos.lerp(cam.wantPos, k);
     cam.look.lerp(cam.wantLook, k);
-    if (cam.mode === "follow" && !downInfo) { cam.yaw *= 1 - dt * 0.25; cam.pitch *= 1 - dt * 0.25; }
+    if (cam.viewer.on && cam.viewer.turntable && !downInfo) viewerOrbit(dt * 0.45, 0); // 2.4.89 turntable
+    if (cam.mode === "follow" && !downInfo && !cam.viewer.on) { cam.yaw *= 1 - dt * 0.25; cam.pitch *= 1 - dt * 0.25; }
     // gyro parallax: shift the eye in camera space, keep looking at the same point
     const gk = 1 - Math.exp(-dt * 6);
     cam.gyro.x += (cam.gyro.tx - cam.gyro.x) * gk;
@@ -6647,6 +7156,7 @@ export function createWorld(opts) {
     // trick owns the rider's position for its duration.
     updateSkate();
     updateSurf(t); // 2.4.79: waves + surfing own the surfers
+    stepWallAlbum(dt); // 2.4.89: wall album 3D expand animation
 
     renderer.render(scene, camera);
     placeAnchors();
@@ -6690,6 +7200,10 @@ export function createWorld(opts) {
     setModelOutfit: (name, stage) => avatar.setOutfit?.(name, stage),
     setModelLook: (look) => avatar.setLook?.(look),
     setModelWeapon: (name, level) => avatar.setWeapon?.(name, level),
+    setModelGear: (setId) => avatar.setGear?.(setId), // 2.4.89: equipped epic armor on her figure
+    setModelProp: (propId) => avatar.setProp?.(propId), // 2.4.89: pose-assignment hand prop
+    setLifeIntensity: (v) => { avatar.lifeIntensity = Math.max(0, Math.min(2, Number(v) || 0)); },
+    setAlbumPhotos, expandWallAlbum, // 2.4.89: wall photo album
     setWings: (s) => avatar.setWings?.(s),
     setHalo: (s) => avatar.setHalo?.(s),
     setAccessories: (p) => avatar.setAccessories?.(p),
@@ -6721,7 +7235,7 @@ export function createWorld(opts) {
     goToSpot, goToPoint, goToRoom, placeAt,
     // 2.4.23: pos + heading join getHer so the host phone can send her
     // live position (her-pos) to the room.
-    getHer: () => ({ room: roomAt(her.pos.x, her.pos.z), spot: her.spot, walking: her.path.length > 0, pose: her.pose, mode: crow.on ? "crow" : (her.mode || "idle"), crow: crow.on, poseOverride: poseOverride && Date.now() < poseOverrideUntil ? poseOverride : null, pos: { x: +her.pos.x.toFixed(2), z: +her.pos.z.toFixed(2) }, heading: +her.heading.toFixed(2) }),
+    getHer: () => ({ room: roomAt(her.pos.x, her.pos.z, her.pos.y), spot: her.spot, walking: her.path.length > 0, pose: her.pose, mode: crow.on ? "crow" : (her.mode || "idle"), crow: crow.on, poseOverride: poseOverride && Date.now() < poseOverrideUntil ? poseOverride : null, pos: { x: +her.pos.x.toFixed(2), y: +her.pos.y.toFixed(2), z: +her.pos.z.toFixed(2) }, heading: +her.heading.toFixed(2) }),
     setPose, clearPose: () => setPose(null),
     // Autumn, the first guest avatar (2.4.13): lives in the shared
     // apartment only. guestEmote plays one of her clips (hug, heart_pose,
@@ -6729,7 +7243,7 @@ export function createWorld(opts) {
     // 2.4.22: guests arrive lazily, one at a time after the room opens
     // (loadGuestsSequentially) — getGuests reports who is here yet.
     guestEmote, loadGuests: loadGuestsSequentially, getGuests,
-    getGuest: () => ({ ready: !!(guestAvatar && guestAvatar.model), failed: !!(guestAvatar && guestAvatar.modelFailed), mode: (guestAvatar && guestAvatar.motion) || null, moving: guest.moving, pos: { x: +guest.pos.x.toFixed(2), z: +guest.pos.z.toFixed(2) }, heading: +guest.heading.toFixed(2) }),
+    getGuest: () => ({ ready: !!(guestAvatar && guestAvatar.model), failed: !!(guestAvatar && guestAvatar.modelFailed), mode: (guestAvatar && guestAvatar.motion) || null, moving: guest.moving, pos: { x: +guest.pos.x.toFixed(2), y: +guest.pos.y.toFixed(2), z: +guest.pos.z.toFixed(2) }, heading: +guest.heading.toFixed(2) }),
     // Summer, the second guest avatar (2.4.14): same shared-side-only
     // rules as Autumn, 1.78 units (5'5", the anchor of the 2.4.17 balance).
     // Her idle is procedural (no idle clip in her file); greet_04 is
@@ -6737,7 +7251,7 @@ export function createWorld(opts) {
     // goth emo princess wardrobe — outfits, shoes, makeup, hairstyles,
     // hair dye — shared side only, no private wiring of any kind.
     summerEmote,
-    getSummer: () => ({ ready: !!(summerAvatar && summerAvatar.model), failed: !!(summerAvatar && summerAvatar.modelFailed), mode: (summerAvatar && summerAvatar.motion) || null, moving: summer.moving, pos: { x: +summer.pos.x.toFixed(2), z: +summer.pos.z.toFixed(2) }, heading: +summer.heading.toFixed(2) }),
+    getSummer: () => ({ ready: !!(summerAvatar && summerAvatar.model), failed: !!(summerAvatar && summerAvatar.modelFailed), mode: (summerAvatar && summerAvatar.motion) || null, moving: summer.moving, pos: { x: +summer.pos.x.toFixed(2), y: +summer.pos.y.toFixed(2), z: +summer.pos.z.toFixed(2) }, heading: +summer.heading.toFixed(2) }),
     setSummerWardrobe,
     getSummerWardrobe: () => ({ picks: { ...summerWardrobe }, catalogue: SUMMER_WARDROBE }),
     summerSauna,
@@ -6771,7 +7285,7 @@ export function createWorld(opts) {
     // join reports plain idle: guests never see his avatar doing that.
     getTony: () => ({ ready: !!(tonyAvatar && tonyAvatar.model), failed: !!(tonyAvatar && tonyAvatar.modelFailed),
       mode: tonyJoin && tonyJoin.phase === "joined" && !tonyJoin.private ? tonyJoin.pose : ((tonyAvatar && tonyAvatar.motion) || null),
-      moving: tony.moving, pos: { x: +tony.pos.x.toFixed(2), z: +tony.pos.z.toFixed(2) }, heading: +tony.heading.toFixed(2),
+      moving: tony.moving, pos: { x: +tony.pos.x.toFixed(2), y: +tony.pos.y.toFixed(2), z: +tony.pos.z.toFixed(2) }, heading: +tony.heading.toFixed(2),
       join: getTonyJoin() }),
     tonyJoinAt, tonyLeaveJoin, getTonyJoin, togetherPose,
     // 2.4.79: surfing session at the beach (she always surfs; Tony
@@ -6807,6 +7321,7 @@ export function createWorld(opts) {
     setWander: (on) => { wander.enabled = !!on; },
     getWander: () => ({ enabled: wander.enabled, onWander: wander.onWander, count: wander.count, home: wander.home }),
     setFollow, setRoomView,
+    setViewer, viewerOrbit, viewerZoom, viewerReset, setTurntable, getViewer, // 2.4.89 viewer/photo controls
     getCameraMode: () => (cam.mode === "follow" ? "follow" : cam.room),
     requestGyro, applyScreenTilt, gyroOn: () => cam.gyro.on,
     gyroOff() { window.removeEventListener("deviceorientation", onOrient); cam.gyro.on = false; cam.gyro.base = null; cam.gyro.tx = 0; cam.gyro.ty = 0; },
