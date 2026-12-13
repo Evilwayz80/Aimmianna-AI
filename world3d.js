@@ -411,22 +411,22 @@ const ROOM_ORDER = ["bedroom", "living", "kitchen", "bathroom", "ritual", "salon
 const Z_BACK = -4, Z_FRONT = 3.4, WALL_H = 3.4, HALL_Z = 1.9;
 
 export const SPOTS = {
-  bed:            { room: "bedroom",  x: -12.0, z: -2.35, pose: "lie" },
+  bed:            { room: "bedroom",  x: -12.35, z: -2.2, pose: "lie", y: 0.66 },
   bedside:        { room: "bedroom",  x: -9.7,  z: -1.3 },
   nightstand:     { room: "bedroom",  x: -9.9,  z: -2.55 },
   vanity:         { room: "bedroom",  x: -7.4,  z: -2.55, pose: "art" },
   bedroom_center: { room: "bedroom",  x: -10.2, z: 0.7 },
-  couch:          { room: "living",   x: -2.9,  z: 0.15, pose: "sit" },
+  couch:          { room: "living",   x: -3.44, z: 0.27, pose: "sit", y: 0.18, heading: 2.96 },
   tv:             { room: "living",   x: -4.6,  z: -2.5 },
   stereo:         { room: "living",   x: -4.9,  z: -2.1, pose: "dance" },
   rug:            { room: "living",   x: -1.2,  z: -1.0, pose: "dance" },
-  pc:             { room: "living",   x: 2.0,   z: -2.35 },
+  pc:             { room: "living",   x: 2.0,   z: -2.75, pose: "type", y: 0.14, heading: Math.PI },
   living_center:  { room: "living",   x: -0.6,  z: 0.9 },
   coffee:         { room: "kitchen",  x: 7.5,   z: -2.55 },
   fridge:         { room: "kitchen",  x: 9.0,   z: -2.5 },
   counter:        { room: "kitchen",  x: 5.6,   z: -2.55 },
-  kitchen_table:  { room: "kitchen",  x: 6.0,   z: 0.35, pose: "coffee" },
-  tub:            { room: "bathroom", x: 12.0,  z: -3.2, pose: "bath" },
+  kitchen_table:  { room: "kitchen",  x: 6.05,  z: 0.2, pose: "coffee", y: 0.17, heading: Math.PI / 2 },
+  tub:            { room: "bathroom", x: 11.3,  z: -3.25, pose: "bath", y: 0.12, heading: Math.PI / 2 },
   sink:           { room: "bathroom", x: 14.1,  z: -2.65 },
   bath_center:    { room: "bathroom", x: 12.5,  z: 0.7 },
   yard_center:    { room: "yard",     x: 6.65,  z: 5.35 },
@@ -434,13 +434,13 @@ export const SPOTS = {
   flowers:        { room: "yard",     x: 5.3,   z: 5.6, pose: "water" },
   window:         { room: "bedroom",  x: -12.6, z: 0.9, pose: "window" },
   gate:           { room: "kitchen",  x: 6.65,  z: 2.6 },
-  bench:          { room: "yard",     x: 5.0,   z: 7.1, pose: "sit" },
-  sakura:         { room: "yard",     x: 7.0,   z: 6.4, pose: "read" },
-  hammock:        { room: "yard",     x: 7.8,   z: 7.0, pose: "lie" },
+  bench:          { room: "yard",     x: 5.0,   z: 7.02, pose: "sit", y: 0.12, heading: 0 },
+  sakura:         { room: "yard",     x: 7.0,   z: 6.4, pose: "read", y: -0.31, heading: 0 },
+  hammock:        { room: "yard",     x: 7.8,   z: 6.85, pose: "lie", y: 0.5, heading: Math.PI / 2 },
   bamboo:         { room: "yard",     x: 9.6,   z: 4.4, pose: "pond" },
   ritual_center:  { room: "ritual",   x: 17.75, z: 0.7 },
   altar:          { room: "ritual",   x: 17.75, z: -2.3, pose: "art" },
-  ritual_rug:     { room: "ritual",   x: 17.75, z: -0.4, pose: "crossleg" },
+  ritual_rug:     { room: "ritual",   x: 17.75, z: -0.4, pose: "crossleg", y: -0.23, heading: 0 },
   ritual_mirror:  { room: "ritual",   x: 19.4,  z: -2.6 },
   staff:          { room: "ritual",   x: 15.7,  z: -3.2, pose: "art" },
   // Skate park spots (2.4.20) — the park floor is z 8.2..17, x 3..11.
@@ -452,26 +452,26 @@ export const SPOTS = {
   builder_center: { room: "builder",  x: 7.0,   z: 22.0 },
   // Beach & Pool spots (2.4.79) — sand z 26.5..32.6, ocean z 32.6..36.
   beach_center:   { room: "beach",    x: 7.0,   z: 29.6 },
-  towel:          { room: "beach",    x: 5.7,   z: 30.7, pose: "lie" },
+  towel:          { room: "beach",    x: 5.7,   z: 30.7, pose: "lie", y: 0.02 },
   shore:          { room: "beach",    x: 8.4,   z: 32.1 },
   surf:           { room: "beach",    x: 7.6,   z: 34.1 },
-  pool:           { room: "beach",    x: 3.9,   z: 29.9, pose: "swim" },
+  pool:           { room: "beach",    x: 3.9,   z: 29.9, pose: "swim", y: -0.05 },
   pool_deck:      { room: "beach",    x: 3.9,   z: 28.1 },
   // Beach chill spots (2.4.80): barista bar, 420 smoking section,
   // stargazing towels — east side of her beach.
-  barista_bar:    { room: "beach",    x: 10.4,  z: 29.0, pose: "coffee" },
-  smoke_lounge:   { room: "beach",    x: 10.2,  z: 30.6, pose: "smoke" },
-  stargaze:       { room: "beach",    x: 9.6,   z: 31.9, pose: "lie" },
+  barista_bar:    { room: "beach",    x: 9.9,   z: 29.05, pose: "coffee", y: 0.24, heading: Math.PI },
+  smoke_lounge:   { room: "beach",    x: 10.2,  z: 30.72, pose: "sit", y: -0.045, heading: 0 },
+  stargaze:       { room: "beach",    x: 9.6,   z: 31.9, pose: "lie", y: 0.02 },
   // Salon spots (2.4.79).
-  salon_chair:    { room: "salon",    x: 23.2,  z: -2.45, pose: "art" },
-  salon_nails:    { room: "salon",    x: 21.7,  z: -2.45, pose: "art" },
+  salon_chair:    { room: "salon",    x: 23.2,  z: -2.45, pose: "sit", y: 0.27, heading: 0 },
+  salon_nails:    { room: "salon",    x: 21.7,  z: -3.02, pose: "art", heading: Math.PI },
   salon_center:   { room: "salon",    x: 23.2,  z: 0.7 },
   // Garden spots (2.4.80) — beds z 28..32, path down the middle.
   garden_center:  { room: "garden",   x: 16.0,  z: 30.0 },
   garden_path:    { room: "garden",   x: 16.0,  z: 28.2 },
   mushroom_beds:  { room: "garden",   x: 14.6,  z: 30.2, pose: "water" },
   herb_rows:      { room: "garden",   x: 17.4,  z: 30.2, pose: "water" },
-  garden_bench:   { room: "garden",   x: 16.0,  z: 32.2, pose: "sit" }
+  garden_bench:   { room: "garden",   x: 16.0,  z: 32.08, pose: "sit", y: 0.10, heading: 0 }
 };
 export const ROOM_SPOTS = {
   bedroom: ["bedside", "vanity", "nightstand", "bedroom_center", "bed", "window"],
@@ -731,6 +731,9 @@ class BillboardAvatar {
     // yaw toward the camera, smoothly (cylindrical billboard — stays upright)
     const dx = camera.position.x - o.position.x, dz = camera.position.z - o.position.z;
     let want = Math.atan2(dx, dz);
+    // 2.4.85: seated/bathing she faces the furniture's way, not the
+    // camera — billboarding while seated twisted her against the seat.
+    if ((pose.mode === "sit" || pose.mode === "bath" || pose.mode === "crossleg") && Number.isFinite(pose.heading)) want = pose.heading;
     let d = want - this.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
     this.yaw += d * Math.min(1, dt * 6);
     let sx = 1, sy = 1, y = 0, rz = 0, rx = 0, shadowA = 1, yawLock = false;
@@ -743,6 +746,7 @@ class BillboardAvatar {
       this.lean += (0 - this.lean) * Math.min(1, dt * 4);
       if (m === "dance") { y = Math.abs(Math.sin(t * 5.2)) * 0.12; rz = Math.sin(t * 2.6) * 0.09; sx = 1 + Math.sin(t * 5.2) * 0.015; }
       else if (m === "sit") { y = -0.42; sy = 0.97 + Math.sin(t * 1.6) * 0.006; }
+      else if (m === "swim") { y = -0.5 + Math.sin(t * 1.7) * 0.02; shadowA = 0; }
       else if (m === "bath") { y = -0.62; sy = 1 + Math.sin(t * 1.4) * 0.006; shadowA = 0; }
       else if (m === "lie") { yawLock = true; shadowA = 0; }
       else if (m === "talk") { sy = 1 + Math.abs(Math.sin(t * 14)) * 0.012; y = Math.abs(Math.sin(t * 7)) * 0.01; }
@@ -771,8 +775,10 @@ class BillboardAvatar {
       else { sy = 1 + Math.sin(t * 1.9) * 0.008; } // breathing
     }
     if (yawLock) {
-      // lying on her back on the bed, head toward the headboard
-      p.rotation.set(-Math.PI / 2 + 0.18, 0, 0);
+      // lying on her back, head toward the spot's heading end (bed:
+      // headboard; hammock: along the ropes). Yaw first, then pitch.
+      p.rotation.order = "YXZ";
+      p.rotation.set(-Math.PI / 2 + 0.18, pose.heading || 0, 0);
       b.position.set(0, 0, 0);
       b.scale.set(this.width * 0.92, this.height * 0.92 * (1 + Math.sin(t * 1.2) * 0.006), 1);
     } else {
@@ -813,7 +819,37 @@ const OUTFIT_OVERLAY = new URL("./assets/models/corset-overlay.png", import.meta
    Each entry is bone -> [{axis (local unit vector), angle (radians, positive
    moves the limb in the stated direction), osc (optional wave)}]. Applied
    after mixer.update() each frame, so the clip is never fought. */
+/* 2.4.85: her leg bends. Her POSE_BONES never had sit/lie/bath entries —
+   the body only lowered with straight legs, so she sank into every
+   chair, tub, bed, couch and hammock. Same FK-verified axes as Tony's
+   rig (same skeleton family): thigh forward = local -Z, calf fold = +Z. */
+const HER_LEG_SIT = {
+  L_Thigh: [{ axis: [0, 0, -1], angle: 1.42 }], R_Thigh: [{ axis: [0, 0, -1], angle: 1.42 }],
+  L_Calf: [{ axis: [0, 0, 1], angle: 1.38 }], R_Calf: [{ axis: [0, 0, 1], angle: 1.38 }]
+};
 const POSE_BONES = {
+  sit: { ...HER_LEG_SIT,
+    Spine02: [{ axis: [0, 0, -1], angle: 0.08 }],
+    R_Upperarm: [{ axis: [0, 0, -1], angle: 0.45 }], L_Upperarm: [{ axis: [0, 0, -1], angle: 0.45 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.25 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.25 }] },
+  bath: {
+    L_Thigh: [{ axis: [0, 0, -1], angle: 0.55 }], R_Thigh: [{ axis: [0, 0, -1], angle: 0.55 }],
+    L_Calf: [{ axis: [0, 0, 1], angle: 0.55 }], R_Calf: [{ axis: [0, 0, 1], angle: 0.55 }],
+    Spine02: [{ axis: [0, 0, -1], angle: 0.12 }], Head: [{ axis: [-0.5, 0, -0.87], angle: 0.1 }],
+    R_Upperarm: [{ axis: [-1, 0, 0], angle: 0.7 }], L_Upperarm: [{ axis: [1, 0, 0], angle: 0.7 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.2 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.2 }] },
+  lie: {
+    L_Calf: [{ axis: [0, 0, 1], angle: 0.18 }], R_Calf: [{ axis: [0, 0, 1], angle: 0.18 }],
+    R_Upperarm: [{ axis: [0, 0, -1], angle: 0.15 }], L_Upperarm: [{ axis: [0, 0, -1], angle: 0.15 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.3 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.3 }],
+    Head: [{ axis: [-0.5, 0, -0.87], angle: 0.1 }] },
+  crossleg: {
+    L_Thigh: [{ axis: [0, 0, -1], angle: 1.15 }, { axis: [1, 0, 0], angle: 0.55 }],
+    R_Thigh: [{ axis: [0, 0, -1], angle: 1.15 }, { axis: [-1, 0, 0], angle: 0.55 }],
+    L_Calf: [{ axis: [0, 0, 1], angle: 1.9 }], R_Calf: [{ axis: [0, 0, 1], angle: 1.9 }],
+    Spine02: [{ axis: [0, 0, -1], angle: 0.1 }],
+    R_Upperarm: [{ axis: [0, 0, -1], angle: 0.4 }], L_Upperarm: [{ axis: [0, 0, -1], angle: 0.4 }],
+    R_Forearm: [{ axis: [0, 0, -1], angle: 0.5 }], L_Forearm: [{ axis: [0, 0, -1], angle: 0.5 }] },
   wave: {
     R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.9, osc: { amp: 0.35, speed: 6 } }],
     R_Forearm: [{ axis: [0, 0, -1], angle: 0.4 }],
@@ -837,12 +873,12 @@ const POSE_BONES = {
     Spine02: [{ axis: [0, 0, -1], angle: 0.5 }],
     Head: [{ axis: [-0.5, 0, -0.87], angle: 0.25 }]
   },
-  read: {
+  read: { ...HER_LEG_SIT,
     Head: [{ axis: [-0.5, 0, -0.87], angle: 0.3 }],
     R_Upperarm: [{ axis: [0, 0, -1], angle: 0.35 }],
     L_Upperarm: [{ axis: [0, 0, -1], angle: 0.35 }]
   },
-  coffee: {
+  coffee: { ...HER_LEG_SIT,
     R_Upperarm: [{ axis: [0, 0, -1], angle: 0.5 }],
     R_Forearm: [{ axis: [0, 0, -1], angle: 0.9 }],
     Head: [{ axis: [-0.5, 0, -0.87], angle: 0.15 }]
@@ -980,6 +1016,8 @@ const POSE_BONES = {
   // Used while she rides a board (mode "skate"); the board itself is a
   // separate mesh under her feet, and tricks lift the whole figure.
   skate: {
+    L_Thigh: [{ axis: [0, 0, -1], angle: 0.3 }], R_Thigh: [{ axis: [0, 0, -1], angle: 0.3 }],
+    L_Calf: [{ axis: [0, 0, 1], angle: 0.38 }], R_Calf: [{ axis: [0, 0, 1], angle: 0.38 }],
     Spine02: [{ axis: [0, 0, -1], angle: 0.3 }],
     Head: [{ axis: [-0.5, 0, -0.87], angle: -0.1 }],
     R_Upperarm: [{ axis: [-1, 0, 0], angle: 0.9 }],
@@ -1001,6 +1039,8 @@ const POSE_BONES = {
     L_Forearm: [{ axis: [0, 0, -1], angle: 0.5 }]
   },
   surf: {
+    L_Thigh: [{ axis: [0, 0, -1], angle: 0.32 }], R_Thigh: [{ axis: [0, 0, -1], angle: 0.32 }],
+    L_Calf: [{ axis: [0, 0, 1], angle: 0.4 }], R_Calf: [{ axis: [0, 0, 1], angle: 0.4 }],
     Spine02: [{ axis: [0, 0, -1], angle: 0.22 }],
     Head: [{ axis: [-0.5, 0, -0.87], angle: -0.12 }],
     R_Upperarm: [{ axis: [-1, 0, 0], angle: 1.05, osc: { amp: 0.14, speed: 2.1 } }],
@@ -1066,6 +1106,8 @@ const TONY_POSES = {
     R_Upperarm: [{ axis: [0, 0, -1], angle: 0.6 }], L_Upperarm: [{ axis: [0, 0, -1], angle: 0.6 }],
     R_Forearm: [{ axis: [0, 0, -1], angle: 0.8, osc: { amp: 0.08, speed: 9 } }],
     L_Forearm: [{ axis: [0, 0, -1], angle: 0.8, osc: { amp: 0.08, speed: 8 } }],
+    L_Thigh: [{ axis: [0, 0, -1], angle: 1.42 }], R_Thigh: [{ axis: [0, 0, -1], angle: 1.42 }],
+    L_Calf: [{ axis: [0, 0, 1], angle: 1.38 }], R_Calf: [{ axis: [0, 0, 1], angle: 1.38 }],
     Head: [{ axis: [-0.5, 0, -0.87], angle: 0.2 }] } },
   lie: { yOff: 0, tiltX: -Math.PI / 2 + 0.16, bones: {
     L_Calf: [{ axis: [0, 0, 1], angle: 0.18 }], R_Calf: [{ axis: [0, 0, 1], angle: 0.18 }],
@@ -1698,7 +1740,8 @@ class BuiltInAvatar extends BillboardAvatar {
         if (prev) prev.post.copy(bone.quaternion);
       }
       if (mode !== "lie") {
-        const target = walking ? pose.heading : this.yaw;
+        const seated = mode === "sit" || mode === "bath" || mode === "crossleg" || mode === "read" || mode === "coffee" || mode === "type";
+        const target = (walking || (seated && Number.isFinite(pose.heading))) ? pose.heading : this.yaw;
         if (!Number.isFinite(this.modelYaw)) this.modelYaw = this.yaw;
         const delta = Math.atan2(Math.sin(target - this.modelYaw), Math.cos(target - this.modelYaw));
         this.modelYaw += delta * (1 - Math.exp(-dt * 9));
@@ -2931,9 +2974,18 @@ export function createWorld(opts) {
   // Styling chair + counter with dryer, brushes, bottles.
   const salonChairG = new THREE.Group(); scene.add(salonChairG);
   box(0.62, 0.12, 0.58, new THREE.MeshLambertMaterial({ color: 0x8a0f2e }), 23.2, 0.62, -2.45, salonChairG);
-  box(0.62, 0.85, 0.1, new THREE.MeshLambertMaterial({ color: 0x8a0f2e }), 23.2, 1.05, -2.12, salonChairG);
+  // 2.4.85: the back stood at z -2.12, between her and the camera — a
+  // red slab hiding her. It belongs behind the seat (z -2.78); she sits
+  // facing the room and the mirror. Tony gets his own chair beside her.
+  box(0.62, 0.85, 0.1, new THREE.MeshLambertMaterial({ color: 0x8a0f2e }), 23.2, 1.05, -2.78, salonChairG);
   cyl(0.05, 0.05, 0.55, mat.steel, 23.2, 0.3, -2.45, 10, salonChairG);
   cyl(0.3, 0.34, 0.05, mat.blackGloss, 23.2, 0.03, -2.45, 16, salonChairG);
+  const tonySalonChair = new THREE.Group(); scene.add(tonySalonChair);
+  box(0.62, 0.12, 0.58, new THREE.MeshLambertMaterial({ color: 0x5a1430 }), 24.15, 0.62, -2.45, tonySalonChair);
+  box(0.62, 0.85, 0.1, new THREE.MeshLambertMaterial({ color: 0x5a1430 }), 24.15, 1.05, -2.78, tonySalonChair);
+  cyl(0.05, 0.05, 0.55, mat.steel, 24.15, 0.3, -2.45, 10, tonySalonChair);
+  cyl(0.3, 0.34, 0.05, mat.blackGloss, 24.15, 0.03, -2.45, 16, tonySalonChair);
+  tagged(tonySalonChair, "salonchair:tony");
   tagged(salonChairG, "salonchair");
   const salonCounter = box(1.7, 0.08, 0.5, mat.darkWood, 23.2, 0.92, -3.65);
   tagged(salonCounter, "saloncounter");
@@ -2953,6 +3005,11 @@ export function createWorld(opts) {
     new THREE.MeshLambertMaterial({ color: 0xff4fa8, emissive: 0x4a0f2a }));
   nailLampHead.position.set(21.95, 1.28, -3.7); nailTableG.add(nailLampHead);
   tagged(nailTableG, "nailtable");
+  // 2.4.85: a stool for Tony at the nail table (his join sat on air).
+  const nailStool = new THREE.Group(); scene.add(nailStool);
+  cyl(0.19, 0.19, 0.06, new THREE.MeshLambertMaterial({ color: 0x5a1430 }), 22.4, 0.5, -2.92, 12, nailStool);
+  cyl(0.035, 0.035, 0.48, mat.steel, 22.4, 0.25, -2.92, 8, nailStool);
+  tagged(nailStool, "nailstool");
   // Stock shelves: polish rows, dye boxes, spray bottles, towels.
   const polishCols = [0xc01535, 0xff4fa8, 0x7a3fb4, 0x121014, 0x3fd8c8, 0xf2c14e, 0x57e389, 0xe8e0d0, 0x3a5ac9, 0xff7a2a];
   const salonStockG = new THREE.Group(); scene.add(salonStockG);
@@ -3067,9 +3124,11 @@ export function createWorld(opts) {
   const couch = new THREE.Group(); scene.add(couch);
   box(2.7, 0.42, 0.95, mat.velvet, 0, 0.21, 0, couch);
   box(2.7, 0.18, 0.86, mat.velvet, 0, 0.5, -0.02, couch);
-  box(2.7, 0.75, 0.24, mat.velvet, 0, 0.72, 0.38, couch);
+  // 2.4.85: back lowered (top 1.095 -> 0.96) — at full height it hid
+  // seated figures from the room camera; they read over it now.
+  box(2.7, 0.6, 0.24, mat.velvet, 0, 0.66, 0.38, couch);
   for (const s of [-1, 1]) box(0.24, 0.62, 0.95, mat.velvet, s * 1.33, 0.48, 0, couch);
-  box(2.74, 0.04, 0.26, mat.gold, 0, 1.1, 0.38, couch);
+  box(2.74, 0.04, 0.26, mat.gold, 0, 0.98, 0.38, couch);
   for (const x of [-0.7, 0.7]) { const c = box(0.5, 0.42, 0.14, mat.pillow, x, 0.78, 0.2, couch); c.rotation.x = -0.2; }
   couch.position.set(-2.9, 0, 0.35);
   couch.rotation.y = -0.18;
@@ -3123,6 +3182,10 @@ export function createWorld(opts) {
   box(0.6, 0.1, 0.6, mat.velvetRed, 2.0, 0.5, -2.75, desk);
   box(0.6, 0.8, 0.1, mat.velvetRed, 2.0, 0.95, -2.45, desk);
   cyl(0.04, 0.04, 0.45, mat.steel, 2.0, 0.24, -2.75, 6, desk);
+  // 2.4.85: Tony's chair at the same desk (his PC join sat on air).
+  box(0.55, 0.09, 0.55, new THREE.MeshLambertMaterial({ color: 0x5a1430 }), 2.78, 0.5, -2.75, desk);
+  box(0.55, 0.7, 0.09, new THREE.MeshLambertMaterial({ color: 0x5a1430 }), 2.78, 0.9, -2.47, desk);
+  cyl(0.04, 0.04, 0.45, mat.steel, 2.78, 0.24, -2.75, 6, desk);
   tagged(desk, "pc");
 
   // floor lamp (living)
@@ -4258,49 +4321,49 @@ export function createWorld(opts) {
      his avatar doing it. A floor tap, skating, Life view, a login
      change or Light mode all end the join and stand him back up. */
   const JOIN_PLACES = {
-    couch:         { x: -2.12, z: 0.22, heading: Math.PI - 0.25, pose: "sit" },
-    tv:            { x: -2.12, z: 0.22, heading: Math.PI - 0.25, pose: "sit" },
-    kitchen_table: { x: 7.55, z: 0.2, heading: -Math.PI / 2, pose: "coffee" },
+    couch:         { x: -2.36, z: 0.47, y: 0.04, heading: 2.96, pose: "sit" },
+    tv:            { x: -2.36, z: 0.47, y: 0.04, heading: 2.96, pose: "sit" },
+    kitchen_table: { x: 7.55, z: 0.2, y: 0.03, heading: -Math.PI / 2, pose: "coffee" },
     coffee:        { x: 6.85, z: -2.3, heading: Math.PI, pose: "drink" },
     counter:       { x: 6.25, z: -2.3, heading: Math.PI, pose: "drink" },
     fridge:        { x: 8.55, z: -2.45, heading: Math.PI, pose: "drink" },
-    bed:           { x: -11.42, z: -1.5, y: 0.7, heading: 0, pose: "lie", private: true },
-    bedside:       { x: -10.85, z: -1.2, heading: 0, pose: "sit" },
+    bed:           { x: -11.42, z: -1.9, y: 0.68, heading: 0, pose: "lie", private: true },
+    bedside:       { x: -10.95, z: -1.2, y: 0.07, heading: Math.PI / 2, pose: "sit" },
     rug:           { x: -0.35, z: -1.0, heading: 0, pose: "workout" },
     stereo:        { x: -4.1, z: -1.55, heading: 0, pose: "dance" },
-    pc:            { x: 2.78, z: -2.1, heading: Math.PI, pose: "type" },
+    pc:            { x: 2.78, z: -2.75, y: -0.03, heading: Math.PI, pose: "type" },
     flowers:       { x: 5.98, z: 5.8, heading: -1.8, pose: "water" },
     pond:          { x: 7.42, z: 4.68, heading: 1.34, pose: "pond" },
-    bench:         { x: 5.58, z: 7.1, heading: Math.PI, pose: "sit" },
-    sakura:        { x: 7.62, z: 6.55, heading: Math.PI, pose: "read" },
-    hammock:       { x: 8.42, z: 7.62, y: 0.55, heading: 0, pose: "lie" },
+    bench:         { x: 5.58, z: 7.02, y: -0.02, heading: 0, pose: "sit" },
+    sakura:        { x: 7.62, z: 6.55, y: -0.43, heading: 0, pose: "read" },
+    hammock:       { x: 7.8, z: 7.18, y: 0.5, heading: Math.PI / 2, pose: "lie" },
     bamboo:        { x: 8.95, z: 4.65, heading: 1.2, pose: "pond" },
     yard_center:   { x: 7.35, z: 5.55, heading: 0, pose: "smoke" },
     gate:          { x: 7.3, z: 2.75, heading: 0, pose: "stand" },
     vanity:        { x: -6.75, z: -2.35, heading: Math.PI, pose: "art" },
     window:        { x: -11.95, z: 0.95, heading: -Math.PI / 2, pose: "window" },
     altar:         { x: 17.05, z: -2.05, heading: Math.PI, pose: "art" },
-    ritual_rug:    { x: 17.05, z: -0.4, heading: Math.PI, pose: "crossleg" },
+    ritual_rug:    { x: 17.05, z: -0.4, y: -0.35, heading: Math.PI, pose: "crossleg" },
     tub:           { x: 10.95, z: -2.55, heading: 1.1, pose: "stand" },
     sink:          { x: 13.65, z: -2.4, heading: Math.PI, pose: "stand" },
     // 2.4.79: beach, pool and skate park join places.
     beach_center:  { x: 7.7, z: 29.9, heading: 0, pose: "stand" },
-    towel:         { x: 6.75, z: 30.7, y: 0.12, heading: 0, pose: "lie" },
+    towel:         { x: 6.75, z: 30.7, y: 0.05, heading: 0, pose: "lie" },
     shore:         { x: 7.7, z: 32.1, heading: 0, pose: "stand" },
     surf:          { x: 8.7, z: 34.1, heading: Math.PI, pose: "surf" },
-    pool:          { x: 4.55, z: 29.9, y: 0.24, heading: -Math.PI / 2, pose: "swim" },
-    pool_deck:     { x: 4.7, z: 28.1, heading: Math.PI, pose: "sit" },
-    barista_bar:   { x: 11.15, z: 29.0, heading: -Math.PI / 2, pose: "coffee" },
-    smoke_lounge:  { x: 11.0, z: 30.6, heading: 0, pose: "smoke" },
-    stargaze:      { x: 10.45, z: 31.9, y: 0.12, heading: 0, pose: "lie" },
+    pool:          { x: 4.55, z: 29.9, y: -0.13, heading: -Math.PI / 2, pose: "swim" },
+    pool_deck:     { x: 4.7, z: 28.35, y: -0.37, heading: 0, pose: "sit" },
+    barista_bar:   { x: 10.9, z: 29.05, y: 0.10, heading: Math.PI, pose: "coffee" },
+    smoke_lounge:  { x: 11.0, z: 30.72, y: -0.19, heading: 0, pose: "sit" },
+    stargaze:      { x: 10.45, z: 31.9, y: 0.05, heading: 0, pose: "lie" },
     park_center:   { x: 7.7, z: 12.6, heading: 0, pose: "skate" },
-    salon_chair:   { x: 24.1, z: -2.45, heading: Math.PI, pose: "sit" },
+    salon_chair:   { x: 24.15, z: -2.45, y: 0.13, heading: 0, pose: "sit" },
     // 2.4.80: garden join places — beside her at the beds / bench.
     garden_center: { x: 16.7, z: 30.3, heading: 0, pose: "stand" },
     mushroom_beds: { x: 15.35, z: 30.2, heading: -Math.PI / 2, pose: "water" },
     herb_rows:     { x: 16.65, z: 30.2, heading: Math.PI / 2, pose: "water" },
-    garden_bench:  { x: 16.62, z: 32.2, heading: 0, pose: "sit" },
-    salon_nails:   { x: 22.5, z: -2.45, heading: Math.PI, pose: "sit" },
+    garden_bench:  { x: 16.62, z: 32.08, y: -0.05, heading: 0, pose: "sit" },
+    salon_nails:   { x: 22.4, z: -2.92, y: -0.02, heading: Math.PI, pose: "sit" },
     halfpipe:      { x: 5.3, z: 15.2, heading: 0, pose: "skate" }
   };
   let tonyJoin = null; // {spot, pose, place, phase:"walking"|"joined", private}
@@ -4440,7 +4503,7 @@ export function createWorld(opts) {
         wheel.position.set(sx * (W / 2 - 0.03), -0.045, sz * (L / 2 - 0.14)); g.add(wheel);
       }
     }
-    g.position.set(0, 0.045, 0.02);
+    g.position.set(0, 0.08, 0.02); // 2.4.85: wheels touch the ground (was sunk 0.035)
     return g;
   }
   function buildSkates(spec) {
@@ -4628,6 +4691,14 @@ export function createWorld(opts) {
     // Her board hides until her 3D model is actually showing (it loads
     // in the background) — re-check every tick while anyone is riding.
     if (skate.riders.size) syncSkateVisibility();
+    // 2.4.85: riders stand ON the deck (feet were inside it). Positions
+    // are re-copied from pos every tick before this runs, so the lift
+    // never accumulates. Grind sets its own absolute height.
+    for (const rider of skate.riders) {
+      if (skate.trick && skate.trick.rider === rider && skate.trick.name === "grind") continue;
+      const fig = skateFigure(rider); if (!fig) continue;
+      fig.group.position.y += skate.boards[rider] ? 0.103 : 0.005;
+    }
     const tr = skate.trick;
     if (!tr) { grindSparks.visible = false; return; }
     const p = Math.min(1, (performance.now() - tr.start) / tr.dur);
@@ -4638,7 +4709,7 @@ export function createWorld(opts) {
       const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; // ease in-out
       const gx = SKATE_RAIL.x0 + (SKATE_RAIL.x1 - SKATE_RAIL.x0) * e;
       fig.group.position.set(gx, SKATE_RAIL.y, SKATE_RAIL.z);
-      if (board) { board.rotation.set(0, 0, 0); board.position.y = 0.045; }
+      if (board) { board.rotation.set(0, 0, 0); board.position.y = 0.08; }
       grindSparks.position.set(gx, SKATE_RAIL.y + 0.05, SKATE_RAIL.z + 0.1);
       grindSparks.visible = true;
       grindSparks.material.opacity = 0.55 + Math.sin(performance.now() * 0.05) * 0.2;
@@ -5307,7 +5378,8 @@ export function createWorld(opts) {
   function placeAt(name) {
     if (herRemote) return; // 2.4.23: host drives her
     const s = SPOTS[name]; if (!s) return;
-    her.pos.set(s.x, 0, s.z); her.path = []; her.spot = name; her.pose = s.pose || null; her.room = s.room;
+    her.pos.set(s.x, s.y != null ? s.y : (s.pose === "lie" ? 0.68 : 0), s.z); her.path = []; her.spot = name; her.pose = s.pose || null; her.room = s.room;
+    if (Number.isFinite(s.heading)) her.heading = s.heading;
     avatar.object3d.position.copy(her.pos);
   }
 
@@ -5625,7 +5697,10 @@ export function createWorld(opts) {
         her.spot = her.pendingSpot || null;
         const s = her.spot && SPOTS[her.spot];
         her.pose = s && s.pose ? s.pose : null;
-        if (her.pose === "lie") her.pos.y = 0.68; else her.pos.y = 0;
+        // 2.4.85: the spot's measured seat height + facing (was: lie
+        // 0.68, everything else 0 — she sank into every seat).
+        her.pos.y = s && s.y != null ? s.y : (her.pose === "lie" ? 0.68 : 0);
+        if (s && Number.isFinite(s.heading)) her.heading = s.heading;
         const cb = her.arriveCb; her.arriveCb = null;
         if (cb) cb(true);
         onArrive(her.spot);
