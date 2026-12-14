@@ -7,10 +7,10 @@
 
    The shared avatar starts with the wardrobe portrait and can swap to the
    bundled 3D model without changing navigation, camera or wallpaper input. */
-import * as THREE from "./vendor/three.module.min.js";
-import { OUTFIT_3D, hasOutfit3D, buildOutfitTexture, buildOutfitTextureDownscaled, buildLookTexture, buildGarments, buildWeapon, hasWeapon3D, captureBindSkin, undressSpec, AUTUMN_BODY, SUMMER_BODY, buildAccessories, buildNails, buildGearArmor, buildHandProp, GEAR_SETS_3D, HAND_PROPS_3D } from "./outfits3d.js";
-import { remoteLookahead } from "./live.js"; // 2.4.23: network target smoothing for remote figures
-import { createLifeState, computeIdleLife, pickWanderTarget, nextWanderDwell, LIFE_BONE_NAMES } from "./avatarLife.js"; // 2.4.58: idle life + wandering (pure math; FK-verified on the real GLB)
+import * as THREE from "./vendor/three.module.min.js?v=2.4.91";
+import { OUTFIT_3D, hasOutfit3D, buildOutfitTexture, buildOutfitTextureDownscaled, buildLookTexture, buildGarments, buildWeapon, hasWeapon3D, captureBindSkin, undressSpec, AUTUMN_BODY, SUMMER_BODY, buildAccessories, buildNails, buildGearArmor, buildHandProp, GEAR_SETS_3D, HAND_PROPS_3D } from "./outfits3d.js?v=2.4.91";
+import { remoteLookahead } from "./live.js?v=2.4.91"; // 2.4.23: network target smoothing for remote figures
+import { createLifeState, computeIdleLife, pickWanderTarget, nextWanderDwell, LIFE_BONE_NAMES } from "./avatarLife.js?v=2.4.91"; // 2.4.58: idle life + wandering (pure math; FK-verified on the real GLB)
 
 /* Summer's wardrobe catalogue (2.4.14, moved to module scope in 2.4.19):
    high-class goth emo princess — 6 gowns, 5 shoes, 5 makeup, 6 hairstyles,
@@ -1643,9 +1643,9 @@ class BuiltInAvatar extends BillboardAvatar {
     // group must come out before the new one goes in.
     this.modelFailed = false;
     try {
-      const { GLTFLoader } = await import("./vendor/loaders/GLTFLoader.js");
+      const { GLTFLoader } = await import("./vendor/loaders/GLTFLoader.js?v=2.4.91");
       // 2.4.24: models are Draco-compressed — the decoder lives in vendor/draco/.
-      const { DRACOLoader } = await import("./vendor/loaders/DRACOLoader.js");
+      const { DRACOLoader } = await import("./vendor/loaders/DRACOLoader.js?v=2.4.91");
       const dracoLoader = new DRACOLoader();
       dracoLoader.setDecoderPath("./vendor/draco/");
       const loader = new GLTFLoader();
@@ -4315,9 +4315,9 @@ export function createWorld(opts) {
     }
     async load() {
       try {
-        const { GLTFLoader } = await import("./vendor/loaders/GLTFLoader.js");
+        const { GLTFLoader } = await import("./vendor/loaders/GLTFLoader.js?v=2.4.91");
         // 2.4.24: guest models are Draco-compressed — decoder in vendor/draco/.
-        const { DRACOLoader } = await import("./vendor/loaders/DRACOLoader.js");
+        const { DRACOLoader } = await import("./vendor/loaders/DRACOLoader.js?v=2.4.91");
         const dracoLoader = new DRACOLoader();
         dracoLoader.setDecoderPath("./vendor/draco/");
         const loader = new GLTFLoader();
