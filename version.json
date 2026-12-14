@@ -1,10 +1,10 @@
 {
   "version": "2.1.1",
   "build": 211,
-  "webVersion": "2.4.90",
-  "webBuild": 335,
+  "webVersion": "2.4.91",
+  "webBuild": 336,
   "release": "beta",
-  "webNotes": "2.4.90 — the second floor stops blocking the camera. Tony: \"The second floor is interfering the camera angle.\" The upstairs floor now works like a dollhouse cutaway: while you are looking at a downstairs room, the upstairs slab, partitions and furniture fade away so nothing sits between the camera and her; walk upstairs (or pick an upstairs room) and the floor fades back in under her feet. The upstairs lounge is framed closer and lower, so the couch reads from the front instead of over the slab edge, and the camera is kept out of the slab itself and off the ground while it travels between floors — stairs, room jumps and Follow Her all cross cleanly with no frame full of floorboards. Taps pass through the faded floor to the room you are actually looking at, nobody floats on a hidden floor, and the little gold caps on the downstairs partitions no longer poke through her upstairs floorboards. Everything from 2.4.89 stays: ultra-detail wardrobe, lifelike movement, the bigger chat box, epic gear, the bigger home, real skateboards and the wall photo album. Adult side Aimmianna only, Tony-only and PIN-gated, suggestive never explicit; base look and undress floor unchanged; memory never wiped. See BUILD_NOTE_2.4.90.md.",
+  "webNotes": "2.4.91 — the load fix. 2.4.90 failed to open on Tony's iPhone (\"Importing binding name 'createLifeState' is not found\") even though the live files were correct: the phone linked a mismatched set of modules during the update. Now every module carries its version in its address (?v=2.4.91), the whole module set is precached as one consistent version fetched fresh past the HTTP cache, and stamped files are served from that set — mixed old/new modules cannot form. If a phone's stored set is ever damaged, she now notices the failed load, clears only the app-shell cache (her memory, files, keys and downloaded models are untouched), and reloads clean by herself. A load test that resolves every module import the way the browser does now runs before every deploy. Everything from 2.4.90 stays: the dollhouse-cutaway camera, ultra-detail wardrobe, lifelike movement, the bigger chat box, epic gear, the bigger home, real skateboards and the wall photo album. Adult side Aimmianna only, Tony-only and PIN-gated, suggestive never explicit; base look and undress floor unchanged; memory never wiped. See BUILD_NOTE_2.4.91.md.",
   "sharedRelease": {
     "revision": 229,
     "text": "Apartment Life and shared companion memory affect both devices. Check for updates on your iPhone and Android."
