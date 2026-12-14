@@ -9,25 +9,48 @@
    models whose ?v= changed; the rest stay warm. No file over ~5 MB ever
    goes into the version cache either.
    2.4.24 — models are Draco-compressed; the Draco decoder (vendor/draco/)
-   is precached with the shell so the first model load never waits on it. */
-const VERSION = "aimmianna-3d-v2.4.90b";
+   is precached with the shell so the first model load never waits on it.
+   2.4.91 — the load fix. Tony's iPhone failed to load 2.4.90 with
+   "Importing binding name 'createLifeState' is not found" even though
+   the live files were correct: unstamped module URLs + per-file
+   network-first serving let the phone link a mismatched module set
+   during the update. Now every module URL carries ?v=<version>, the
+   precache fetches bypass the HTTP cache (cache: "reload") so the
+   set is exactly the new deploy, stamped shell files are served
+   cache-first from the version cache, and the precache covers the
+   WHOLE module graph. A module URL now uniquely identifies its
+   version, so mixed old/new pairs cannot form. */
+const VERSION = "aimmianna-3d-v2.4.91b";
+const STAMP = "2.4.91";
 const MODELS_CACHE = "aimmianna-models";
 const MAX_VERSION_CACHE_BYTES = 5 * 1024 * 1024;
 const SHELL = [
-  "./", "index.html", "styles.css", "app.js", "companion-memory.js", "master-release.js", "master-release-config.js", "world3d.js", "outfits3d.js", "cards.js", "game-updates.js", "live.js", "assets/cards/m_bunny.webp", "assets/cards/m_mew.webp", "assets/cards/m_pip.webp", "assets/cards/m_coral.webp", "assets/cards/m_ember.webp", "assets/cards/m_lune.webp", "assets/cards/m_raven.webp", "assets/models/outfit3d-mask.png", "assets/models/autumn-mask.png", "assets/models/summer-mask.png", "assets/models/tony-mask.png", "assets/models/face-mask.png", "assets/models/faceskin-mask.png", "draw.js", "draw.css", "backup.js", "studio.js", "media-accounts.js", "vendor/three.module.min.js",
+  "./", "index.html",
+  // 2.4.91: the whole module graph, version-stamped. Every module the
+  // entry imports is here under its ?v= URL, so the precached set is
+  // one consistent version — no mixed old/new pairs possible.
+  "styles.css?v=2.4.91", "draw.css?v=2.4.91",
+  "app.js?v=2.4.91", "world3d.js?v=2.4.91", "outfits3d.js?v=2.4.91", "avatarLife.js?v=2.4.91",
+  "companion-memory.js?v=2.4.91", "master-release.js?v=2.4.91", "master-release-config.js?v=2.4.91",
+  "cards.js?v=2.4.91", "ccg.js?v=2.4.91", "spirit.js?v=2.4.91", "ritual.js?v=2.4.91",
+  "game-updates.js?v=2.4.91", "live.js?v=2.4.91", "draw.js?v=2.4.91", "backup.js?v=2.4.91",
+  "studio.js?v=2.4.91", "media-accounts.js?v=2.4.91", "tools.js?v=2.4.91", "project-files.js?v=2.4.91",
+  "rpg.js?v=2.4.91", "rpg-battle.js?v=2.4.91", "rpg-data.js?v=2.4.91", "rpg-systems.js?v=2.4.91", "rpg-puzzles.js?v=2.4.91",
+  "life-sim.js?v=2.4.91", "life-rules.js?v=2.4.91", "life-figures.js?v=2.4.91", "life-lessons.js?v=2.4.91", "life-stories.js?v=2.4.91", "life-projects.js?v=2.4.91",
+  "life-signals.js?v=2.4.91", "life-signal-camera.js?v=2.4.91", "life-signal-sessions.js?v=2.4.91",
+  "vendor/three.module.min.js?v=2.4.91", "vendor/loaders/DRACOLoader.js?v=2.4.91", "vendor/loaders/GLTFLoader.js?v=2.4.91", "vendor/utils/BufferGeometryUtils.js?v=2.4.91",
+  "vendor/jsqr.js?v=2.4.91", "vendor/qrcode-generator.js?v=2.4.91", // 2.4.51: QR scan/generate, precached so the panel works cold
+  "assets/cards/m_bunny.webp", "assets/cards/m_mew.webp", "assets/cards/m_pip.webp", "assets/cards/m_coral.webp", "assets/cards/m_ember.webp", "assets/cards/m_lune.webp", "assets/cards/m_raven.webp", "assets/models/outfit3d-mask.png", "assets/models/autumn-mask.png", "assets/models/summer-mask.png", "assets/models/tony-mask.png", "assets/models/face-mask.png", "assets/models/faceskin-mask.png",
   "SAYINGS.json", "manifest.webmanifest", "assets/figure/aimmianna_human_fullbody.png", "assets/portraits/portrait-masks.png", "assets/portraits/portrait-arms.png", // 2.4.86: her portrait outfit painting masks
   "assets/models/topshape-overlay.png", // 2.4.88: top silhouettes — necklines, sleeves, hems per outfit
-  "avatarLife.js", // 2.4.58: idle-life + wander math for the 3D avatar
-  "life-sim.js", "life-rules.js", "life-figures.js", "life-lessons.js", "life-stories.js", "life-projects.js",
-  "life-signals.js", "life-signal-camera.js", "life-signal-sessions.js",
-  "vendor/loaders/DRACOLoader.js",
   "vendor/draco/draco_decoder.js", "vendor/draco/draco_decoder.wasm", "vendor/draco/draco_wasm_wrapper.js",
-  "vendor/jsqr.js", "vendor/qrcode-generator.js" // 2.4.51: QR scan/generate, precached so the panel works cold
-  , "tools.js", // 2.4.60: Tools & Skills module
-  "project-files.js" // 2.4.74: read other-project code/zips from Our Files
-  , "linux-bridge.py" // 2.4.60: Linux Bridge script, downloadable from Tools & Skills
+  "linux-bridge.py" // 2.4.60: Linux Bridge script, downloadable from Tools & Skills
 ];
-self.addEventListener("install", (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+// 2.4.91: precache fetches use cache: "reload" so the HTTP cache can
+// never slip a stale file into the new version's set — the precached
+// set is exactly the new deploy, or install fails and the old worker
+// keeps serving its own consistent set.
+self.addEventListener("install", (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(new URL(u, self.registration.scope).href, { cache: "reload" })))).then(() => self.skipWaiting())); });
 // 2.4.38: skipWaiting once the new shell is cached, so a close + reopen
 // actually activates the new version instead of leaving the old worker
 // in "waiting" until every client closes (home-screen apps can hold the
@@ -151,6 +174,16 @@ self.addEventListener("fetch", (e) => {
   // Model chunks: their own persistent cache, keyed by full URL (?v= included).
   if (url.pathname.includes(".part")) {
     e.respondWith(caches.open(MODELS_CACHE).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()).catch(() => {}); return res; }))));
+    return;
+  }
+  // 2.4.91: version-stamped shell files (modules + styles) come from
+  // the version cache first — the precached set is one consistent
+  // version, so a load can never link mixed old/new modules. A miss
+  // (e.g. cache evicted by the OS) self-repairs from the network and
+  // re-stores under the same stamped URL.
+  const stamped = url.searchParams.get("v") === STAMP && /\.(js|css)$/.test(url.pathname);
+  if (stamped) {
+    e.respondWith(caches.open(VERSION).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => { if (cacheableInVersion(res)) c.put(req, res.clone()).catch(() => {}); return res; }))));
     return;
   }
   const isAsset = /\/assets\/|\/vendor\//.test(url.pathname);
