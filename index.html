@@ -16,8 +16,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="draw.css">
+<link rel="stylesheet" href="styles.css?v=2.4.91">
+<link rel="stylesheet" href="draw.css?v=2.4.91">
 <style>
 /* 2.4.51 daily core: per-note rows + step rows reuse the phone-list look. */
 .note-row { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid #333; }
@@ -2621,12 +2621,57 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
 <script>
 /* Error recorder: loaded before the app, so even a startup crash is written down and shown. */
 (function () {
+  var sawError = false;
+  var healing = false;
+  /* 2.4.91 — self-heal for a poisoned module cache. Tony's iPhone
+     failed to load 2.4.90 with "Importing binding name
+     'createLifeState' is not found" even though the live files were
+     correct: unstamped module URLs + per-file network-first serving
+     let the phone link a mismatched module set during the update.
+     Module URLs are version-stamped now (mixed sets cannot form),
+     and if a module-load failure still happens before boot, the
+     phone clears its app-shell caches and service worker ONCE and
+     reloads clean. Her memory, files, keys and the downloaded
+     models cache are never touched. */
+  function moduleFailure(msg) {
+    return /Importing binding name|Importing a module script failed|Failed to fetch dynamically imported module|error loading dynamically imported module|Failed to load module script/i.test(String(msg || ""));
+  }
+  function healOnce() {
+    if (healing || window.__aimmiannaReady) return false;
+    try {
+      if (sessionStorage.getItem("aimmianna_heal_v1")) return false;
+      sessionStorage.setItem("aimmianna_heal_v1", "1");
+    } catch (e) { return false; }
+    healing = true;
+    var s = document.getElementById("loadState");
+    if (s) s.textContent = "Refreshing her home…";
+    var done = false;
+    function reload() { if (!done) { done = true; location.reload(); } }
+    setTimeout(reload, 2500);
+    try {
+      var jobs = [];
+      if ("serviceWorker" in navigator) {
+        jobs.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
+          return Promise.all(regs.map(function (r) { return r.unregister().catch(function () {}); }));
+        }).catch(function () {}));
+      }
+      if ("caches" in window) {
+        jobs.push(caches.keys().then(function (ks) {
+          return Promise.all(ks.filter(function (k) { return k.indexOf("aimmianna-3d-") === 0; }).map(function (k) { return caches.delete(k).catch(function () {}); }));
+        }).catch(function () {}));
+      }
+      Promise.all(jobs).then(reload, reload);
+    } catch (e) { reload(); }
+    return true;
+  }
   function note(msg) {
+    sawError = true;
     try {
       var list = JSON.parse(localStorage.getItem("aimmianna_errors_v1") || "[]");
       list.push({ at: Date.now(), msg: String(msg).slice(0, 200) });
       localStorage.setItem("aimmianna_errors_v1", JSON.stringify(list.slice(-20)));
     } catch (e) {}
+    if (!window.__aimmiannaReady && moduleFailure(msg) && healOnce()) return;
     var s = document.getElementById("loadState");
     if (s && !window.__aimmiannaReady) s.textContent = "Something broke while loading: " + String(msg).slice(0, 120);
   }
@@ -2635,11 +2680,22 @@ a.wide-btn { display: inline-block; text-align: center; text-decoration: none; }
   window.__aimmiannaNote = note;
   window.addEventListener("error", function (e) { if (e.message) note(e.message); });
   window.addEventListener("unhandledrejection", function (e) { note((e.reason && e.reason.message) || e.reason); });
+  // Watchdog: an error was recorded and boot never finished — the
+  // module graph is stuck; heal once. A clean boot clears the heal
+  // flag so a later session can heal again if it ever needs to.
+  setTimeout(function () { if (!window.__aimmiannaReady && sawError) healOnce(); }, 30000);
+  var readyPoll = setInterval(function () {
+    if (window.__aimmiannaReady) {
+      try { sessionStorage.removeItem("aimmianna_heal_v1"); } catch (e) {}
+      clearInterval(readyPoll);
+    }
+  }, 1000);
+  setTimeout(function () { clearInterval(readyPoll); }, 120000);
 })();
 </script>
-<script src="vendor/jsqr.js"></script>
-<script src="vendor/qrcode-generator.js"></script>
-<script type="module" src="app.js"></script>
+<script src="vendor/jsqr.js?v=2.4.91"></script>
+<script src="vendor/qrcode-generator.js?v=2.4.91"></script>
+<script type="module" src="app.js?v=2.4.91"></script>
 <dialog id="signalCameraDialog" aria-labelledby="signalCameraTitle">
   <header class="signal-camera-header">
     <div><h2 id="signalCameraTitle">Late-Night Signals</h2><p id="signalCameraStatus" role="status"></p></div>
