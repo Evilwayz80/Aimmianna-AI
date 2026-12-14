@@ -34,7 +34,7 @@
    phone. Election is deterministic from the roster every phone
    sees: Tony if present, else the earliest-joined guest. */
 
-import { newPairingCode } from "./companion-memory.js";
+import { newPairingCode } from "./companion-memory.js?v=2.4.91";
 
 export const LIVE_URL = "wss://aimmianna-live.aimmianna.workers.dev/room";
 export const LIVE_TOKEN_KEY = "aimmianna_live_token_v1";
