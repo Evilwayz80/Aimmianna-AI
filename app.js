@@ -11,23 +11,23 @@
    gyro parallax, daily routine, tarot.
 
    Keys live only on this device (localStorage), never hardcoded, never logged. */
-import { createWorld, ROOMS, SPOTS, ROOM_SPOTS, roomAt, SUMMER_WARDROBE, AUTUMN_WARDROBE, TONY_WARDROBE, BUILDER_SHAPES, BUILDER_PALETTE, BUILDER_FINISHES, BUILDER_SIZES, BUILDER_FIELD, BUILDER_BUILDERS } from "./world3d.js";
-import { OUTFIT_3D, ACCESSORIES_3D, ACCESSORY_SLOTS, topCutFor, WEAPONS_3D, WEAPON_TIERS, WEAPON_MAX_LEVEL, GEAR_SETS_3D, GEAR_STAT_KEYS, GEAR_STAT_LABELS, weaponStats, gearSetTotals, HAND_PROPS_3D, outfitDetailProfile } from "./outfits3d.js"; // 2.4.86: her portrait wears the same outfit recipes as her 3D figure; 2.4.88: top cuts + her weapons collection; 2.4.89: epic gear sets/stats, pose props, ultra-detail profile
-import { initDrawArt, createEasel3D, drawEasel } from "./draw.js";
-import { openMemoryLink, newPairingCode, offerPairing, claimPairing, checkRelay } from "./companion-memory.js";
-import { createLiveClient } from "./live.js"; // 2.4.23: live together (token + code helpers live on the client)
-import { MASTER_RELEASE } from "./master-release-config.js";
-import { readMasterRelease } from "./master-release.js";
-import { makeCardGame } from "./cards.js";
-import { makeCCGGame } from "./ccg.js";
-import { makeSpiritGame } from "./spirit.js";
-import { makeRitualGame } from "./ritual.js";
-import { makeStudio } from "./studio.js"; // 2.4.48: Solo Creator Studio + app projects
-import { parseZipEntries, readZipEntryText, decodeProjectText, isProjectTextName, projectLanguage } from "./project-files.js"; // 2.4.74: read other-project code/zips from Our Files on the phone
-import { makeTools } from "./tools.js"; // 2.4.60: Tools & Skills — coder tools (data-driven skill list)
-import { makeRPGGame } from "./rpg.js"; // 2.4.50: Emberfall RPG (open world, quests, combo battler, puzzles, harvest + alchemy)
-import { buildFullBackup, applyFullBackup, FULL_BACKUP_KIND, buildGuestBackup, applyGuestBackup } from "./backup.js"; // 2.4.32: one-click full backup + guest backup
-import { mediaAccountsGet, mediaAccountsSet, mediaAccountFor, mediaAccountSave, migrateMediaAccounts } from "./media-accounts.js"; // 2.4.32: per-person Spotify/YouTube accounts
+import { createWorld, ROOMS, SPOTS, ROOM_SPOTS, roomAt, SUMMER_WARDROBE, AUTUMN_WARDROBE, TONY_WARDROBE, BUILDER_SHAPES, BUILDER_PALETTE, BUILDER_FINISHES, BUILDER_SIZES, BUILDER_FIELD, BUILDER_BUILDERS } from "./world3d.js?v=2.4.91";
+import { OUTFIT_3D, ACCESSORIES_3D, ACCESSORY_SLOTS, topCutFor, WEAPONS_3D, WEAPON_TIERS, WEAPON_MAX_LEVEL, GEAR_SETS_3D, GEAR_STAT_KEYS, GEAR_STAT_LABELS, weaponStats, gearSetTotals, HAND_PROPS_3D, outfitDetailProfile } from "./outfits3d.js?v=2.4.91"; // 2.4.86: her portrait wears the same outfit recipes as her 3D figure; 2.4.88: top cuts + her weapons collection; 2.4.89: epic gear sets/stats, pose props, ultra-detail profile
+import { initDrawArt, createEasel3D, drawEasel } from "./draw.js?v=2.4.91";
+import { openMemoryLink, newPairingCode, offerPairing, claimPairing, checkRelay } from "./companion-memory.js?v=2.4.91";
+import { createLiveClient } from "./live.js?v=2.4.91"; // 2.4.23: live together (token + code helpers live on the client)
+import { MASTER_RELEASE } from "./master-release-config.js?v=2.4.91";
+import { readMasterRelease } from "./master-release.js?v=2.4.91";
+import { makeCardGame } from "./cards.js?v=2.4.91";
+import { makeCCGGame } from "./ccg.js?v=2.4.91";
+import { makeSpiritGame } from "./spirit.js?v=2.4.91";
+import { makeRitualGame } from "./ritual.js?v=2.4.91";
+import { makeStudio } from "./studio.js?v=2.4.91"; // 2.4.48: Solo Creator Studio + app projects
+import { parseZipEntries, readZipEntryText, decodeProjectText, isProjectTextName, projectLanguage } from "./project-files.js?v=2.4.91"; // 2.4.74: read other-project code/zips from Our Files on the phone
+import { makeTools } from "./tools.js?v=2.4.91"; // 2.4.60: Tools & Skills — coder tools (data-driven skill list)
+import { makeRPGGame } from "./rpg.js?v=2.4.91"; // 2.4.50: Emberfall RPG (open world, quests, combo battler, puzzles, harvest + alchemy)
+import { buildFullBackup, applyFullBackup, FULL_BACKUP_KIND, buildGuestBackup, applyGuestBackup } from "./backup.js?v=2.4.91"; // 2.4.32: one-click full backup + guest backup
+import { mediaAccountsGet, mediaAccountsSet, mediaAccountFor, mediaAccountSave, migrateMediaAccounts } from "./media-accounts.js?v=2.4.91"; // 2.4.32: per-person Spotify/YouTube accounts
 
 const LS_KEY = "aimmianna_iphone_v1"; // same key as v1 so nothing is lost
 const LS_GOOD_KEY = LS_KEY + "_lastgood"; // 2.4.51 (memory): last-good state copy, so one bad save can't blank her
@@ -57,7 +57,7 @@ const NATIVE = window.AimmiannaNative || null;          // Android bridge (APK o
 const IS_WALLPAPER = PARAMS.get("mode") === "wallpaper";
 const IS_ANDROID_APP = !!NATIVE;
 const IS_ANDROID_WALLPAPER = IS_ANDROID_APP && IS_WALLPAPER;
-const VERSION = "Aimmianna 3D v2.4.90";
+const VERSION = "Aimmianna 3D v2.4.91";
 /* 2.4.33: the music Client IDs are baked into the app as defaults, so
    nobody has to paste anything on any phone. These are the APP's public
    identity (made for Tony's Aimmianna app on 2026-12-01), not a login and
@@ -18221,7 +18221,7 @@ async function startLifeSim() {
   button.disabled = true; status.textContent = "Opening your apartment…";
   try {
     if (!lifeSim) {
-      const { makeLifeSim } = await import("./life-sim.js");
+      const { makeLifeSim } = await import("./life-sim.js?v=2.4.91");
       lifeSim = await makeLifeSim({
         world, openPanel, closePanel, openExternal: (url) => {
           if (NATIVE?.openExternal) NATIVE.openExternal(url);
