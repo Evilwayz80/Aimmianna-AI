@@ -11,10 +11,10 @@
 import {
   AREAS, NPCS, QUESTS, CREATURES, GEAR, ITEMS, MATERIALS, RECIPES,
   CLASSES, HEROES, HERO_AFFINITIES, STORY, PACKS,
-} from "./rpg-data.js";
-import { createBattle, COMBOS } from "./rpg-battle.js";
-import { getPuzzle } from "./rpg-puzzles.js";
-import * as SYS from "./rpg-systems.js";
+} from "./rpg-data.js?v=2.4.91";
+import { createBattle, COMBOS } from "./rpg-battle.js?v=2.4.91";
+import { getPuzzle } from "./rpg-puzzles.js?v=2.4.91";
+import * as SYS from "./rpg-systems.js?v=2.4.91";
 
 const byId = (list) => {
   const m = {};
