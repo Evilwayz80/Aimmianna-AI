@@ -7,10 +7,10 @@
 
    The shared avatar starts with the wardrobe portrait and can swap to the
    bundled 3D model without changing navigation, camera or wallpaper input. */
-import * as THREE from "./vendor/three.module.min.js?v=2.4.91";
-import { OUTFIT_3D, hasOutfit3D, buildOutfitTexture, buildOutfitTextureDownscaled, buildLookTexture, buildGarments, buildWeapon, hasWeapon3D, captureBindSkin, undressSpec, AUTUMN_BODY, SUMMER_BODY, buildAccessories, buildNails, buildGearArmor, buildHandProp, GEAR_SETS_3D, HAND_PROPS_3D } from "./outfits3d.js?v=2.4.91";
-import { remoteLookahead } from "./live.js?v=2.4.91"; // 2.4.23: network target smoothing for remote figures
-import { createLifeState, computeIdleLife, pickWanderTarget, nextWanderDwell, LIFE_BONE_NAMES } from "./avatarLife.js?v=2.4.91"; // 2.4.58: idle life + wandering (pure math; FK-verified on the real GLB)
+import * as THREE from "./vendor/three.module.min.js?v=2.4.92";
+import { OUTFIT_3D, hasOutfit3D, buildOutfitTexture, buildOutfitTextureDownscaled, buildLookTexture, buildGarments, buildWeapon, hasWeapon3D, captureBindSkin, undressSpec, AUTUMN_BODY, SUMMER_BODY, buildAccessories, buildNails, buildGearArmor, buildHandProp, GEAR_SETS_3D, HAND_PROPS_3D } from "./outfits3d.js?v=2.4.92";
+import { remoteLookahead } from "./live.js?v=2.4.92"; // 2.4.23: network target smoothing for remote figures
+import { createLifeState, computeIdleLife, pickWanderTarget, nextWanderDwell, LIFE_BONE_NAMES } from "./avatarLife.js?v=2.4.92"; // 2.4.58: idle life + wandering (pure math; FK-verified on the real GLB)
 
 /* Summer's wardrobe catalogue (2.4.14, moved to module scope in 2.4.19):
    high-class goth emo princess — 6 gowns, 5 shoes, 5 makeup, 6 hairstyles,
@@ -422,22 +422,27 @@ const ROOM_ORDER = ["bedroom", "living", "kitchen", "bathroom", "ritual", "salon
 const Z_BACK = -4, Z_FRONT = 3.4, WALL_H = 3.4, HALL_Z = 1.9;
 
 export const SPOTS = {
-  bed:            { room: "bedroom",  x: -12.35, z: -2.2, pose: "lie", y: 0.66 },
+  // 2.4.92: every seated/lying spot re-measured against her real GLB
+  // (butt underside 0.7414 above her feet, sit drop 0.42 — see
+  // SEAT_MATH below). y = seatTop - 0.3214 (minus a hair of cushion
+  // give on soft seats), so her body rests ON the furniture. Lie
+  // spots carry their recline; y puts her back on the surface.
+  bed:            { room: "bedroom",  x: -12.35, z: -2.2, pose: "lie", y: 0.57, recline: 0.12 },
   bedside:        { room: "bedroom",  x: -9.7,  z: -1.3 },
   nightstand:     { room: "bedroom",  x: -9.9,  z: -2.55 },
   vanity:         { room: "bedroom",  x: -7.4,  z: -2.55, pose: "art" },
   bedroom_center: { room: "bedroom",  x: -10.2, z: 0.7 },
-  couch:          { room: "living",   x: -3.44, z: 0.27, pose: "sit", y: 0.18, heading: 2.96 },
+  couch:          { room: "living",   x: -3.44, z: 0.27, pose: "sit", y: 0.14, heading: 2.96 },
   tv:             { room: "living",   x: -4.6,  z: -2.5 },
   stereo:         { room: "living",   x: -4.9,  z: -2.1, pose: "dance" },
   rug:            { room: "living",   x: -1.2,  z: -1.0, pose: "dance" },
-  pc:             { room: "living",   x: 2.0,   z: -2.75, pose: "type", y: 0.14, heading: Math.PI },
+  pc:             { room: "living",   x: 2.0,   z: -2.62, pose: "type", y: 0.16, heading: Math.PI },
   living_center:  { room: "living",   x: -0.6,  z: 0.9 },
   coffee:         { room: "kitchen",  x: 7.5,   z: -2.55 },
   fridge:         { room: "kitchen",  x: 9.0,   z: -2.5 },
   counter:        { room: "kitchen",  x: 5.6,   z: -2.55 },
-  kitchen_table:  { room: "kitchen",  x: 6.05,  z: 0.2, pose: "coffee", y: 0.17, heading: Math.PI / 2 },
-  tub:            { room: "bathroom", x: 11.3,  z: -3.25, pose: "bath", y: 0.12, heading: Math.PI / 2 },
+  kitchen_table:  { room: "kitchen",  x: 6.05,  z: 0.2, pose: "coffee", y: 0.26, heading: Math.PI / 2 },
+  tub:            { room: "bathroom", x: 11.3,  z: -3.25, pose: "bath", y: 0.21, heading: Math.PI / 2 },
   sink:           { room: "bathroom", x: 14.1,  z: -2.65 },
   bath_center:    { room: "bathroom", x: 12.5,  z: 0.7 },
   yard_center:    { room: "yard",     x: 6.65,  z: 5.35 },
@@ -445,13 +450,13 @@ export const SPOTS = {
   flowers:        { room: "yard",     x: 5.3,   z: 5.6, pose: "water" },
   window:         { room: "bedroom",  x: -12.6, z: 0.9, pose: "window" },
   gate:           { room: "kitchen",  x: 6.65,  z: 2.6 },
-  bench:          { room: "yard",     x: 5.0,   z: 7.02, pose: "sit", y: 0.12, heading: 0 },
-  sakura:         { room: "yard",     x: 7.0,   z: 6.4, pose: "read", y: -0.31, heading: 0 },
-  hammock:        { room: "yard",     x: 7.8,   z: 6.85, pose: "lie", y: 0.5, heading: Math.PI / 2 },
+  bench:          { room: "yard",     x: 5.0,   z: 7.15, pose: "sit", y: 0.17, heading: Math.PI },
+  sakura:         { room: "yard",     x: 7.0,   z: 6.4, pose: "crossleg", y: -0.21, heading: 0 },
+  hammock:        { room: "yard",     x: 7.8,   z: 6.85, pose: "lie", y: 0.33, heading: Math.PI / 2, recline: 0.14 },
   bamboo:         { room: "yard",     x: 9.6,   z: 4.4, pose: "pond" },
   ritual_center:  { room: "ritual",   x: 17.75, z: 0.7 },
   altar:          { room: "ritual",   x: 17.75, z: -2.3, pose: "art" },
-  ritual_rug:     { room: "ritual",   x: 17.75, z: -0.4, pose: "crossleg", y: -0.23, heading: 0 },
+  ritual_rug:     { room: "ritual",   x: 17.75, z: -0.4, pose: "crossleg", y: -0.21, heading: 0 },
   ritual_mirror:  { room: "ritual",   x: 19.4,  z: -2.6 },
   staff:          { room: "ritual",   x: 15.7,  z: -3.2, pose: "art" },
   // Skate park spots (2.4.20) — the park floor is z 8.2..17, x 3..11.
@@ -463,32 +468,33 @@ export const SPOTS = {
   builder_center: { room: "builder",  x: 7.0,   z: 22.0 },
   // Beach & Pool spots (2.4.79) — sand z 26.5..32.6, ocean z 32.6..36.
   beach_center:   { room: "beach",    x: 7.0,   z: 29.6 },
-  towel:          { room: "beach",    x: 5.7,   z: 30.7, pose: "lie", y: 0.02 },
+  towel:          { room: "beach",    x: 5.7,   z: 30.7, pose: "lie", y: -0.03, recline: 0.05 },
   shore:          { room: "beach",    x: 8.4,   z: 32.1 },
   surf:           { room: "beach",    x: 7.6,   z: 34.1 },
   pool:           { room: "beach",    x: 3.9,   z: 29.9, pose: "swim", y: -0.05 },
   pool_deck:      { room: "beach",    x: 3.9,   z: 28.1 },
+  pool_edge:      { room: "beach",    x: 3.9,   z: 28.32, pose: "sit", y: -0.14, heading: 0 },
   // Beach chill spots (2.4.80): barista bar, 420 smoking section,
   // stargazing towels — east side of her beach.
-  barista_bar:    { room: "beach",    x: 9.9,   z: 29.05, pose: "coffee", y: 0.24, heading: Math.PI },
-  smoke_lounge:   { room: "beach",    x: 10.2,  z: 30.72, pose: "sit", y: -0.045, heading: 0 },
-  stargaze:       { room: "beach",    x: 9.6,   z: 31.9, pose: "lie", y: 0.02 },
+  barista_bar:    { room: "beach",    x: 9.9,   z: 29.05, pose: "coffee", y: 0.33, heading: Math.PI },
+  smoke_lounge:   { room: "beach",    x: 10.2,  z: 30.88, pose: "sit", y: 0.12, heading: 0 },
+  stargaze:       { room: "beach",    x: 9.6,   z: 31.9, pose: "lie", y: -0.03, recline: 0.05 },
   // Salon spots (2.4.79).
-  salon_chair:    { room: "salon",    x: 23.2,  z: -2.45, pose: "sit", y: 0.27, heading: 0 },
-  salon_nails:    { room: "salon",    x: 21.7,  z: -3.02, pose: "art", heading: Math.PI },
+  salon_chair:    { room: "salon",    x: 23.2,  z: -2.61, pose: "sit", y: 0.36, heading: 0 },
+  salon_nails:    { room: "salon",    x: 21.7,  z: -2.92, pose: "sit", y: 0.21, heading: Math.PI },
   salon_center:   { room: "salon",    x: 23.2,  z: 0.7 },
   // Garden spots (2.4.80) — beds z 28..32, path down the middle.
   garden_center:  { room: "garden",   x: 16.0,  z: 30.0 },
   garden_path:    { room: "garden",   x: 16.0,  z: 28.2 },
   mushroom_beds:  { room: "garden",   x: 14.6,  z: 30.2, pose: "water" },
   herb_rows:      { room: "garden",   x: 17.4,  z: 30.2, pose: "water" },
-  garden_bench:   { room: "garden",   x: 16.0,  z: 32.08, pose: "sit", y: 0.10, heading: 0 },
+  garden_bench:   { room: "garden",   x: 16.0,  z: 32.27, pose: "sit", y: 0.18, heading: Math.PI },
   // Upstairs spots (2.4.89) — y in a spot is the pose height above
   // its floor; spotFloorY adds the floor itself.
   stairs_bottom:  { room: "living",   x: 3.6,   z: 1.9 },
   stairs_top:     { room: "upstairs_lounge", x: -1.0, z: 1.9 },
   lounge_center:  { room: "upstairs_lounge", x: -1.0, z: 0.9 },
-  lounge_couch:   { room: "upstairs_lounge", x: -3.44, z: 0.27, pose: "sit", y: 0.18, heading: 2.96 },
+  lounge_couch:   { room: "upstairs_lounge", x: -3.44, z: -0.75, pose: "sit", y: 0.16, heading: 0 },
   lounge_rug:     { room: "upstairs_lounge", x: 0.8,  z: -1.2, pose: "dance" },
   lounge_window:  { room: "upstairs_lounge", x: 2.6,  z: 2.4, pose: "window" },
   studio_center:  { room: "wardrobe_studio", x: -10.2, z: 0.7 },
@@ -496,13 +502,13 @@ export const SPOTS = {
   studio_vanity:  { room: "wardrobe_studio", x: -7.6,  z: -2.5, pose: "art" },
   dress_form:     { room: "wardrobe_studio", x: -9.8,  z: -1.4, pose: "art" },
   nook_center:    { room: "upstairs_nook", x: 7.0,  z: 0.7 },
-  reading_chair:  { room: "upstairs_nook", x: 8.7,  z: -2.1, pose: "read", y: 0.15, heading: 0 },
-  daybed:         { room: "upstairs_nook", x: 5.5,  z: -2.3, pose: "lie", y: 0.5, heading: Math.PI / 2 },
+  reading_chair:  { room: "upstairs_nook", x: 8.7,  z: -2.62, pose: "read", y: 0.17, heading: 0 },
+  daybed:         { room: "upstairs_nook", x: 6.12,  z: -3.05, pose: "lie", y: 0.43, heading: Math.PI / 2, recline: 0.12 },
   future_center:  { room: "future_room", x: 12.5, z: 0.7 },
   // Bigger yard (2.4.89): west + east terraces.
   west_terrace:   { room: "yard",     x: 2.8,   z: 5.8 },
   east_terrace:   { room: "yard",     x: 11.1,  z: 5.8 },
-  terrace_bench:  { room: "yard",     x: 11.1,  z: 7.0, pose: "sit", y: 0.12, heading: 0 }
+  terrace_bench:  { room: "yard",     x: 11.1,  z: 7.15, pose: "sit", y: 0.20, heading: Math.PI }
 };
 export const ROOM_SPOTS = {
   bedroom: ["bedside", "vanity", "nightstand", "bedroom_center", "bed", "window"],
@@ -513,7 +519,7 @@ export const ROOM_SPOTS = {
   ritual: ["ritual_center", "altar", "ritual_rug", "ritual_mirror", "staff"],
   park: ["park_center", "halfpipe", "rail", "bowl", "ramp"],
   builder: ["builder_center"],
-  beach: ["beach_center", "towel", "shore", "surf", "pool", "pool_deck", "barista_bar", "smoke_lounge", "stargaze"],
+  beach: ["beach_center", "towel", "shore", "surf", "pool", "pool_deck", "pool_edge", "barista_bar", "smoke_lounge", "stargaze"],
   salon: ["salon_chair", "salon_nails", "salon_center"],
   garden: ["garden_center", "garden_path", "mushroom_beds", "herb_rows", "garden_bench"],
   wardrobe_studio: ["studio_center", "wardrobe_rack", "studio_vanity", "dress_form"],
@@ -833,19 +839,82 @@ class BillboardAvatar {
     } else this.tex.needsUpdate = true;
     if (canvas.width && canvas.height) this.width = this.height * (canvas.width / canvas.height);
   }
-  /* pose: {mode:'idle'|'walk'|'dance'|'sit'|'lie'|'bath'|'talk'|'art'|..., moveDir, brightness} */
+  /* pose: {mode (bone pose), bodyMode (stand|sit|lie|bath|crossleg|swim),
+     recline, moveDir, brightness, heading} — 2.4.92: the spot's body
+     owns the transform; the bone pose only flavours the sway. */
+  // 2.4.92: anchor her halo to her real head top, in world space.
+  // Centre = head top + head-axis × (clearance + bob); the ring
+  // plane stays perpendicular to the head axis with the style's
+  // tilt, so it floats clear of her hair in every pose — lying,
+  // the axis points past her head toward the pillow end and the
+  // ring stands around it, never across her face.
+  anchorHalo(t) {
+    const halo = this._haloGroup;
+    if (!halo) return;
+    halo.visible = true;
+    const V = THREE.Vector3;
+    const headTop = new V(), axis = new V(), headPos = new V();
+    if (this.rigged && this._haloHead) {
+      const head = this._haloHead;
+      head.updateWorldMatrix(true, false);
+      headPos.setFromMatrixPosition(head.matrixWorld);
+      headTop.set(HALO_HEAD_TOP_LOCAL[0], HALO_HEAD_TOP_LOCAL[1], HALO_HEAD_TOP_LOCAL[2]);
+      head.localToWorld(headTop);
+      axis.subVectors(headTop, headPos);
+    } else {
+      // Stiff stand-in (no rig): her head top is the model origin
+      // plus her height along the model's up axis.
+      this.model.updateWorldMatrix(true, false);
+      headTop.set(0, this.height, 0.02);
+      this.model.localToWorld(headTop);
+      const e = this.model.matrixWorld.elements;
+      axis.set(e[1], e[5], e[9]);
+    }
+    if (axis.lengthSq() < 1e-8) axis.set(0, 1, 0); else axis.normalize();
+    const bobAmp = halo.userData.bob ? 0.012 : 0.005;
+    // Lying, the ring stands around her crown — push it further
+    // past her head so its low edge clears the pillow instead of
+    // dipping into it.
+    const clearance = HALO_CLEARANCE + 0.14 * (1 - Math.abs(axis.y)) + Math.sin(t * 1.9) * bobAmp;
+    const pos = headTop.addScaledVector(axis, clearance);
+    const qAlign = new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), axis);
+    const tilt = halo.userData.tilt || 0.15;
+    const qTilt = new THREE.Quaternion().setFromAxisAngle(new V(1, 0, 0), tilt)
+      .multiply(new THREE.Quaternion().setFromAxisAngle(new V(0, 0, 1), tilt * 0.35));
+    const qSway = new THREE.Quaternion().setFromAxisAngle(new V(0, 1, 0), Math.sin(t * 0.7) * 0.12);
+    const qWorld = qAlign.multiply(qSway).multiply(qTilt);
+    // The halo's parent is her root (translation only in practice);
+    // convert properly so any root transform stays correct.
+    this.object3d.updateWorldMatrix(true, false);
+    halo.position.copy(this.object3d.worldToLocal(pos.clone()));
+    const parentQ = new THREE.Quaternion();
+    this.object3d.getWorldQuaternion(parentQ);
+    halo.quaternion.copy(parentQ.invert().multiply(qWorld));
+  }
+
   update(dt, t, camera, pose) {
     const o = this.object3d, b = this.body, p = this.pivot;
+    const body = pose.bodyMode || bodyModeOf(pose.mode);
     // yaw toward the camera, smoothly (cylindrical billboard — stays upright)
     const dx = camera.position.x - o.position.x, dz = camera.position.z - o.position.z;
     let want = Math.atan2(dx, dz);
     // 2.4.85: seated/bathing she faces the furniture's way, not the
     // camera — billboarding while seated twisted her against the seat.
-    if ((pose.mode === "sit" || pose.mode === "bath" || pose.mode === "crossleg") && Number.isFinite(pose.heading)) want = pose.heading;
+    // 2.4.92: every seated body faces its heading (read/coffee/type/
+    // cuddleSit included — they used to billboard against the chair).
+    if ((body === "sit" || body === "bath" || body === "crossleg") && Number.isFinite(pose.heading)) want = pose.heading;
     let d = want - this.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
     this.yaw += d * Math.min(1, dt * 6);
     let sx = 1, sy = 1, y = 0, rz = 0, rx = 0, shadowA = 1, yawLock = false;
-    const m = pose.mode;
+    // 2.4.92: the transform row follows the BODY; standing, the bone
+    // pose flavours it (dance sway, art lean...). Seated, the row is
+    // the seated variant of the bone pose when there is one.
+    const m = body === "lie" ? "lie"
+      : body === "bath" ? "bath"
+      : body === "crossleg" ? "crossleg"
+      : body === "swim" ? "swim"
+      : body === "sit" ? (["read", "coffee", "type"].includes(pose.mode) ? pose.mode : "sit")
+      : pose.mode;
     if (m === "walk") {
       y = Math.abs(Math.sin(t * 9)) * 0.06;
       rz = Math.sin(t * 9) * 0.035;
@@ -885,8 +954,10 @@ class BillboardAvatar {
     if (yawLock) {
       // lying on her back, head toward the spot's heading end (bed:
       // headboard; hammock: along the ropes). Yaw first, then pitch.
+      // 2.4.92: the recline is the spot's (bed/daybed propped on the
+      // pillow, towels flat) instead of one fixed tilt everywhere.
       p.rotation.order = "YXZ";
-      p.rotation.set(-Math.PI / 2 + 0.18, pose.heading || 0, 0);
+      p.rotation.set(-Math.PI / 2 + (pose.recline != null ? pose.recline : 0.18), pose.heading || 0, 0);
       b.position.set(0, 0, 0);
       b.scale.set(this.width * 0.92, this.height * 0.92 * (1 + Math.sin(t * 1.2) * 0.006), 1);
     } else {
@@ -947,8 +1018,12 @@ const POSE_BONES = {
   bath: {
     // 2.4.87: arms rest ON the tub rim — out, slightly forward,
     // elbows soft, wrists draped — not straight sticks at 0.7.
-    L_Thigh: [{ axis: [0, 0, -1], angle: 0.55 }], R_Thigh: [{ axis: [0, 0, -1], angle: 0.55 }],
-    L_Calf: [{ axis: [0, 0, 1], angle: 0.55 }], R_Calf: [{ axis: [0, 0, 1], angle: 0.55 }],
+    // 2.4.92: knees-up bath legs (thigh 1.65 / calf fold 2.05) —
+    // the old 0.55/0.55 put her feet through the tub floor; now
+    // her knees rise out of the water and her feet plant on the
+    // tub floor (FK in test-poses-2.4.92.js).
+    L_Thigh: [{ axis: [0, 0, -1], angle: 1.65 }], R_Thigh: [{ axis: [0, 0, -1], angle: 1.65 }],
+    L_Calf: [{ axis: [0, 0, 1], angle: 2.05 }], R_Calf: [{ axis: [0, 0, 1], angle: 2.05 }],
     Spine02: [{ axis: [0, 0, -1], angle: 0.12 }], Head: [{ axis: [-0.5, 0, -0.87], angle: 0.1 }],
     R_Upperarm: [{ axis: [-1, 0, 0], angle: 0.62, osc: { amp: 0.04, speed: 1.3 } }, { axis: [0, 0, -1], angle: 0.22 }],
     L_Upperarm: [{ axis: [1, 0, 0], angle: 0.68, osc: { amp: 0.04, speed: 1.1 } }, { axis: [0, 0, -1], angle: 0.18 }],
@@ -1111,7 +1186,10 @@ const POSE_BONES = {
     Spine02: [{ axis: [0, 0, -1], angle: 0.15 }],
     Head: [{ axis: [-0.5, 0, -0.87], angle: 0.35 }]
   },
-  type: {
+  type: { ...HER_LEG_SIT,
+    // 2.4.92: type never had leg bends — at the PC her straight
+    // legs went through the chair and the floor while the body
+    // drop lowered her. Same sit legs as read/coffee now.
     R_Upperarm: [{ axis: [0, 0, -1], angle: 0.6 }],
     L_Upperarm: [{ axis: [0, 0, -1], angle: 0.6 }],
     R_Forearm: [{ axis: [0, 0, -1], angle: 0.8 }],
@@ -1275,6 +1353,104 @@ const POSE_BONES = {
   }
 };
 const POSE_BONE_NAMES = [...new Set(Object.values(POSE_BONES).flatMap((m) => Object.keys(m)))];
+
+/* ---- 2.4.92: pose families + seat math (Tony: halo in her head,
+   she lays on the floor after wardrobe, she stands on the bed,
+   the salon chair hides her) ----
+   Root cause of the whole class: ONE mode string drove both her
+   body placement (standing / seated drop / lying pivot) and her
+   bone pose, and a temporary pose override replaced it wholesale.
+   "cuddleLie" had lie bones but no lie body, so she stood on the
+   bed; "art" at the salon chair replaced "sit", so she stood in
+   the chair; a stale 5-minute "lie" override survived the walk
+   to her vanity after a wardrobe pick, so she lay on the floor.
+   Now the spot owns her BODY (stand / sit / lie / bath /
+   crossleg / swim) and a pose override only layers its bones on
+   top: seated, she keeps her seat and gains the override's arms;
+   standing, a seated pose lends its arms only; a lie override at
+   a standing spot is stale and ignored. goToSpot also clears the
+   override on departure (app flows re-set it right after). */
+export const SEAT_MATH = {
+  // Measured on aimmianna-rigged-nodraco.glb (bind pose, skinned
+  // vertices; world units at her 1.81 height, scene scale 1.8501):
+  buttY: 0.7414,      // buttock underside above her feet
+  pelvisY: 0.8815,    // Pelvis bone height
+  thighJointY: 0.8236,
+  thighLen: 0.3475, calfLen: 0.3554,
+  sitDrop: 0.42,      // body drop while seated (Billboard + model)
+  crosslegDrop: 0.5,
+  headTopAboveBone: 0.3924, // world units (0.2133 GLB units)
+  // seated: buttWorld = spotY - sitDrop + buttY = spotY + 0.3214
+  seatOffset: 0.3214,
+  // lying back at the hips = spotY + 0.842*sin(recline) + 0.03*cos(recline)
+  lieBackOffset: (recline) => 0.842 * Math.sin(recline) + 0.03 * Math.cos(recline)
+};
+export const POSE_FAMILIES = {
+  lie: "lie", cuddleLie: "lie",
+  sit: "sit", cuddleSit: "sit", read: "sit", coffee: "sit", type: "sit",
+  bath: "bath", crossleg: "crossleg", swim: "swim"
+};
+export function poseFamily(mode) { return POSE_FAMILIES[mode] || "stand"; }
+export function bodyModeOf(mode) {
+  const f = poseFamily(mode);
+  return f === "stand" ? "stand" : f;
+}
+// resolvePose(spotPose, override, opts) -> { bodyMode, boneMode }
+// spotPose is the furniture's pose (her.pose); override is the
+// temporary pose (setPose). opts: { walking, skate, surf, stereo,
+// talking, activity }. Pure — harness-tested in test-poses-2.4.92.js.
+export function resolvePose(spotPose, override, opts) {
+  const o = opts || {};
+  if (o.walking) return { bodyMode: "stand", boneMode: o.skate ? "skate" : "walk" };
+  const spotBody = bodyModeOf(spotPose);
+  const seatedBody = spotBody === "sit" || spotBody === "lie" || spotBody === "bath" || spotBody === "crossleg" || spotBody === "swim";
+  if (override) {
+    const oFam = poseFamily(override);
+    if (seatedBody) {
+      // The furniture owns her body. A same-family override also
+      // owns the body variant (cuddleLie lies, read leans); any
+      // other override layers its upper body over the seat.
+      if (oFam === spotBody) return { bodyMode: spotBody, boneMode: override };
+      if (spotBody === "swim") return { bodyMode: "swim", boneMode: "swim" };
+      return { bodyMode: spotBody, boneMode: override };
+    }
+    // Standing spot: a lie override here is stale (it belonged to
+    // the bed/towel she just left) — never lay her on the floor.
+    if (oFam === "lie") return { bodyMode: "stand", boneMode: spotPose || o.activity || "idle" };
+    if (oFam === "swim") return { bodyMode: "stand", boneMode: spotPose || o.activity || "idle" };
+    return { bodyMode: "stand", boneMode: override };
+  }
+  if (o.surf) return { bodyMode: "stand", boneMode: "surf" };
+  if (o.skate) return { bodyMode: "stand", boneMode: "skate" };
+  if (seatedBody) return { bodyMode: spotBody, boneMode: spotPose };
+  if (o.stereo) return { bodyMode: "stand", boneMode: "dance" };
+  if (o.talking) return { bodyMode: "stand", boneMode: "talk" };
+  return { bodyMode: "stand", boneMode: spotPose || o.activity || "idle" };
+}
+// effectivePoseBones(boneMode, bodyMode) -> merged bone turns.
+// The body family contributes the legs (and the lie/bath base);
+// the bone pose contributes everything else. Standing, a seated
+// bone pose lends arms only — its leg bends are stripped so she
+// never chair-sits on air at the counter.
+const LEG_BONES = new Set(["L_Thigh", "R_Thigh", "L_Calf", "R_Calf"]);
+export function effectivePoseBones(boneMode, bodyMode) {
+  const bone = POSE_BONES[boneMode] || null;
+  if (bodyMode === "stand" || bodyMode === "swim") {
+    if (!bone) return null;
+    if (bodyMode === "swim") return POSE_BONES.swim || bone;
+    if (poseFamily(boneMode) === "stand") return bone;
+    const out = {};
+    for (const [name, turns] of Object.entries(bone)) if (!LEG_BONES.has(name)) out[name] = turns;
+    return Object.keys(out).length ? out : null;
+  }
+  const base = POSE_BONES[bodyMode] || null;
+  if (!base && !bone) return null;
+  const out = {};
+  if (base) for (const [name, turns] of Object.entries(base)) if (LEG_BONES.has(name)) out[name] = turns;
+  if (bone) for (const [name, turns] of Object.entries(bone)) if (!LEG_BONES.has(name)) out[name] = turns;
+  if (!bone && base) for (const [name, turns] of Object.entries(base)) if (!LEG_BONES.has(name)) out[name] = turns;
+  return Object.keys(out).length ? out : null;
+}
 
 /* ---- Tony's join poses (2.4.75) ----
    Tony: "when she wants me to sit down on the couch or go drink coffee
@@ -1599,6 +1775,19 @@ function buildWingPair(style) {
   group.userData.wings = group.children.slice();
   return group;
 }
+/* 2.4.92 — her halo, measured properly (Tony: the ring sat across
+   her head/face). The 2.4.88 lift was in Head-bone LOCAL units
+   along a bone axis that points 30° forward and is twisted, so
+   "up 0.29" landed up-and-forward with the ring plane ~40° off
+   horizontal and its low edge inside her hair (head top is
+   0.2133 GLB units above the Head bone; the ring's lowest point
+   sat at 0.200). The halo is now built in WORLD units and
+   anchored every frame to her real head top: centre = head top
+   + head-axis × clearance, plane perpendicular to the head axis
+   with the style's tilt — clear of her hair standing, sitting,
+   lying, dancing and walking, by construction. */
+const HALO_HEAD_TOP_LOCAL = [-0.10175, 0.18525, 0.02854]; // GLB units, Head-bone local (measured, bind pose)
+const HALO_CLEARANCE = 0.10; // world units above her hair
 function buildHalo(style) {
   const group = new THREE.Group();
   group.name = "HerHalo";
@@ -1606,27 +1795,30 @@ function buildHalo(style) {
     color: style.color, roughness: 0.35, metalness: style.neon ? 0 : 0.65,
     emissive: style.glow, emissiveIntensity: style.neon ? 1.4 : 0.55
   });
+  const R = 0.176; // world units — wider than her hair at halo height
   const rings = style.rings || 1;
   for (let i = 0; i < rings; i++) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.085 - i * 0.016, 0.0085, 10, 36), mat);
-    ring.rotation.x = Math.PI / 2 - (style.tilt || 0.15);
-    ring.position.y = i * 0.035;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(R - i * 0.03, 0.0175, 10, 36), mat);
+    ring.rotation.x = Math.PI / 2; // flat; the style tilt rides the group
+    ring.position.y = i * 0.074;
     group.add(ring);
   }
   if (style.spikes) {
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2;
-      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.006, 0.024, 6), mat);
-      spike.position.set(Math.cos(a) * 0.085, 0.012, Math.sin(a) * 0.085);
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.011, 0.044, 6), mat);
+      spike.position.set(Math.cos(a) * R, 0.022, Math.sin(a) * R);
       group.add(spike);
     }
   }
   if (style.moon) {
-    const moon = new THREE.Mesh(new THREE.SphereGeometry(0.016, 12, 10), mat);
-    moon.position.set(0.085, 0.01, 0);
+    const moon = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10), mat);
+    moon.position.set(R, 0.018, 0);
     group.add(moon);
   }
   group.userData.bob = !!style.bob;
+  group.userData.tilt = style.tilt || 0.15;
+  group.userData.ringR = R;
   return group;
 }
 
@@ -1643,9 +1835,9 @@ class BuiltInAvatar extends BillboardAvatar {
     // group must come out before the new one goes in.
     this.modelFailed = false;
     try {
-      const { GLTFLoader } = await import("./vendor/loaders/GLTFLoader.js?v=2.4.91");
+      const { GLTFLoader } = await import("./vendor/loaders/GLTFLoader.js?v=2.4.92");
       // 2.4.24: models are Draco-compressed — the decoder lives in vendor/draco/.
-      const { DRACOLoader } = await import("./vendor/loaders/DRACOLoader.js?v=2.4.91");
+      const { DRACOLoader } = await import("./vendor/loaders/DRACOLoader.js?v=2.4.92");
       const dracoLoader = new DRACOLoader();
       dracoLoader.setDecoderPath("./vendor/draco/");
       const loader = new GLTFLoader();
@@ -1953,17 +2145,11 @@ class BuiltInAvatar extends BillboardAvatar {
     }
     if (haloStyle && haloStyle.id !== "none") {
       this._haloGroup = buildHalo(haloStyle);
-      const head = scene.getObjectByName("Head");
-      // 2.4.88: halo floats ABOVE her head (Tony: "halo in her
-      // head"). Measured on her GLB: head top is 0.234 above the
-      // Head bone; the old 0.17 sat inside her hair. Base lift
-      // 0.29 leaves clear air; strongly tilted rings dip ~0.04 on
-      // the low side, so they ride higher still. The gentle bob
-      // (±0.012) never sinks it back into her hair.
-      const lift = (haloStyle.tilt || 0) >= 0.4 ? 0.335 : 0.29;
-      if (head) { this._haloGroup.position.set(0, lift, 0.01); head.add(this._haloGroup); }
-      else { this._haloGroup.position.set(0.006, 1.05, 0.05); scene.add(this._haloGroup); }
-      this._haloBaseY = this._haloGroup.position.y;
+      // 2.4.92: the halo rides her head top in world space (see
+      // anchorHalo in update) — parented to her root, never to the
+      // twisted Head bone, so no pose can drag it into her hair.
+      this._haloHead = scene.getObjectByName("Head") || null;
+      this.object3d.add(this._haloGroup);
     }
   }
 
@@ -2151,8 +2337,10 @@ class BuiltInAvatar extends BillboardAvatar {
   get activePicks() { return this.model?.visible ? this.modelParts : [this.body]; }
   get representation() { return this.model?.visible ? "model" : this.modelFailed ? "fallback" : "portrait"; }
 
-  applyPoseBones(mode, dt, t) {
-    const target = POSE_BONES[mode];
+  applyPoseBones(mode, dt, t, bodyMode) {
+    // 2.4.92: merged turns — the body family owns the legs, the
+    // bone pose owns the rest (see effectivePoseBones).
+    const target = effectivePoseBones(mode, bodyMode || bodyModeOf(mode));
     const want = target ? 1 : 0;
     this._poseWeight += (want - this._poseWeight) * Math.min(1, dt * 6);
     if (!target || this._poseWeight < 0.02) return;
@@ -2188,8 +2376,9 @@ class BuiltInAvatar extends BillboardAvatar {
 
   update(dt, t, camera, pose) {
     super.update(dt, t, camera, pose);
-    if (!this.model?.visible) return;
+    if (!this.model?.visible) { if (this._haloGroup) this._haloGroup.visible = false; return; }
     const mode = pose.mode;
+    const bodyMode = pose.bodyMode || bodyModeOf(mode);
     if (this.mixer) {
       const walking = mode === "walk";
       this.playMotion(walking ? "walk" : "idle");
@@ -2225,7 +2414,7 @@ class BuiltInAvatar extends BillboardAvatar {
         if (!prev) this._procPrev.set(name, { base: bone.quaternion.clone(), post: bone.quaternion.clone() });
         else prev.base.copy(bone.quaternion);
       }
-      this.applyPoseBones(mode, dt, t);
+      this.applyPoseBones(mode, dt, t, bodyMode);
       this.applyIdleLife(mode, dt, t, !!pose.talking);
       // Natural-range clamp: head/neck may turn like a person's,
       // never swivel. Deviation from this frame's clip pose is
@@ -2243,8 +2432,11 @@ class BuiltInAvatar extends BillboardAvatar {
         const prev = this._procPrev.get(name);
         if (prev) prev.post.copy(bone.quaternion);
       }
-      if (mode !== "lie") {
-        const seated = mode === "sit" || mode === "bath" || mode === "crossleg" || mode === "read" || mode === "coffee" || mode === "type";
+      if (bodyMode !== "lie") {
+        // 2.4.92: seated she faces the furniture's heading in every
+        // seated body (cuddleSit included); standing she faces the
+        // camera like her billboard.
+        const seated = bodyMode === "sit" || bodyMode === "bath" || bodyMode === "crossleg";
         const target = (walking || (seated && Number.isFinite(pose.heading))) ? pose.heading : this.yaw;
         if (!Number.isFinite(this.modelYaw)) this.modelYaw = this.yaw;
         const delta = Math.atan2(Math.sin(target - this.modelYaw), Math.cos(target - this.modelYaw));
@@ -2260,19 +2452,17 @@ class BuiltInAvatar extends BillboardAvatar {
       this.model.position.y = 0;
       this.model.rotation.set(0, 0, 0);
     }
-    if (mode === "lie") {
+    if (bodyMode === "lie") {
       this.model.rotation.set(0, 0, 0);
       this.model.position.y = 0.05;
       this.model.position.z = 0.12;
       this.model.scale.setScalar(0.9);
-    } else if (mode === "bath") {
+    } else if (bodyMode === "bath") {
       this.model.position.y = -0.4;
-    } else if (mode === "sit") {
-      this.model.rotation.x = -0.08;
-    } else if (mode === "crossleg") {
+    } else if (bodyMode === "sit") {
+      this.model.rotation.x = (mode === "read" || mode === "coffee" || mode === "type") ? -0.06 : -0.08;
+    } else if (bodyMode === "crossleg") {
       this.model.rotation.x = -0.12;
-    } else if (mode === "read" || mode === "coffee" || mode === "type") {
-      this.model.rotation.x = -0.06;
     }
     for (const mesh of this.modelParts) mesh.material.emissiveIntensity = 0.52 * (pose.brightness ?? 1);
     // 2.4.87: her wings breathe and her halo floats — a slow sway
@@ -2284,11 +2474,7 @@ class BuiltInAvatar extends BillboardAvatar {
       if (wings[0]) wings[0].rotation.z = sway;
       if (wings[1]) wings[1].rotation.z = -sway;
     }
-    if (this._haloGroup) {
-      const bobAmp = this._haloGroup.userData.bob ? 0.012 : 0.005;
-      this._haloGroup.position.y = (this._haloBaseY ??= this._haloGroup.position.y) + Math.sin(t * 1.9) * bobAmp;
-      this._haloGroup.rotation.y = Math.sin(t * 0.7) * 0.12;
-    }
+    if (this._haloGroup) this.anchorHalo(t);
     // 2.4.89: sparkle/glint animation — studs, gems, chains and
     // glamour shards catch the light as she moves. Each glint
     // mesh carries a phase; its material's emissive breathes.
@@ -2541,11 +2727,14 @@ export function createWorld(opts) {
     // ---- lounge: big couch, rug, coffee table, bookshelf, lamp
     const loungeG = new THREE.Group(); upGroup.add(loungeG);
     box(2.6, 0.42, 0.95, mat.velvet, -3.44, F2 + 0.21, -0.55, loungeG);
+    // 2.4.92: a seat cushion (top F2+0.50) — she sat sunk into the
+    // bare base top before, and her old spot was on the coffee table.
+    box(2.4, 0.1, 0.8, mat.velvetRed, -3.44, F2 + 0.45, -0.55, loungeG);
     box(2.6, 0.55, 0.22, mat.velvet, -3.44, F2 + 0.6, -0.98, loungeG);
     box(0.24, 0.6, 0.95, mat.velvet, -4.62, F2 + 0.3, -0.55, loungeG);
     box(0.24, 0.6, 0.95, mat.velvet, -2.26, F2 + 0.3, -0.55, loungeG);
-    box(0.6, 0.16, 0.5, mat.pillow, -4.0, F2 + 0.5, -0.6, loungeG);
-    box(0.6, 0.16, 0.5, mat.velvetRed, -2.9, F2 + 0.5, -0.6, loungeG);
+    box(0.6, 0.16, 0.5, mat.pillow, -4.0, F2 + 0.58, -0.6, loungeG);
+    box(0.6, 0.16, 0.5, mat.velvetRed, -2.9, F2 + 0.58, -0.6, loungeG);
     const loungeRug = new THREE.Mesh(new THREE.CircleGeometry(1.5, 28), mat.rug);
     loungeRug.rotation.x = -Math.PI / 2; loungeRug.position.set(-1.2, F2 + 0.01, 0.2); loungeG.add(loungeRug);
     box(1.3, 0.08, 0.6, mat.darkWood, -3.44, F2 + 0.32, 0.55, loungeG);
@@ -2576,7 +2765,12 @@ export function createWorld(opts) {
     const nookG = new THREE.Group(); upGroup.add(nookG);
     box(0.85, 0.4, 0.8, mat.velvetRed, 8.7, F2 + 0.2, -2.55, nookG);
     box(0.85, 0.7, 0.18, mat.velvetRed, 8.7, F2 + 0.55, -2.9, nookG);
-    box(0.5, 0.14, 0.45, mat.pillow, 8.7, F2 + 0.47, -2.5, nookG);
+    // 2.4.92: a proper seat cushion (top F2+0.50) in place of the
+    // loose pillow she used to sink into.
+    box(0.7, 0.12, 0.65, mat.pillow, 8.7, F2 + 0.44, -2.55, nookG);
+    // 2.4.92: Tony's floor cushion beside her chair (his reading
+    // join used to sit him inside her chair).
+    box(0.55, 0.12, 0.55, mat.velvet, 8.0, F2 + 0.06, -2.3, nookG);
     box(1.9, 0.35, 0.95, mat.sheet, 5.5, F2 + 0.32, -2.9, nookG);
     box(1.9, 0.5, 0.15, mat.darkWood, 5.5, F2 + 0.55, -3.35, nookG);
     box(0.55, 0.14, 0.4, mat.pillow, 4.85, F2 + 0.55, -2.9, nookG);
@@ -2635,7 +2829,7 @@ export function createWorld(opts) {
   box(1.4, 0.07, 0.45, mat.wood, 11.1, 0.47, 7.1, terraceBenchG);
   box(1.4, 0.5, 0.06, mat.wood, 11.1, 0.75, 7.3, terraceBenchG);
   for (const dx of [-0.6, 0.6]) box(0.08, 0.44, 0.4, mat.darkWood, 11.1 + dx, 0.25, 7.1, terraceBenchG);
-  box(1.3, 0.06, 0.4, mat.velvet, 11.1, 0.53, 7.08, terraceBenchG);
+  box(1.3, 0.06, 0.4, mat.velvet, 11.1, 0.50, 7.08, terraceBenchG); // 2.4.92: cushion top 0.53
   tagged(terraceBenchG, "terrace_bench");
   for (const [px, pz] of [[2.2, 7.4], [11.9, 4.2]]) {
     const planter = box(0.9, 0.28, 0.45, mat.darkWood, px, 0.17, pz);
@@ -2719,7 +2913,7 @@ export function createWorld(opts) {
   box(1.4, 0.07, 0.45, mat.wood, 5.0, 0.44, 7.1, benchG);
   box(1.4, 0.5, 0.06, mat.wood, 5.0, 0.72, 7.3, benchG);
   for (const dx of [-0.6, 0.6]) box(0.08, 0.44, 0.4, mat.darkWood, 5.0 + dx, 0.22, 7.1, benchG);
-  const benchCushion = box(1.3, 0.06, 0.4, mat.velvetRed, 5.0, 0.5, 7.08, benchG);
+  const benchCushion = box(1.3, 0.06, 0.4, mat.velvetRed, 5.0, 0.47, 7.08, benchG); // 2.4.92: cushion top 0.50
   tagged(benchG, "bench");
   // Sakura trees by the koi pond — pink blossoms, petals drifting down.
   // 2.4.40: the canopy is smaller and lower than it was, and the west
@@ -3126,18 +3320,23 @@ export function createWorld(opts) {
   for (const sx of [9.9, 10.9]) {
     cyl(0.19, 0.19, 0.06, new THREE.MeshLambertMaterial({ color: 0x8a0f2e }), sx, 0.62, 29.05, 12, baristaG);
     cyl(0.035, 0.035, 0.6, mat.darkWood, sx, 0.3, 29.05, 8, baristaG);
+    // 2.4.92: foot ring at her dangling sole height (0.22)
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.014, 8, 24), mat.darkWood);
+    ring.rotation.x = Math.PI / 2; ring.position.set(sx, 0.22, 29.05); baristaG.add(ring);
   }
   tagged(baristaG, "baristabar");
   // 420 smoking section: two lounge chairs, side table, leaf sign.
   const smokeG = new THREE.Group(); scene.add(smokeG);
   function loungeChair(x, z, color) {
     const g = new THREE.Group(); g.position.set(x, 0, z); smokeG.add(g);
-    const seat = box(0.62, 0.09, 1.05, new THREE.MeshLambertMaterial({ color }), 0, 0.32, 0.12, g);
+    // 2.4.92: seat raised so her butt rests on it (top ~0.445 at
+    // the front edge where she perches) instead of sinking through.
+    const seat = box(0.62, 0.09, 1.05, new THREE.MeshLambertMaterial({ color }), 0, 0.40, 0.12, g);
     seat.rotation.x = -0.1;
-    const back = box(0.62, 0.85, 0.09, new THREE.MeshLambertMaterial({ color }), 0, 0.68, -0.48, g);
+    const back = box(0.62, 0.85, 0.09, new THREE.MeshLambertMaterial({ color }), 0, 0.76, -0.48, g);
     back.rotation.x = -0.42;
-    for (const lx of [-0.26, 0.26]) box(0.06, 0.34, 0.06, mat.darkWood, lx, 0.17, 0.55, g);
-    for (const lx of [-0.26, 0.26]) box(0.06, 0.3, 0.06, mat.darkWood, lx, 0.15, -0.32, g);
+    for (const lx of [-0.26, 0.26]) box(0.06, 0.42, 0.06, mat.darkWood, lx, 0.21, 0.55, g);
+    for (const lx of [-0.26, 0.26]) box(0.06, 0.38, 0.06, mat.darkWood, lx, 0.19, -0.32, g);
     return g;
   }
   loungeChair(10.2, 30.6, 0x2e5a3a);
@@ -3708,11 +3907,17 @@ export function createWorld(opts) {
   box(0.62, 0.85, 0.1, new THREE.MeshLambertMaterial({ color: 0x8a0f2e }), 23.2, 1.05, -2.78, salonChairG);
   cyl(0.05, 0.05, 0.55, mat.steel, 23.2, 0.3, -2.45, 10, salonChairG);
   cyl(0.3, 0.34, 0.05, mat.blackGloss, 23.2, 0.03, -2.45, 16, salonChairG);
+  // 2.4.92: armrests + a footrest — her feet rest on it (sole 0.23)
+  // instead of dangling through the chair post.
+  for (const ax of [-0.35, 0.35]) box(0.08, 0.05, 0.4, new THREE.MeshLambertMaterial({ color: 0x8a0f2e }), 23.2 + ax, 0.86, -2.5, salonChairG);
+  box(0.4, 0.04, 0.22, mat.steel, 23.2, 0.205, -2.25, salonChairG);
   const tonySalonChair = new THREE.Group(); scene.add(tonySalonChair);
   box(0.62, 0.12, 0.58, new THREE.MeshLambertMaterial({ color: 0x5a1430 }), 24.15, 0.62, -2.45, tonySalonChair);
   box(0.62, 0.85, 0.1, new THREE.MeshLambertMaterial({ color: 0x5a1430 }), 24.15, 1.05, -2.78, tonySalonChair);
   cyl(0.05, 0.05, 0.55, mat.steel, 24.15, 0.3, -2.45, 10, tonySalonChair);
   cyl(0.3, 0.34, 0.05, mat.blackGloss, 24.15, 0.03, -2.45, 16, tonySalonChair);
+  for (const ax of [-0.35, 0.35]) box(0.08, 0.05, 0.4, new THREE.MeshLambertMaterial({ color: 0x5a1430 }), 24.15 + ax, 0.86, -2.5, tonySalonChair);
+  box(0.4, 0.04, 0.22, mat.steel, 24.15, 0.205, -2.25, tonySalonChair);
   tagged(tonySalonChair, "salonchair:tony");
   tagged(salonChairG, "salonchair");
   const salonCounter = box(1.7, 0.08, 0.5, mat.darkWood, 23.2, 0.92, -3.65);
@@ -3737,7 +3942,18 @@ export function createWorld(opts) {
   const nailStool = new THREE.Group(); scene.add(nailStool);
   cyl(0.19, 0.19, 0.06, new THREE.MeshLambertMaterial({ color: 0x5a1430 }), 22.4, 0.5, -2.92, 12, nailStool);
   cyl(0.035, 0.035, 0.48, mat.steel, 22.4, 0.25, -2.92, 8, nailStool);
+  // 2.4.92: foot ring at dangling-sole height
+  const tonyRing = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.013, 8, 24), mat.steel);
+  tonyRing.rotation.x = Math.PI / 2; tonyRing.position.set(22.4, 0.09, -2.92); nailStool.add(tonyRing);
   tagged(nailStool, "nailstool");
+  // 2.4.92: her own stool at the nail table — she used to stand in
+  // the table doing her nails. Seat top 0.53, feet flat on the floor.
+  const herNailStool = new THREE.Group(); scene.add(herNailStool);
+  cyl(0.19, 0.19, 0.06, new THREE.MeshLambertMaterial({ color: 0x8a0f2e }), 21.7, 0.5, -2.92, 12, herNailStool);
+  cyl(0.035, 0.035, 0.48, mat.steel, 21.7, 0.25, -2.92, 8, herNailStool);
+  const herRing = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.013, 8, 24), mat.steel);
+  herRing.rotation.x = Math.PI / 2; herRing.position.set(21.7, 0.09, -2.92); herNailStool.add(herRing);
+  tagged(herNailStool, "nailstool:her");
   // Stock shelves: polish rows, dye boxes, spray bottles, towels.
   const polishCols = [0xc01535, 0xff4fa8, 0x7a3fb4, 0x121014, 0x3fd8c8, 0xf2c14e, 0x57e389, 0xe8e0d0, 0x3a5ac9, 0xff7a2a];
   const salonStockG = new THREE.Group(); scene.add(salonStockG);
@@ -3926,14 +4142,16 @@ export function createWorld(opts) {
 
   // couch, angled toward the TV
   const couch = new THREE.Group(); scene.add(couch);
-  box(2.7, 0.42, 0.95, mat.velvet, 0, 0.21, 0, couch);
-  box(2.7, 0.18, 0.86, mat.velvet, 0, 0.5, -0.02, couch);
+  // 2.4.92: seat lowered to her measured leg length — cushion top
+  // 0.48, her feet rest flat on the floor (SEAT_MATH).
+  box(2.7, 0.34, 0.95, mat.velvet, 0, 0.17, 0, couch);
+  box(2.7, 0.18, 0.86, mat.velvet, 0, 0.39, -0.02, couch);
   // 2.4.85: back lowered (top 1.095 -> 0.96) — at full height it hid
   // seated figures from the room camera; they read over it now.
-  box(2.7, 0.6, 0.24, mat.velvet, 0, 0.66, 0.38, couch);
-  for (const s of [-1, 1]) box(0.24, 0.62, 0.95, mat.velvet, s * 1.33, 0.48, 0, couch);
-  box(2.74, 0.04, 0.26, mat.gold, 0, 0.98, 0.38, couch);
-  for (const x of [-0.7, 0.7]) { const c = box(0.5, 0.42, 0.14, mat.pillow, x, 0.78, 0.2, couch); c.rotation.x = -0.2; }
+  box(2.7, 0.6, 0.24, mat.velvet, 0, 0.54, 0.38, couch);
+  for (const s of [-1, 1]) box(0.24, 0.62, 0.95, mat.velvet, s * 1.33, 0.42, 0, couch);
+  box(2.74, 0.04, 0.26, mat.gold, 0, 0.86, 0.38, couch);
+  for (const x of [-0.7, 0.7]) { const c = box(0.5, 0.42, 0.14, mat.pillow, x, 0.66, 0.2, couch); c.rotation.x = -0.2; }
   couch.position.set(-2.9, 0, 0.35);
   couch.rotation.y = -0.18;
   tagged(couch, "couch");
@@ -3982,14 +4200,14 @@ export function createWorld(opts) {
   for (const y of [0.62, 0.3]) { const f = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.018, 6, 20), fanMat); f.rotation.y = -Math.PI / 2; f.position.set(3.36, y, -3.5); desk.add(f); fans.push(f); }
   const pcGlow = glowSprite(0xff00aa, 1.6, 3.4, 0.5, -3.3, null, 0.35);
   const monGlow = glowSprite(0x8a5cff, 3.2, 2.0, 1.25, -3.4, null, 0.28);
-  // gaming chair
-  box(0.6, 0.1, 0.6, mat.velvetRed, 2.0, 0.5, -2.75, desk);
-  box(0.6, 0.8, 0.1, mat.velvetRed, 2.0, 0.95, -2.45, desk);
-  cyl(0.04, 0.04, 0.45, mat.steel, 2.0, 0.24, -2.75, 6, desk);
+  // gaming chair — 2.4.92: seat top 0.48, her feet reach the floor flat.
+  box(0.6, 0.1, 0.6, mat.velvetRed, 2.0, 0.43, -2.75, desk);
+  box(0.6, 0.8, 0.1, mat.velvetRed, 2.0, 0.88, -2.45, desk);
+  cyl(0.04, 0.04, 0.4, mat.steel, 2.0, 0.2, -2.75, 6, desk);
   // 2.4.85: Tony's chair at the same desk (his PC join sat on air).
-  box(0.55, 0.09, 0.55, new THREE.MeshLambertMaterial({ color: 0x5a1430 }), 2.78, 0.5, -2.75, desk);
-  box(0.55, 0.7, 0.09, new THREE.MeshLambertMaterial({ color: 0x5a1430 }), 2.78, 0.9, -2.47, desk);
-  cyl(0.04, 0.04, 0.45, mat.steel, 2.78, 0.24, -2.75, 6, desk);
+  box(0.55, 0.09, 0.55, new THREE.MeshLambertMaterial({ color: 0x5a1430 }), 2.78, 0.43, -2.75, desk);
+  box(0.55, 0.7, 0.09, new THREE.MeshLambertMaterial({ color: 0x5a1430 }), 2.78, 0.83, -2.47, desk);
+  cyl(0.04, 0.04, 0.4, mat.steel, 2.78, 0.2, -2.75, 6, desk);
   tagged(desk, "pc");
 
   // floor lamp (living)
@@ -4072,7 +4290,12 @@ export function createWorld(opts) {
   cyl(0.5, 0.5, 0.04, mat.blackGloss, 6.8, 0.76, 0.2, 20, bt);
   cyl(0.04, 0.04, 0.74, mat.gold, 6.8, 0.38, 0.2, 6, bt);
   cyl(0.25, 0.28, 0.03, mat.gold, 6.8, 0.015, 0.2, 14, bt);
-  for (const x of [6.05, 7.55]) { cyl(0.2, 0.2, 0.06, mat.velvetRed, x, 0.55, 0.2, 14, bt); cyl(0.03, 0.03, 0.53, mat.gold, x, 0.27, 0.2, 6, bt); }
+  for (const x of [6.05, 7.55]) {
+    cyl(0.2, 0.2, 0.06, mat.velvetRed, x, 0.55, 0.2, 14, bt); cyl(0.03, 0.03, 0.53, mat.gold, x, 0.27, 0.2, 6, bt);
+    // 2.4.92: foot ring at her dangling sole height (0.16)
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.015, 8, 24), mat.gold);
+    ring.rotation.x = Math.PI / 2; ring.position.set(x, 0.16, 0.2); bt.add(ring);
+  }
   const rose = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshLambertMaterial({ color: 0xc0392b })); rose.position.set(6.8, 0.92, 0.2); bt.add(rose);
   cyl(0.04, 0.05, 0.14, new THREE.MeshLambertMaterial({ color: 0x8890a0, transparent: true, opacity: 0.5 }), 6.8, 0.84, 0.2, 8, bt);
   tagged(bt, "floor");
@@ -4315,9 +4538,9 @@ export function createWorld(opts) {
     }
     async load() {
       try {
-        const { GLTFLoader } = await import("./vendor/loaders/GLTFLoader.js?v=2.4.91");
+        const { GLTFLoader } = await import("./vendor/loaders/GLTFLoader.js?v=2.4.92");
         // 2.4.24: guest models are Draco-compressed — decoder in vendor/draco/.
-        const { DRACOLoader } = await import("./vendor/loaders/DRACOLoader.js?v=2.4.91");
+        const { DRACOLoader } = await import("./vendor/loaders/DRACOLoader.js?v=2.4.92");
         const dracoLoader = new DRACOLoader();
         dracoLoader.setDecoderPath("./vendor/draco/");
         const loader = new GLTFLoader();
@@ -5183,56 +5406,59 @@ export function createWorld(opts) {
      is never sent to the live room (see getTony), so guests never see
      his avatar doing it. A floor tap, skating, Life view, a login
      change or Light mode all end the join and stand him back up. */
+  // 2.4.92: Tony's joins re-measured with hers (his butt rests at
+  // place.y + 0.386 seated, place.y + 0.05 lying — seatTop - 0.386).
   const JOIN_PLACES = {
-    couch:         { x: -2.36, z: 0.47, y: 0.04, heading: 2.96, pose: "sit" },
-    tv:            { x: -2.36, z: 0.47, y: 0.04, heading: 2.96, pose: "sit" },
-    kitchen_table: { x: 7.55, z: 0.2, y: 0.03, heading: -Math.PI / 2, pose: "coffee" },
+    couch:         { x: -2.36, z: 0.47, y: 0.09, heading: 2.96, pose: "sit" },
+    tv:            { x: -2.36, z: 0.47, y: 0.09, heading: 2.96, pose: "sit" },
+    kitchen_table: { x: 7.55, z: 0.2, y: 0.19, heading: -Math.PI / 2, pose: "coffee" },
     coffee:        { x: 6.85, z: -2.3, heading: Math.PI, pose: "drink" },
     counter:       { x: 6.25, z: -2.3, heading: Math.PI, pose: "drink" },
     fridge:        { x: 8.55, z: -2.45, heading: Math.PI, pose: "drink" },
-    bed:           { x: -11.42, z: -1.9, y: 0.68, heading: 0, pose: "lie", private: true },
-    bedside:       { x: -10.95, z: -1.2, y: 0.07, heading: Math.PI / 2, pose: "sit" },
+    bed:           { x: -11.42, z: -2.02, y: 0.63, heading: 0, pose: "lie", private: true },
+    bedside:       { x: -11.0, z: -1.2, y: 0.23, heading: Math.PI / 2, pose: "sit" },
     rug:           { x: -0.35, z: -1.0, heading: 0, pose: "workout" },
     stereo:        { x: -4.1, z: -1.55, heading: 0, pose: "dance" },
-    pc:            { x: 2.78, z: -2.75, y: -0.03, heading: Math.PI, pose: "type" },
+    pc:            { x: 2.78, z: -2.62, y: 0.09, heading: Math.PI, pose: "type" },
     flowers:       { x: 5.98, z: 5.8, heading: -1.8, pose: "water" },
     pond:          { x: 7.42, z: 4.68, heading: 1.34, pose: "pond" },
-    bench:         { x: 5.58, z: 7.02, y: -0.02, heading: 0, pose: "sit" },
-    sakura:        { x: 7.62, z: 6.55, y: -0.43, heading: 0, pose: "read" },
-    hammock:       { x: 7.8, z: 7.18, y: 0.5, heading: Math.PI / 2, pose: "lie" },
+    bench:         { x: 5.58, z: 7.15, y: 0.11, heading: Math.PI, pose: "sit" },
+    sakura:        { x: 7.62, z: 6.55, y: -0.29, heading: 0, pose: "crossleg" },
+    hammock:       { x: 7.8, z: 7.18, y: 0.41, heading: Math.PI / 2, pose: "lie" },
     bamboo:        { x: 8.95, z: 4.65, heading: 1.2, pose: "pond" },
     yard_center:   { x: 7.35, z: 5.55, heading: 0, pose: "smoke" },
     gate:          { x: 7.3, z: 2.75, heading: 0, pose: "stand" },
     vanity:        { x: -6.75, z: -2.35, heading: Math.PI, pose: "art" },
     window:        { x: -11.95, z: 0.95, heading: -Math.PI / 2, pose: "window" },
     altar:         { x: 17.05, z: -2.05, heading: Math.PI, pose: "art" },
-    ritual_rug:    { x: 17.05, z: -0.4, y: -0.35, heading: Math.PI, pose: "crossleg" },
+    ritual_rug:    { x: 17.05, z: -0.4, y: -0.29, heading: Math.PI, pose: "crossleg" },
     tub:           { x: 10.95, z: -2.55, heading: 1.1, pose: "stand" },
     sink:          { x: 13.65, z: -2.4, heading: Math.PI, pose: "stand" },
     // 2.4.79: beach, pool and skate park join places.
     beach_center:  { x: 7.7, z: 29.9, heading: 0, pose: "stand" },
-    towel:         { x: 6.75, z: 30.7, y: 0.05, heading: 0, pose: "lie" },
+    towel:         { x: 6.75, z: 30.7, y: 0.0, heading: 0, pose: "lie" },
     shore:         { x: 7.7, z: 32.1, heading: 0, pose: "stand" },
     surf:          { x: 8.7, z: 34.1, heading: Math.PI, pose: "surf" },
     pool:          { x: 4.55, z: 29.9, y: -0.13, heading: -Math.PI / 2, pose: "swim" },
-    pool_deck:     { x: 4.7, z: 28.35, y: -0.37, heading: 0, pose: "sit" },
-    barista_bar:   { x: 10.9, z: 29.05, y: 0.10, heading: Math.PI, pose: "coffee" },
-    smoke_lounge:  { x: 11.0, z: 30.72, y: -0.19, heading: 0, pose: "sit" },
-    stargaze:      { x: 10.45, z: 31.9, y: 0.05, heading: 0, pose: "lie" },
+    pool_deck:     { x: 4.7, z: 28.35, y: -0.21, heading: 0, pose: "sit" },
+    pool_edge:     { x: 4.7, z: 28.32, y: -0.21, heading: 0, pose: "sit" },
+    barista_bar:   { x: 10.9, z: 29.05, y: 0.26, heading: Math.PI, pose: "coffee" },
+    smoke_lounge:  { x: 11.0, z: 30.88, y: 0.06, heading: 0, pose: "sit" },
+    stargaze:      { x: 10.45, z: 31.9, y: 0.0, heading: 0, pose: "lie" },
     park_center:   { x: 7.7, z: 12.6, heading: 0, pose: "skate" },
-    salon_chair:   { x: 24.15, z: -2.45, y: 0.13, heading: 0, pose: "sit" },
+    salon_chair:   { x: 24.15, z: -2.61, y: 0.29, heading: 0, pose: "sit" },
     // 2.4.80: garden join places — beside her at the beds / bench.
     garden_center: { x: 16.7, z: 30.3, heading: 0, pose: "stand" },
     mushroom_beds: { x: 15.35, z: 30.2, heading: -Math.PI / 2, pose: "water" },
     herb_rows:     { x: 16.65, z: 30.2, heading: Math.PI / 2, pose: "water" },
-    garden_bench:  { x: 16.62, z: 32.08, y: -0.05, heading: 0, pose: "sit" },
-    salon_nails:   { x: 22.4, z: -2.92, y: -0.02, heading: Math.PI, pose: "sit" },
+    garden_bench:  { x: 16.62, z: 32.27, y: 0.12, heading: Math.PI, pose: "sit" },
+    salon_nails:   { x: 22.4, z: -2.92, y: 0.14, heading: Math.PI, pose: "sit" },
     halfpipe:      { x: 5.3, z: 15.2, heading: 0, pose: "skate" },
     // 2.4.89 upstairs joins (floor height added in tonyJoinAt)
-    lounge_couch:  { x: -2.72, z: 0.27, y: 0.18, heading: 2.96, pose: "sit" },
-    reading_chair: { x: 8.05, z: -2.1, y: 0.15, heading: 0, pose: "sit" },
-    daybed:        { x: 5.5, z: -1.72, y: 0.5, heading: Math.PI / 2, pose: "lie", private: true },
-    terrace_bench: { x: 11.72, z: 7.0, y: 0.12, heading: 0, pose: "sit" }
+    lounge_couch:  { x: -2.72, z: -0.75, y: 0.11, heading: 0, pose: "sit" },
+    reading_chair: { x: 8.0, z: -2.3, y: -0.27, heading: 0.3, pose: "sit" },
+    daybed:        { x: 6.12, z: -2.72, y: 0.51, heading: Math.PI / 2, pose: "lie", private: true },
+    terrace_bench: { x: 11.72, z: 7.15, y: 0.14, heading: Math.PI, pose: "sit" }
   };
   let tonyJoin = null; // {spot, pose, place, phase:"walking"|"joined", private}
   function tonyJoinClear() {
@@ -6104,7 +6330,9 @@ export function createWorld(opts) {
     if (cx !== cart.x || cz !== cart.z) { cart.x = cx; cart.z = cz; cart.speed = 0; }
     cart.group.position.set(cart.x, 0, cart.z);
     cart.group.rotation.y = cart.heading;
-    her.pos.set(cart.x, her.pos.y, cart.z);
+    // 2.4.92: she sits ON the cart seat (top 0.56, local z -0.32),
+    // not sunk into the cart's middle at its centre.
+    her.pos.set(cart.x - Math.sin(cart.heading) * 0.32, her.pos.y, cart.z - Math.cos(cart.heading) * 0.32);
     her.heading = cart.heading;
   }
 
@@ -6493,6 +6721,11 @@ export function createWorld(opts) {
     if (surf.on) surfStop(); // 2.4.79: walking somewhere ends the surf session
     return new Promise((resolve) => {
       if (her.arriveCb) her.arriveCb(false);
+      // 2.4.92: a pose override belongs to where she was — leaving
+      // clears it, so a bedtime "lie" can never follow her to the
+      // vanity after a wardrobe pick. Flows that want a pose at the
+      // destination set it right after goToSpot, as they always have.
+      setPose(null);
       her.path = planPath(s.x, s.z, spotFloorY(s));
       her.pendingSpot = name; her.arriveCb = resolve;
       if (her.pose === "lie" || her.pose === "bath" || her.pose === "sit") her.pos.y = her.pos.y >= FLOOR2_Y - 1.2 ? FLOOR2_Y : 0;
@@ -6507,6 +6740,7 @@ export function createWorld(opts) {
     // upstairs floor walks her up the stairs to it.
     const ty = (y != null && y >= FLOOR2_Y - 1.2 && x >= -14 && x < 15 && z <= Z_FRONT) ? FLOOR2_Y : 0;
     if (her.arriveCb) her.arriveCb(false);
+    setPose(null); // 2.4.92: leaving clears the old spot's pose override
     her.path = planPath(x, z, ty); her.pendingSpot = null; her.pose = null;
     return new Promise((resolve) => { her.arriveCb = resolve; });
   }
@@ -6518,6 +6752,7 @@ export function createWorld(opts) {
   function placeAt(name) {
     if (herRemote) return; // 2.4.23: host drives her
     const s = SPOTS[name]; if (!s) return;
+    setPose(null); // 2.4.92: a teleport never carries the old pose along
     her.pos.set(s.x, spotFloorY(s) + (s.y != null ? s.y : (s.pose === "lie" ? 0.68 : 0)), s.z); her.path = []; her.spot = name; her.pose = s.pose || null; her.room = s.room;
     if (Number.isFinite(s.heading)) her.heading = s.heading;
     avatar.object3d.position.copy(her.pos);
@@ -6591,7 +6826,7 @@ export function createWorld(opts) {
       head = life ? life.player.position : followPos;
       // 2.4.89: the follow lift rides her floor height, so the
       // camera looks at her upstairs exactly like downstairs.
-      lift = (head.y || 0) + (life || cam.followWho ? 1.0 : her.pose === "lie" ? 0.6 : her.pose === "bath" ? 0.5 : her.pose === "sit" ? 0.7 : 1.0);
+      lift = (head.y || 0) + (life || cam.followWho ? 1.0 : her.bodyMode === "lie" ? 0.6 : her.bodyMode === "bath" ? 0.5 : her.bodyMode === "sit" || her.bodyMode === "crossleg" ? 0.7 : 1.0);
     }
     // 2.4.90: all framing + floor decisions live in the pure
     // camWantMath (harness-proven sightlines); this only feeds it
@@ -6747,9 +6982,9 @@ export function createWorld(opts) {
      front. */
   function zoneAt(point) {
     const feetY = avatar.object3d.position.y;
-    const pose = her.pose;
+    const pose = her.bodyMode || her.pose;
     if (pose === "lie") return null;
-    const top = pose === "bath" ? avatar.headHeight - 0.55 : pose === "sit" ? avatar.headHeight - 0.4 : avatar.headHeight;
+    const top = pose === "bath" ? avatar.headHeight - 0.55 : pose === "sit" || pose === "crossleg" ? avatar.headHeight - 0.4 : avatar.headHeight;
     if (!top || top <= 0) return null;
     const relY = (point.y - feetY) / top;
     const halfW = (avatar.width || avatar.height * 0.32) / 2;
@@ -6799,7 +7034,7 @@ export function createWorld(opts) {
     if (!anchors.length) return;
     const { w, h } = viewport();
     const o = avatar.object3d.position;
-    const hh = her.pose === "lie" ? 0.95 : her.pose === "bath" ? avatar.headHeight - 0.55 : her.pose === "sit" ? avatar.headHeight - 0.4 : avatar.headHeight;
+    const hh = her.bodyMode === "lie" ? 0.95 : her.bodyMode === "bath" ? avatar.headHeight - 0.55 : her.bodyMode === "sit" || her.bodyMode === "crossleg" ? avatar.headHeight - 0.4 : avatar.headHeight;
     tmpV.set(o.x, o.y + hh, o.z).project(camera);
     const sx = (tmpV.x * 0.5 + 0.5) * w, sy = (-tmpV.y * 0.5 + 0.5) * h;
     const vis = tmpV.z < 1 && !herFloorHidden; // 2.4.90: no bubble floating over the cutaway
@@ -6887,7 +7122,7 @@ export function createWorld(opts) {
     // still grounds her, so the cart can climb a ramp too.
     updateCart(dt);
     if ((!her.pose || cart.driving) && !skate.trick && !crow.on && her.pos.y < FLOOR2_Y - 1.2) {
-      const gy = builderGroundAt(her.pos.x, her.pos.z);
+      const gy = builderGroundAt(her.pos.x, her.pos.z) + (cart.driving ? 0.24 : 0); // 2.4.92: seated on the cart seat while driving
       her.pos.y += (gy - her.pos.y) * Math.min(1, dt * 8);
       if (Math.abs(gy - her.pos.y) < 0.005) her.pos.y = gy;
     }
@@ -6896,26 +7131,31 @@ export function createWorld(opts) {
     const nowRoom = roomAt(her.pos.x, her.pos.z, her.pos.y);
     if (nowRoom !== lastRoom) { lastRoom = nowRoom; her.room = nowRoom; onRoomChange(nowRoom); }
 
-    // pose resolution
-    let mode;
-    // 2.4.20: rolling on a board is a stance, not a walk — the skate
-    // pose (crouch, arms out) replaces the walk clip and the idle while
-    // she is riding. A pose override (hug, heart, ...) still wins.
-    if (her.path.length) mode = skate.riders.has("aimmianna") ? "skate" : "walk";
-    else if (poseOverride && Date.now() < poseOverrideUntil) mode = poseOverride;
-    else if (surf.on) mode = "surf";
-    else if (skate.riders.has("aimmianna")) mode = "skate";
-    else if (her.pose === "lie" || her.pose === "bath" || her.pose === "sit") mode = her.pose;
-    else if (stereoState.on) mode = "dance";
-    else if (her.talking) mode = "talk";
-    else mode = her.activity || "idle";
+    // pose resolution — 2.4.92: the spot owns her body, the pose
+    // override layers bones on top (resolvePose). A cuddleLie now
+    // lies in bed, an "art" at the salon chair keeps her seated,
+    // and a stale lie can never lay her on the vanity floor.
+    const override = poseOverride && Date.now() < poseOverrideUntil ? poseOverride : null;
+    let resolved = resolvePose(her.pose, override, {
+      walking: her.path.length > 0,
+      skate: skate.riders.has("aimmianna"),
+      surf: surf.on,
+      stereo: stereoState.on,
+      talking: her.talking,
+      activity: her.activity
+    });
     // 2.4.23 live: on a non-host phone her pose comes from the host —
     // the local pose override, activity and talk flags don't drive her.
-    if (herRemote) mode = herRemote.mv ? "walk" : (herRemote.pose || "idle");
+    // The host's spot pose still owns her body here.
+    if (herRemote) resolved = resolvePose(herRemote.pose || null, herRemote.poseOverride || null, { walking: !!herRemote.mv, activity: "idle" });
+    const mode = resolved.boneMode;
     her.mode = mode;
+    her.bodyMode = resolved.bodyMode;
+    her.boneMode = resolved.boneMode;
+    const spotDef = her.spot && SPOTS[her.spot];
     const lamp = roomLights[nowRoom];
     const lit = LAMP_MODES[lamp.mode].i ? 1 : 0.72;
-    avatar.update(dt, t, camera, { mode, moveDir: her.moveDir, heading: her.heading, brightness: lit, talking: her.talking });
+    avatar.update(dt, t, camera, { mode, bodyMode: resolved.bodyMode, recline: spotDef ? spotDef.recline : null, moveDir: her.moveDir, heading: her.heading, brightness: lit, talking: her.talking });
 
     // Autumn (2.4.13): she idles facing Aimmianna and walks her OWN path
     // when her controller sends her somewhere — she no longer follows
@@ -7321,7 +7561,18 @@ export function createWorld(opts) {
     },
     setLook: (cv) => avatar.setLook(cv),
     setModelEnabled: (enabled) => avatar.setModelEnabled?.(enabled),
-    setModelOutfit: (name, stage) => avatar.setOutfit?.(name, stage),
+    // 2.4.92: wearing an outfit changes her clothes and nothing
+    // else — never her pose, her spot, her height or her heading.
+    // The snapshot/restore makes that a guarantee at this boundary
+    // even if a future outfit pass reaches for her body state.
+    setModelOutfit: (name, stage) => {
+      const snap = { pose: her.pose, spot: her.spot, x: her.pos.x, y: her.pos.y, z: her.pos.z, heading: her.heading, override: poseOverride, overrideUntil: poseOverrideUntil };
+      avatar.setOutfit?.(name, stage);
+      her.pose = snap.pose; her.spot = snap.spot;
+      her.pos.set(snap.x, snap.y, snap.z); her.heading = snap.heading;
+      poseOverride = snap.override; poseOverrideUntil = snap.overrideUntil;
+      avatar.object3d.position.copy(her.pos);
+    },
     setModelLook: (look) => avatar.setLook?.(look),
     setModelWeapon: (name, level) => avatar.setWeapon?.(name, level),
     setModelGear: (setId) => avatar.setGear?.(setId), // 2.4.89: equipped epic armor on her figure
@@ -7359,7 +7610,7 @@ export function createWorld(opts) {
     goToSpot, goToPoint, goToRoom, placeAt,
     // 2.4.23: pos + heading join getHer so the host phone can send her
     // live position (her-pos) to the room.
-    getHer: () => ({ room: roomAt(her.pos.x, her.pos.z, her.pos.y), spot: her.spot, walking: her.path.length > 0, pose: her.pose, mode: crow.on ? "crow" : (her.mode || "idle"), crow: crow.on, poseOverride: poseOverride && Date.now() < poseOverrideUntil ? poseOverride : null, pos: { x: +her.pos.x.toFixed(2), y: +her.pos.y.toFixed(2), z: +her.pos.z.toFixed(2) }, heading: +her.heading.toFixed(2) }),
+    getHer: () => ({ room: roomAt(her.pos.x, her.pos.z, her.pos.y), spot: her.spot, walking: her.path.length > 0, pose: her.pose, bodyMode: her.bodyMode || bodyModeOf(her.pose), mode: crow.on ? "crow" : (her.mode || "idle"), crow: crow.on, poseOverride: poseOverride && Date.now() < poseOverrideUntil ? poseOverride : null, pos: { x: +her.pos.x.toFixed(2), y: +her.pos.y.toFixed(2), z: +her.pos.z.toFixed(2) }, heading: +her.heading.toFixed(2) }),
     setPose, clearPose: () => setPose(null),
     // Autumn, the first guest avatar (2.4.13): lives in the shared
     // apartment only. guestEmote plays one of her clips (hug, heart_pose,
