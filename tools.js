@@ -8,7 +8,33 @@
    skills draft and check only, until Tony says go. The Linux Bridge is
    NOT connected until Tony installs it on his Linux box and starts it;
    the app says so plainly and only offers the download and the steps.
-   Pure helpers have no DOM access, so they can be tested in node. */
+   Pure helpers have no DOM access, so they can be tested in node.
+
+   2.4.92: her Fedora KDE Plasma laptop is her permanent home (device
+   list + always-on bridge setup in fedora-device.js), her coding is
+   unlocked (other projects fully open; her own code through the
+   approval gate in selfedit.js), and she can write to Muse through
+   the Talk to Shadow mailbox (shadow-mailbox.js — messages travel
+   through Tony, honestly). All Tony-only and PIN-gated with the rest
+   of Tools & Skills; guests never see devices, Linux, coding, or
+   approval controls. */
+
+import {
+  FEDORA_SYSTEMD_COMMANDS, FEDORA_SYSTEMD_UNIT, fedoraConnectionRow,
+  fedoraLoadSettings, fedoraProbeBridge, fedoraRenderDevicesHTML,
+  fedoraRenderSetupHTML, fedoraSaveFiles, fedoraSaveSettings, fedoraStatusText,
+} from "./fedora-device.js?v=2.4.92";
+import {
+  SELFEDIT_HONEST_TEXT, addProposal, applyApprovedProposal, bootHealth,
+  buildProposalPackage, buildProposalPackageText, clearAllOverrides,
+  createProposal, loadSelfEditStore, pendingProposals, proposalPlainSummary,
+  rollbackToSnapshot, saveSelfEditStore,
+} from "./selfedit.js?v=2.4.92";
+import {
+  SHADOW_HONEST_TEXT, appendToThread, loadShadowThread, markMessageSent,
+  packageShadowMessage, parseShadowReply, renderShadowThreadHTML, saveShadowThread,
+} from "./shadow-mailbox.js?v=2.4.92";
+import { BACKUP_COVERAGE } from "./backup.js?v=2.4.92";
 
 export const TOOLS_SKILLS = [
   { id: "builder", icon: "🎮", name: "App Builder", blurb: "Build a new app or game with her Solo Studio — one tap and you're in.", action: "builder" },
@@ -16,7 +42,10 @@ export const TOOLS_SKILLS = [
   { id: "test", icon: "✅", name: "Test Runner", blurb: "Checks one of your web app files: does it load, any errors, does it fit a phone screen?", action: "test" },
   { id: "market", icon: "🏪", name: "Market Kit", blurb: "Drafts a store listing for itch.io — title, description, tags, price, share words. Drafts only, never posts.", action: "market" },
   { id: "maint", icon: "🩺", name: "Maintenance", blurb: "Her health check, version and changelog, plus a backup of her data to keep.", action: "maint" },
-  { id: "bridge", icon: "🐧", name: "Linux Bridge", blurb: "A small helper for your Linux box so she can run commands, run tests and push updates there. Not connected yet — download it here.", action: "bridge" },
+  { id: "bridge", icon: "🐧", name: "Linux Bridge", blurb: "The helper on her Fedora KDE Plasma laptop — her permanent home. Run commands, run tests, save Studio builds there. Not connected until the bridge answers.", action: "bridge" },
+  { id: "devices", icon: "🖥️", name: "Her Devices", blurb: "Tony's devices in one list — iPhone 13, Samsung A26, tablet, iPhone Air, and her Fedora KDE Plasma laptop, her always-on permanent home.", action: "devices" },
+  { id: "selfedit", icon: "🔓", name: "Her Own Code", blurb: "Her coding is unlocked. Other projects need no approval. Her own code: she drafts a proposal, Tony approves with his PIN or Muse approves by file. Rule 1 and the gate itself can never be changed.", action: "selfedit" },
+  { id: "shadow", icon: "💌", name: "Talk to Shadow", blurb: "Her mailbox to Muse (Shadow). She writes, Tony sends it in chat, Shadow's replies come back here. No live link yet — messages travel through Tony.", action: "shadow" },
   { id: "git", icon: "🐙", name: "Git", blurb: "Push a Studio project to GitHub from inside the app — so she can ship updates herself. Needs your own token, pasted once.", action: "git" },
   { id: "income", icon: "💰", name: "Income log", blurb: "Sales per project and a running total, so the money is right there. Add sales from the project screen in Solo Studio.", action: "income" },
   { id: "musicvideo", icon: "🎬", name: "Music Video", blurb: "Make a little music video from a song and your photos — lyrics on screen, a visualizer, a slideshow, or a beat-synced animated one. Saves into Our Files.", action: "musicvideo" },
@@ -602,6 +631,7 @@ export function toolsConnectionRows(st) {
   const s = st || {};
   return [
     { name: "Gemini — her brain", ok: !!s.gemini, detail: s.gemini ? "Key saved on this phone — she can think, write code, and make pictures." : "No key saved — add it in Settings so she can think and make pictures." },
+    fedoraConnectionRow(s.fedora || {}),
     { name: "GitHub — pushing projects", ok: !!s.github, detail: s.github ? "Token saved on this phone — the Git tool can push projects." : "No token saved — paste one in the Git tool to push projects." },
     { name: "itch.io — selling games later", ok: !!s.itchio, detail: s.itchio ? "Key saved — ready for later publish. Publishing is not built yet; Market Kit drafts the listing meanwhile." : "No key yet — publishing comes later. Market Kit drafts the listing meanwhile." },
     { name: "Gmail — her mailbox", ok: !!s.gmail, detail: s.gmail ? "Connected — mail works inside the app." : "Not connected — sign in from Mailbox." },
@@ -609,6 +639,7 @@ export function toolsConnectionRows(st) {
     { name: "Web search", ok: !!s.gemini, detail: s.gemini ? "Ready — web questions work." : "Needs her Gemini key first." },
     { name: "Weather", ok: true, detail: "Ready — no key needed (Open-Meteo)." },
     { name: "Maps", ok: true, detail: "Ready — no key needed (OpenStreetMap)." },
+    { name: "Shadow (Muse) — Talk to Shadow", ok: true, detail: "Mailbox ready — messages travel through Tony (no live link yet). She writes, Tony sends, replies come back into the thread." },
   ];
 }
 
@@ -753,6 +784,9 @@ export function makeTools(root, deps) {
     if (skill.action === "test") refreshTestFiles();
     if (skill.action === "maint") renderMaint();
     if (skill.action === "bridge") renderBridge();
+    if (skill.action === "devices") renderDevices();
+    if (skill.action === "selfedit") renderSelfedit();
+    if (skill.action === "shadow") renderShadow();
     if (skill.action === "git") { loadGitToken(); refreshGitProjects(); }
     if (skill.action === "income") renderIncome();
     if (skill.action === "musicvideo") mvOpen();
@@ -877,6 +911,8 @@ export function makeTools(root, deps) {
     let when = "";
     try { when = localStorage.getItem(LAST_CHECK_KEY) || ""; } catch (e) {}
     if (last) last.textContent = when ? "Last health check: " + when + "." : "No health check run yet on this phone.";
+    const cov = $("maintCoverage");
+    if (cov) cov.innerHTML = "<div class=\"tool-check pass\"><b>What the one backup file holds</b><span>" + BACKUP_COVERAGE.map(escapeHtml).join("<br>") + "</span></div>";
   }
   async function runHealth() {
     const out = $("maintResults"), notesEl = $("maintNotes");
@@ -905,9 +941,15 @@ export function makeTools(root, deps) {
   async function exportBackup() {
     const statusEl = $("maintStatus");
     try {
-      const name = "aimmianna-backup-" + d.todayKey() + ".json";
-      d.downloadJson(name, d.backupJSON());
-      if (statusEl) statusEl.textContent = "Backed up — saved as " + name + ". On iPhone, pick Save to Files in the share sheet. Her PIN and keys are not in it.";
+      const name = "aimmianna-full-backup-" + d.todayKey() + ".json";
+      // 2.4.92: prefer the complete full backup (Our Files contents,
+      // wall album photos, skate, self-edits, Shadow thread) when the
+      // app provides it; the older backupJSON stays as fallback.
+      let payload = null;
+      if (d.fullBackupFile) payload = await d.fullBackupFile();
+      if (!payload) payload = d.backupJSON();
+      d.downloadJson(name, payload);
+      if (statusEl) statusEl.textContent = "Backed up — saved as " + name + ". On iPhone, pick Save to Files in the share sheet. Her PIN, keys and tokens are not in it.";
       d.toast("Everything is backed up.");
     } catch (e) { if (statusEl) statusEl.textContent = "Backup didn't work — " + (e.message || e) + "."; }
   }
@@ -921,12 +963,48 @@ export function makeTools(root, deps) {
     } catch (e) { if (statusEl) statusEl.textContent = "Files list didn't work — " + (e.message || e) + "."; }
   }
 
-  // ---- Linux Bridge ----
+  // ---- Linux Bridge + Fedora KDE Plasma permanent home (2.4.92) ----
+  // Honest connection state: connected ONLY after the bridge answers
+  // /health AND the authed /ping accepts the token. Starts
+  // not-connected on every open; nothing here fakes it.
+  let bridgeState = { connected: false, answered: false, tokenOk: false, checked: false, mode: "local" };
+  function bridgeSettingsFromForm() {
+    const saved = fedoraLoadSettings(localStorage);
+    const tokenEl = $("bridgeToken"), hostEl = $("bridgeHost"), modeEl = $("bridgeMode");
+    return {
+      token: (tokenEl && tokenEl.value ? tokenEl.value : saved.token || "").trim(),
+      host: (hostEl && hostEl.value ? hostEl.value : saved.host || "").trim(),
+      mode: (modeEl && modeEl.value ? modeEl.value : saved.mode) === "lan" ? "lan" : "local",
+    };
+  }
+  function timedFetch(url, opts) {
+    const c = new AbortController();
+    const to = setTimeout(() => c.abort(), 5000);
+    return fetch(url, Object.assign({}, opts || {}, { signal: c.signal })).finally(() => clearTimeout(to));
+  }
   function renderBridge() {
+    const saved = fedoraLoadSettings(localStorage);
     const input = $("bridgeToken");
-    if (input) { try { input.value = localStorage.getItem(BRIDGE_TOKEN_KEY) || ""; } catch (e) {} }
+    if (input) input.value = saved.token || "";
+    const hostEl = $("bridgeHost"); if (hostEl) hostEl.value = saved.host || "";
+    const modeEl = $("bridgeMode"); if (modeEl) modeEl.value = saved.mode;
+    const setup = $("bridgeFedoraSetup");
+    if (setup && !setup.dataset.done) { setup.innerHTML = fedoraRenderSetupHTML(); setup.dataset.done = "1"; wireFedoraCopyButtons(); }
     const statusEl = $("bridgeStatus");
-    if (statusEl && !statusEl.dataset.touched) statusEl.textContent = "Bridge: not connected — nothing here talks to your Linux box until you install the bridge and start it.";
+    if (statusEl && !statusEl.dataset.touched) statusEl.textContent = fedoraStatusText(bridgeState);
+    const devHome = $("bridgeDevHome");
+    if (devHome) devHome.textContent = bridgeState.connected
+      ? "Her dev home is awake: Solo Studio builds can save and run on the Fedora laptop while it stays connected."
+      : "Her dev home sleeps until the bridge answers — Studio builds still save in Our Files on this phone meanwhile.";
+  }
+  function wireFedoraCopyButtons() {
+    const copy = async (text, okMsg) => {
+      const st = $("fedoraSetupStatus");
+      try { await navigator.clipboard.writeText(text); if (st) st.textContent = okMsg; }
+      catch (e) { if (st) st.textContent = "Copy did not work here — long-press the text above to copy it by hand."; }
+    };
+    const u = $("fedoraCopyUnitBtn"); if (u) u.addEventListener("click", () => copy(FEDORA_SYSTEMD_UNIT, "Service file copied — paste it into ~/.config/systemd/user/aimmianna-bridge.service on the laptop."));
+    const c = $("fedoraCopyCmdsBtn"); if (c) c.addEventListener("click", () => copy(FEDORA_SYSTEMD_COMMANDS.join("\n"), "Commands copied — paste them into Konsole on the laptop, one line at a time."));
   }
   async function downloadBridge() {
     const statusEl = $("bridgeStatus");
@@ -938,33 +1016,273 @@ export function makeTools(root, deps) {
       const a = document.createElement("a"); a.href = url; a.download = "aimmianna-linux-bridge.py";
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
-      if (statusEl) { statusEl.dataset.touched = "1"; statusEl.textContent = "Downloaded — copy it to your Linux box and follow the steps above."; }
+      if (statusEl) { statusEl.dataset.touched = "1"; statusEl.textContent = "Downloaded — copy it to the Fedora laptop as ~/aimmianna-linux-bridge.py and follow the steps below."; }
     } catch (e) { if (statusEl) { statusEl.dataset.touched = "1"; statusEl.textContent = "Couldn't download it right now — check you're online and try again."; } }
   }
   function saveBridgeToken() {
-    const input = $("bridgeToken"), statusEl = $("bridgeStatus");
-    const token = (input && input.value ? input.value : "").trim();
-    try { if (token) localStorage.setItem(BRIDGE_TOKEN_KEY, token); else localStorage.removeItem(BRIDGE_TOKEN_KEY); } catch (e) {}
-    if (statusEl) { statusEl.dataset.touched = "1"; statusEl.textContent = token ? "Token saved on this phone. Tap “Check if it's running” to see if the bridge answers." : "Token cleared."; }
+    const statusEl = $("bridgeStatus");
+    const s = bridgeSettingsFromForm();
+    try { if (s.token) localStorage.setItem(BRIDGE_TOKEN_KEY, s.token); else localStorage.removeItem(BRIDGE_TOKEN_KEY); } catch (e) {}
+    fedoraSaveSettings(localStorage, s);
+    if (statusEl) { statusEl.dataset.touched = "1"; statusEl.textContent = s.token ? "Token and laptop address saved on this phone. Tap “Check if it's running” to see if the bridge answers." : "Token cleared."; }
   }
   async function checkBridge() {
     const statusEl = $("bridgeStatus");
-    const input = $("bridgeToken");
-    const token = (input && input.value ? input.value : "").trim();
-    if (!token) { if (statusEl) { statusEl.dataset.touched = "1"; statusEl.textContent = "Paste the token the bridge printed first, then check again."; } return; }
+    const s = bridgeSettingsFromForm();
+    if (!s.token) { if (statusEl) { statusEl.dataset.touched = "1"; statusEl.textContent = "Paste the token the bridge printed first, then check again."; } return bridgeState; }
+    if (s.mode === "lan" && !s.host) { if (statusEl) { statusEl.dataset.touched = "1"; statusEl.textContent = "Type the laptop's home address first (the bridge prints it, like 192.168.1.50), then check again."; } return bridgeState; }
     if (statusEl) { statusEl.dataset.touched = "1"; statusEl.textContent = "Checking…"; }
-    try {
-      const c = new AbortController();
-      const to = setTimeout(() => c.abort(), 4000);
-      const r = await fetch("http://127.0.0.1:8931/health", { headers: { Authorization: "Bearer " + token }, signal: c.signal });
-      clearTimeout(to);
-      const j = await r.json().catch(() => null);
-      if (statusEl) statusEl.textContent = (r.ok && j && j.ok)
-        ? "Bridge: connected — it's running on your Linux box."
-        : "Bridge: not connected — the bridge answered but the token didn't match. Check the token.";
-    } catch (e) {
-      if (statusEl) statusEl.textContent = "Bridge: not connected — nothing answering yet. Start it on your Linux box and check again. (If it keeps failing, this browser may be blocking local checks.)";
+    bridgeState = await fedoraProbeBridge(timedFetch, s);
+    if (statusEl) {
+      statusEl.textContent = fedoraStatusText(bridgeState) +
+        (!bridgeState.connected && !bridgeState.answered ? " (If it keeps failing, this browser may be blocking local checks, or Fedora's firewall needs the port opened — see the steps.)" : "");
     }
+    renderBridge();
+    renderDevices();
+    return bridgeState;
+  }
+  /* Save Studio build files onto the Fedora laptop (her dev home).
+     Honest result: ok only when the bridge confirmed every write. */
+  async function saveToFedora(files, folder) {
+    const s = bridgeSettingsFromForm();
+    if (!bridgeState.connected) {
+      const probe = await fedoraProbeBridge(timedFetch, s);
+      bridgeState = probe;
+      if (!probe.connected) return { ok: false, saved: 0, total: (files || []).length, error: "not-connected", detail: fedoraStatusText(probe) };
+    }
+    return fedoraSaveFiles(timedFetch, s, files, folder);
+  }
+
+  // ---- Her Devices (2.4.92) ----
+  function renderDevices() {
+    const list = $("devicesList");
+    if (list) list.innerHTML = fedoraRenderDevicesHTML(bridgeState);
+    const setup = $("devicesFedoraSetup");
+    if (setup && !setup.dataset.done) { setup.innerHTML = fedoraRenderSetupHTML(); setup.dataset.done = "1"; wireFedoraCopyButtons(); }
+    const st = $("devicesStatus");
+    if (st) st.textContent = fedoraStatusText(bridgeState);
+  }
+
+  // ---- Her Own Code: the approval gate UI (2.4.92) ----
+  const OVERRIDE_CACHE = "aimmianna-selfedit-overrides-v1";
+  function seLoad() { return loadSelfEditStore(localStorage); }
+  async function syncOverridesToCache(store) {
+    try {
+      if (!("caches" in window)) return false;
+      const cache = await caches.open(OVERRIDE_CACHE);
+      const keys = await cache.keys();
+      for (const k of keys) await cache.delete(k);
+      for (const name of Object.keys(store.overrides || {})) {
+        await cache.put("/selfedit-overrides/" + name, new Response(String(store.overrides[name]), { headers: { "Content-Type": "text/javascript; charset=utf-8" } }));
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+  async function seSave(store) {
+    const ok = saveSelfEditStore(localStorage, store);
+    await syncOverridesToCache(store);
+    return ok;
+  }
+  function seStatus(msg) { const el = $("selfeditStatus"); if (el) el.textContent = msg; }
+  function pinGate(go) {
+    if (d.requestPinStepUp) { d.requestPinStepUp("toolsSection", go); return; }
+    seStatus("PIN approval needs the app's PIN step-up — open Her Own Code from Tools & Skills after the 2.4.92 integration, or use Muse's approval file instead. Nothing was applied.");
+  }
+  function renderSelfedit() {
+    const store = seLoad();
+    const honest = $("selfeditHonest");
+    if (honest) honest.textContent = SELFEDIT_HONEST_TEXT;
+    const health = bootHealth(localStorage, store);
+    const banner = $("selfeditBootBanner");
+    if (banner) { banner.hidden = !health.offerRollback; banner.textContent = health.text || ""; }
+    const list = $("selfeditProposals");
+    if (list) {
+      const props = store.proposals || [];
+      list.innerHTML = props.length ? props.map((p) => {
+        const diffText = (p.diff || []).map((x) => x.text).join("\n\n");
+        const refused = p.classification === "forbidden";
+        const actions = refused
+          ? "<p class=\"status-line\">" + escapeHtml(p.refusal || "Refused by the gate.") + "</p>"
+          : p.status === "applied"
+            ? "<p class=\"status-line\">Applied — approved by " + escapeHtml(p.appliedBy || "") + ". Snapshot " + escapeHtml(p.snapshotId || "") + " saved first. Reload her to run the new code.</p>"
+            : "<div class=\"btn-row\">" +
+              "<button type=\"button\" class=\"wide-btn accent\" data-se-approve=\"" + escapeHtml(p.id) + "\">Approve with my PIN</button>" +
+              "<button type=\"button\" class=\"wide-btn\" data-se-export=\"" + escapeHtml(p.id) + "\">Download proposal for Muse</button>" +
+              "<button type=\"button\" class=\"wide-btn\" data-se-shadow=\"" + escapeHtml(p.id) + "\">Ask Shadow to approve</button></div>";
+        return "<div class=\"tool-card\"><h3>" + escapeHtml(p.title) + "</h3>" +
+          "<p>" + escapeHtml(p.summary || "") + "</p>" +
+          "<p class=\"status-line\">" + escapeHtml(proposalPlainSummary(p)).replace(/\n/g, "<br>") + "</p>" +
+          "<details><summary>Readable diff</summary><pre class=\"tool-results\">" + escapeHtml(diffText) + "</pre></details>" +
+          actions + "</div>";
+      }).join("") : "<p class=\"status-line\">No proposals yet. She can draft one in Solo Studio, or create one below. Other projects never need a proposal — only her own code does.</p>";
+    }
+    const snaps = $("selfeditSnapshots");
+    if (snaps) {
+      const rows = (store.snapshots || []).slice().reverse();
+      snaps.innerHTML = rows.length ? rows.map((s) =>
+        "<div class=\"tool-check pass\"><b>" + escapeHtml(s.label) + "</b><span>" + escapeHtml(new Date(s.at).toLocaleString()) + " · " + Object.keys(s.overrides || {}).length + " code override(s)</span>" +
+        "<button type=\"button\" class=\"wide-btn\" data-se-rollback=\"" + escapeHtml(s.id) + "\">Roll back to this</button></div>").join("")
+        : "<p class=\"status-line\">No snapshots yet — the first approved change saves one automatically.</p>";
+    }
+    const active = $("selfeditActive");
+    if (active) {
+      const names = Object.keys(store.overrides || {});
+      active.textContent = names.length
+        ? "Active self-edits on this device: " + names.join(", ") + ". The deployed files stay underneath as the fallback."
+        : "No active self-edits — she is running her deployed files.";
+    }
+    const sel = $("shadowProposalPick");
+    if (sel) {
+      const pend = pendingProposals(store);
+      sel.innerHTML = "<option value=\"\">No proposal attached</option>" + pend.map((p) => "<option value=\"" + escapeHtml(p.id) + "\">" + escapeHtml(p.title) + "</option>").join("");
+    }
+  }
+  async function seApplyWithApproval(proposal, approval) {
+    const store = seLoad();
+    const fresh = (store.proposals || []).find((x) => x.id === proposal.id) || proposal;
+    const res = applyApprovedProposal(store, fresh, approval);
+    if (!res.ok) { seStatus(res.error); renderSelfedit(); return res; }
+    await seSave(store);
+    seStatus("Applied — approved by " + res.by + ". A snapshot was saved first. " + (res.needsReload ? "Reload her to run the new code." : "The new wording is live for her next reply."));
+    renderSelfedit();
+    return res;
+  }
+  async function seCreateProposal() {
+    const title = ($("seTitle") && $("seTitle").value || "").trim();
+    const summary = ($("seSummary") && $("seSummary").value || "").trim();
+    const path = ($("sePath") && $("sePath").value || "").trim();
+    const kind = ($("seKind") && $("seKind").value) === "prompt" ? "prompt" : "code";
+    const content = ($("seContent") && $("seContent").value) || "";
+    if (!path || !content.trim()) { seStatus("Pick the file and paste the full new contents first — a proposal carries the whole file, never a fragment."); return; }
+    let oldContent = "";
+    if (kind === "code") {
+      try { const r = await fetch("./" + path.split("/").pop(), { cache: "no-store" }); if (r.ok) oldContent = await r.text(); } catch (e) { /* diff still works from empty */ }
+    }
+    const store = seLoad();
+    const currentOverride = (store.overrides || {})[path.split("/").pop()];
+    if (typeof currentOverride === "string") oldContent = currentOverride;
+    const p = createProposal({ title: title || ("Change " + path), summary, files: [{ path, kind, oldContent, newContent: content }] });
+    addProposal(store, p);
+    await seSave(store);
+    seStatus(p.classification === "forbidden" ? p.refusal : "Proposal ready — nothing has changed yet. Approve it with your PIN, or ask Shadow (Muse) to approve it.");
+    renderSelfedit();
+  }
+  async function seImportApproval() {
+    const textEl = $("seApprovalText");
+    const raw = (textEl && textEl.value || "").trim();
+    if (!raw) { seStatus("Paste Muse's approval file (or Shadow's reply carrying one) first."); return; }
+    let approval = null;
+    try { approval = JSON.parse(raw); } catch (e) { /* may be a Shadow reply */ }
+    if (!approval || approval.kind !== "aimmianna-claude-approval") {
+      const parsed = parseShadowReply(raw);
+      if (parsed.ok && parsed.approval) approval = parsed.approval;
+    }
+    if (!approval) { seStatus("That does not carry a Muse approval — nothing was applied. Ask Muse for the approval block, or approve with your PIN."); return; }
+    const store = seLoad();
+    const p = (store.proposals || []).find((x) => x.id === approval.proposalId);
+    if (!p) { seStatus("That approval names a proposal this phone does not have — nothing was applied."); return; }
+    await seApplyWithApproval(p, approval);
+  }
+
+  // ---- Talk to Shadow mailbox (2.4.92) ----
+  let lastShadowFile = null; // { fileName, fileContent }
+  function shadowStatus(msg) { const el = $("shadowStatus"); if (el) el.textContent = msg; }
+  function renderShadow() {
+    const honest = $("shadowHonest");
+    if (honest) honest.textContent = SHADOW_HONEST_TEXT;
+    renderSelfedit(); // keeps the proposal picker fresh
+    const thread = loadShadowThread(localStorage);
+    const log = $("shadowThread");
+    if (log) log.innerHTML = renderShadowThreadHTML(thread);
+  }
+  async function shadowSaveMessage(subject, body, proposalId) {
+    const store = seLoad();
+    let proposalPackage = null;
+    if (proposalId) {
+      const p = (store.proposals || []).find((x) => x.id === proposalId);
+      if (p) proposalPackage = buildProposalPackage(p);
+    }
+    const packaged = packageShadowMessage({ subject, body, proposalPackage });
+    const thread = appendToThread(loadShadowThread(localStorage), packaged.entry);
+    saveShadowThread(localStorage, thread);
+    lastShadowFile = { fileName: packaged.fileName, fileContent: packaged.fileContent };
+    let savedNote = "";
+    try {
+      const blob = new Blob([packaged.fileContent], { type: "text/plain" });
+      await d.filesIdbPut({ id: d.uid(), name: packaged.fileName, type: "text/plain", size: blob.size, at: Date.now(), cloud: false, thumb: null, blob });
+      try { d.renderFiles(); } catch (e) {}
+      savedNote = " Saved to Our Files as " + packaged.fileName + ".";
+    } catch (e) { savedNote = " (Our Files save failed — use Copy below so the message is not lost.)"; }
+    renderShadow();
+    shadowStatus("Ready to send — Tony sends this to Shadow in chat, then marks it sent below." + savedNote);
+    return packaged;
+  }
+  async function shadowCompose() {
+    const subject = ($("shadowSubject") && $("shadowSubject").value || "").trim();
+    const body = ($("shadowBody") && $("shadowBody").value || "").trim();
+    const proposalId = ($("shadowProposalPick") && $("shadowProposalPick").value) || "";
+    if (!body && !proposalId) { shadowStatus("Write the message first — in her words or yours."); return; }
+    await shadowSaveMessage(subject || "Message from Aimmianna", body || "Shadow, please look at this proposal and approve it if it is right.", proposalId);
+  }
+  async function shadowCopyLast() {
+    if (!lastShadowFile) { shadowStatus("Save a message first, then copy it."); return; }
+    try { await navigator.clipboard.writeText(lastShadowFile.fileContent); shadowStatus("Copied — paste it to Shadow in chat, then mark it sent in the thread."); }
+    catch (e) { shadowStatus("Copy did not work here — open the message file in Our Files and copy it by hand."); }
+  }
+  async function shadowShareLast() {
+    if (!lastShadowFile) { shadowStatus("Save a message first, then share it."); return; }
+    try {
+      if (navigator.share) { await navigator.share({ title: "Aimmianna to Shadow", text: lastShadowFile.fileContent }); shadowStatus("Shared — mark it sent in the thread once Shadow has it."); }
+      else await shadowCopyLast();
+    } catch (e) { /* Tony cancelled the share sheet — the message stays ready */ }
+  }
+  async function shadowImportReply() {
+    const textEl = $("shadowReplyText");
+    const raw = (textEl && textEl.value || "").trim();
+    if (!raw) { shadowStatus("Paste Shadow's reply first (or pick the reply file)."); return; }
+    const parsed = parseShadowReply(raw);
+    if (!parsed.ok) { shadowStatus(parsed.error); return; }
+    const thread = appendToThread(loadShadowThread(localStorage), parsed.entry);
+    saveShadowThread(localStorage, thread);
+    let note = "Shadow's reply is in the thread — she has read it.";
+    if (parsed.proposalPackage && parsed.proposalPackage.proposalId) {
+      const store = seLoad();
+      const known = (store.proposals || []).some((x) => x.id === parsed.proposalPackage.proposalId);
+      if (!known && Array.isArray(parsed.proposalPackage.files)) {
+        const p = createProposal({
+          id: parsed.proposalPackage.proposalId,
+          title: parsed.proposalPackage.title,
+          summary: parsed.proposalPackage.summary,
+          files: parsed.proposalPackage.files.map((f) => ({ path: f.path, kind: f.kind, newContent: f.newContent })),
+        });
+        if (p.hash === parsed.proposalPackage.proposalHash) { addProposal(store, p); await seSave(store); note += " The proposal it carries is now pending here too."; }
+      }
+    }
+    if (parsed.approval) {
+      const store = seLoad();
+      const p = (store.proposals || []).find((x) => x.id === parsed.approval.proposalId);
+      if (!p) note += " It carries an approval, but that proposal is not on this phone — nothing was applied.";
+      else {
+        const res = await seApplyWithApproval(p, parsed.approval);
+        note += res.ok
+          ? " Muse's approval matched the proposal hash, so the change is applied (snapshot saved first)."
+          : " Muse's approval did not apply: " + res.error;
+      }
+    }
+    renderShadow();
+    shadowStatus(note);
+    if (textEl) textEl.value = "";
+  }
+  /* Her brain's draftShadowMessage tool lands here (app.js wiring in
+     PATCH_NOTES): she writes, the message saves ready-to-send, Tony
+     carries it. Returns plain facts — never a fake "sent". */
+  async function shadowDraft(input) {
+    const inp = input || {};
+    const packaged = await shadowSaveMessage(
+      String(inp.subject || "Message from Aimmianna"),
+      String(inp.body || ""),
+      String(inp.proposalId || ""));
+    return { ok: true, messageId: packaged.entry.id, fileName: packaged.fileName, status: "ready", note: "Ready for Tony to send to Shadow. Not sent yet — Tony carries it." };
   }
 
   // ---- Git (2.4.62) ----
@@ -1822,6 +2140,8 @@ export function makeTools(root, deps) {
     let itchio = false;
     try { itchio = !!localStorage.getItem(ITCHIO_KEY); } catch (e) {}
     st.itchio = itchio;
+    st.fedora = bridgeState; // 2.4.92: proven by probe only, never assumed
+    try { st.github = !!localStorage.getItem(GIT_TOKEN_KEY); } catch (e) {}
     const rows = toolsConnectionRows(st);
     const okN = rows.filter((r) => r.ok).length;
     out.innerHTML = "<p class=\"status-line\">" + okN + " of " + rows.length + " ready.</p>" +
@@ -2596,6 +2916,21 @@ export function makeTools(root, deps) {
   wire("bridgeDownloadBtn", downloadBridge);
   wire("bridgeSaveTokenBtn", saveBridgeToken);
   wire("bridgeCheckBtn", checkBridge);
+  wire("devicesCheckBtn", checkBridge);
+  wire("seCreateBtn", seCreateProposal);
+  wire("seImportApprovalBtn", seImportApproval);
+  wire("seReloadBtn", () => { try { location.reload(); } catch (e) {} });
+  wire("seClearBtn", () => pinGate(async () => {
+    const store = seLoad();
+    clearAllOverrides(store, "Before clearing all self-edits");
+    await seSave(store);
+    seStatus("All self-edits set aside — she runs her deployed files again. A snapshot was saved first, so this can be undone. Reload her to be sure.");
+    renderSelfedit();
+  }));
+  wire("shadowSaveBtn", shadowCompose);
+  wire("shadowCopyBtn", shadowCopyLast);
+  wire("shadowShareBtn", shadowShareLast);
+  wire("shadowImportBtn", shadowImportReply);
   wire("gitPushBtn", gitPush);
   wire("gitSaveTokenBtn", saveGitToken);
   wire("gitClearTokenBtn", clearGitToken);
@@ -2656,6 +2991,14 @@ export function makeTools(root, deps) {
       return;
     }
     if (t.id === "anMusicUpload") { if (t.files && t.files[0]) anUploadMusic(t.files[0]); return; }
+    if (t.id === "seApprovalFile" && t.files && t.files[0]) {
+      t.files[0].text().then((txt) => { const el = $("seApprovalText"); if (el) el.value = txt; seImportApproval(); }).catch(() => seStatus("That approval file could not be read."));
+      return;
+    }
+    if (t.id === "shadowReplyFile" && t.files && t.files[0]) {
+      t.files[0].text().then((txt) => { const el = $("shadowReplyText"); if (el) el.value = txt; shadowImportReply(); }).catch(() => shadowStatus("That reply file could not be read."));
+      return;
+    }
     const vmBox = t.closest ? t.closest("[data-vm-img]") : null;
     if (vmBox || (t.getAttribute && t.getAttribute("data-vm-img"))) {
       const id = t.getAttribute("data-vm-img");
@@ -2732,11 +3075,71 @@ export function makeTools(root, deps) {
     }
     const inc = e.target && e.target.closest ? e.target.closest("[data-income-open]") : null;
     if (inc) { if (d.openStudioProject) d.openStudioProject(inc.getAttribute("data-income-open")); return; }
+    const seAp = e.target && e.target.closest ? e.target.closest("[data-se-approve]") : null;
+    if (seAp) {
+      const store = seLoad();
+      const p = (store.proposals || []).find((x) => x.id === seAp.getAttribute("data-se-approve"));
+      if (p) pinGate(() => seApplyWithApproval(p, { by: "tony", pinVerified: true, proposalHash: p.hash }));
+      return;
+    }
+    const seEx = e.target && e.target.closest ? e.target.closest("[data-se-export]") : null;
+    if (seEx) {
+      const store = seLoad();
+      const p = (store.proposals || []).find((x) => x.id === seEx.getAttribute("data-se-export"));
+      if (p) {
+        const name = "aimmianna-proposal-" + p.id + ".txt";
+        d.downloadJson(name, buildProposalPackageText(p));
+        seStatus("Proposal package saved as " + name + " — bring it to Muse, or use Ask Shadow to approve and Tony carries it in the mailbox.");
+      }
+      return;
+    }
+    const seSh = e.target && e.target.closest ? e.target.closest("[data-se-shadow]") : null;
+    if (seSh) {
+      const store = seLoad();
+      const p = (store.proposals || []).find((x) => x.id === seSh.getAttribute("data-se-shadow"));
+      if (p) {
+        openSkill("shadow");
+        const subj = $("shadowSubject"); if (subj) subj.value = "Please approve my self-code proposal: " + p.title;
+        const bodyEl = $("shadowBody"); if (bodyEl) bodyEl.value = "Shadow, I wrote a change to my own code and I need your approval before it can apply.\n\n" + proposalPlainSummary(p) + "\n\nThe full proposal package is attached below. If it is right, please reply with the approval block for this exact hash. If it is not right, tell me what to fix.";
+        const pick = $("shadowProposalPick"); if (pick) pick.value = p.id;
+        shadowStatus("Proposal attached — tap Save message, then send it to Shadow in chat.");
+      }
+      return;
+    }
+    const seRb = e.target && e.target.closest ? e.target.closest("[data-se-rollback]") : null;
+    if (seRb) {
+      pinGate(async () => {
+        const store = seLoad();
+        const res = rollbackToSnapshot(store, seRb.getAttribute("data-se-rollback"));
+        if (!res.ok) { seStatus(res.error); return; }
+        await seSave(store);
+        seStatus("Rolled back to \"" + res.snapshot.label + "\". Reload her to run the restored code.");
+        renderSelfedit();
+      });
+      return;
+    }
+    const shSent = e.target && e.target.closest ? e.target.closest("[data-shadow-sent]") : null;
+    if (shSent) {
+      const thread = loadShadowThread(localStorage);
+      const res = markMessageSent(thread, shSent.getAttribute("data-shadow-sent"));
+      if (res.ok) { saveShadowThread(localStorage, thread); renderShadow(); shadowStatus("Marked sent — Shadow's reply will come back through Tony into this thread."); }
+      return;
+    }
     const open = e.target && e.target.closest ? e.target.closest("[data-tool-open]") : null;
     if (open) { openSkill(open.getAttribute("data-tool-open")); return; }
     const back = e.target && e.target.closest ? e.target.closest("[data-tool-back]") : null;
     if (back) showList();
   });
 
-  return { render, openSkill, prefillMarket, refreshTestFiles, renderMaint, runHealth };
+  return {
+    render, openSkill, prefillMarket, refreshTestFiles, renderMaint, runHealth,
+    // 2.4.92: Fedora dev home + self-edit gate + Shadow mailbox hooks
+    // for app.js (Studio dev-home saves, brain tools, backup).
+    bridgeState: () => bridgeState,
+    checkBridge,
+    saveToFedora,
+    renderDevices, renderSelfedit, renderShadow,
+    shadowDraft,
+    selfeditStore: () => seLoad(),
+  };
 }
