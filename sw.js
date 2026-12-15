@@ -20,8 +20,8 @@
    cache-first from the version cache, and the precache covers the
    WHOLE module graph. A module URL now uniquely identifies its
    version, so mixed old/new pairs cannot form. */
-const VERSION = "aimmianna-3d-v2.4.91b";
-const STAMP = "2.4.91";
+const VERSION = "aimmianna-3d-v2.4.92b";
+const STAMP = "2.4.92";
 const MODELS_CACHE = "aimmianna-models";
 const MAX_VERSION_CACHE_BYTES = 5 * 1024 * 1024;
 const SHELL = [
@@ -29,17 +29,18 @@ const SHELL = [
   // 2.4.91: the whole module graph, version-stamped. Every module the
   // entry imports is here under its ?v= URL, so the precached set is
   // one consistent version — no mixed old/new pairs possible.
-  "styles.css?v=2.4.91", "draw.css?v=2.4.91",
-  "app.js?v=2.4.91", "world3d.js?v=2.4.91", "outfits3d.js?v=2.4.91", "avatarLife.js?v=2.4.91",
-  "companion-memory.js?v=2.4.91", "master-release.js?v=2.4.91", "master-release-config.js?v=2.4.91",
-  "cards.js?v=2.4.91", "ccg.js?v=2.4.91", "spirit.js?v=2.4.91", "ritual.js?v=2.4.91",
-  "game-updates.js?v=2.4.91", "live.js?v=2.4.91", "draw.js?v=2.4.91", "backup.js?v=2.4.91",
-  "studio.js?v=2.4.91", "media-accounts.js?v=2.4.91", "tools.js?v=2.4.91", "project-files.js?v=2.4.91",
-  "rpg.js?v=2.4.91", "rpg-battle.js?v=2.4.91", "rpg-data.js?v=2.4.91", "rpg-systems.js?v=2.4.91", "rpg-puzzles.js?v=2.4.91",
-  "life-sim.js?v=2.4.91", "life-rules.js?v=2.4.91", "life-figures.js?v=2.4.91", "life-lessons.js?v=2.4.91", "life-stories.js?v=2.4.91", "life-projects.js?v=2.4.91",
-  "life-signals.js?v=2.4.91", "life-signal-camera.js?v=2.4.91", "life-signal-sessions.js?v=2.4.91",
-  "vendor/three.module.min.js?v=2.4.91", "vendor/loaders/DRACOLoader.js?v=2.4.91", "vendor/loaders/GLTFLoader.js?v=2.4.91", "vendor/utils/BufferGeometryUtils.js?v=2.4.91",
-  "vendor/jsqr.js?v=2.4.91", "vendor/qrcode-generator.js?v=2.4.91", // 2.4.51: QR scan/generate, precached so the panel works cold
+  "styles.css?v=2.4.92", "draw.css?v=2.4.92",
+  "app.js?v=2.4.92", "world3d.js?v=2.4.92", "outfits3d.js?v=2.4.92", "avatarLife.js?v=2.4.92",
+  "companion-memory.js?v=2.4.92", "master-release.js?v=2.4.92", "master-release-config.js?v=2.4.92",
+  "cards.js?v=2.4.92", "ccg.js?v=2.4.92", "spirit.js?v=2.4.92", "ritual.js?v=2.4.92",
+  "game-updates.js?v=2.4.92", "live.js?v=2.4.92", "draw.js?v=2.4.92", "backup.js?v=2.4.92",
+  "studio.js?v=2.4.92", "media-accounts.js?v=2.4.92", "tools.js?v=2.4.92", "project-files.js?v=2.4.92",
+  "selfedit.js?v=2.4.92", "fedora-device.js?v=2.4.92", "shadow-mailbox.js?v=2.4.92", // 2.4.92: approval gate, Fedora home, Shadow mailbox
+  "rpg.js?v=2.4.92", "rpg-battle.js?v=2.4.92", "rpg-data.js?v=2.4.92", "rpg-systems.js?v=2.4.92", "rpg-puzzles.js?v=2.4.92",
+  "life-sim.js?v=2.4.92", "life-rules.js?v=2.4.92", "life-figures.js?v=2.4.92", "life-lessons.js?v=2.4.92", "life-stories.js?v=2.4.92", "life-projects.js?v=2.4.92",
+  "life-signals.js?v=2.4.92", "life-signal-camera.js?v=2.4.92", "life-signal-sessions.js?v=2.4.92",
+  "vendor/three.module.min.js?v=2.4.92", "vendor/loaders/DRACOLoader.js?v=2.4.92", "vendor/loaders/GLTFLoader.js?v=2.4.92", "vendor/utils/BufferGeometryUtils.js?v=2.4.92",
+  "vendor/jsqr.js?v=2.4.92", "vendor/qrcode-generator.js?v=2.4.92", // 2.4.51: QR scan/generate, precached so the panel works cold
   "assets/cards/m_bunny.webp", "assets/cards/m_mew.webp", "assets/cards/m_pip.webp", "assets/cards/m_coral.webp", "assets/cards/m_ember.webp", "assets/cards/m_lune.webp", "assets/cards/m_raven.webp", "assets/models/outfit3d-mask.png", "assets/models/autumn-mask.png", "assets/models/summer-mask.png", "assets/models/tony-mask.png", "assets/models/face-mask.png", "assets/models/faceskin-mask.png",
   "SAYINGS.json", "manifest.webmanifest", "assets/figure/aimmianna_human_fullbody.png", "assets/portraits/portrait-masks.png", "assets/portraits/portrait-arms.png", // 2.4.86: her portrait outfit painting masks
   "assets/models/topshape-overlay.png", // 2.4.88: top silhouettes — necklines, sleeves, hems per outfit
@@ -183,7 +184,29 @@ self.addEventListener("fetch", (e) => {
   // re-stores under the same stamped URL.
   const stamped = url.searchParams.get("v") === STAMP && /\.(js|css)$/.test(url.pathname);
   if (stamped) {
-    e.respondWith(caches.open(VERSION).then((c) => c.match(req).then((hit) => hit || fetch(req).then((res) => { if (cacheableInVersion(res)) c.put(req, res.clone()).catch(() => {}); return res; }))));
+    // 2.4.92: an approved self-edit override (gate-approved, stored
+    // by the app in the override cache) serves in place of the
+    // deployed file. The deployed set stays underneath as fallback;
+    // clearing the override cache (rollback / self-heal) returns
+    // her to deployed files. Overrides never apply to selfedit.js
+    // itself — the gate refuses gate changes, and this is the
+    // belt-and-braces twin of that refusal.
+    const base = url.pathname.split("/").pop();
+    e.respondWith((async () => {
+      if (base !== "selfedit.js") {
+        try {
+          const oc = await caches.open("aimmianna-selfedit-overrides-v1");
+          const ov = await oc.match("/selfedit-overrides/" + base);
+          if (ov) return ov;
+        } catch (err) { /* fall through to the deployed set */ }
+      }
+      const c = await caches.open(VERSION);
+      const hit = await c.match(req);
+      if (hit) return hit;
+      const res = await fetch(req);
+      if (cacheableInVersion(res)) c.put(req, res.clone()).catch(() => {});
+      return res;
+    })());
     return;
   }
   const isAsset = /\/assets\/|\/vendor\//.test(url.pathname);
