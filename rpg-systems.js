@@ -3,7 +3,7 @@
 // Every function tolerates missing fields and thin data tables.
 // Data comes from ./rpg-data.js; every table is guarded with a fallback
 // so this file never crashes if the data agent's tables are still thin.
-import { CREATURES, TYPE_CHART, CLASSES, GEAR, ITEMS, MATERIALS, RECIPES, QUESTS, AREAS, HARVEST_NODES } from './rpg-data.js?v=2.4.91';
+import { CREATURES, TYPE_CHART, CLASSES, GEAR, ITEMS, MATERIALS, RECIPES, QUESTS, AREAS, HARVEST_NODES } from './rpg-data.js?v=2.4.92';
 
 // ---------------------------------------------------------------- guards
 const arr = (v) => (Array.isArray(v) ? v : []);
