@@ -65,9 +65,11 @@ function modeWeights(mode) {
     case "coffee":
     case "type":
     case "crossleg":
+    case "cuddleSit": // 2.4.92: cuddling seated breathes like sitting
       return { breathe: 0.6, head: 0.6, shift: 0 };
     case "lie":
     case "bath":
+    case "cuddleLie": // 2.4.92: cuddling lying breathes like lying
       return { breathe: 0.5, head: 0, shift: 0 };
     default:
       // 2.4.89: viewer/pose modes (wave, heart, dance, assignments...)
