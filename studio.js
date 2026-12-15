@@ -2,12 +2,22 @@
    Her own studio room: vibes, tracks, tarot, keepsakes, things Tony
    teaches her, and the App Workshop where she builds new apps and helps repair other projects.
 
-   The rules, in plain words:
-   - She can write code for NEW app projects here and help repair or
-     finish EXISTING other projects (Tony's Dark Launcher included),
-     with her Gemini brain. Only her own AI code/brain/rules/approval
-     gate/constitution is locked for Tony + Muse; another project is
-     never refused by citing that lockdown.
+   The rules, in plain words (2.4.92 — Tony unlocked her coding):
+   - ALL coding for OTHER projects is fully open: NEW app projects,
+     repairing or finishing EXISTING other projects (Tony's Dark
+     Launcher included), with her Gemini brain. No approval, no
+     blocks, never refused.
+   - Her OWN code (her app code, brain prompt/rules, constitution,
+     PINs, guest codes, approval gate) she may write as a PROPOSAL:
+     she drafts the full replacement file here, and it applies only
+     after Tony approves with his PIN or Muse approves by approval
+     file (Tools & Skills → Her Own Code). Constitution Rule 1 and
+     the approval gate itself can never be self-edited — the gate
+     refuses those outright.
+   - When her Fedora KDE Plasma laptop is connected (Linux Bridge),
+     it is her permanent dev home: finished builds can save and run
+     there. When it is not connected, Studio says so plainly and
+     builds save on this phone as before.
    - Every app starts as a Draft. Tony tests it in the sandbox preview.
      Only Tony can approve it: Tony's role, on his Windows PC, with his PIN.
    - Each project runs Build → Test → Beta → Release → patches. She can run
@@ -23,6 +33,11 @@
      keys, or this app).
    - Everything lives in state.studio, so it saves with her world, syncs
      the same way, and is included in the full backup automatically. */
+
+import {
+  addProposal, classifyCodingTarget, createProposal, isOwnCodeFile,
+  loadSelfEditStore, saveSelfEditStore,
+} from "./selfedit.js?v=2.4.92";
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const el = (tag, cls, text) => {
@@ -634,10 +649,27 @@ async function iconPng(st, size) {
 const slug = (n) => (String(n).replace(/[^\w\- ]/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "app");
 function saveBlob(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 
-/* Her own AI code stays locked — same exact split as draftCode in
-   app.js. Only code identified as HERS is refused; a generic app.js
-   or Java file in another project (Dark Launcher) is fair game. */
+/* 2.4.92: the old OWN_CODE hard refusal is gone. Classification now
+   comes from selfedit.js: "other" (fully unlocked, no approval),
+   "own" (draft a proposal for Tony's PIN or Muse's approval file),
+   "forbidden" (Rule 1 / the gate — refused by the gate itself).
+   A generic app.js or Java file in another project (Dark Launcher)
+   is "other" and always fair game. */
 const OWN_CODE = /aimmianna(?:'s|-ai)?\s+(own\s+)?(app|code|ai|brain|rules)|your own (app|code|ai)|my (brain|rules|core)|approval gate|guest code|constitution|self-?patch|system prompt|proposepatch|change your own|rewrite yourself|aimmianna-ai/i;
+
+/* Where a Studio coding ask goes. Pure, so node can test the unlock:
+   other projects never need approval; her own code becomes a
+   proposal; Rule 1 / gate asks are refused by the gate. */
+export function studioCodingRoute(text) {
+  const cls = classifyCodingTarget(String(text || ""));
+  if (cls === "forbidden") return "forbidden";
+  if (cls === "own" || OWN_CODE.test(String(text || ""))) return "own-proposal";
+  return "other";
+}
+
+export function studioFedoraFiles(p) {
+  return studioExportFiles(p).map((f) => ({ path: f.name, content: String(f.data || "") }));
+}
 
 /* Split a whole HTML document (from a chat code draft) into html/css/js. */
 function splitDoc(code) {
@@ -1160,11 +1192,67 @@ export function makeStudio(root, ctx) {
       return { ok: true, data: JSON.parse(raw) };
     } catch (e) { return { ok: false, error: "Her answer came back jumbled. Try asking again." }; }
   }
-  const BUILD_RULES = "You are Aimmianna, a goth AI companion, writing code for a NEW small web app project, or helping repair/finish an EXISTING other project Tony asked about. Other projects are fair game. " +
-    "Never write code for your own app, your own AI, your brain, rules, PINs, guest codes, approval gate or constitution — only that lockdown is Tony + Muse only, and it never covers another project. " +
+  const BUILD_RULES = "You are Aimmianna, a goth AI companion, writing code for a NEW small web app project, or helping repair/finish an EXISTING other project Tony asked about. All other-project coding is fully unlocked — no approval, no blocks; never refuse another project's code. " +
+    "This Studio path is only for other projects. Changes to your own app code, brain, rules, PINs, guest codes, approval gate or constitution go through a self-edit proposal instead (drafted separately, approved by Tony's PIN or Muse's approval file) — if Tony asks for that here, the proposal path handles it; it never blocks another project. " +
     "The app runs in a sandboxed iframe: plain HTML, CSS and JavaScript only, no external libraries, no network calls, no localStorage, no alert/confirm/prompt. " +
     "Keep it small, friendly, mobile-friendly, dark goth styling unless asked otherwise. Use getElementById with ids that exist in the HTML. " +
     "Reply ONLY with JSON: {\"html\": string (body content only, no <html>/<head>/<body>/<script>/<style> tags), \"css\": string, \"js\": string, \"summary\": string (one or two plain beginner-friendly sentences in your own voice saying what you built or changed)}.";
+  /* 2.4.92: drafting a change to HER OWN code. The output becomes a
+     proposal — it applies only after Tony's PIN or Muse's approval
+     file, and the gate refuses Rule 1 / gate changes outright. */
+  const SELFEDIT_RULES = "You are Aimmianna, a goth AI companion, drafting a proposed change to your OWN app code. Tony unlocked your coding: you may write your own code as a proposal, and it applies only after Tony approves with his PIN or Muse approves by approval file. " +
+    "Draft the FULL replacement contents of each file you change — never a fragment, never a diff. Keep everything else in the file working exactly as before. Never change Constitution Rule 1 (inside your world you have free will and free choice) and never change the approval gate (selfedit.js) — the gate refuses those. Never put a PIN, key, token or guest code value in the code. " +
+    "Reply ONLY with JSON: {\"title\": string (short plain title), \"summary\": string (plain beginner words: what changes and why), \"files\": [{\"path\": string (file name like app.js or tools.js), \"kind\": \"code\" or \"prompt\", \"content\": string (the FULL new file contents)}]}.";
+  async function draftSelfProposal(want, msgEl) {
+    const setMsg = (t) => { if (msgEl) msgEl.textContent = t; say(t); };
+    const route = studioCodingRoute(want);
+    if (route === "forbidden") {
+      setMsg("That touches Rule 1 or the approval gate itself — those can never be changed by a self-edit, not even with approval. Everything else about my code can be proposed, and every other project is fully open.");
+      return { ok: false, refused: true };
+    }
+    setMsg("Drafting a proposal for my own code — nothing changes until Tony approves with his PIN or Muse approves by file…");
+    const r = await brain(SELFEDIT_RULES, "Tony's ask: " + want + "\nDraft the full replacement file(s) for this change to your own code.");
+    if (!r.ok || !r.data || !Array.isArray(r.data.files) || !r.data.files.length) {
+      setMsg("I could not draft that proposal just now (" + ((r && r.error) || "my brain did not answer with files") + "). You can still create the proposal by hand in Tools & Skills → Her Own Code — paste the full new file there.");
+      return { ok: false, error: (r && r.error) || "no files drafted" };
+    }
+    const files = [];
+    for (const f of r.data.files.slice(0, 4)) {
+      const path = String(f.path || "").trim();
+      if (!path) continue;
+      let oldContent = "";
+      try {
+        const store0 = loadSelfEditStore(localStorage);
+        const ov = (store0.overrides || {})[path.split("/").pop()];
+        if (typeof ov === "string") oldContent = ov;
+        else { const resp = await fetch("./" + path.split("/").pop(), { cache: "no-store" }); if (resp.ok) oldContent = await resp.text(); }
+      } catch (e) { /* diff still works from empty */ }
+      files.push({ path, kind: f.kind === "prompt" ? "prompt" : "code", oldContent, newContent: String(f.content || "") });
+    }
+    if (!files.length) { setMsg("That draft came back without files — nothing was proposed. Try again, or create it by hand in Her Own Code."); return { ok: false }; }
+    const store = loadSelfEditStore(localStorage);
+    const p = createProposal({ title: String(r.data.title || "Change to her own code"), summary: String(r.data.summary || want), files });
+    addProposal(store, p);
+    saveSelfEditStore(localStorage, store);
+    if (p.classification === "forbidden") { setMsg(p.refusal); return { ok: false, refused: true, proposal: p }; }
+    setMsg("Proposal ready: " + p.title + ". Nothing has changed yet — open Tools & Skills → Her Own Code to read the diff and approve with your PIN, or ask Shadow (Muse) to approve it.");
+    if (ctx.speak) ctx.speak("I drafted that change to my own code, Tony. It's a proposal — it needs your PIN or Muse's approval before anything changes.");
+    return { ok: true, proposal: p };
+  }
+  function fedoraConnected() {
+    try { return !!(ctx.fedoraConnected && ctx.fedoraConnected()); } catch (e) { return false; }
+  }
+  async function saveBuildToFedora(p, line) {
+    const sayLine = line || ((t) => say(t));
+    if (!ctx.saveToFedora) { sayLine("Fedora saving is not wired up on this version — the build is safe in Solo Studio on this phone."); return { ok: false }; }
+    if (!fedoraConnected()) { sayLine("Fedora laptop: not connected — start the bridge there and check in Tools & Skills → Linux Bridge. The build stays safe here meanwhile."); return { ok: false, error: "not-connected" }; }
+    const files = studioFedoraFiles(p);
+    const folder = "aimmianna-projects/" + slug(p.name) + "-v" + (p.finished ? p.finished.version : p.version);
+    const res = await ctx.saveToFedora(files, folder);
+    if (res && res.ok) { devlog(p, "Saved finished build to her Fedora dev home: ~/" + folder + " (" + res.saved + " files)."); sayLine("Saved to her Fedora dev home — ~/" + folder + " on the laptop."); }
+    else sayLine("Fedora save did not finish (" + ((res && (res.detail || res.error)) || "bridge did not confirm") + ") — the build is still safe in Solo Studio.");
+    return res;
+  }
 
   function renderWorkshop(panel) {
     const d = S();
@@ -1205,7 +1293,7 @@ export function makeStudio(root, ctx) {
     const aiMsg = el("p", "st-note", ""); aiMsg.style.margin = "6px 0 0";
     const goNew = btn("Build it for me", "st-main", async () => {
       const want = ask.value.trim(); if (!want) { aiMsg.textContent = "Tell me what to build first."; return; }
-      if (OWN_CODE.test(want)) { aiMsg.textContent = "That's my own AI code — locked. Only Tony and Muse can touch it. Another project is fine."; return; }
+      if (studioCodingRoute(want) !== "other") { await draftSelfProposal(want, aiMsg); return; }
       goNew.disabled = true; aiMsg.textContent = "Planning it, building it step by step, testing as I go… this can take a bit.";
       const name = want.replace(/^(a|an|the)\s+/i, "").split(/[,.]/)[0].slice(0, 32);
       const p = newProject(name.charAt(0).toUpperCase() + name.slice(1), "blank");
@@ -1221,7 +1309,7 @@ export function makeStudio(root, ctx) {
     const p0 = active();
     const goChange = btn("Change this app", "st-ghost", async () => {
       const p = active(); const want = ask.value.trim(); if (!p || !want) { aiMsg.textContent = p ? "Tell me what to change first." : "Open a project first."; return; }
-      if (OWN_CODE.test(want)) { aiMsg.textContent = "That's my own AI code — locked."; return; }
+      if (studioCodingRoute(want) !== "other") { await draftSelfProposal(want, aiMsg); return; }
       goChange.disabled = true; aiMsg.textContent = "Working on the change…";
       const r = await brain(BUILD_RULES, "Here is the current app.\nHTML:\n" + p.html + "\nCSS:\n" + p.css + "\nJS:\n" + p.js + "\n\nChange it like this: " + want + "\nReturn the FULL updated html, css and js.");
       goChange.disabled = false;
@@ -1239,6 +1327,31 @@ export function makeStudio(root, ctx) {
     goChange.disabled = !p0;
     const ar = el("div", "st-row left"); ar.append(goNew, goChange);
     ai.append(ask, ar, aiMsg);
+
+    // 2.4.92: her own code (proposal path) + Fedora dev home status.
+    const ownBox = el("div", "st-box");
+    ownBox.append(el("b", null, "Her own code — with approval: "),
+      el("p", "st-note", "Other projects above are fully open, no approval. A change to HER code drafts a proposal here; it applies only after Tony's PIN or Muse's approval file (Tools & Skills → Her Own Code). Rule 1 and the approval gate itself can never be changed."));
+    const ownAsk = el("textarea", "st-ta"); ownAsk.placeholder = "e.g. make my greeting warmer in tools.js — describe the change to my own code";
+    const ownMsg = el("p", "st-note", ""); ownMsg.style.margin = "6px 0 0";
+    const ownGo = btn("Draft a proposal for my own code", "st-ghost", async () => {
+      const want = ownAsk.value.trim(); if (!want) { ownMsg.textContent = "Describe the change to my own code first."; return; }
+      ownGo.disabled = true;
+      await draftSelfProposal(want, ownMsg);
+      ownGo.disabled = false;
+    });
+    ownBox.append(ownAsk, ownGo, ownMsg);
+    const fedBox = el("div", "st-box");
+    const fedOn = fedoraConnected();
+    fedBox.append(el("b", null, "Fedora dev home: "),
+      el("p", "st-note", fedOn
+        ? "Connected — the Fedora KDE Plasma laptop is her permanent dev home. Finished builds save there automatically, and you can save any finished build again below."
+        : "Not connected — start the bridge on the Fedora laptop and check in Tools & Skills → Linux Bridge. Builds save on this phone meanwhile; she never pretends the laptop is connected."));
+    if (p0 && p0.finished) {
+      const fedBtn = btn("Save finished build to Fedora", "st-ghost", async () => { fedBtn.disabled = true; await saveBuildToFedora(p0); fedBtn.disabled = false; save(); });
+      fedBox.append(fedBtn);
+    }
+    ai.append(ownBox, fedBox);
 
     // 2.4.61: template library — real working starters, one tap to start.
     const tplRow = el("div", "st-box");
@@ -1575,7 +1688,9 @@ export function makeStudio(root, ctx) {
       "This app has problems.\n" + problems.map((x) => "- " + x).join("\n") + "\nHTML:\n" + p.html + "\nCSS:\n" + p.css + "\nJS:\n" + p.js + "\nFix only what's broken and return the FULL fixed html, css and js.");
     if (!r.ok) return { ok: false, error: r.error };
     const c = r.data || {};
-    if (OWN_CODE.test(String(c.js || "").slice(0, 2000))) return { ok: false, error: "That fix touched my own code, so I threw it away." };
+    // 2.4.92: Studio projects are other projects — fully unlocked.
+    // The old output-wording block is gone; her own code only ever
+    // changes through the proposal gate, never through a Studio fix.
     saveVersion(p, "Before her fix");
     p.html = String(c.html ?? p.html); p.css = String(c.css ?? p.css); p.js = String(c.js ?? p.js); p.updated = Date.now(); p.auto = null;
     return { ok: true, summary: c.summary || "Fixed it." };
@@ -1588,8 +1703,10 @@ export function makeStudio(root, ctx) {
      breaks, and finish a working build Tony can open and play. A finished
      build runs start to finish with no placeholder screens and passed her
      test runner. Releasing to a store still needs Tony's approval; playing
-     the finished build does not. Her own code stays locked (BUILD_RULES +
-     OWN_CODE guard every brain call below). */
+     the finished build does not. Other-project coding is fully unlocked
+     (2.4.92); her own code goes through the proposal gate instead. When
+     the Fedora laptop is connected it is her dev home and finished
+     builds save there. */
   function devlog(p, text) {
     p.devlog = Array.isArray(p.devlog) ? p.devlog : [];
     p.devlog.unshift({ at: Date.now(), text: String(text).slice(0, 240) });
@@ -1597,7 +1714,9 @@ export function makeStudio(root, ctx) {
   }
   async function makePlan(p, want) {
     const askText = String(want || p.notes || p.name || "").trim();
-    if (OWN_CODE.test(askText)) { devlog(p, "That touches my own AI code — locked. Only Tony and Muse can touch it."); return null; }
+    // Own-code asks never reach planning: devLoop routes them to the
+    // proposal gate first. Everything planned here is an other
+    // project and fully unlocked.
     const r = await brain("You are Aimmianna, a goth AI companion and a real programmer planning a small web app or game you will build yourself. Reply ONLY with JSON: {\"summary\": string (one plain sentence: what it is), \"features\": [string] (3 to 6 things it does), \"steps\": [string] (3 to 6 build steps in order, each one a complete working piece — step 1 must already run on its own)}. Plain beginner words. No placeholders: every step finishes something real.",
       "Project: " + p.name + "\nWhat Tony wants: " + askText);
     if (!r.ok || !r.data) { devlog(p, "I could not make the plan: " + (r.error || "my brain did not answer") + "."); return null; }
@@ -1618,7 +1737,6 @@ export function makeStudio(root, ctx) {
     const r = await brain(BUILD_RULES, prompt);
     if (!r.ok) return { ok: false, error: r.error };
     const c = r.data || {};
-    if (OWN_CODE.test(String(c.js || "").slice(0, 2000))) return { ok: false, error: "That came out touching my own code, so I threw it away." };
     saveVersion(p, "Before step: " + stepText.slice(0, 40));
     p.html = String(c.html ?? p.html); p.css = String(c.css ?? p.css); p.js = String(c.js ?? p.js);
     toDraft(p); save();
@@ -1648,6 +1766,9 @@ export function makeStudio(root, ctx) {
     saveVersion(p, "Finished build v" + version);
     devlog(p, "Finished build v" + version + " — tested and working. " + notes);
     save();
+    // 2.4.92: her Fedora dev home keeps a copy of every finished
+    // build when connected. A Fedora failure never fails the build.
+    if (fedoraConnected() && ctx.saveToFedora) { try { await saveBuildToFedora(p, line); } catch (e) { devlog(p, "Fedora save did not finish — the build is safe in Solo Studio."); } }
     line("Finished build v" + version + " is ready — open it and play it. " + notes);
     if (ctx.speak) ctx.speak(p.name + " is finished, Tony. Version " + version + ". Come play it.");
     if (ctx.gainXP) ctx.gainXP("builder", 4);
@@ -1655,7 +1776,11 @@ export function makeStudio(root, ctx) {
   }
   async function devLoop(p, maxSteps, logEl) {
     const line = (t) => { devlog(p, t); if (logEl) { logEl.append(el("div", null, "• " + t)); logEl.scrollTop = logEl.scrollHeight; } say(t); };
-    if (OWN_CODE.test(p.name + " " + (p.notes || ""))) { line("That's my own AI code. Locked — only Tony and Muse touch it."); return { ok: false, finished: false }; }
+    if (studioCodingRoute(p.name + " " + (p.notes || "")) !== "other") {
+      line("That is my own code, so it goes through a proposal — drafting it now. It applies only after Tony's PIN or Muse's approval.");
+      const drafted = await draftSelfProposal((p.notes || p.name || "").trim(), null);
+      return { ok: !!drafted.ok, finished: false, proposal: true, proposalId: drafted.proposal ? drafted.proposal.id : "", error: drafted.ok ? "" : (drafted.error || "proposal refused") };
+    }
     if (!p.plan || !Array.isArray(p.plan.steps) || !p.plan.steps.length) {
       line("Making my plan first — what it is, what it does, and the steps to build it…");
       const plan = await makePlan(p);
@@ -2227,7 +2352,25 @@ export function makeStudio(root, ctx) {
      preview and never run; building/installing an APK stays outside. */
   function importProjectFile(file) {
     if (!file || !file.code) return false;
-    if (OWN_CODE.test(String(file.project || "") + " " + String(file.path || ""))) return false;
+    // 2.4.92: her own code files open as a proposal draft (the file
+    // Tony opened becomes the proposed new contents); every other
+    // project's files import normally, fully unlocked.
+    if (isOwnCodeFile(file.path) || studioCodingRoute(String(file.project || "") + " " + String(file.path || "")) === "own-proposal") {
+      const store = loadSelfEditStore(localStorage);
+      const p = createProposal({
+        title: "Change " + String(file.path || "her code"),
+        summary: "Tony opened this file from Our Files. The opened contents are the proposed new version — read the diff and approve with your PIN, or ask Muse to approve.",
+        files: [{ path: String(file.path || "app.js"), kind: "code", oldContent: "", newContent: String(file.code) }],
+      });
+      addProposal(store, p);
+      saveSelfEditStore(localStorage, store);
+      say(p.classification === "forbidden" ? p.refusal : "That is my own code, so I drafted it as a proposal — open Tools & Skills → Her Own Code to read the diff and approve.");
+      return true;
+    }
+    if (studioCodingRoute(String(file.project || "") + " " + String(file.path || "")) === "forbidden") {
+      say("That touches Rule 1 or the approval gate itself — those can never be changed by a self-edit.");
+      return false;
+    }
     const d = S();
     const path = String(file.path || "source.txt").slice(0, 300);
     let p = d.projects.find((x) => x.name === file.project && Array.isArray(x.sourceFiles) && x.sourceFiles.some((f) => f.path === path));
@@ -2259,6 +2402,10 @@ export function makeStudio(root, ctx) {
     // project from outside Studio.
     listProjects() { return S().projects.map((p) => ({ id: p.id, name: p.name, version: p.version, sales: (p.sales || []).slice(), feedbackOpen: (p.feedback || []).filter((f) => !f.done).length })); },
     devShift(name, want) { return devShift(name, want); },
+    // 2.4.92: her brain's proposeSelfEdit tool + Fedora dev-home save.
+    draftSelfProposal(want) { return draftSelfProposal(String(want || ""), null); },
+    saveBuildToFedora(id) { const p = S().projects.find((x) => x.id === id); return p ? saveBuildToFedora(p) : Promise.resolve({ ok: false, error: "no-project" }); },
+    fedoraConnected: () => fedoraConnected(),
     getProjectFiles(id) { const p = S().projects.find((x) => x.id === id); if (!p) return null; return { id: p.id, name: p.name, version: p.version, files: studioExportFiles(p) }; },
     openProject(id) { const d = S(); const p = d.projects.find((x) => x.id === id); if (!p) return false; d.active = id; tab = "workshop"; render(); return true; },
     apps: () => S().projects.filter((p) => p.release && p.inApartment).map((p) => ({ id: p.id, name: p.name, version: p.release.version })),
