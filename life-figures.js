@@ -1,4 +1,4 @@
-import { OUTFITS, MARKET_COLORS, TONY_HOODIES } from "./life-rules.js?v=2.4.91";
+import { OUTFITS, MARKET_COLORS, TONY_HOODIES } from "./life-rules.js?v=2.4.92";
 
 // Tony's own Tripo avatar — his character in the Life Lab. It loads in the
 // background; the built-in figure shows until it arrives (and if it fails).
@@ -256,9 +256,9 @@ export function makeLifeFigures(T) {
 
   async function loadPlayerModel() {
     try {
-      const { GLTFLoader } = await import("./vendor/loaders/GLTFLoader.js?v=2.4.91");
+      const { GLTFLoader } = await import("./vendor/loaders/GLTFLoader.js?v=2.4.92");
       // 2.4.24: Game Mode figure is Draco-compressed — decoder in vendor/draco/.
-      const { DRACOLoader } = await import("./vendor/loaders/DRACOLoader.js?v=2.4.91");
+      const { DRACOLoader } = await import("./vendor/loaders/DRACOLoader.js?v=2.4.92");
       const dracoLoader = new DRACOLoader();
       dracoLoader.setDecoderPath("./vendor/draco/");
       const loader = new GLTFLoader();
