@@ -4,8 +4,8 @@
 // Headless-testable: simulateBattle() runs a whole battle with no DOM.
 // Plain words, goth, Tony's register. No AI-code/brain content, no Emmi.
 
-import { CREATURES as DATA_CREATURES, TYPE_CHART as DATA_TYPE_CHART, CLASSES as DATA_CLASSES } from './rpg-data.js?v=2.4.91';
-import { gearStats as systemsGearStats } from './rpg-systems.js?v=2.4.91'; // 2.4.89: epic gear stats fight for real
+import { CREATURES as DATA_CREATURES, TYPE_CHART as DATA_TYPE_CHART, CLASSES as DATA_CLASSES } from './rpg-data.js?v=2.4.92';
+import { gearStats as systemsGearStats } from './rpg-systems.js?v=2.4.92'; // 2.4.89: epic gear stats fight for real
 
 // ---------------------------------------------------------------------------
 // Fallbacks — if the data file is missing a field, use these instead of crashing.
