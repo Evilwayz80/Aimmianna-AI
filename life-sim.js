@@ -1,11 +1,11 @@
-import { SKILLS, OUTFITS, TONY_HOODIES, TONY_CHAINS, UPGRADES, MARKET_MODELS, MARKET_COLORS, loadLife, skillLevel, nextLevelAt, reward, buy, currentJob, videoUrl, moveGameCash, centsFromInput, placeMarketItem } from "./life-rules.js?v=2.4.91";
-import { makeLifeFigures } from "./life-figures.js?v=2.4.91";
-import { lessonFor } from "./life-lessons.js?v=2.4.91";
-import { STORIES } from "./life-stories.js?v=2.4.91";
-import { PROJECT_DRILLS, PROJECT_TYPES, newProject, cleanProject, projectAmount, projectMath, CREATOR_STEPS, parseAnimationSpeed, SKIT_BEATS, cleanSkit } from "./life-projects.js?v=2.4.91";
-import { makeSignalRadio } from "./life-signals.js?v=2.4.91";
-import { makeSignalCamera } from "./life-signal-camera.js?v=2.4.91";
-import { SIGNAL_SESSION_LIMIT, SIGNAL_MARK_LIMIT, loadSignalSessions, startSignalSession, addSignalField, sessionSummary } from "./life-signal-sessions.js?v=2.4.91";
+import { SKILLS, OUTFITS, TONY_HOODIES, TONY_CHAINS, UPGRADES, MARKET_MODELS, MARKET_COLORS, loadLife, skillLevel, nextLevelAt, reward, buy, currentJob, videoUrl, moveGameCash, centsFromInput, placeMarketItem } from "./life-rules.js?v=2.4.92";
+import { makeLifeFigures } from "./life-figures.js?v=2.4.92";
+import { lessonFor } from "./life-lessons.js?v=2.4.92";
+import { STORIES } from "./life-stories.js?v=2.4.92";
+import { PROJECT_DRILLS, PROJECT_TYPES, newProject, cleanProject, projectAmount, projectMath, CREATOR_STEPS, parseAnimationSpeed, SKIT_BEATS, cleanSkit } from "./life-projects.js?v=2.4.92";
+import { makeSignalRadio } from "./life-signals.js?v=2.4.92";
+import { makeSignalCamera } from "./life-signal-camera.js?v=2.4.92";
+import { SIGNAL_SESSION_LIMIT, SIGNAL_MARK_LIMIT, loadSignalSessions, startSignalSession, addSignalField, sessionSummary } from "./life-signal-sessions.js?v=2.4.92";
 
 const TABS = { home: "Home", jobs: "Jobs", study: "Study", together: "Together", wardrobe: "My Wardrobe", shop: "Upgrades", routine: "Dinner & routines", stories: "Story Shelf", yard: "Yard & DIY", bank: "Shared Piggy Bank" };
 const YARD_GIGS = [
