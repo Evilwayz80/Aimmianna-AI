@@ -37,7 +37,7 @@
    palette (the last version where pants visibly changed), and the
    portrait pictures for those ten outfits were recoloured to match,
    so portrait and 3D agree again. Skirt colours match their bottoms. */
-import * as THREE from "./vendor/three.module.min.js?v=2.4.91";
+import * as THREE from "./vendor/three.module.min.js?v=2.4.92";
 const BODY = {"cx":0.005,"cz":0.06,"ys":[0.6,0.58,0.56,0.54,0.52,0.5,0.48,0.46,0.44,0.42,0.4,0.38,0.36,0.34,0.32,0.3],"r":[[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.067,0.0,0.0,0.0,0.049,0.0,0.043,0.039,0.039,0.039,0.042,0.042,0.049,0.049,0.056,0.056,0.062,0.066,0.067,0.072,0.076,0.077,0.077,0.078,0.079,0.079,0.08,0.08,0.079,0.075,0.075,0.072],[0.069,0.069,0.065,0.06,0.055,0.051,0.047,0.044,0.042,0.043,0.046,0.048,0.052,0.056,0.059,0.063,0.063,0.064,0.069,0.072,0.073,0.075,0.077,0.078,0.079,0.079,0.078,0.079,0.079,0.076,0.075,0.071],[0.073,0.072,0.067,0.067,0.056,0.056,0.047,0.043,0.042,0.042,0.051,0.051,0.057,0.064,0.065,0.065,0.067,0.069,0.073,0.074,0.077,0.078,0.078,0.079,0.08,0.08,0.08,0.081,0.081,0.079,0.077,0.075],[0.078,0.077,0.073,0.07,0.067,0.066,0.053,0.05,0.048,0.048,0.054,0.063,0.063,0.064,0.069,0.071,0.072,0.074,0.075,0.075,0.075,0.077,0.077,0.079,0.08,0.08,0.079,0.08,0.08,0.08,0.08,0.08],[0.085,0.083,0.075,0.07,0.067,0.063,0.053,0.058,0.058,0.054,0.054,0.063,0.063,0.064,0.068,0.078,0.08,0.08,0.08,0.077,0.075,0.075,0.075,0.076,0.077,0.077,0.078,0.079,0.079,0.081,0.085,0.085],[0.087,0.083,0.088,0.088,0.082,0.077,0.073,0.065,0.064,0.069,0.071,0.077,0.082,0.082,0.082,0.078,0.083,0.084,0.083,0.082,0.076,0.073,0.07,0.066,0.069,0.069,0.066,0.076,0.081,0.087,0.089,0.089],[0.092,0.0,0.089,0.089,0.088,0.083,0.077,0.069,0.066,0.073,0.075,0.081,0.084,0.084,0.084,0.0,0.086,0.086,0.084,0.08,0.068,0.058,0.0,0.057,0.059,0.059,0.056,0.0,0.071,0.083,0.087,0.092],[0.094,0.093,0.093,0.091,0.088,0.086,0.076,0.066,0.066,0.07,0.076,0.081,0.086,0.086,0.088,0.088,0.088,0.088,0.084,0.076,0.067,0.059,0.045,0.053,0.055,0.055,0.052,0.052,0.074,0.079,0.0,0.094],[0.094,0.0,0.0,0.09,0.088,0.083,0.071,0.059,0.049,0.048,0.074,0.08,0.082,0.085,0.0,0.089,0.089,0.088,0.08,0.08,0.067,0.06,0.049,0.037,0.037,0.037,0.043,0.052,0.073,0.073,0.087,0.094],[0.093,0.093,0.089,0.085,0.075,0.063,0.039,0.0,0.0,0.033,0.049,0.066,0.072,0.077,0.0,0.088,0.088,0.086,0.083,0.0,0.0,0.052,0.041,0.029,0.012,0.004,0.042,0.042,0.073,0.082,0.082,0.092],[0.09,0.089,0.0,0.0,0.062,0.062,0.038,0.002,0.015,0.027,0.0,0.061,0.065,0.074,0.083,0.083,0.086,0.086,0.078,0.077,0.064,0.05,0.0,0.012,0.012,0.004,0.041,0.053,0.073,0.082,0.082,0.09],[0.087,0.008,0.08,0.075,0.058,0.058,0.039,0.0,0.0,0.031,0.045,0.057,0.067,0.067,0.002,0.0,0.078,0.078,0.072,0.072,0.065,0.058,0.035,0.0,0.0,0.0,0.0,0.045,0.045,0.073,0.082,0.087],[0.082,0.0,0.01,0.066,0.066,0.026,0.026,0.0,0.0,0.0,0.045,0.053,0.064,0.004,0.0,0.0,0.078,0.075,0.072,0.0,0.049,0.049,0.022,0.0,0.0,0.0,0.0,0.036,0.055,0.066,0.073,0.082],[0.079,0.076,0.011,0.066,0.066,0.052,0.038,0.0,0.0,0.031,0.045,0.045,0.007,0.066,0.0,0.07,0.07,0.004,0.0,0.058,0.053,0.038,0.017,0.0,0.0,0.0,0.0,0.031,0.036,0.066,0.066,0.072],[0.076,0.076,0.073,0.069,0.063,0.04,0.04,0.0,0.0,0.029,0.029,0.0,0.061,0.066,0.069,0.07,0.07,0.066,0.059,0.044,0.044,0.017,0.0,0.0,0.0,0.0,0.0,0.0,0.028,0.039,0.061,0.061]]};
 
 const C = (h) => new THREE.Color(h);
@@ -1161,12 +1161,24 @@ const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[
 // a navy #34435f came out (9,14,29), so every dark bottom read as the same
 // black pants while skirts (material colours, correctly linearised) showed
 // the true hex. Parse the hex directly instead. C() stays for materials.
-const rgb = (hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)];
+// 2.4.92: a malformed colour paints as plain dark cloth instead
+// of NaN channels — NaN texels read as a broken repaint and one
+// bad spec value must never poison an outfit's whole texture.
+const rgb = (hex) => {
+  const s = String(hex || "");
+  const v = [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+  return v.every(Number.isFinite) ? v : [18, 16, 20];
+};
 const SKIN = [218, 160, 138];
 const isSkin = (r, g, b) => r > 90 && g > 50 && r > g && g > b && r - g < 100 && g - b > 8;
 const MEDIAN = [32, 27, 20];
 
 export async function buildOutfitTexture(originalTexture, spec, maskUrl, overlayUrl, shapeUrl, outfitId) {
+  // 2.4.92: fail with a named reason (callers keep her usual look
+  // and retry at half size) instead of an anonymous TypeError
+  // deep in the pixel loop.
+  if (!spec) throw new Error("3D outfit repaint: missing outfit spec for " + (outfitId || "unknown outfit"));
+  if (!originalTexture || !originalTexture.image) throw new Error("3D outfit repaint: source texture unavailable");
   const src = originalTexture.image;
   const w = src.width, h = src.height;
   const canvas = document.createElement("canvas");
@@ -1717,7 +1729,12 @@ function clothPatternMaterial(kind, base, alt) {
   tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   const c = C(base);
-  return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, metalness: 0, side: THREE.DoubleSide, emissive: c.clone().multiplyScalar(0.55) });
+  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, metalness: 0, side: THREE.DoubleSide, emissive: c.clone().multiplyScalar(0.55) });
+  // 2.4.92: material.dispose() does not dispose its map — every
+  // patterned-skirt tap leaked a GPU texture (and its canvas) for
+  // the rest of the session. The map now dies with the material.
+  mat.addEventListener("dispose", () => tex.dispose());
+  return mat;
 }
 
 function skirtGeometry(skeleton, opt) {
@@ -1863,10 +1880,14 @@ function bootMaterial(style, color, accent) {
   tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   const c = C(color);
-  return new THREE.MeshStandardMaterial({
+  const mat = new THREE.MeshStandardMaterial({
     map: tex, roughness: style === "fuzzy" ? 0.95 : 0.42, metalness: 0.05,
     side: THREE.DoubleSide, emissive: c.clone().multiplyScalar(0.5)
   });
+  // 2.4.92: same map-disposal fix as the skirt cloth — boot
+  // textures must not outlive their material.
+  mat.addEventListener("dispose", () => tex.dispose());
+  return mat;
 }
 function bootLegGeometry(skeleton, sideSign, style, body) {
   const st = BOOT_STYLES[style] || BOOT_STYLES.chunky;
@@ -2317,16 +2338,27 @@ export function buildGarments(base, spec, body, outfitId) {
   const list = [];
   if (!spec || !base?.isSkinnedMesh) return list;
   const sk = base.skeleton;
-  if (spec.skirt) {
+  // 2.4.92: each garment piece builds in isolation — one piece
+  // failing (a bad geometry input, a missing bone) must not drop
+  // the rest of the outfit or fail the whole pick. Boots and
+  // ultra-detail already worked this way; now every piece does.
+  const piece = (name, build) => {
+    try { build(); }
+    catch (e) { console.warn("3D garment piece unavailable (" + name + "); the rest of the outfit still shows.", e); }
+  };
+  piece("skirt", () => { if (spec.skirt) {
     const s = spec.skirt, yLow = LEN[s.len] ?? 0.35, flare = FLARE[s.len] ?? 0.05;
+    // 2.4.92: NaN folds would bake NaN vertices (an invisible
+    // skirt); a missing folds count means a plain nine-fold skirt.
+    const folds = Number.isFinite(s.folds) ? s.folds : 9;
     const legMax = s.len === "gown" ? 0.8 : 0.9;
-    if (s.under) list.push(skinned(base, skirtGeometry(sk, { yLow: yLow - 0.005, flare: flare * 0.85, folds: s.folds + 3, legMax, extra: -0.004, yTop: 0.47, body }), clothMaterial(s.under)));
-    const mainOpt = { yLow: s.under ? yLow + 0.06 : yLow, flare, folds: s.folds, legMax, ragged: s.ragged, slit: s.len === "sarong", rows: s.len === "gown" ? 20 : 12, body };
+    if (s.under) list.push(skinned(base, skirtGeometry(sk, { yLow: yLow - 0.005, flare: flare * 0.85, folds: folds + 3, legMax, extra: -0.004, yTop: 0.47, body }), clothMaterial(s.under)));
+    const mainOpt = { yLow: s.under ? yLow + 0.06 : yLow, flare, folds, legMax, ragged: s.ragged, slit: s.len === "sarong", rows: s.len === "gown" ? 20 : 12, body };
     // 2.4.49: a patterned skirt (plaid, stripes, check, lace, studs)
     // gets a canvas pattern texture instead of a solid colour; a waist
     // chain is a metallic torus at the skirt waist.
     const skirtMat = s.pattern ? clothPatternMaterial(s.pattern, s.color, s.patternAlt || "#e8e8e8") : clothMaterial(s.color, { opacity: s.sheer });
-    list.push(skinned(base, skirtGeometry(sk, { yLow: s.under ? yLow + 0.06 : yLow, flare, folds: s.folds, legMax, ragged: s.ragged, slit: s.len === "sarong", rows: s.len === "gown" ? 20 : 12, body }), skirtMat));
+    list.push(skinned(base, skirtGeometry(sk, { yLow: s.under ? yLow + 0.06 : yLow, flare, folds, legMax, ragged: s.ragged, slit: s.len === "sarong", rows: s.len === "gown" ? 20 : 12, body }), skirtMat));
     if (s.trim) list.push(skinned(base, skirtGeometry(sk, { ...mainOpt, from: s.len === "gown" ? 0.93 : 0.82, shell: 1.025, rows: 3 }), clothMaterial(s.trim)));
     // 2.4.72: lace trim shell at the hem — real lace cloth, scalloped.
     if (s.laceTrim) list.push(skinned(base, skirtGeometry(sk, { ...mainOpt, from: 0.86, shell: 1.03, rows: 3 }), clothPatternMaterial("lace", s.color, s.laceTrim)));
@@ -2335,7 +2367,7 @@ export function buildGarments(base, spec, body, outfitId) {
     // and knee skirts read as layered like the pictures instead of
     // one smooth cone. Gowns keep their underlayer instead.
     if (s.len === "mini" || s.len === "knee") {
-      list.push(skinned(base, skirtGeometry(sk, { ...mainOpt, from: 0.7, shell: 1.045, rows: 3, folds: (s.folds || 9) + 5 }), clothMaterial(s.trim || s.color)));
+      list.push(skinned(base, skirtGeometry(sk, { ...mainOpt, from: 0.7, shell: 1.045, rows: 3, folds: folds + 5 }), clothMaterial(s.trim || s.color)));
     }
     if (s.chain) {
       // 2.4.87: a real chain — individual links around the waist,
@@ -2349,12 +2381,12 @@ export function buildGarments(base, spec, body, outfitId) {
         list.push(skinned(base, rigidGeometry(sk, "Hip", link), linkMat));
       }
     }
-  }
+  } });
   // 2.4.72: her boots/shoes are real geometry now and change with
   // the outfit (thigh-highs, platforms, sneakers, heels...).
   try { for (const m of buildBoots(base, spec, body)) list.push(m); }
   catch (e) { console.warn("Boots unavailable; shoe repaint still shows.", e); }
-  if (spec.hat) {
+  piece("hat", () => { if (spec.hat) {
     const g = new THREE.Group();
     const brim = new THREE.CylinderGeometry(0.21, 0.215, 0.012, 40);
     brim.translate(0.005, 0.935, 0.05);
@@ -2369,14 +2401,14 @@ export function buildGarments(base, spec, body, outfitId) {
       geo.computeVertexNormals();
       list.push(skinned(base, rigidGeometry(sk, "Head", geo), clothMaterial(col)));
     }
-  }
-  if (spec.collar) {
+  } });
+  piece("collar", () => { if (spec.collar) {
     const geo = new THREE.CylinderGeometry(0.085, 0.06, 0.075, 36, 1, true, Math.PI * 0.15, Math.PI * 1.7);
     geo.rotateY(Math.PI / 2);
     geo.translate(0.006, 0.745, 0.035);
     list.push(skinned(base, rigidGeometry(sk, "Spine02", geo), clothMaterial(spec.collar, { opacity: 0.9 })));
-  }
-  if (spec.flashlight) {
+  } });
+  piece("flashlight", () => { if (spec.flashlight) {
     const body = new THREE.CylinderGeometry(0.013, 0.013, 0.09, 14);
     body.translate(-0.088, 0.45, 0.08);
     const head = new THREE.CylinderGeometry(0.019, 0.014, 0.025, 14);
@@ -2387,7 +2419,7 @@ export function buildGarments(base, spec, body, outfitId) {
     list.push(skinned(base, rigidGeometry(sk, "Hip", head), clothMaterial("#3a3a3e", { shine: true })));
     const lm = clothMaterial("#fff6c8"); lm.emissive.set("#fff2b0"); lm.emissiveIntensity = 1.2;
     list.push(skinned(base, rigidGeometry(sk, "Hip", lens), lm));
-  }
+  } });
   // 2.4.49: dress-up accessories — small 3D pieces that show exactly
   // what the wardrobe pick says. Choker (neck), necklace + pendant
   // (chest), belly chain (waist), bag (hip, with a chain strap). They
@@ -2395,7 +2427,7 @@ export function buildGarments(base, spec, body, outfitId) {
   // or on a guest's extras pick. Earrings, rings and bracelets are too
   // small to read on the 3D figure — they need portrait-layer pictures,
   // which this build does not have; they are not faked on the figure.
-  if (spec.choker) {
+  piece("choker", () => { if (spec.choker) {
     const geo = new THREE.TorusGeometry(0.062, 0.008, 8, 32);
     geo.rotateX(Math.PI / 2); geo.translate(0.006, 0.70, 0.035);
     list.push(skinned(base, rigidGeometry(sk, "Spine02", geo), metal(spec.choker === true ? "#1a1512" : spec.choker)));
@@ -2405,21 +2437,21 @@ export function buildGarments(base, spec, body, outfitId) {
     const ph = new THREE.BoxGeometry(0.016, 0.005, 0.004); ph.translate(0.006, 0.683, 0.1);
     list.push(skinned(base, rigidGeometry(sk, "Spine02", pv), metal("#c8ccd4")));
     list.push(skinned(base, rigidGeometry(sk, "Spine02", ph), metal("#c8ccd4")));
-  }
-  if (spec.necklace) {
+  } });
+  piece("necklace", () => { if (spec.necklace) {
     const geo = new THREE.TorusGeometry(0.078, 0.004, 8, 32);
     geo.rotateX(Math.PI / 2); geo.translate(0.006, 0.68, 0.035);
     list.push(skinned(base, rigidGeometry(sk, "Spine02", geo), metal("#c8ccd4")));
     const pendant = new THREE.SphereGeometry(0.012, 12, 8);
     pendant.translate(0.006, 0.63, 0.10);
     list.push(skinned(base, rigidGeometry(sk, "Spine02", pendant), metal(spec.necklace === true ? "#8a5cff" : spec.necklace, spec.necklace === true ? "#6a3cff" : spec.necklace)));
-  }
-  if (spec.bellychain) {
+  } });
+  piece("bellychain", () => { if (spec.bellychain) {
     const geo = new THREE.TorusGeometry(0.11, 0.005, 8, 40);
     geo.rotateX(Math.PI / 2); geo.translate(0.006, 0.50, 0.035);
     list.push(skinned(base, rigidGeometry(sk, "Hip", geo), metal("#c8ccd4")));
-  }
-  if (spec.bag) {
+  } });
+  piece("bag", () => { if (spec.bag) {
     const style = typeof spec.bag === "string" ? spec.bag : "tote";
     const col = style === "studded" ? "#1a1512" : style === "chain" ? "#2a1a20" : style === "backpack" ? "#3a1a2a" : "#1a1512";
     const box = new THREE.BoxGeometry(0.09, 0.11, 0.03);
@@ -2441,7 +2473,7 @@ export function buildGarments(base, spec, body, outfitId) {
       strap.rotateZ(0.42); strap.translate(-0.115, 0.55, 0.045);
       list.push(skinned(base, rigidGeometry(sk, "Hip", strap), metal("#c8ccd4")));
     }
-  }
+  } });
   // 2.4.89: ultra-detail pieces (straps/chains/studs/cuffs/hats/
   // lace/rips/sparkle) ride her bones on top of the garments.
   try { for (const m of buildUltraDetail(base, spec, body, outfitId)) list.push(m); }
