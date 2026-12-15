@@ -19,7 +19,7 @@
         (and the same data-goto="drawSection" button in the dock if wanted).
    app.js — add these 3 things:
      1. At the top with the other imports, add:
-          import { initDrawArt, createEasel3D, drawEasel } from "./draw.js?v=2.4.91";
+          import { initDrawArt, createEasel3D, drawEasel } from "./draw.js?v=2.4.92";
      2. Once, after DOM ready (near the other one-time setup), add:
           initDrawArt((id) => document.getElementById(id));
      3. Easel wiring (after the 3D world is created, e.g. right after
