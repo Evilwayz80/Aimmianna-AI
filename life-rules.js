@@ -1,5 +1,5 @@
-import { restoreStoryProgress } from "./life-stories.js?v=2.4.91";
-import { cleanProject, PROJECT_DRILLS, CREATOR_STEPS, cleanSkit } from "./life-projects.js?v=2.4.91";
+import { restoreStoryProgress } from "./life-stories.js?v=2.4.92";
+import { cleanProject, PROJECT_DRILLS, CREATOR_STEPS, cleanSkit } from "./life-projects.js?v=2.4.92";
 
 export const SKILLS = {
   home: "Homemaking", tech: "Technology", intuition: "Intuition", play: "Games",
