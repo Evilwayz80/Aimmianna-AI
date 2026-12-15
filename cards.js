@@ -9,7 +9,7 @@
    Everything here is play-only. No real money, no real purchases.
    v2.4.1: card abilities are building blocks (fx) so Aimmianna can draft
    game updates (game-updates.js) that Tony approves or undoes. */
-import { applyUpdates, validateProposal, designerPrompt, parseJSON, fxText } from "./game-updates.js?v=2.4.91";
+import { applyUpdates, validateProposal, designerPrompt, parseJSON, fxText } from "./game-updates.js?v=2.4.92";
 
 const THEMES = {
   cute:   { label: "Cute",   color: "#ff8fc8", glyph: "♡" },
