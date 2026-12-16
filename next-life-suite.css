@@ -1,0 +1,78 @@
+
+/* === HIDE ALWAYS-OPEN BULKY CHAT PANEL IN MAIN VIEW === */
+#chat-panel, .chat-panel, #chat-container, .chat-sidebar, #chat-drawer {
+  display: none !important;
+}
+
+/* === TRANSLUCENT FLOATING REPLY WIDGET (TOP-LEFT / ABOVE INPUT) === */
+#aimm-reply-widget {
+  position: fixed;
+  bottom: 74px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92vw, 540px);
+  max-height: 150px;
+  overflow-y: auto;
+  background: rgba(12, 15, 26, 0.58);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(192, 132, 252, 0.35);
+  border-radius: 16px;
+  padding: 11px 16px;
+  color: #f8fafc;
+  font-size: 14.5px;
+  line-height: 1.45;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+  z-index: 94000;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+#aimm-reply-widget.minimized {
+  opacity: 0.25;
+  max-height: 36px;
+  overflow: hidden;
+  cursor: pointer;
+}
+#aimm-reply-widget:hover { opacity: 1; }
+
+/* === COMPACT TRANSLUCENT TYPING INPUT WIDGET === */
+#aimm-type-widget {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92vw, 540px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(14, 18, 30, 0.62);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(244, 114, 182, 0.4);
+  border-radius: 999px;
+  padding: 6px 10px 6px 16px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+  z-index: 94500;
+}
+#aimm-type-widget input {
+  flex: 1;
+  background: transparent !important;
+  border: none !important;
+  color: #fff !important;
+  font-size: 14.5px !important;
+  outline: none !important;
+  padding: 6px 4px !important;
+}
+#aimm-type-widget button {
+  background: linear-gradient(135deg, #9333ea, #e11d48);
+  border: none;
+  color: #fff;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+/* Shift Keep-This button slightly above the compact typing pill when wardrobe is open */
+button[id*="keep" i], button[class*="keep" i], button[id*="accept" i], button[class*="accept" i] {
+  bottom: 78px !important;
+}
