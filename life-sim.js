@@ -1,4 +1,4 @@
-import { SKILLS, OUTFITS, TONY_HOODIES, TONY_CHAINS, UPGRADES, MARKET_MODELS, MARKET_COLORS, loadLife, skillLevel, nextLevelAt, reward, buy, currentJob, videoUrl, moveGameCash, centsFromInput, placeMarketItem } from "./life-rules.js?v=2.4.92";
+import { SKILLS, OUTFITS, TONY_HOODIES, TONY_CHAINS, UPGRADES, MARKET_MODELS, MARKET_COLORS, loadLife, skillLevel, nextLevelAt, reward, buy, currentJob, videoUrl, moveGameCash, centsFromInput, placeMarketItem } from "./life-rules.js?v=2.4.93";
 import { makeLifeFigures } from "./life-figures.js?v=2.4.92";
 import { lessonFor } from "./life-lessons.js?v=2.4.92";
 import { STORIES } from "./life-stories.js?v=2.4.92";
@@ -91,7 +91,7 @@ function deviceSave() {
   };
 }
 
-export async function makeLifeSim({ world, openPanel, closePanel, openExternal, openPractice, readCompanionBond, shareGameMoment, addRealReminder, researchProject, onEnter, onExit }) {
+export async function makeLifeSim({ world, openPanel, closePanel, openExternal, openPractice, readCompanionBond, shareGameMoment, addRealReminder, researchProject, onEnter, onExit, wardrobeMoneyBonusPct }) {
   const mount = document.getElementById("lifeBody"), hud = document.getElementById("lifeHud");
   const compact = document.getElementById("lifeHudSummary"), status = document.getElementById("lifeNotice");
   const storage = deviceSave(), initial = await storage("read");
@@ -142,7 +142,15 @@ export async function makeLifeSim({ world, openPanel, closePanel, openExternal, 
     const panelNotice = document.getElementById("lifePanelNotice");
     if (panelNotice) panelNotice.textContent = `${storageOK ? "" : "Local saving is unavailable. "}${note}`;
   }
-  function award(params) { report(reward(state, params)); save(); }
+  function award(params) {
+    // 2.4.93: her worn wardrobe set's money bonus applies to cash
+    // earned here (jobs, gigs, games) via the app's own callback.
+    let p = params;
+    if (p && p.cash > 0 && typeof wardrobeMoneyBonusPct === "function") {
+      try { const pct = wardrobeMoneyBonusPct() || 0; if (pct > 0) p = { ...p, bonusPct: pct }; } catch (e) {}
+    }
+    report(reward(state, p)); save();
+  }
   function button(text, action, { primary = false, disabled = false } = {}) {
     const b = el("button", text, primary ? "life-button primary" : "life-button"); b.type = "button"; b.disabled = disabled;
     b.addEventListener("click", action); return b;

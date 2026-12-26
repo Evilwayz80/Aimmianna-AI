@@ -29,18 +29,18 @@ const SHELL = [
   // 2.4.91: the whole module graph, version-stamped. Every module the
   // entry imports is here under its ?v= URL, so the precached set is
   // one consistent version — no mixed old/new pairs possible.
-  "styles.css?v=2.4.92", "draw.css?v=2.4.92",
-  "app.js?v=2.4.92", "world3d.js?v=2.4.92", "outfits3d.js?v=2.4.92", "avatarLife.js?v=2.4.92",
-  "companion-memory.js?v=2.4.92", "master-release.js?v=2.4.92", "master-release-config.js?v=2.4.92",
-  "cards.js?v=2.4.92", "ccg.js?v=2.4.92", "spirit.js?v=2.4.92", "ritual.js?v=2.4.92",
-  "game-updates.js?v=2.4.92", "live.js?v=2.4.92", "draw.js?v=2.4.92", "backup.js?v=2.4.92",
-  "studio.js?v=2.4.92", "media-accounts.js?v=2.4.92", "tools.js?v=2.4.92", "project-files.js?v=2.4.92",
-  "selfedit.js?v=2.4.92", "fedora-device.js?v=2.4.92", "shadow-mailbox.js?v=2.4.92", // 2.4.92: approval gate, Fedora home, Shadow mailbox
-  "rpg.js?v=2.4.92", "rpg-battle.js?v=2.4.92", "rpg-data.js?v=2.4.92", "rpg-systems.js?v=2.4.92", "rpg-puzzles.js?v=2.4.92",
-  "life-sim.js?v=2.4.92", "life-rules.js?v=2.4.92", "life-figures.js?v=2.4.92", "life-lessons.js?v=2.4.92", "life-stories.js?v=2.4.92", "life-projects.js?v=2.4.92",
-  "life-signals.js?v=2.4.92", "life-signal-camera.js?v=2.4.92", "life-signal-sessions.js?v=2.4.92",
-  "vendor/three.module.min.js?v=2.4.92", "vendor/loaders/DRACOLoader.js?v=2.4.92", "vendor/loaders/GLTFLoader.js?v=2.4.92", "vendor/utils/BufferGeometryUtils.js?v=2.4.92",
-  "vendor/jsqr.js?v=2.4.92", "vendor/qrcode-generator.js?v=2.4.92", // 2.4.51: QR scan/generate, precached so the panel works cold
+  "styles.css?v=2.4.93", "draw.css?v=2.4.93",
+  "app.js?v=2.4.93", "world3d.js?v=2.4.93", "outfits3d.js?v=2.4.93", "avatarLife.js?v=2.4.93",
+  "companion-memory.js?v=2.4.93", "master-release.js?v=2.4.93", "master-release-config.js?v=2.4.93",
+  "cards.js?v=2.4.93", "ccg.js?v=2.4.93", "spirit.js?v=2.4.93", "ritual.js?v=2.4.93",
+  "game-updates.js?v=2.4.93", "live.js?v=2.4.93", "draw.js?v=2.4.93", "backup.js?v=2.4.93",
+  "studio.js?v=2.4.93", "media-accounts.js?v=2.4.93", "tools.js?v=2.4.93", "project-files.js?v=2.4.93",
+  "selfedit.js?v=2.4.93", "fedora-device.js?v=2.4.93", "shadow-mailbox.js?v=2.4.93", // 2.4.92: approval gate, Fedora home, Shadow mailbox
+  "rpg.js?v=2.4.93", "rpg-battle.js?v=2.4.93", "rpg-data.js?v=2.4.93", "rpg-systems.js?v=2.4.93", "rpg-puzzles.js?v=2.4.93",
+  "life-sim.js?v=2.4.93", "life-rules.js?v=2.4.93", "life-figures.js?v=2.4.93", "life-lessons.js?v=2.4.93", "life-stories.js?v=2.4.93", "life-projects.js?v=2.4.93",
+  "life-signals.js?v=2.4.93", "life-signal-camera.js?v=2.4.93", "life-signal-sessions.js?v=2.4.93",
+  "vendor/three.module.min.js?v=2.4.93", "vendor/loaders/DRACOLoader.js?v=2.4.93", "vendor/loaders/GLTFLoader.js?v=2.4.93", "vendor/utils/BufferGeometryUtils.js?v=2.4.93",
+  "vendor/jsqr.js?v=2.4.93", "vendor/qrcode-generator.js?v=2.4.93", // 2.4.51: QR scan/generate, precached so the panel works cold
   "assets/cards/m_bunny.webp", "assets/cards/m_mew.webp", "assets/cards/m_pip.webp", "assets/cards/m_coral.webp", "assets/cards/m_ember.webp", "assets/cards/m_lune.webp", "assets/cards/m_raven.webp", "assets/models/outfit3d-mask.png", "assets/models/autumn-mask.png", "assets/models/summer-mask.png", "assets/models/tony-mask.png", "assets/models/face-mask.png", "assets/models/faceskin-mask.png",
   "SAYINGS.json", "manifest.webmanifest", "assets/figure/aimmianna_human_fullbody.png", "assets/portraits/portrait-masks.png", "assets/portraits/portrait-arms.png", // 2.4.86: her portrait outfit painting masks
   "assets/models/topshape-overlay.png", // 2.4.88: top silhouettes — necklines, sleeves, hems per outfit

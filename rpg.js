@@ -12,7 +12,7 @@ import {
   AREAS, NPCS, QUESTS, CREATURES, GEAR, ITEMS, MATERIALS, RECIPES,
   CLASSES, HEROES, HERO_AFFINITIES, STORY, PACKS,
 } from "./rpg-data.js?v=2.4.92";
-import { createBattle, COMBOS } from "./rpg-battle.js?v=2.4.92";
+import { createBattle, COMBOS } from "./rpg-battle.js?v=2.4.93";
 import { getPuzzle } from "./rpg-puzzles.js?v=2.4.92";
 import * as SYS from "./rpg-systems.js?v=2.4.92";
 
@@ -232,6 +232,7 @@ export function makeRPGGame(container, deps) {
       S: () => S(),
       save: () => save(),
       toast: (m) => toast(m),
+      goldBonusPct: () => { try { return deps.wardrobeMoneyBonusPct ? deps.wardrobeMoneyBonusPct() : 0; } catch (e) { return 0; } }, // 2.4.93 wardrobe set money bonus
       onEnd: (res) => {
         const s = S();
         if (res && res.result === "win") {
@@ -538,7 +539,9 @@ export function makeRPGGame(container, deps) {
       const r = SYS.acceptQuest(S(), b.getAttribute("data-rpg-accept")); toast(r.msg || "Quest accepted."); refreshQuests(); save(); render();
     }));
     container.querySelectorAll("[data-rpg-complete]").forEach((b) => b.addEventListener("click", () => {
-      const r = SYS.completeQuest(S(), b.getAttribute("data-rpg-complete")); toast(r.msg || "Turned in."); if (r.ok) speak("Quest done. The town feels a little brighter already."); save(); render();
+      const r = SYS.completeQuest(S(), b.getAttribute("data-rpg-complete")); toast(r.msg || "Turned in."); if (r.ok) { // 2.4.93: wardrobe set money bonus tops up quest gold too
+        try { const pct = deps.wardrobeMoneyBonusPct ? deps.wardrobeMoneyBonusPct() : 0; const base = r.rewards && r.rewards.gold ? r.rewards.gold : 0; const bonus = pct > 0 && base > 0 ? Math.floor(base * pct / 100) : 0; if (bonus > 0) { const sq = S(); sq.gold = (sq.gold || 0) + bonus; toast("Wardrobe set bonus: +" + bonus + " gold (" + pct + "%)."); } } catch (e) {}
+        speak("Quest done. The town feels a little brighter already."); } save(); render();
     }));
     container.querySelectorAll("[data-rpg-newgame]").forEach((b) => b.addEventListener("click", () => {
       if (!newGameArmed) { newGameArmed = true; render(); return; }

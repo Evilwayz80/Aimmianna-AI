@@ -133,11 +133,15 @@ export function skillLevel(state, id) {
 export function nextLevelAt(state, id) {
   return skillLevel(state, id) ** 2 * (id === "bond" ? 10 : LEVEL_BLOCK);
 }
-export function reward(state, { cash = 0, bond = 0, skill, xp = 0, label }) {
-  state.cash = Math.min(1e9, state.cash + cash);
+export function reward(state, { cash = 0, bond = 0, skill, xp = 0, label, bonusPct = 0 }) {
+  // 2.4.93: her wardrobe set money bonus (best worn tier-2+ set) rides
+  // every cash payout that flows through here — jobs, gigs, games.
+  const pct = cash > 0 && bonusPct > 0 ? bonusPct : 0;
+  const bonus = pct ? Math.floor(cash * pct / 100) : 0;
+  state.cash = Math.min(1e9, state.cash + cash + bonus);
   state.bond = Math.min(1e9, state.bond + bond);
   if (owns(SKILLS, skill)) state.xp[skill] = Math.min(1e9, state.xp[skill] + xp);
-  const receipt = [label, cash ? `+${cash} game cash` : "", xp && owns(SKILLS, skill) ? `+${xp} ${SKILLS[skill]} XP` : "", bond ? `+${bond} bond` : ""].filter(Boolean).join(" · ");
+  const receipt = [label, cash ? `+${cash + bonus} game cash` : "", bonus ? `includes +${bonus} wardrobe set bonus (${pct}%)` : "", xp && owns(SKILLS, skill) ? `+${xp} ${SKILLS[skill]} XP` : "", bond ? `+${bond} bond` : ""].filter(Boolean).join(" · ");
   if (label) state.notes = [receipt, ...state.notes].slice(0, 8);
   return receipt;
 }

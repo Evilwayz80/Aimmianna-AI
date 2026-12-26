@@ -11,26 +11,26 @@
    gyro parallax, daily routine, tarot.
 
    Keys live only on this device (localStorage), never hardcoded, never logged. */
-import { createWorld, ROOMS, SPOTS, ROOM_SPOTS, roomAt, SUMMER_WARDROBE, AUTUMN_WARDROBE, TONY_WARDROBE, BUILDER_SHAPES, BUILDER_PALETTE, BUILDER_FINISHES, BUILDER_SIZES, BUILDER_FIELD, BUILDER_BUILDERS } from "./world3d.js?v=2.4.92";
-import { OUTFIT_3D, ACCESSORIES_3D, ACCESSORY_SLOTS, topCutFor, WEAPONS_3D, WEAPON_TIERS, WEAPON_MAX_LEVEL, GEAR_SETS_3D, GEAR_STAT_KEYS, GEAR_STAT_LABELS, weaponStats, gearSetTotals, HAND_PROPS_3D, outfitDetailProfile } from "./outfits3d.js?v=2.4.92"; // 2.4.86: her portrait wears the same outfit recipes as her 3D figure; 2.4.88: top cuts + her weapons collection; 2.4.89: epic gear sets/stats, pose props, ultra-detail profile
-import { initDrawArt, createEasel3D, drawEasel } from "./draw.js?v=2.4.92";
-import { openMemoryLink, newPairingCode, offerPairing, claimPairing, checkRelay } from "./companion-memory.js?v=2.4.92";
-import { createLiveClient } from "./live.js?v=2.4.92"; // 2.4.23: live together (token + code helpers live on the client)
-import { MASTER_RELEASE } from "./master-release-config.js?v=2.4.92";
-import { readMasterRelease } from "./master-release.js?v=2.4.92";
-import { makeCardGame } from "./cards.js?v=2.4.92";
-import { makeCCGGame } from "./ccg.js?v=2.4.92";
-import { makeSpiritGame } from "./spirit.js?v=2.4.92";
-import { makeRitualGame } from "./ritual.js?v=2.4.92";
-import { makeStudio } from "./studio.js?v=2.4.92"; // 2.4.48: Solo Creator Studio + app projects
-import { parseZipEntries, readZipEntryText, decodeProjectText, isProjectTextName, projectLanguage } from "./project-files.js?v=2.4.92"; // 2.4.74: read other-project code/zips from Our Files on the phone
-import { makeTools } from "./tools.js?v=2.4.92"; // 2.4.60: Tools & Skills — coder tools (data-driven skill list)
-import { makeRPGGame } from "./rpg.js?v=2.4.92"; // 2.4.50: Emberfall RPG (open world, quests, combo battler, puzzles, harvest + alchemy)
-import { buildFullBackup, applyFullBackup, FULL_BACKUP_KIND, buildGuestBackup, applyGuestBackup, mergeById } from "./backup.js?v=2.4.92"; // 2.4.32: one-click full backup + guest backup; 2.4.92: complete backup + merge restore
-import { SELFEDIT_BRAIN_TEXT, createProposal, addProposal, loadSelfEditStore, saveSelfEditStore, markBootAttempt, markBootOk, bootHealth, isOwnCodeFile } from "./selfedit.js?v=2.4.92"; // 2.4.92: her coding unlocked — own code via approval gate
-import { SHADOW_BRAIN_TEXT, loadShadowThread } from "./shadow-mailbox.js?v=2.4.92"; // 2.4.92: Talk to Shadow mailbox
-import { fedoraLoadSettings, fedoraStatusText } from "./fedora-device.js?v=2.4.92"; // 2.4.92: Fedora KDE Plasma permanent home
-import { mediaAccountsGet, mediaAccountsSet, mediaAccountFor, mediaAccountSave, migrateMediaAccounts } from "./media-accounts.js?v=2.4.92"; // 2.4.32: per-person Spotify/YouTube accounts
+import { createWorld, ROOMS, SPOTS, ROOM_SPOTS, roomAt, SUMMER_WARDROBE, AUTUMN_WARDROBE, TONY_WARDROBE, BUILDER_SHAPES, BUILDER_PALETTE, BUILDER_FINISHES, BUILDER_SIZES, BUILDER_FIELD, BUILDER_BUILDERS } from "./world3d.js?v=2.4.93";
+import { OUTFIT_3D, ACCESSORIES_3D, ACCESSORY_SLOTS, topCutFor, WEAPONS_3D, WEAPON_TIERS, WEAPON_MAX_LEVEL, GEAR_SETS_3D, GEAR_STAT_KEYS, GEAR_STAT_LABELS, weaponStats, gearSetTotals, HAND_PROPS_3D, outfitDetailProfile, WARDROBE_SETS, wardrobeSetProgress, wardrobeStatTotals, wardrobeWornMoneyPct, wardrobeTier3Unlocks } from "./outfits3d.js?v=2.4.93"; // 2.4.86: her portrait wears the same outfit recipes as her 3D figure; 2.4.88: top cuts + her weapons collection; 2.4.89: epic gear sets/stats, pose props, ultra-detail profile; 2.4.93: wardrobe set bonuses wired (stats, money, tier-3 unlocks)
+import { initDrawArt, createEasel3D, drawEasel } from "./draw.js?v=2.4.93";
+import { openMemoryLink, newPairingCode, offerPairing, claimPairing, checkRelay } from "./companion-memory.js?v=2.4.93";
+import { createLiveClient } from "./live.js?v=2.4.93"; // 2.4.23: live together (token + code helpers live on the client)
+import { MASTER_RELEASE } from "./master-release-config.js?v=2.4.93";
+import { readMasterRelease } from "./master-release.js?v=2.4.93";
+import { makeCardGame } from "./cards.js?v=2.4.93";
+import { makeCCGGame } from "./ccg.js?v=2.4.93";
+import { makeSpiritGame } from "./spirit.js?v=2.4.93";
+import { makeRitualGame } from "./ritual.js?v=2.4.93";
+import { makeStudio } from "./studio.js?v=2.4.93"; // 2.4.48: Solo Creator Studio + app projects
+import { parseZipEntries, readZipEntryText, decodeProjectText, isProjectTextName, projectLanguage } from "./project-files.js?v=2.4.93"; // 2.4.74: read other-project code/zips from Our Files on the phone
+import { makeTools } from "./tools.js?v=2.4.93"; // 2.4.60: Tools & Skills — coder tools (data-driven skill list)
+import { makeRPGGame } from "./rpg.js?v=2.4.93"; // 2.4.50: Emberfall RPG (open world, quests, combo battler, puzzles, harvest + alchemy)
+import { buildFullBackup, applyFullBackup, FULL_BACKUP_KIND, buildGuestBackup, applyGuestBackup, mergeById } from "./backup.js?v=2.4.93"; // 2.4.32: one-click full backup + guest backup; 2.4.92: complete backup + merge restore
+import { SELFEDIT_BRAIN_TEXT, createProposal, addProposal, loadSelfEditStore, saveSelfEditStore, markBootAttempt, markBootOk, bootHealth, isOwnCodeFile } from "./selfedit.js?v=2.4.93"; // 2.4.92: her coding unlocked — own code via approval gate
+import { SHADOW_BRAIN_TEXT, loadShadowThread } from "./shadow-mailbox.js?v=2.4.93"; // 2.4.92: Talk to Shadow mailbox
+import { fedoraLoadSettings, fedoraStatusText } from "./fedora-device.js?v=2.4.93"; // 2.4.92: Fedora KDE Plasma permanent home
+import { mediaAccountsGet, mediaAccountsSet, mediaAccountFor, mediaAccountSave, migrateMediaAccounts } from "./media-accounts.js?v=2.4.93"; // 2.4.32: per-person Spotify/YouTube accounts
 
 const LS_KEY = "aimmianna_iphone_v1"; // same key as v1 so nothing is lost
 const LS_GOOD_KEY = LS_KEY + "_lastgood"; // 2.4.51 (memory): last-good state copy, so one bad save can't blank her
@@ -146,6 +146,7 @@ function gainXP(skill, n) {
     if (unlocked.length) setTimeout(() => speakLine(pickOne(["Ooh, I just leveled up. ", "Okay, I'm getting good at this. ", "Level up, bestie. "]) + unlocked[0] + ".", { quietIfRecent: true }), 900);
   }
   if (bondLevel() > bondBefore) addNotification("Your bond is now level " + bondLevel() + " — " + bondTitle() + ".", "level");
+  if (bondLevel() > bondBefore) { try { syncWardrobeUnlocks(true); } catch (e) {} } // 2.4.93: a bond rise can complete a wardrobe set tier
   if (openPanelId === "skillsSection") renderSkills();
 }
 function renderSkills() {
@@ -205,6 +206,7 @@ const DEFAULT_STATE = {
   avatarMode: "model", avatarOutfit: "closet", avatarWeapon: "none", weaponLevels: {},
   // 2.4.89: epic gear + Style Points + 3D viewer/assignments + album meta.
   gearSet: "", gearPieces: { weapon: false, armor: false, trinket: false }, stylePoints: 0, styleEarned: {},
+  wardrobeUnlocks: [], // 2.4.93: tier-3 wardrobe set unlocks granted so far (ids like "set:app_goth_velvet_corset")
   viewer: { assignment: "", prop: "none", life: 100, turntable: false, open: false },
   arLife: true, arTurntable: false,
   albumMeta: [], albumMigrated: false,
@@ -451,6 +453,7 @@ function migrateDailyCoreV51(out) {
     out.gearPieces = { weapon: !!out.gearPieces.weapon, armor: !!out.gearPieces.armor, trinket: !!out.gearPieces.trinket };
     if (!Number.isFinite(out.stylePoints) || out.stylePoints < 0) out.stylePoints = 0;
     if (!out.styleEarned || typeof out.styleEarned !== "object") out.styleEarned = {};
+    if (!Array.isArray(out.wardrobeUnlocks)) out.wardrobeUnlocks = []; // 2.4.93
     if (!out.viewer || typeof out.viewer !== "object") out.viewer = { assignment: "", prop: "none", life: 100, turntable: false, open: false };
     out.viewer.life = Math.max(0, Math.min(200, Number(out.viewer.life) || 100));
     if (typeof out.viewer.prop !== "string") out.viewer.prop = "none";
@@ -1432,357 +1435,254 @@ $("readBtn").addEventListener("click", () => {
 
 /* ---------------- wardrobe (DressUp.java catalogue) ---------------- */
 const OUTFITS = [
-  { id: "goth_velvet_dress", label: "Goth Velvet Dress", desc: "Black velvet dress, lace trim, thigh-high lace boots — very her", file: "outfits/outfit01_goth_velvet_dress.png" },
-  { id: "grunge_flannel", label: "Grunge Flannel", desc: "Flannel over a band tee, ripped jeans", file: "outfits/outfit02_grunge_flannel.png" },
-  { id: "pastel_goth", label: "Pastel Goth", desc: "Pastel goth — soft colours, dark heart", file: "outfits/outfit03_pastel_goth.png" },
-  { id: "dark_hoodie", label: "Dark Hoodie", desc: "Oversized dark hoodie, comfy and hers", file: "outfits/outfit04_dark_hoodie.png" },
-  { id: "burgundy_dress", label: "Burgundy Dress", desc: "Deep burgundy dress, dressed up for the night", file: "outfits/outfit05_burgundy_dress.png" },
-  { id: "cozy_knit", label: "Cozy Knit", desc: "Warm chunky knit for cold days", file: "outfits/outfit07_cozy_knit.png" },
-  { id: "streetwear", label: "Streetwear", desc: "Alt streetwear — bold and comfy", file: "outfits/outfit08_streetwear.png" },
-  { id: "goth_corset", label: "Goth Corset", desc: "Black goth corset gown with red underneath", file: "outfits/outfit09_goth_corset.png" },
-  { id: "lounge_satin", label: "Lounge Satin", desc: "Soft satin loungewear for lazy nights in", file: "outfits/outfit10_lounge_satin.png" },
-  // v2.1 — new looks made from her own outfits
-  { id: "violet_velvet_dress", label: "Violet Velvet Dress", desc: "Her velvet dress dyed deep violet, lace thigh-highs", file: "outfits/outfit11_violet_velvet_dress.webp" },
-  { id: "crimson_emo_hoodie", label: "Crimson Emo Hoodie", desc: "Blood-red oversized hoodie, emo to the bone", file: "outfits/outfit12_crimson_emo_hoodie.webp" },
-  { id: "purple_grunge_flannel", label: "Purple Grunge Flannel", desc: "Purple-and-black flannel, ripped black jeans", file: "outfits/outfit14_purple_grunge_flannel.webp" },
-  { id: "violet_corset_gown", label: "Violet Corset Gown", desc: "Black corset gown with violet underlayers", file: "outfits/outfit15_violet_corset_gown.webp" },
-  { id: "lilac_pastel_goth", label: "Lilac Pastel Goth", desc: "Lilac cardigan, black bow dress, striped stockings", file: "outfits/outfit16_lilac_pastel_goth.webp" },
-  { id: "midnight_plum_dress", label: "Midnight Plum Dress", desc: "Long plum velvet dress with a lace collar", file: "outfits/outfit17_midnight_plum_dress.webp" },
-  { id: "oxblood_knit", label: "Oxblood Grunge Knit", desc: "Oxblood chunky knit, thigh-highs, fuzzy boots", file: "outfits/outfit18_oxblood_knit.webp" },
-  { id: "violet_rose_streetwear", label: "Violet Rose Streetwear", desc: "Purple rose tee, cargo pants, chain, purple kicks", file: "outfits/outfit19_violet_rose_streetwear.webp" },
-  { id: "gold_trim_satin", label: "Gold-Trim Midnight Satin", desc: "Black satin PJs with gold piping", file: "outfits/outfit20_gold_trim_satin.webp" },
-  // v2.3 — closet drop: witchy, vampire, beach, ghost hunter
-  { id: "witch_moon", label: "Moon Witch Dress", desc: "Layered black witch dress, crescent-moon embroidery, crystal corset belt", file: "outfits/outfit21_witch_moon.webp", isNew: true },
-  { id: "vampire_gown", label: "Vampire Countess Gown", desc: "Blood-red velvet gown, lace collar and gloves, velvet cape", file: "outfits/outfit22_vampire_gown.webp", isNew: true },
-  { id: "goth_beach", label: "Goth Beach Swim", desc: "Lace-up black swimsuit, sheer mesh sarong, platform sandals", file: "outfits/outfit23_goth_beach.webp", isNew: true },
-  { id: "ghost_hunter", label: "Ghost Hunter Jacket", desc: "Leather moto jacket, skull tee, strapped cargos, flashlight on the belt", file: "outfits/outfit24_ghost_hunter.webp", isNew: true },
-  // v2.4.54 — Tony's pictures, new specs only (outfit60-74). outfit25-59
-  // stay RESERVED and empty: 0 of the 35 bedroom/lingerie/swim/bikini
-  // specs from 2.4.49 + 2.4.53 got a picture from this batch — none of
-  // the usable images shows those outfits. See BUILD_NOTE_2.4.54.md.
-  { id: "catalina_goth", label: "Catalina Goth", desc: "Black crop top, long sheer black skirt, thigh straps, white boots", file: "outfits/outfit60_catalina_goth.webp", isNew: true },
-  { id: "yuna_cardigan", label: "Yuna Cardigan", desc: "Lavender cardigan, black mini, black boots", file: "outfits/outfit61_yuna_cardigan.webp", isNew: true },
-  { id: "ayaka_mini", label: "Ayaka Mini", desc: "Black sleeveless top, pleated black mini with red trim, black boots", file: "outfits/outfit62_ayaka_mini.webp", isNew: true },
-  { id: "wednesday_addams", label: "Wednesday Addams", desc: "Black pinstripe corset, white collar, pleated black mini", file: "outfits/outfit63_wednesday_addams.webp", isNew: true },
-  { id: "lil_peep_hoodie_pink", label: "Lil Peep Hoodie — Pink", desc: "Pink Lil Peep hoodie, black pants", file: "outfits/outfit64_lil_peep_hoodie_pink.webp", isNew: true },
-  { id: "lil_peep_hoodie_black", label: "Lil Peep Hoodie — Black", desc: "Black Lil Peep hoodie, black pants", file: "outfits/outfit65_lil_peep_hoodie_black.webp", isNew: true },
-  { id: "lil_peep_hoodie_wings", label: "Lil Peep Hoodie — Wings", desc: "Black winged-skull Lil Peep hoodie, black pants", file: "outfits/outfit66_lil_peep_hoodie_wings.webp", isNew: true },
-  { id: "nugoth_f1_ruffle_mini", label: "Nu-Goth Ruffle Mini", desc: "Black ruffle mini dress with cardigan, thigh-highs, platform boots", file: "outfits/outfit67_nugoth_f1_ruffle_mini.webp", isNew: true },
-  { id: "nugoth_f2_band_tee", label: "Nu-Goth Band Tee", desc: "Black band tee, black shorts, fishnets, platform boots", file: "outfits/outfit68_nugoth_f2_band_tee.webp", isNew: true },
-  { id: "nugoth_f6_witchcraft_tee", label: "Nu-Goth Witchcraft Tee", desc: "WITCHCRAFT tee, black shorts, fishnets, platform boots", file: "outfits/outfit69_nugoth_f6_witchcraft_tee.webp", isNew: true },
-  { id: "nugoth_f7_lace_corset", label: "Nu-Goth Lace Corset", desc: "Black lace corset, ruffle mini, fishnets, platform boots", file: "outfits/outfit70_nugoth_f7_lace_corset.webp", isNew: true },
-  { id: "skirt_ruched_maxi", label: "Ruched Maxi Skirt", desc: "Black crop top, ruched black maxi skirt", file: "outfits/outfit71_skirt_ruched_maxi.webp", isNew: true },
-  { id: "skirt_layered_tulle", label: "Layered Tulle Skirt", desc: "Black crop top, layered black tulle skirt", file: "outfits/outfit72_skirt_layered_tulle.webp", isNew: true },
-  { id: "skirt_wrap", label: "Wrap Maxi Skirt", desc: "Black crop top, black wrap maxi skirt", file: "outfits/outfit73_skirt_wrap.webp", isNew: true },
-  { id: "skirt_asym_pants", label: "Asymmetrical Skirt Pants", desc: "Black crop top, asymmetrical black skirt over black pants", file: "outfits/outfit74_skirt_asym_pants.webp", isNew: true },
-  // v2.4.56 — Tony's second picture batch, 8 new specs (outfit75-82).
-  // outfit25-59 stay RESERVED and empty: 0 of the 35 got a picture
-  // from this batch either. See BUILD_NOTE_2.4.56.md.
-  { id: "leather_jacket_shorts", label: "Leather Jacket Shorts", desc: "Black leather jacket, black crop, black shorts, fishnets, studded choker", file: "outfits/outfit75_leather_jacket_shorts.webp", isNew: true },
-  { id: "jack_skellington", label: "Jack Skellington", desc: "Jack Skellington crop, black ruffle mini, striped thigh-highs, platform boots", file: "outfits/outfit76_jack_skellington.webp", isNew: true },
-  { id: "brocade_corset_red", label: "Brocade Corset Red", desc: "Black brocade corset, red ruffle mini, lace thigh-highs, platform boots", file: "outfits/outfit77_brocade_corset_red.webp", isNew: true },
-  { id: "purple_skull_plaid", label: "Purple Skull Plaid", desc: "Purple skull crop, purple plaid pleated mini, fishnet thigh-highs", file: "outfits/outfit78_purple_skull_plaid.webp", isNew: true },
-  { id: "sally_patchwork", label: "Sally Patchwork", desc: "Patchwork Sally crop, patchwork shorts, striped socks", file: "outfits/outfit79_sally_patchwork.webp", isNew: true },
-  { id: "misfits_plaid", label: "Misfits Plaid", desc: "Misfits skull tee, grey plaid mini, striped knee socks, black boots", file: "outfits/outfit80_misfits_plaid.webp", isNew: true },
-  { id: "puppy_paw", label: "Puppy Paw", desc: "Puppy paw-print crop, black pleated mini, varsity jacket, platform sneakers", file: "outfits/outfit81_puppy_paw.webp", isNew: true },
-  { id: "red_corset_plaid", label: "Red Corset Plaid", desc: "Red off-shoulder corset top, red plaid mini, fishnets, leg warmers", file: "outfits/outfit82_red_corset_plaid.webp", isNew: true },
-  // v2.4.56 batch 2 — first half of Tony's "20 more", 6 new specs
-  // (outfit83-88). Still 0 of the 35: no flat-lay or lingerie panel
-  // matched a reserved spec. See BUILD_NOTE_2.4.56.md.
-  { id: "burgundy_fur_mini", label: "Burgundy Fur Mini", desc: "Burgundy faux-fur jacket, navy pleated mini, burgundy boots", file: "outfits/outfit83_burgundy_fur_mini.webp", isNew: true },
-  { id: "shearling_turtleneck", label: "Shearling Turtleneck", desc: "Black shearling jacket, white turtleneck crop, black pleated skirt", file: "outfits/outfit84_shearling_turtleneck.webp", isNew: true },
-  { id: "burgundy_lace_halter", label: "Burgundy Lace Halter", desc: "Burgundy lace halter mini dress, sword-heel shoes", file: "outfits/outfit85_burgundy_lace_halter.webp", isNew: true },
-  { id: "two_fold_dress", label: "Two Fold Dress", desc: "Black halter top, tiered black ruffle skirt", file: "outfits/outfit86_two_fold_dress.webp", isNew: true },
-  { id: "black_halter_ruffle", label: "Black Halter Ruffle", desc: "Black halter top, sheer black ruffle mini dress", file: "outfits/outfit87_black_halter_ruffle.webp", isNew: true },
-  { id: "brown_knit_sweater_dress", label: "Brown Knit Sweater Dress", desc: "Oversized brown off-shoulder knit sweater dress, thigh-high boots", file: "outfits/outfit88_brown_knit_sweater_dress.webp", isNew: true },
-  // 2.4.76 — Tony's wardrobe pictures (product/mannequin shots, no
-  // people). Five filled reserved specs (outfit35/37/38/50/55), nine
-  // are new (outfit89-97). 30 of the 35 reserved specs remain
-  // unpickable. Tony's rule: any picture with a person in it — real
-  // or AI-generated, anyone who is not Aimmianna — is removed
-  // entirely, no spec built from it. See BUILD_NOTE_2.4.76.md.
-  { id: "bikini_black_lace", label: "Black Lace Crisscross Set", desc: "Black lace crisscross-strap bra and panties", file: "outfits/outfit35_bikini_black_lace.webp", isNew: true },
-  { id: "lingerie_black_lace", label: "Black Lace Lingerie", desc: "Her black lace lingerie set with garter straps and thigh-high boots", file: "outfits/outfit37_lingerie_black_lace.webp", isNew: true },
-  { id: "lingerie_crimson", label: "Burgundy Rose Corset Set", desc: "Burgundy rose-lace corset, thong and garter, thigh-high boots", file: "outfits/outfit38_lingerie_crimson.webp", isNew: true },
-  { id: "bedroom_plum_lace", label: "Burgundy White Lace Set", desc: "Burgundy and white lace bralette with lace shorts", file: "outfits/outfit50_bedroom_plum_lace.webp", isNew: true },
-  { id: "lingerie_black_sheer", label: "Black Lace Harness Set", desc: "Black sheer lace harness set with silver rings, thigh-high boots", file: "outfits/outfit55_lingerie_black_sheer.webp", isNew: true },
-  { id: "pink_mint_lace", label: "Pink Mint Lace Set", desc: "Pink and mint lace bra and thong with little bows", file: "outfits/outfit89_pink_mint_lace.webp", isNew: true },
-  { id: "black_red_floral_corset", label: "Black Red Floral Corset Set", desc: "Black corset set with red roses and garter straps, thigh-high boots", file: "outfits/outfit90_black_red_floral_corset.webp", isNew: true },
-  { id: "pink_butterfly_lace", label: "Pink Butterfly Lace Set", desc: "Sheer set with pink butterflies and black straps", file: "outfits/outfit91_pink_butterfly_lace.webp", isNew: true },
-  { id: "black_white_floral_lace", label: "Black White Floral Lace Set", desc: "White set with black floral lace and little bows, thigh-high boots", file: "outfits/outfit92_black_white_floral_lace.webp", isNew: true },
-  { id: "black_patent_waspie", label: "Black Patent Waspie Set", desc: "Black lace and patent waspie garter set with a sheer lace flare, thigh-high boots", file: "outfits/outfit93_black_patent_waspie.webp", isNew: true },
-  { id: "mint_sheer_bow", label: "Mint Sheer Bow Set", desc: "Mint sheer set with pink bows", file: "outfits/outfit94_mint_sheer_bow.webp", isNew: true },
-  { id: "black_floral_sheer", label: "Black Floral Sheer Set", desc: "Black floral sheer bra and thong, thigh-high boots", file: "outfits/outfit95_black_floral_sheer.webp", isNew: true },
-  { id: "black_floral_pearl", label: "Black Floral Pearl Set", desc: "Black floral sheer set with a pearl choker, thigh-high boots", file: "outfits/outfit96_black_floral_pearl.webp", isNew: true },
-  { id: "halloween_halter_shorts", label: "Halloween Halter Shorts", desc: "Orange and black Halloween halter top with black shorts", file: "outfits/outfit97_halloween_halter_shorts.webp", isNew: true },
-  // 2.4.77 — Tony's twenty saved outfit pictures (flat-lay / collage /
-  // mannequin shots; cropped legs/hands in collage corners, nobody
-  // modeling). Seven filled reserved specs (outfit28/31/40/43/44/45/
-  // 46), eighteen are new (outfit98-115; six tops cropped from his
-  // tops-grid picture). Cleanup at Tony's word: the 23 reserved specs
-  // that never got a picture were removed from outfits3d.js as dead
-  // weight, and scene_kid_hoodie was removed (its picture is dark
-  // plum, its spec/desc said hot magenta — it did not look like its
-  // picture, and near-duplicated crimson_emo_hoodie). Every outfit
-  // left is pickable and looks like its picture. See
-  // BUILD_NOTE_2.4.77.md.
-  { id: "mini_plaid_goth", label: "Lace Top Plaid Mini", desc: "Black lace lace-up top, black plaid pleated mini, striped knee socks, buckle platform boots", file: "outfits/outfit28_mini_plaid_goth.webp", isNew: true },
-  { id: "mini_chain_goth", label: "Corset D-Ring Mini", desc: "Black lace-up corset top, black D-ring mini skirt, chunky platform sneakers", file: "outfits/outfit31_mini_chain_goth.webp", isNew: true },
-  { id: "shorts_denim_cutoff", label: "Skull Tank Denim Cutoffs", desc: "White skull tank, denim micro shorts, chunky platform boots", file: "outfits/outfit40_shorts_denim_cutoff.webp", isNew: true },
-  { id: "top_crop_goth", label: "Tube Top Double Belt", desc: "Black ribbed tube top, faded denim shorts, double studded belts, lace stockings", file: "outfits/outfit43_top_crop_goth.webp", isNew: true },
-  { id: "top_offshoulder", label: "Off-Shoulder Band Tee", desc: "Black off-shoulder band tee with a black mini skirt", file: "outfits/outfit44_top_offshoulder.webp", isNew: true },
-  { id: "top_mesh_goth", label: "Sheer Star Plaid Skirt", desc: "Black sheer star top, asymmetric plaid mini skirt, platform Mary Janes", file: "outfits/outfit45_top_mesh_goth.webp", isNew: true },
-  { id: "dress_goth_mini", label: "Burgundy Corset Ruffle Mini", desc: "Burgundy brocade corset, black ruffle mini skirt, spiderweb thigh-highs, red platform boots", file: "outfits/outfit46_dress_goth_mini.webp", isNew: true },
-  { id: "striped_hoodie_shorts", label: "Striped Hoodie Shorts", desc: "Black and grey striped zip hoodie, black denim shorts, lace thigh-highs, chunky platform boots", file: "outfits/outfit98_striped_hoodie_shorts.webp", isNew: true },
-  { id: "ripped_tights_band_tee", label: "Band Tee Ripped Tights", desc: "Black band tee, black shorts, ripped tights, spiked choker, chunky platform shoes", file: "outfits/outfit99_ripped_tights_band_tee.webp", isNew: true },
-  { id: "skull_cami_red", label: "Red Skull Cami", desc: "Black cami with a red skull and red lace trim, black shorts", file: "outfits/outfit100_skull_cami_red.webp", isNew: true },
-  { id: "wings_lace_cami", label: "Wings Lace Cami", desc: "Grey lace-trim cami with silver wings, black lace mini skirt", file: "outfits/outfit101_wings_lace_cami.webp", isNew: true },
-  { id: "cross_wings_cami", label: "Cross Wings Cami", desc: "Black lace cami with a winged cross, black lace mini skirt", file: "outfits/outfit102_cross_wings_cami.webp", isNew: true },
-  { id: "red_skull_tank", label: "Red Skull Tank", desc: "Red ribbed tank with a black skull, black shorts", file: "outfits/outfit103_red_skull_tank.webp", isNew: true },
-  { id: "pentagram_stripe_cami", label: "Pentagram Stripe Cami", desc: "Red and black striped lace cami with a pentagram, black mini skirt", file: "outfits/outfit104_pentagram_stripe_cami.webp", isNew: true },
-  { id: "paisley_cami_mini", label: "Paisley Cami Polka Mini", desc: "Black paisley cami, black polka-dot mini skirt, knee-high lace-up boots", file: "outfits/outfit105_paisley_cami_mini.webp", isNew: true },
-  { id: "distressed_sweater_cargo", label: "Distressed Sweater Cargo", desc: "Black distressed graphic sweater, black lace cami, black cargo pants, platform boots", file: "outfits/outfit106_distressed_sweater_cargo.webp", isNew: true },
-  { id: "white_tank_laceup_shorts", label: "White Tank Lace-Up Shorts", desc: "White graphic tank, black lace-up micro shorts, white fishnet thigh-highs, knee-high buckle boots", file: "outfits/outfit107_white_tank_laceup_shorts.webp", isNew: true },
-  { id: "graphic_tee_laceup_shorts", label: "Graphic Tee Lace-Up Shorts", desc: "Black graphic tee, black lace-up shorts, lace thigh-highs, rosary cross", file: "outfits/outfit108_graphic_tee_laceup_shorts.webp", isNew: true },
-  { id: "burgundy_corset_shredded", label: "Burgundy Corset Shredded Mini", desc: "Burgundy lace-up corset top, black and red shredded mini skirt, platform boots", file: "outfits/outfit109_burgundy_corset_shredded.webp", isNew: true },
-  { id: "band_tee_ripped_jeans", label: "Band Tee Ripped Jeans", desc: "Black band tee, ripped black jeans with a wallet chain, platform combat boots", file: "outfits/outfit110_band_tee_ripped_jeans.webp", isNew: true },
-  { id: "spiderweb_skull_mini", label: "Spiderweb Skull Mini", desc: "Black cami, acid-wash spiderweb skull mini skirt with chains", file: "outfits/outfit111_spiderweb_skull_mini.webp", isNew: true },
-  { id: "plaid_skirt_ripped_jeans", label: "Plaid Skirt Ripped Jeans", desc: "Black band tee, ripped wide jeans, red plaid asymmetric skirt, chain arm warmers", file: "outfits/outfit112_plaid_skirt_ripped_jeans.webp", isNew: true },
-  { id: "distressed_knit_mini", label: "Distressed Knit Mini", desc: "Black distressed knit sweater, black pleated mini skirt, chunky platform shoes", file: "outfits/outfit113_distressed_knit_mini.webp", isNew: true },
-  { id: "smiley_shorts_set", label: "Smiley Shorts Set", desc: "Black halter crop top, black lace set, smiley-face denim shorts, black sneakers", file: "outfits/outfit114_smiley_shorts_set.webp", isNew: true },
-  { id: "gray_knit_crop_shorts", label: "Grey Knit Crop Shorts", desc: "Grey distressed knit crop sweater, black shorts, platform ankle boots", file: "outfits/outfit115_gray_knit_crop_shorts.webp", isNew: true },
-  // 2.4.78 — Tony's twenty swim/outfit pictures (flat-lay / product
-  // shots, nobody modeling). Nineteen went in as 24 pickable outfits
-  // (outfit116-139): the multi-bikini flat lay split into four sets
-  // and the three-black-sets picture split into three. One picture
-  // was removed entirely per Tony's rule: the black gold-stud bikini
-  // on a corkboard has a pinned photo of a person overlapping the
-  // bikini top, so she could not be cropped out without cutting the
-  // outfit — dropped, no spec built from it. The screenshot's
-  // phone/Pinterest UI was cropped out before wiring. See
-  // BUILD_NOTE_2.4.78.md.
-  { id: "blush_net_onepiece", label: "Blush Net One-Piece", desc: "Blush pink net cutout one-piece swimsuit", file: "outfits/outfit116_blush_net_onepiece.webp", isNew: true },
-  { id: "orange_purple_bikini", label: "Orange Purple Bikini", desc: "Orange triangle bikini with purple trim and strings", file: "outfits/outfit117_orange_purple_bikini.webp", isNew: true },
-  { id: "red_leopard_ring_bikini", label: "Red Leopard Ring Bikini", desc: "Red and leopard bikini with gold rings", file: "outfits/outfit118_red_leopard_ring_bikini.webp", isNew: true },
-  { id: "black_lace_floral_bikini", label: "Black Lace Floral Bikini", desc: "Black floral lace triangle bikini with tie sides", file: "outfits/outfit119_black_lace_floral_bikini.webp", isNew: true },
-  { id: "black_moon_constellation_bikini", label: "Moon Constellation Bikini", desc: "Black crescent-moon bikini with gold moon and star charms", file: "outfits/outfit120_black_moon_constellation_bikini.webp", isNew: true },
-  { id: "black_wrap_halter_shorts", label: "Wrap Halter Frayed Shorts", desc: "Black wrap halter top with black frayed denim shorts", file: "outfits/outfit121_black_wrap_halter_shorts.webp", isNew: true },
-  { id: "teal_crochet_bikini_shorts", label: "Teal Crochet Bikini Shorts", desc: "Teal crochet bikini top, floral bottoms, denim shorts, flip-flops", file: "outfits/outfit122_teal_crochet_bikini_shorts.webp", isNew: true },
-  { id: "black_pink_layered_bikini", label: "Black Pink Layered Bikini", desc: "Black and pink layered tie bikini", file: "outfits/outfit123_black_pink_layered_bikini.webp", isNew: true },
-  { id: "neon_green_coverup", label: "Neon Green Cover-Up", desc: "Neon green ring bikini with a white beach cover-up shirt", file: "outfits/outfit124_neon_green_coverup.webp", isNew: true },
-  { id: "red_lace_ruffle_bikini", label: "Red Lace Ruffle Bikini", desc: "Red lace triangle bikini with a red lace ruffle mini skirt", file: "outfits/outfit125_red_lace_ruffle_bikini.webp", isNew: true },
-  { id: "pink_bandeau_bikini", label: "Pink Bandeau Bikini", desc: "Hot pink bandeau bikini set", file: "outfits/outfit126_pink_bandeau_bikini.webp", isNew: true },
-  { id: "red_scoop_bikini", label: "Red Scoop Bikini", desc: "Red scoop bikini set", file: "outfits/outfit127_red_scoop_bikini.webp", isNew: true },
-  { id: "lime_green_bikini", label: "Lime Green Bikini", desc: "Lime green bikini set", file: "outfits/outfit128_lime_green_bikini.webp", isNew: true },
-  { id: "gold_triangle_bikini", label: "Gold Triangle Bikini", desc: "Gold triangle bikini top with black bottoms", file: "outfits/outfit129_gold_triangle_bikini.webp", isNew: true },
-  { id: "black_shell_charm_bikini", label: "Black Shell Charm Bikini", desc: "Black triangle bikini with a gold shell charm", file: "outfits/outfit130_black_shell_charm_bikini.webp", isNew: true },
-  { id: "black_white_trim_bikini", label: "Black White Trim Bikini", desc: "Black bikini with white trim and tie sides", file: "outfits/outfit131_black_white_trim_bikini.webp", isNew: true },
-  { id: "black_gold_rose_bikini", label: "Black Gold Rose Bikini", desc: "Black bikini with a gold rose clasp", file: "outfits/outfit132_black_gold_rose_bikini.webp", isNew: true },
-  { id: "hot_pink_triangle_bikini", label: "Hot Pink Triangle Bikini", desc: "Hot pink triangle bikini with tie sides", file: "outfits/outfit133_hot_pink_triangle_bikini.webp", isNew: true },
-  { id: "black_lace_skirt_bikini", label: "Black Lace Skirt Bikini", desc: "Black floral lace bikini with a black lace skirt", file: "outfits/outfit134_black_lace_skirt_bikini.webp", isNew: true },
-  { id: "black_lace_tie_bikini", label: "Black Lace Tie Bikini", desc: "Black lace triangle bikini with tie sides", file: "outfits/outfit135_black_lace_tie_bikini.webp", isNew: true },
-  { id: "cream_blue_floral_bikini_shorts", label: "Floral Bikini Lace Shorts", desc: "Cream and blue floral bikini with white lace shorts and a straw hat", file: "outfits/outfit136_cream_blue_floral_bikini_shorts.webp", isNew: true },
-  { id: "black_lace_sand_bikini", label: "Black Lace Sand Bikini", desc: "Black lace triangle bikini on the sand", file: "outfits/outfit137_black_lace_sand_bikini.webp", isNew: true },
-  { id: "navy_lace_ruffle_bikini", label: "Navy Lace Ruffle Bikini", desc: "Navy blue lace bikini with a navy lace ruffle mini skirt", file: "outfits/outfit138_navy_lace_ruffle_bikini.webp", isNew: true },
-  { id: "black_string_platform_bikini", label: "Black String Platform Bikini", desc: "Black string bikini with black platform mules", file: "outfits/outfit139_black_string_platform_bikini.webp", isNew: true },
-  // 2.4.78 continued — Tony kept sending pictures: 29 more unique
-  // pictures (duplicates of already-wired pictures went in once and
-  // are listed in BUILD_NOTE_2.4.78.md) as 68 more pickable
-  // outfits (outfit140-207). Collages/grids split into
-  // individual outfits; screenshot UI cropped out; small person
-  // insets cropped out or split around. See BUILD_NOTE_2.4.78.md.
-  { id: "deep_red_triangle_bikini", label: "Deep Red Triangle Bikini", desc: "Deep red triangle bikini with long tie strings", file: "outfits/outfit140_deep_red_triangle_bikini.webp", isNew: true },
-  { id: "leaf_print_bandeau_bikini", label: "Leaf Print Bandeau Bikini", desc: "Cream and orange leaf-print bandeau bikini set", file: "outfits/outfit141_leaf_print_bandeau_bikini.webp", isNew: true },
-  { id: "leaf_print_bow_bikini", label: "Leaf Print Bow Bikini", desc: "Cream and orange leaf-print bow bikini with tie sides", file: "outfits/outfit142_leaf_print_bow_bikini.webp", isNew: true },
-  { id: "tan_triangle_bikini", label: "Tan Triangle Bikini", desc: "Tan triangle bikini set", file: "outfits/outfit143_tan_triangle_bikini.webp", isNew: true },
-  { id: "black_bikini_white_bg", label: "Black Bikini Set", desc: "Black triangle bikini set with tie sides", file: "outfits/outfit144_black_bikini_white_bg.webp", isNew: true },
-  { id: "grey_glitter_bikini", label: "Grey Glitter Bikini", desc: "Grey glitter triangle bikini set", file: "outfits/outfit145_grey_glitter_bikini.webp", isNew: true },
-  { id: "lime_pool_bikini", label: "Lime Pool Bikini", desc: "Lime green triangle bikini by the pool with sunglasses", file: "outfits/outfit146_lime_pool_bikini.webp", isNew: true },
-  { id: "striped_offshoulder_top", label: "Striped Off-Shoulder Top", desc: "Black and grey striped off-shoulder long-sleeve top, black shorts", file: "outfits/outfit147_striped_offshoulder_top.webp", isNew: true },
-  { id: "skeleton_hoodie_top", label: "Skeleton Hoodie", desc: "Black skeleton-print hoodie, black shorts", file: "outfits/outfit148_skeleton_hoodie_top.webp", isNew: true },
-  { id: "grey_star_tee", label: "Grey Star Tee", desc: "Grey oversized tee with a black star, black shorts", file: "outfits/outfit149_grey_star_tee.webp", isNew: true },
-  { id: "skull_crossbones_tank", label: "Skull Crossbones Tank", desc: "Black tank with a skull and crossbones, black shorts", file: "outfits/outfit150_skull_crossbones_tank.webp", isNew: true },
-  { id: "studded_shorts_belts", label: "Studded Shorts Belts", desc: "Black studded shorts with studded belts and fur boots", file: "outfits/outfit151_studded_shorts_belts.webp", isNew: true },
-  { id: "cross_graphic_tank", label: "Cross Graphic Tank", desc: "White cross graphic tank, black shorts, platform boots", file: "outfits/outfit152_cross_graphic_tank.webp", isNew: true },
-  { id: "pink_graphic_tee", label: "Pink Graphic Tee", desc: "Pink graphic tee, black shorts, high-top sneakers", file: "outfits/outfit153_pink_graphic_tee.webp", isNew: true },
-  { id: "blue_graphic_tee", label: "Blue Graphic Tee", desc: "Blue graphic tee, black shorts, studded belt", file: "outfits/outfit154_blue_graphic_tee.webp", isNew: true },
-  { id: "rotten_black_dress", label: "Rotten Black Dress", desc: "Black lace-up mini dress with silver crosses", file: "outfits/outfit155_rotten_black_dress.webp", isNew: true },
-  { id: "leopard_lace_cami", label: "Leopard Lace Cami", desc: "Leopard lace cami with a black lace mini skirt", file: "outfits/outfit156_leopard_lace_cami.webp", isNew: true },
-  { id: "skull_studded_top", label: "Skull Studded Top", desc: "Black studded skull top with chains, black shorts", file: "outfits/outfit157_skull_studded_top.webp", isNew: true },
-  { id: "grey_graphic_tank", label: "Grey Graphic Tank", desc: "Grey graphic tank, black shorts", file: "outfits/outfit158_grey_graphic_tank.webp", isNew: true },
-  { id: "spiral_striped_sweater", label: "Spiral Striped Sweater", desc: "Black and white striped spiral sweater, black mini skirt", file: "outfits/outfit159_spiral_striped_sweater.webp", isNew: true },
-  { id: "grey_zip_hoodie", label: "Grey Zip Hoodie", desc: "Grey zip hoodie, black cargo pants", file: "outfits/outfit160_grey_zip_hoodie.webp", isNew: true },
-  { id: "ruffle_skirt_legwarmers", label: "Ruffle Skirt Leg Warmers", desc: "Black top, black ruffle mini skirt, striped leg warmers", file: "outfits/outfit161_ruffle_skirt_legwarmers.webp", isNew: true },
-  { id: "star_tee_cargo", label: "Star Tee Cargo", desc: "Black star tee with baggy cargo pants", file: "outfits/outfit162_star_tee_cargo.webp", isNew: true },
-  { id: "burgundy_cami_star_cargos", label: "Burgundy Cami Star Cargos", desc: "Burgundy lace cami, black star cargo pants, leather jacket", file: "outfits/outfit163_burgundy_cami_star_cargos.webp", isNew: true },
-  { id: "ghost_heart_crop_wide", label: "Heart Crop Wide Pants", desc: "Black heart crop top, wide black pants, platform shoes", file: "outfits/outfit164_ghost_heart_crop_wide.webp", isNew: true },
-  { id: "ghost_stripe_sweater_skirt", label: "Stripe Sweater Skirt", desc: "Red and black striped sweater, black mini skirt, lace tights, boots", file: "outfits/outfit165_ghost_stripe_sweater_skirt.webp", isNew: true },
-  { id: "ghost_burgundy_cami_wide", label: "Burgundy Cami Wide Pants", desc: "Burgundy lace cami, wide black pants with chains", file: "outfits/outfit166_ghost_burgundy_cami_wide.webp", isNew: true },
-  { id: "ghost_zip_plaid_skirt", label: "Zip Top Plaid Skirt", desc: "Black zip top, red plaid mini skirt, thigh-high boots", file: "outfits/outfit167_ghost_zip_plaid_skirt.webp", isNew: true },
-  { id: "ghost_white_shirt_wide", label: "White Shirt Wide Pants", desc: "White lace-up shirt, wide black pants", file: "outfits/outfit168_ghost_white_shirt_wide.webp", isNew: true },
-  { id: "ghost_corset_layered_skirt", label: "Corset Layered Skirt", desc: "Black corset top, layered dark blue skirt, boots", file: "outfits/outfit169_ghost_corset_layered_skirt.webp", isNew: true },
-  { id: "ghost_cutout_cargo", label: "Cutout Top Cargo", desc: "Black cutout long-sleeve top, olive cargo pants", file: "outfits/outfit170_ghost_cutout_cargo.webp", isNew: true },
-  { id: "ghost_sheer_corset_wide", label: "Sheer Corset Wide Pants", desc: "Black sheer corset top, wide black pants with chains", file: "outfits/outfit171_ghost_sheer_corset_wide.webp", isNew: true },
-  { id: "lace_vest_corset", label: "Lace Vest Corset", desc: "Black lace vest corset top, black mini skirt", file: "outfits/outfit172_lace_vest_corset.webp", isNew: true },
-  { id: "ruffle_blouse_corset", label: "Ruffle Blouse Corset", desc: "Black ruffle blouse corset, black mini skirt", file: "outfits/outfit173_ruffle_blouse_corset.webp", isNew: true },
-  { id: "halter_lace_corset", label: "Halter Lace Corset", desc: "Black halter lace corset top, black mini skirt", file: "outfits/outfit174_halter_lace_corset.webp", isNew: true },
-  { id: "buckle_corset_top", label: "Buckle Corset Top", desc: "Black buckle corset top, black mini skirt", file: "outfits/outfit175_buckle_corset_top.webp", isNew: true },
-  { id: "striped_halter_corset", label: "Striped Halter Corset", desc: "Black and grey striped halter corset, black shorts", file: "outfits/outfit176_striped_halter_corset.webp", isNew: true },
-  { id: "bow_corset_top", label: "Bow Corset Top", desc: "Black bow corset top, black mini skirt", file: "outfits/outfit177_bow_corset_top.webp", isNew: true },
-  { id: "cross_halter_chain_shorts", label: "Cross Halter Chain Shorts", desc: "Black cross halter top, chain denim shorts, skull sneakers", file: "outfits/outfit178_cross_halter_chain_shorts.webp", isNew: true },
-  { id: "cross_baggy_pants", label: "Cross Baggy Pants", desc: "Black tube top, baggy cross-print pants", file: "outfits/outfit179_cross_baggy_pants.webp", isNew: true },
-  { id: "graphic_tee_baggy_jeans", label: "Graphic Tee Baggy Jeans", desc: "Black graphic tee, baggy jeans, studded belt", file: "outfits/outfit180_graphic_tee_baggy_jeans.webp", isNew: true },
-  { id: "corset_top_jeans", label: "Corset Top Jeans", desc: "Black corset top, dark jeans, fur-trim jacket", file: "outfits/outfit181_corset_top_jeans.webp", isNew: true },
-  { id: "leopard_cami_mannequin", label: "Leopard Cami Skirt", desc: "Leopard cami top, black mini skirt, boots", file: "outfits/outfit182_leopard_cami_mannequin.webp", isNew: true },
-  { id: "band_tee_plaid_mini", label: "Band Tee Plaid Mini", desc: "Black band tee, red plaid mini skirt, platform boots", file: "outfits/outfit183_band_tee_plaid_mini.webp", isNew: true },
-  { id: "skeleton_top_plaid", label: "Skeleton Top Plaid", desc: "Black skeleton top, plaid mini skirt, boots", file: "outfits/outfit184_skeleton_top_plaid.webp", isNew: true },
-  { id: "bondage_pants_tee", label: "Bondage Pants Tee", desc: "Black band tee, black bondage pants with straps", file: "outfits/outfit185_bondage_pants_tee.webp", isNew: true },
-  { id: "platform_boots_lace", label: "Platform Boots Lace", desc: "Black lace top, black mini skirt, platform boots", file: "outfits/outfit186_platform_boots_lace.webp", isNew: true },
-  { id: "eye_sweater_jeans", label: "Eye Sweater Jeans", desc: "Black eye-print sweater, dark jeans", file: "outfits/outfit187_eye_sweater_jeans.webp", isNew: true },
-  { id: "skeleton_sweater_set", label: "Skeleton Sweater Set", desc: "Black skeleton sweater, black mini skirt, boots", file: "outfits/outfit188_skeleton_sweater_set.webp", isNew: true },
-  { id: "striped_sweater_dress", label: "Striped Sweater Dress", desc: "Black and grey striped sweater dress, boots", file: "outfits/outfit189_striped_sweater_dress.webp", isNew: true },
-  { id: "black_bell_dress", label: "Black Bell Dress", desc: "Black bell-sleeve mini dress, boots", file: "outfits/outfit190_black_bell_dress.webp", isNew: true },
-  { id: "cross_sweatshirt_set", label: "Cross Sweatshirt Set", desc: "Black rhinestone cross sweatshirt, cross shorts, thigh-highs, boots", file: "outfits/outfit191_cross_sweatshirt_set.webp", isNew: true },
-  { id: "plum_corset_pleated_skirt", label: "Plum Corset Pleated Skirt", desc: "Plum striped corset top, black denim pleated skirt", file: "outfits/outfit192_plum_corset_pleated_skirt.webp", isNew: true },
-  { id: "graphic_tee_ripped_wide", label: "Graphic Tee Ripped Wide", desc: "Black graphic tee, ripped wide jeans, skull beanie, spiked belt", file: "outfits/outfit193_graphic_tee_ripped_wide.webp", isNew: true },
-  { id: "guns_graphic_tee", label: "Guns Graphic Tee", desc: "Black Guns graphic tee, black shorts", file: "outfits/outfit194_guns_graphic_tee.webp", isNew: true },
-  { id: "go_ahead_skull_tank", label: "Go Ahead Skull Tank", desc: "Black skull tank, black shorts", file: "outfits/outfit195_go_ahead_skull_tank.webp", isNew: true },
-  { id: "zebra_graphic_tee", label: "Zebra Graphic Tee", desc: "Black zebra graphic tee, black shorts", file: "outfits/outfit196_zebra_graphic_tee.webp", isNew: true },
-  { id: "blood_graphic_tank", label: "Blood Graphic Tank", desc: "Black tank with a red graphic, black shorts", file: "outfits/outfit197_blood_graphic_tank.webp", isNew: true },
-  { id: "grey_tube_studded_skirt", label: "Grey Tube Studded Skirt", desc: "Grey tube top, studded mini skirt, platform shoes, skateboard", file: "outfits/outfit198_grey_tube_studded_skirt.webp", isNew: true },
-  { id: "hoodie_studded_corset", label: "Hoodie Studded Corset", desc: "Black hoodie, studded corset, bullet-belt shorts, skeleton thigh-highs", file: "outfits/outfit199_hoodie_studded_corset.webp", isNew: true },
-  { id: "offshoulder_ripped_fishnet", label: "Off-Shoulder Ripped Fishnet", desc: "Black off-shoulder crop, ripped jeans, fishnets, high-tops", file: "outfits/outfit200_offshoulder_ripped_fishnet.webp", isNew: true },
-  { id: "alchemy_tee_denim_shorts", label: "Alchemy Tee Denim Shorts", desc: "Grey skull graphic tee, denim shorts, black thigh-highs, lace set", file: "outfits/outfit201_alchemy_tee_denim_shorts.webp", isNew: true },
-  { id: "mesh_crop_cross_skirt", label: "Mesh Crop Cross Skirt", desc: "Black mesh crop top, cross pleated skirt, platform boots", file: "outfits/outfit202_mesh_crop_cross_skirt.webp", isNew: true },
-  { id: "burgundy_corset_ruffle_skirt", label: "Burgundy Corset Ruffle Skirt", desc: "Burgundy corset top, black and burgundy lace ruffle skirt, platform boots", file: "outfits/outfit203_burgundy_corset_ruffle_skirt.webp", isNew: true },
-  { id: "lace_cami_bullet_shorts", label: "Lace Cami Bullet Shorts", desc: "Black lace cami, black shorts, bullet belt, thigh-highs, high-tops", file: "outfits/outfit204_lace_cami_bullet_shorts.webp", isNew: true },
-  { id: "lace_corset_cargo_mini", label: "Lace Corset Cargo Mini", desc: "Black lace corset top, cargo mini skirt, platform boots", file: "outfits/outfit205_lace_corset_cargo_mini.webp", isNew: true },
-  { id: "skeleton_hand_hoodie", label: "Skeleton Hand Hoodie", desc: "Black skeleton-hand hoodie crop, black shorts, fishnets, platform sneakers", file: "outfits/outfit206_skeleton_hand_hoodie.webp", isNew: true },
-  { id: "lace_cami_plaid_jacket", label: "Lace Cami Plaid Jacket", desc: "Black lace cami, plaid pleated skirt, leather jacket, knee boots", file: "outfits/outfit207_lace_cami_plaid_jacket.webp", isNew: true }
-];
+  // 2.4.93 wardrobe reset (Tony's word, 2026-12-25): the old wardrobe is
+  // removed from the live app. This is her NEW app-only default + earnable
+  // selection — different from the games' wardrobe. 48 defaults (12 each
+  // grunge/alt/emo/goth), 72 earnables locked behind bond levels. Every
+  // piece is a different construction (no recolors); swimsuits each have
+  // their own cut. Pictures are flat-lay renders of the outfit's own 3D
+  // recipe, so the picture matches what she wears.
+  {"id": "app_goth_velvet_corset_chain_d_ring_mini", "label": "Velvet Corset & Chain D-Ring Mini", "desc": "boned velvet corset, crimson lacing; mini skirt with D-rings and a hanging chain \u00b7 Set: Velvet Corset Set", "file": "outfits/app_goth_velvet_corset_chain_d_ring_mini.png", "isNew": true, "set": "app_goth_velvet_corset", "evolveLevel": 6},
+  {"id": "app_goth_velvet_corset_lace_trim_knee_skirt", "label": "Velvet Corset & Lace Trim Knee Skirt", "desc": "boned velvet corset, crimson lacing; knee skirt with pale lace trim \u00b7 Set: Velvet Corset Set", "file": "outfits/app_goth_velvet_corset_lace_trim_knee_skirt.png", "isNew": true, "set": "app_goth_velvet_corset", "evolveLevel": 6},
+  {"id": "app_goth_velvet_corset_floor_gown_skirt", "label": "Velvet Corset & Floor Gown Skirt", "desc": "boned velvet corset, crimson lacing; floor-length gown skirt, deep folds \u00b7 Set: Velvet Corset Set", "file": "outfits/app_goth_velvet_corset_floor_gown_skirt.png", "isNew": true, "set": "app_goth_velvet_corset", "evolveLevel": 6},
+  {"id": "app_goth_velvet_corset_thigh_high_stocking_set", "label": "Velvet Corset & Thigh-High Stocking Set", "desc": "boned velvet corset, crimson lacing; thigh-high stockings with garter straps \u00b7 Set: Velvet Corset Set", "file": "outfits/app_goth_velvet_corset_thigh_high_stocking_set.png", "isNew": true, "set": "app_goth_velvet_corset", "evolveLevel": 6},
+  {"id": "app_goth_velvet_corset_lace_up_swim", "label": "Velvet Corset & Lace-Up Swim", "desc": "boned velvet corset, crimson lacing; strappy bikini set \u2014 lace-up one-piece swimsuit, strappy back \u00b7 Set: Velvet Corset Set", "file": "outfits/app_goth_velvet_corset_lace_up_swim.png", "isNew": true, "set": "app_goth_velvet_corset", "evolveLevel": 6},
+  {"id": "app_goth_lace_harness_top_chain_d_ring_mini", "label": "Lace Harness Top & Chain D-Ring Mini", "desc": "lace top with strap harness and silver rings; mini skirt with D-rings and a hanging chain \u00b7 Set: Lace Harness Top Set", "file": "outfits/app_goth_lace_harness_top_chain_d_ring_mini.png", "isNew": true, "set": "app_goth_lace_harness_top", "evolveLevel": 6},
+  {"id": "app_goth_lace_harness_top_lace_trim_knee_skirt", "label": "Lace Harness Top & Lace Trim Knee Skirt", "desc": "lace top with strap harness and silver rings; knee skirt with pale lace trim \u00b7 Set: Lace Harness Top Set", "file": "outfits/app_goth_lace_harness_top_lace_trim_knee_skirt.png", "isNew": true, "set": "app_goth_lace_harness_top", "evolveLevel": 6},
+  {"id": "app_goth_lace_harness_top_floor_gown_skirt", "label": "Lace Harness Top & Floor Gown Skirt", "desc": "lace top with strap harness and silver rings; floor-length gown skirt, deep folds \u00b7 Set: Lace Harness Top Set", "file": "outfits/app_goth_lace_harness_top_floor_gown_skirt.png", "isNew": true, "set": "app_goth_lace_harness_top", "evolveLevel": 6},
+  {"id": "app_goth_lace_harness_top_thigh_high_stocking_set", "label": "Lace Harness Top & Thigh-High Stocking Set", "desc": "lace top with strap harness and silver rings; thigh-high stockings with garter straps \u00b7 Set: Lace Harness Top Set", "file": "outfits/app_goth_lace_harness_top_thigh_high_stocking_set.png", "isNew": true, "set": "app_goth_lace_harness_top", "evolveLevel": 6},
+  {"id": "app_goth_lace_harness_top_lace_up_swim", "label": "Lace Harness Top & Lace-Up Swim", "desc": "lace top with strap harness and silver rings; one-piece swimsuit \u2014 lace-up one-piece swimsuit, strappy back \u00b7 Set: Lace Harness Top Set", "file": "outfits/app_goth_lace_harness_top_lace_up_swim.png", "isNew": true, "set": "app_goth_lace_harness_top", "evolveLevel": 6},
+  {"id": "app_goth_chainmail_mesh_top_chain_d_ring_mini", "label": "Chainmail Mesh Top & Chain D-Ring Mini", "desc": "mesh top with chain drape across the chest; mini skirt with D-rings and a hanging chain \u00b7 Set: Chainmail Mesh Top Set", "file": "outfits/app_goth_chainmail_mesh_top_chain_d_ring_mini.png", "isNew": true, "set": "app_goth_chainmail_mesh_top", "evolveLevel": 6},
+  {"id": "app_goth_chainmail_mesh_top_lace_trim_knee_skirt", "label": "Chainmail Mesh Top & Lace Trim Knee Skirt", "desc": "mesh top with chain drape across the chest; knee skirt with pale lace trim \u00b7 Set: Chainmail Mesh Top Set", "file": "outfits/app_goth_chainmail_mesh_top_lace_trim_knee_skirt.png", "isNew": true, "set": "app_goth_chainmail_mesh_top", "evolveLevel": 6},
+  {"id": "app_goth_chainmail_mesh_top_floor_gown_skirt", "label": "Chainmail Mesh Top & Floor Gown Skirt", "desc": "mesh top with chain drape across the chest; floor-length gown skirt, deep folds \u00b7 Set: Chainmail Mesh Top Set", "file": "outfits/app_goth_chainmail_mesh_top_floor_gown_skirt.png", "locked": true, "unlockLevel": 3, "set": "app_goth_chainmail_mesh_top", "evolveLevel": 8},
+  {"id": "app_goth_chainmail_mesh_top_thigh_high_stocking_set", "label": "Chainmail Mesh Top & Thigh-High Stocking Set", "desc": "mesh top with chain drape across the chest; thigh-high stockings with garter straps \u00b7 Set: Chainmail Mesh Top Set", "file": "outfits/app_goth_chainmail_mesh_top_thigh_high_stocking_set.png", "locked": true, "unlockLevel": 4, "set": "app_goth_chainmail_mesh_top", "evolveLevel": 9},
+  {"id": "app_goth_chainmail_mesh_top_lace_up_swim", "label": "Chainmail Mesh Top & Lace-Up Swim", "desc": "mesh top with chain drape across the chest; strappy bikini set \u2014 lace-up one-piece swimsuit, strappy back \u00b7 Set: Chainmail Mesh Top Set", "file": "outfits/app_goth_chainmail_mesh_top_lace_up_swim.png", "locked": true, "unlockLevel": 5, "set": "app_goth_chainmail_mesh_top", "evolveLevel": 10},
+  {"id": "app_goth_tattered_moon_gown_top_chain_d_ring_mini", "label": "Tattered Moon Gown Top & Chain D-Ring Mini", "desc": "tattered layers, crescent-moon embroidery; mini skirt with D-rings and a hanging chain \u00b7 Set: Tattered Moon Gown Top Set", "file": "outfits/app_goth_tattered_moon_gown_top_chain_d_ring_mini.png", "locked": true, "unlockLevel": 6, "set": "app_goth_tattered_moon_gown_top", "evolveLevel": 11},
+  {"id": "app_goth_tattered_moon_gown_top_lace_trim_knee_skirt", "label": "Tattered Moon Gown Top & Lace Trim Knee Skirt", "desc": "tattered layers, crescent-moon embroidery; knee skirt with pale lace trim \u00b7 Set: Tattered Moon Gown Top Set", "file": "outfits/app_goth_tattered_moon_gown_top_lace_trim_knee_skirt.png", "locked": true, "unlockLevel": 7, "set": "app_goth_tattered_moon_gown_top", "evolveLevel": 12},
+  {"id": "app_goth_tattered_moon_gown_top_floor_gown_skirt", "label": "Tattered Moon Gown Top & Floor Gown Skirt", "desc": "tattered layers, crescent-moon embroidery; floor-length gown skirt, deep folds \u00b7 Set: Tattered Moon Gown Top Set", "file": "outfits/app_goth_tattered_moon_gown_top_floor_gown_skirt.png", "locked": true, "unlockLevel": 8, "set": "app_goth_tattered_moon_gown_top", "evolveLevel": 13},
+  {"id": "app_goth_tattered_moon_gown_top_thigh_high_stocking_set", "label": "Tattered Moon Gown Top & Thigh-High Stocking Set", "desc": "tattered layers, crescent-moon embroidery; thigh-high stockings with garter straps \u00b7 Set: Tattered Moon Gown Top Set", "file": "outfits/app_goth_tattered_moon_gown_top_thigh_high_stocking_set.png", "locked": true, "unlockLevel": 9, "set": "app_goth_tattered_moon_gown_top", "evolveLevel": 14},
+  {"id": "app_goth_tattered_moon_gown_top_lace_up_swim", "label": "Tattered Moon Gown Top & Lace-Up Swim", "desc": "tattered layers, crescent-moon embroidery; one-piece swimsuit \u2014 lace-up one-piece swimsuit, strappy back \u00b7 Set: Tattered Moon Gown Top Set", "file": "outfits/app_goth_tattered_moon_gown_top_lace_up_swim.png", "locked": true, "unlockLevel": 10, "set": "app_goth_tattered_moon_gown_top", "evolveLevel": 15},
+  {"id": "app_goth_satin_vampire_blouse_chain_d_ring_mini", "label": "Satin Vampire Blouse & Chain D-Ring Mini", "desc": "deep red velvet, high lace collar; mini skirt with D-rings and a hanging chain \u00b7 Set: Satin Vampire Blouse Set", "file": "outfits/app_goth_satin_vampire_blouse_chain_d_ring_mini.png", "locked": true, "unlockLevel": 11, "set": "app_goth_satin_vampire_blouse", "evolveLevel": 16},
+  {"id": "app_goth_satin_vampire_blouse_lace_trim_knee_skirt", "label": "Satin Vampire Blouse & Lace Trim Knee Skirt", "desc": "deep red velvet, high lace collar; knee skirt with pale lace trim \u00b7 Set: Satin Vampire Blouse Set", "file": "outfits/app_goth_satin_vampire_blouse_lace_trim_knee_skirt.png", "locked": true, "unlockLevel": 12, "set": "app_goth_satin_vampire_blouse", "evolveLevel": 17},
+  {"id": "app_goth_satin_vampire_blouse_floor_gown_skirt", "label": "Satin Vampire Blouse & Floor Gown Skirt", "desc": "deep red velvet, high lace collar; floor-length gown skirt, deep folds \u00b7 Set: Satin Vampire Blouse Set", "file": "outfits/app_goth_satin_vampire_blouse_floor_gown_skirt.png", "locked": true, "unlockLevel": 13, "set": "app_goth_satin_vampire_blouse", "evolveLevel": 18},
+  {"id": "app_goth_satin_vampire_blouse_thigh_high_stocking_set", "label": "Satin Vampire Blouse & Thigh-High Stocking Set", "desc": "deep red velvet, high lace collar; thigh-high stockings with garter straps \u00b7 Set: Satin Vampire Blouse Set", "file": "outfits/app_goth_satin_vampire_blouse_thigh_high_stocking_set.png", "locked": true, "unlockLevel": 14, "set": "app_goth_satin_vampire_blouse", "evolveLevel": 19},
+  {"id": "app_goth_satin_vampire_blouse_lace_up_swim", "label": "Satin Vampire Blouse & Lace-Up Swim", "desc": "deep red velvet, high lace collar; strappy bikini set \u2014 lace-up one-piece swimsuit, strappy back \u00b7 Set: Satin Vampire Blouse Set", "file": "outfits/app_goth_satin_vampire_blouse_lace_up_swim.png", "locked": true, "unlockLevel": 15, "set": "app_goth_satin_vampire_blouse", "evolveLevel": 20},
+  {"id": "app_goth_buckle_strap_bustier_chain_d_ring_mini", "label": "Buckle Strap Bustier & Chain D-Ring Mini", "desc": "leather bustier with three buckle straps; mini skirt with D-rings and a hanging chain \u00b7 Set: Buckle Strap Bustier Set", "file": "outfits/app_goth_buckle_strap_bustier_chain_d_ring_mini.png", "locked": true, "unlockLevel": 16, "set": "app_goth_buckle_strap_bustier", "evolveLevel": 21},
+  {"id": "app_goth_buckle_strap_bustier_lace_trim_knee_skirt", "label": "Buckle Strap Bustier & Lace Trim Knee Skirt", "desc": "leather bustier with three buckle straps; knee skirt with pale lace trim \u00b7 Set: Buckle Strap Bustier Set", "file": "outfits/app_goth_buckle_strap_bustier_lace_trim_knee_skirt.png", "locked": true, "unlockLevel": 17, "set": "app_goth_buckle_strap_bustier", "evolveLevel": 22},
+  {"id": "app_goth_buckle_strap_bustier_floor_gown_skirt", "label": "Buckle Strap Bustier & Floor Gown Skirt", "desc": "leather bustier with three buckle straps; floor-length gown skirt, deep folds \u00b7 Set: Buckle Strap Bustier Set", "file": "outfits/app_goth_buckle_strap_bustier_floor_gown_skirt.png", "locked": true, "unlockLevel": 18, "set": "app_goth_buckle_strap_bustier", "evolveLevel": 23},
+  {"id": "app_goth_buckle_strap_bustier_thigh_high_stocking_set", "label": "Buckle Strap Bustier & Thigh-High Stocking Set", "desc": "leather bustier with three buckle straps; thigh-high stockings with garter straps \u00b7 Set: Buckle Strap Bustier Set", "file": "outfits/app_goth_buckle_strap_bustier_thigh_high_stocking_set.png", "locked": true, "unlockLevel": 19, "set": "app_goth_buckle_strap_bustier", "evolveLevel": 24},
+  {"id": "app_goth_buckle_strap_bustier_lace_up_swim", "label": "Buckle Strap Bustier & Lace-Up Swim", "desc": "leather bustier with three buckle straps; one-piece swimsuit \u2014 lace-up one-piece swimsuit, strappy back \u00b7 Set: Buckle Strap Bustier Set", "file": "outfits/app_goth_buckle_strap_bustier_lace_up_swim.png", "locked": true, "unlockLevel": 20, "set": "app_goth_buckle_strap_bustier", "evolveLevel": 25},
+  {"id": "app_grunge_crimson_plaid_flannel_ripped_stonewash_jeans", "label": "Crimson Plaid Flannel & Ripped Stonewash Jeans", "desc": "crimson-and-black plaid flannel, worn open; ripped stonewash jeans, knees out \u00b7 Set: Crimson Plaid Flannel Set", "file": "outfits/app_grunge_crimson_plaid_flannel_ripped_stonewash_jeans.png", "isNew": true, "set": "app_grunge_crimson_plaid_flannel", "evolveLevel": 6},
+  {"id": "app_grunge_crimson_plaid_flannel_olive_cargo_pants", "label": "Crimson Plaid Flannel & Olive Cargo Pants", "desc": "crimson-and-black plaid flannel, worn open; strapped cargo pants, six pockets \u00b7 Set: Crimson Plaid Flannel Set", "file": "outfits/app_grunge_crimson_plaid_flannel_olive_cargo_pants.png", "isNew": true, "set": "app_grunge_crimson_plaid_flannel", "evolveLevel": 6},
+  {"id": "app_grunge_crimson_plaid_flannel_denim_cutoff_shorts", "label": "Crimson Plaid Flannel & Denim Cutoff Shorts", "desc": "crimson-and-black plaid flannel, worn open; frayed denim cutoffs, studded belt loops \u00b7 Set: Crimson Plaid Flannel Set", "file": "outfits/app_grunge_crimson_plaid_flannel_denim_cutoff_shorts.png", "isNew": true, "set": "app_grunge_crimson_plaid_flannel", "evolveLevel": 6},
+  {"id": "app_grunge_crimson_plaid_flannel_black_skinny_jeans", "label": "Crimson Plaid Flannel & Black Skinny Jeans", "desc": "crimson-and-black plaid flannel, worn open; black skinny jeans, chain wallet \u00b7 Set: Crimson Plaid Flannel Set", "file": "outfits/app_grunge_crimson_plaid_flannel_black_skinny_jeans.png", "isNew": true, "set": "app_grunge_crimson_plaid_flannel", "evolveLevel": 6},
+  {"id": "app_grunge_crimson_plaid_flannel_high_waist_swim_shorts_set", "label": "Crimson Plaid Flannel & High-Waist Swim Shorts Set", "desc": "crimson-and-black plaid flannel, worn open; strappy bikini set \u2014 high-waist swim set, zip-front sport top \u00b7 Set: Crimson Plaid Flannel Set", "file": "outfits/app_grunge_crimson_plaid_flannel_high_waist_swim_shorts_set.png", "isNew": true, "set": "app_grunge_crimson_plaid_flannel", "evolveLevel": 6},
+  {"id": "app_grunge_skull_graphic_tee_ripped_stonewash_jeans", "label": "Skull Graphic Tee & Ripped Stonewash Jeans", "desc": "white skull graphic tee, sleeves cut; ripped stonewash jeans, knees out \u00b7 Set: Skull Graphic Tee Set", "file": "outfits/app_grunge_skull_graphic_tee_ripped_stonewash_jeans.png", "isNew": true, "set": "app_grunge_skull_graphic_tee", "evolveLevel": 6},
+  {"id": "app_grunge_skull_graphic_tee_olive_cargo_pants", "label": "Skull Graphic Tee & Olive Cargo Pants", "desc": "white skull graphic tee, sleeves cut; strapped cargo pants, six pockets \u00b7 Set: Skull Graphic Tee Set", "file": "outfits/app_grunge_skull_graphic_tee_olive_cargo_pants.png", "isNew": true, "set": "app_grunge_skull_graphic_tee", "evolveLevel": 6},
+  {"id": "app_grunge_skull_graphic_tee_denim_cutoff_shorts", "label": "Skull Graphic Tee & Denim Cutoff Shorts", "desc": "white skull graphic tee, sleeves cut; frayed denim cutoffs, studded belt loops \u00b7 Set: Skull Graphic Tee Set", "file": "outfits/app_grunge_skull_graphic_tee_denim_cutoff_shorts.png", "isNew": true, "set": "app_grunge_skull_graphic_tee", "evolveLevel": 6},
+  {"id": "app_grunge_skull_graphic_tee_black_skinny_jeans", "label": "Skull Graphic Tee & Black Skinny Jeans", "desc": "white skull graphic tee, sleeves cut; black skinny jeans, chain wallet \u00b7 Set: Skull Graphic Tee Set", "file": "outfits/app_grunge_skull_graphic_tee_black_skinny_jeans.png", "isNew": true, "set": "app_grunge_skull_graphic_tee", "evolveLevel": 6},
+  {"id": "app_grunge_skull_graphic_tee_high_waist_swim_shorts_set", "label": "Skull Graphic Tee & High-Waist Swim Shorts Set", "desc": "white skull graphic tee, sleeves cut; one-piece swimsuit \u2014 high-waist swim set, zip-front sport top \u00b7 Set: Skull Graphic Tee Set", "file": "outfits/app_grunge_skull_graphic_tee_high_waist_swim_shorts_set.png", "isNew": true, "set": "app_grunge_skull_graphic_tee", "evolveLevel": 6},
+  {"id": "app_grunge_faded_band_hoodie_ripped_stonewash_jeans", "label": "Faded Band Hoodie & Ripped Stonewash Jeans", "desc": "faded hoodie, thumb holes, soft and worn; ripped stonewash jeans, knees out \u00b7 Set: Faded Band Hoodie Set", "file": "outfits/app_grunge_faded_band_hoodie_ripped_stonewash_jeans.png", "isNew": true, "set": "app_grunge_faded_band_hoodie", "evolveLevel": 6},
+  {"id": "app_grunge_faded_band_hoodie_olive_cargo_pants", "label": "Faded Band Hoodie & Olive Cargo Pants", "desc": "faded hoodie, thumb holes, soft and worn; strapped cargo pants, six pockets \u00b7 Set: Faded Band Hoodie Set", "file": "outfits/app_grunge_faded_band_hoodie_olive_cargo_pants.png", "isNew": true, "set": "app_grunge_faded_band_hoodie", "evolveLevel": 6},
+  {"id": "app_grunge_faded_band_hoodie_denim_cutoff_shorts", "label": "Faded Band Hoodie & Denim Cutoff Shorts", "desc": "faded hoodie, thumb holes, soft and worn; frayed denim cutoffs, studded belt loops \u00b7 Set: Faded Band Hoodie Set", "file": "outfits/app_grunge_faded_band_hoodie_denim_cutoff_shorts.png", "locked": true, "unlockLevel": 3, "set": "app_grunge_faded_band_hoodie", "evolveLevel": 8},
+  {"id": "app_grunge_faded_band_hoodie_black_skinny_jeans", "label": "Faded Band Hoodie & Black Skinny Jeans", "desc": "faded hoodie, thumb holes, soft and worn; black skinny jeans, chain wallet \u00b7 Set: Faded Band Hoodie Set", "file": "outfits/app_grunge_faded_band_hoodie_black_skinny_jeans.png", "locked": true, "unlockLevel": 4, "set": "app_grunge_faded_band_hoodie", "evolveLevel": 9},
+  {"id": "app_grunge_faded_band_hoodie_high_waist_swim_shorts_set", "label": "Faded Band Hoodie & High-Waist Swim Shorts Set", "desc": "faded hoodie, thumb holes, soft and worn; strappy bikini set \u2014 high-waist swim set, zip-front sport top \u00b7 Set: Faded Band Hoodie Set", "file": "outfits/app_grunge_faded_band_hoodie_high_waist_swim_shorts_set.png", "locked": true, "unlockLevel": 5, "set": "app_grunge_faded_band_hoodie", "evolveLevel": 10},
+  {"id": "app_grunge_violet_plaid_flannel_ripped_stonewash_jeans", "label": "Violet Plaid Flannel & Ripped Stonewash Jeans", "desc": "violet-and-black plaid flannel, rolled sleeves; ripped stonewash jeans, knees out \u00b7 Set: Violet Plaid Flannel Set", "file": "outfits/app_grunge_violet_plaid_flannel_ripped_stonewash_jeans.png", "locked": true, "unlockLevel": 6, "set": "app_grunge_violet_plaid_flannel", "evolveLevel": 11},
+  {"id": "app_grunge_violet_plaid_flannel_olive_cargo_pants", "label": "Violet Plaid Flannel & Olive Cargo Pants", "desc": "violet-and-black plaid flannel, rolled sleeves; strapped cargo pants, six pockets \u00b7 Set: Violet Plaid Flannel Set", "file": "outfits/app_grunge_violet_plaid_flannel_olive_cargo_pants.png", "locked": true, "unlockLevel": 7, "set": "app_grunge_violet_plaid_flannel", "evolveLevel": 12},
+  {"id": "app_grunge_violet_plaid_flannel_denim_cutoff_shorts", "label": "Violet Plaid Flannel & Denim Cutoff Shorts", "desc": "violet-and-black plaid flannel, rolled sleeves; frayed denim cutoffs, studded belt loops \u00b7 Set: Violet Plaid Flannel Set", "file": "outfits/app_grunge_violet_plaid_flannel_denim_cutoff_shorts.png", "locked": true, "unlockLevel": 8, "set": "app_grunge_violet_plaid_flannel", "evolveLevel": 13},
+  {"id": "app_grunge_violet_plaid_flannel_black_skinny_jeans", "label": "Violet Plaid Flannel & Black Skinny Jeans", "desc": "violet-and-black plaid flannel, rolled sleeves; black skinny jeans, chain wallet \u00b7 Set: Violet Plaid Flannel Set", "file": "outfits/app_grunge_violet_plaid_flannel_black_skinny_jeans.png", "locked": true, "unlockLevel": 9, "set": "app_grunge_violet_plaid_flannel", "evolveLevel": 14},
+  {"id": "app_grunge_violet_plaid_flannel_high_waist_swim_shorts_set", "label": "Violet Plaid Flannel & High-Waist Swim Shorts Set", "desc": "violet-and-black plaid flannel, rolled sleeves; one-piece swimsuit \u2014 high-waist swim set, zip-front sport top \u00b7 Set: Violet Plaid Flannel Set", "file": "outfits/app_grunge_violet_plaid_flannel_high_waist_swim_shorts_set.png", "locked": true, "unlockLevel": 10, "set": "app_grunge_violet_plaid_flannel", "evolveLevel": 15},
+  {"id": "app_grunge_leather_moto_jacket_ripped_stonewash_jeans", "label": "Leather Moto Jacket & Ripped Stonewash Jeans", "desc": "moto jacket with zip pockets and belt; ripped stonewash jeans, knees out \u00b7 Set: Leather Moto Jacket Set", "file": "outfits/app_grunge_leather_moto_jacket_ripped_stonewash_jeans.png", "locked": true, "unlockLevel": 11, "set": "app_grunge_leather_moto_jacket", "evolveLevel": 16},
+  {"id": "app_grunge_leather_moto_jacket_olive_cargo_pants", "label": "Leather Moto Jacket & Olive Cargo Pants", "desc": "moto jacket with zip pockets and belt; strapped cargo pants, six pockets \u00b7 Set: Leather Moto Jacket Set", "file": "outfits/app_grunge_leather_moto_jacket_olive_cargo_pants.png", "locked": true, "unlockLevel": 12, "set": "app_grunge_leather_moto_jacket", "evolveLevel": 17},
+  {"id": "app_grunge_leather_moto_jacket_denim_cutoff_shorts", "label": "Leather Moto Jacket & Denim Cutoff Shorts", "desc": "moto jacket with zip pockets and belt; frayed denim cutoffs, studded belt loops \u00b7 Set: Leather Moto Jacket Set", "file": "outfits/app_grunge_leather_moto_jacket_denim_cutoff_shorts.png", "locked": true, "unlockLevel": 13, "set": "app_grunge_leather_moto_jacket", "evolveLevel": 18},
+  {"id": "app_grunge_leather_moto_jacket_black_skinny_jeans", "label": "Leather Moto Jacket & Black Skinny Jeans", "desc": "moto jacket with zip pockets and belt; black skinny jeans, chain wallet \u00b7 Set: Leather Moto Jacket Set", "file": "outfits/app_grunge_leather_moto_jacket_black_skinny_jeans.png", "locked": true, "unlockLevel": 14, "set": "app_grunge_leather_moto_jacket", "evolveLevel": 19},
+  {"id": "app_grunge_leather_moto_jacket_high_waist_swim_shorts_set", "label": "Leather Moto Jacket & High-Waist Swim Shorts Set", "desc": "moto jacket with zip pockets and belt; strappy bikini set \u2014 high-waist swim set, zip-front sport top \u00b7 Set: Leather Moto Jacket Set", "file": "outfits/app_grunge_leather_moto_jacket_high_waist_swim_shorts_set.png", "locked": true, "unlockLevel": 15, "set": "app_grunge_leather_moto_jacket", "evolveLevel": 20},
+  {"id": "app_grunge_striped_long_sleeve_ripped_stonewash_jeans", "label": "Striped Long-Sleeve & Ripped Stonewash Jeans", "desc": "striped long-sleeve layered under a tee; ripped stonewash jeans, knees out \u00b7 Set: Striped Long-Sleeve Set", "file": "outfits/app_grunge_striped_long_sleeve_ripped_stonewash_jeans.png", "locked": true, "unlockLevel": 16, "set": "app_grunge_striped_long_sleeve", "evolveLevel": 21},
+  {"id": "app_grunge_striped_long_sleeve_olive_cargo_pants", "label": "Striped Long-Sleeve & Olive Cargo Pants", "desc": "striped long-sleeve layered under a tee; strapped cargo pants, six pockets \u00b7 Set: Striped Long-Sleeve Set", "file": "outfits/app_grunge_striped_long_sleeve_olive_cargo_pants.png", "locked": true, "unlockLevel": 17, "set": "app_grunge_striped_long_sleeve", "evolveLevel": 22},
+  {"id": "app_grunge_striped_long_sleeve_denim_cutoff_shorts", "label": "Striped Long-Sleeve & Denim Cutoff Shorts", "desc": "striped long-sleeve layered under a tee; frayed denim cutoffs, studded belt loops \u00b7 Set: Striped Long-Sleeve Set", "file": "outfits/app_grunge_striped_long_sleeve_denim_cutoff_shorts.png", "locked": true, "unlockLevel": 18, "set": "app_grunge_striped_long_sleeve", "evolveLevel": 23},
+  {"id": "app_grunge_striped_long_sleeve_black_skinny_jeans", "label": "Striped Long-Sleeve & Black Skinny Jeans", "desc": "striped long-sleeve layered under a tee; black skinny jeans, chain wallet \u00b7 Set: Striped Long-Sleeve Set", "file": "outfits/app_grunge_striped_long_sleeve_black_skinny_jeans.png", "locked": true, "unlockLevel": 19, "set": "app_grunge_striped_long_sleeve", "evolveLevel": 24},
+  {"id": "app_grunge_striped_long_sleeve_high_waist_swim_shorts_set", "label": "Striped Long-Sleeve & High-Waist Swim Shorts Set", "desc": "striped long-sleeve layered under a tee; one-piece swimsuit \u2014 high-waist swim set, zip-front sport top \u00b7 Set: Striped Long-Sleeve Set", "file": "outfits/app_grunge_striped_long_sleeve_high_waist_swim_shorts_set.png", "locked": true, "unlockLevel": 20, "set": "app_grunge_striped_long_sleeve", "evolveLevel": 25},
+  {"id": "app_alt_rose_graphic_street_tee_violet_cargo_pants", "label": "Rose Graphic Street Tee & Violet Cargo Pants", "desc": "rose graphic tee, boxy street cut; violet cargos, silver chain \u00b7 Set: Rose Graphic Street Tee Set", "file": "outfits/app_alt_rose_graphic_street_tee_violet_cargo_pants.png", "isNew": true, "set": "app_alt_rose_graphic_street_tee", "evolveLevel": 6},
+  {"id": "app_alt_rose_graphic_street_tee_stripe_stocking_mini", "label": "Rose Graphic Street Tee & Stripe Stocking Mini", "desc": "rose graphic tee, boxy street cut; mini skirt over striped stockings \u00b7 Set: Rose Graphic Street Tee Set", "file": "outfits/app_alt_rose_graphic_street_tee_stripe_stocking_mini.png", "isNew": true, "set": "app_alt_rose_graphic_street_tee", "evolveLevel": 6},
+  {"id": "app_alt_rose_graphic_street_tee_rose_print_skirt", "label": "Rose Graphic Street Tee & Rose Print Skirt", "desc": "rose graphic tee, boxy street cut; knee skirt, dark rose print \u00b7 Set: Rose Graphic Street Tee Set", "file": "outfits/app_alt_rose_graphic_street_tee_rose_print_skirt.png", "isNew": true, "set": "app_alt_rose_graphic_street_tee", "evolveLevel": 6},
+  {"id": "app_alt_rose_graphic_street_tee_satin_lounge_pants", "label": "Rose Graphic Street Tee & Satin Lounge Pants", "desc": "rose graphic tee, boxy street cut; soft satin lounge pants \u00b7 Set: Rose Graphic Street Tee Set", "file": "outfits/app_alt_rose_graphic_street_tee_satin_lounge_pants.png", "isNew": true, "set": "app_alt_rose_graphic_street_tee", "evolveLevel": 6},
+  {"id": "app_alt_rose_graphic_street_tee_wrap_sarong_swim", "label": "Rose Graphic Street Tee & Wrap Sarong Swim", "desc": "rose graphic tee, boxy street cut; strappy bikini set \u2014 wrap swimsuit with sheer sarong \u00b7 Set: Rose Graphic Street Tee Set", "file": "outfits/app_alt_rose_graphic_street_tee_wrap_sarong_swim.png", "isNew": true, "set": "app_alt_rose_graphic_street_tee", "evolveLevel": 6},
+  {"id": "app_alt_mesh_layer_top_violet_cargo_pants", "label": "Mesh Layer Top & Violet Cargo Pants", "desc": "mesh layer over a violet bralette; violet cargos, silver chain \u00b7 Set: Mesh Layer Top Set", "file": "outfits/app_alt_mesh_layer_top_violet_cargo_pants.png", "isNew": true, "set": "app_alt_mesh_layer_top", "evolveLevel": 6},
+  {"id": "app_alt_mesh_layer_top_stripe_stocking_mini", "label": "Mesh Layer Top & Stripe Stocking Mini", "desc": "mesh layer over a violet bralette; mini skirt over striped stockings \u00b7 Set: Mesh Layer Top Set", "file": "outfits/app_alt_mesh_layer_top_stripe_stocking_mini.png", "isNew": true, "set": "app_alt_mesh_layer_top", "evolveLevel": 6},
+  {"id": "app_alt_mesh_layer_top_rose_print_skirt", "label": "Mesh Layer Top & Rose Print Skirt", "desc": "mesh layer over a violet bralette; knee skirt, dark rose print \u00b7 Set: Mesh Layer Top Set", "file": "outfits/app_alt_mesh_layer_top_rose_print_skirt.png", "isNew": true, "set": "app_alt_mesh_layer_top", "evolveLevel": 6},
+  {"id": "app_alt_mesh_layer_top_satin_lounge_pants", "label": "Mesh Layer Top & Satin Lounge Pants", "desc": "mesh layer over a violet bralette; soft satin lounge pants \u00b7 Set: Mesh Layer Top Set", "file": "outfits/app_alt_mesh_layer_top_satin_lounge_pants.png", "isNew": true, "set": "app_alt_mesh_layer_top", "evolveLevel": 6},
+  {"id": "app_alt_mesh_layer_top_wrap_sarong_swim", "label": "Mesh Layer Top & Wrap Sarong Swim", "desc": "mesh layer over a violet bralette; one-piece swimsuit \u2014 wrap swimsuit with sheer sarong \u00b7 Set: Mesh Layer Top Set", "file": "outfits/app_alt_mesh_layer_top_wrap_sarong_swim.png", "isNew": true, "set": "app_alt_mesh_layer_top", "evolveLevel": 6},
+  {"id": "app_alt_striped_cardigan_violet_cargo_pants", "label": "Striped Cardigan & Violet Cargo Pants", "desc": "lilac cardigan, black bow buttons; violet cargos, silver chain \u00b7 Set: Striped Cardigan Set", "file": "outfits/app_alt_striped_cardigan_violet_cargo_pants.png", "isNew": true, "set": "app_alt_striped_cardigan", "evolveLevel": 6},
+  {"id": "app_alt_striped_cardigan_stripe_stocking_mini", "label": "Striped Cardigan & Stripe Stocking Mini", "desc": "lilac cardigan, black bow buttons; mini skirt over striped stockings \u00b7 Set: Striped Cardigan Set", "file": "outfits/app_alt_striped_cardigan_stripe_stocking_mini.png", "isNew": true, "set": "app_alt_striped_cardigan", "evolveLevel": 6},
+  {"id": "app_alt_striped_cardigan_rose_print_skirt", "label": "Striped Cardigan & Rose Print Skirt", "desc": "lilac cardigan, black bow buttons; knee skirt, dark rose print \u00b7 Set: Striped Cardigan Set", "file": "outfits/app_alt_striped_cardigan_rose_print_skirt.png", "locked": true, "unlockLevel": 3, "set": "app_alt_striped_cardigan", "evolveLevel": 8},
+  {"id": "app_alt_striped_cardigan_satin_lounge_pants", "label": "Striped Cardigan & Satin Lounge Pants", "desc": "lilac cardigan, black bow buttons; soft satin lounge pants \u00b7 Set: Striped Cardigan Set", "file": "outfits/app_alt_striped_cardigan_satin_lounge_pants.png", "locked": true, "unlockLevel": 4, "set": "app_alt_striped_cardigan", "evolveLevel": 9},
+  {"id": "app_alt_striped_cardigan_wrap_sarong_swim", "label": "Striped Cardigan & Wrap Sarong Swim", "desc": "lilac cardigan, black bow buttons; strappy bikini set \u2014 wrap swimsuit with sheer sarong \u00b7 Set: Striped Cardigan Set", "file": "outfits/app_alt_striped_cardigan_wrap_sarong_swim.png", "locked": true, "unlockLevel": 5, "set": "app_alt_striped_cardigan", "evolveLevel": 10},
+  {"id": "app_alt_moon_graphic_hoodie_violet_cargo_pants", "label": "Moon Graphic Hoodie & Violet Cargo Pants", "desc": "moon graphic hoodie, kangaroo pocket; violet cargos, silver chain \u00b7 Set: Moon Graphic Hoodie Set", "file": "outfits/app_alt_moon_graphic_hoodie_violet_cargo_pants.png", "locked": true, "unlockLevel": 6, "set": "app_alt_moon_graphic_hoodie", "evolveLevel": 11},
+  {"id": "app_alt_moon_graphic_hoodie_stripe_stocking_mini", "label": "Moon Graphic Hoodie & Stripe Stocking Mini", "desc": "moon graphic hoodie, kangaroo pocket; mini skirt over striped stockings \u00b7 Set: Moon Graphic Hoodie Set", "file": "outfits/app_alt_moon_graphic_hoodie_stripe_stocking_mini.png", "locked": true, "unlockLevel": 7, "set": "app_alt_moon_graphic_hoodie", "evolveLevel": 12},
+  {"id": "app_alt_moon_graphic_hoodie_rose_print_skirt", "label": "Moon Graphic Hoodie & Rose Print Skirt", "desc": "moon graphic hoodie, kangaroo pocket; knee skirt, dark rose print \u00b7 Set: Moon Graphic Hoodie Set", "file": "outfits/app_alt_moon_graphic_hoodie_rose_print_skirt.png", "locked": true, "unlockLevel": 8, "set": "app_alt_moon_graphic_hoodie", "evolveLevel": 13},
+  {"id": "app_alt_moon_graphic_hoodie_satin_lounge_pants", "label": "Moon Graphic Hoodie & Satin Lounge Pants", "desc": "moon graphic hoodie, kangaroo pocket; soft satin lounge pants \u00b7 Set: Moon Graphic Hoodie Set", "file": "outfits/app_alt_moon_graphic_hoodie_satin_lounge_pants.png", "locked": true, "unlockLevel": 9, "set": "app_alt_moon_graphic_hoodie", "evolveLevel": 14},
+  {"id": "app_alt_moon_graphic_hoodie_wrap_sarong_swim", "label": "Moon Graphic Hoodie & Wrap Sarong Swim", "desc": "moon graphic hoodie, kangaroo pocket; one-piece swimsuit \u2014 wrap swimsuit with sheer sarong \u00b7 Set: Moon Graphic Hoodie Set", "file": "outfits/app_alt_moon_graphic_hoodie_wrap_sarong_swim.png", "locked": true, "unlockLevel": 10, "set": "app_alt_moon_graphic_hoodie", "evolveLevel": 15},
+  {"id": "app_alt_piped_satin_camisole_violet_cargo_pants", "label": "Piped Satin Camisole & Violet Cargo Pants", "desc": "satin camisole with gold piping; violet cargos, silver chain \u00b7 Set: Piped Satin Camisole Set", "file": "outfits/app_alt_piped_satin_camisole_violet_cargo_pants.png", "locked": true, "unlockLevel": 11, "set": "app_alt_piped_satin_camisole", "evolveLevel": 16},
+  {"id": "app_alt_piped_satin_camisole_stripe_stocking_mini", "label": "Piped Satin Camisole & Stripe Stocking Mini", "desc": "satin camisole with gold piping; mini skirt over striped stockings \u00b7 Set: Piped Satin Camisole Set", "file": "outfits/app_alt_piped_satin_camisole_stripe_stocking_mini.png", "locked": true, "unlockLevel": 12, "set": "app_alt_piped_satin_camisole", "evolveLevel": 17},
+  {"id": "app_alt_piped_satin_camisole_rose_print_skirt", "label": "Piped Satin Camisole & Rose Print Skirt", "desc": "satin camisole with gold piping; knee skirt, dark rose print \u00b7 Set: Piped Satin Camisole Set", "file": "outfits/app_alt_piped_satin_camisole_rose_print_skirt.png", "locked": true, "unlockLevel": 13, "set": "app_alt_piped_satin_camisole", "evolveLevel": 18},
+  {"id": "app_alt_piped_satin_camisole_satin_lounge_pants", "label": "Piped Satin Camisole & Satin Lounge Pants", "desc": "satin camisole with gold piping; soft satin lounge pants \u00b7 Set: Piped Satin Camisole Set", "file": "outfits/app_alt_piped_satin_camisole_satin_lounge_pants.png", "locked": true, "unlockLevel": 14, "set": "app_alt_piped_satin_camisole", "evolveLevel": 19},
+  {"id": "app_alt_piped_satin_camisole_wrap_sarong_swim", "label": "Piped Satin Camisole & Wrap Sarong Swim", "desc": "satin camisole with gold piping; strappy bikini set \u2014 wrap swimsuit with sheer sarong \u00b7 Set: Piped Satin Camisole Set", "file": "outfits/app_alt_piped_satin_camisole_wrap_sarong_swim.png", "locked": true, "unlockLevel": 15, "set": "app_alt_piped_satin_camisole", "evolveLevel": 20},
+  {"id": "app_alt_sequin_star_top_violet_cargo_pants", "label": "Sequin Star Top & Violet Cargo Pants", "desc": "star-sequin top, sheer sleeves; violet cargos, silver chain \u00b7 Set: Sequin Star Top Set", "file": "outfits/app_alt_sequin_star_top_violet_cargo_pants.png", "locked": true, "unlockLevel": 16, "set": "app_alt_sequin_star_top", "evolveLevel": 21},
+  {"id": "app_alt_sequin_star_top_stripe_stocking_mini", "label": "Sequin Star Top & Stripe Stocking Mini", "desc": "star-sequin top, sheer sleeves; mini skirt over striped stockings \u00b7 Set: Sequin Star Top Set", "file": "outfits/app_alt_sequin_star_top_stripe_stocking_mini.png", "locked": true, "unlockLevel": 17, "set": "app_alt_sequin_star_top", "evolveLevel": 22},
+  {"id": "app_alt_sequin_star_top_rose_print_skirt", "label": "Sequin Star Top & Rose Print Skirt", "desc": "star-sequin top, sheer sleeves; knee skirt, dark rose print \u00b7 Set: Sequin Star Top Set", "file": "outfits/app_alt_sequin_star_top_rose_print_skirt.png", "locked": true, "unlockLevel": 18, "set": "app_alt_sequin_star_top", "evolveLevel": 23},
+  {"id": "app_alt_sequin_star_top_satin_lounge_pants", "label": "Sequin Star Top & Satin Lounge Pants", "desc": "star-sequin top, sheer sleeves; soft satin lounge pants \u00b7 Set: Sequin Star Top Set", "file": "outfits/app_alt_sequin_star_top_satin_lounge_pants.png", "locked": true, "unlockLevel": 19, "set": "app_alt_sequin_star_top", "evolveLevel": 24},
+  {"id": "app_alt_sequin_star_top_wrap_sarong_swim", "label": "Sequin Star Top & Wrap Sarong Swim", "desc": "star-sequin top, sheer sleeves; one-piece swimsuit \u2014 wrap swimsuit with sheer sarong \u00b7 Set: Sequin Star Top Set", "file": "outfits/app_alt_sequin_star_top_wrap_sarong_swim.png", "locked": true, "unlockLevel": 20, "set": "app_alt_sequin_star_top", "evolveLevel": 25},
+  {"id": "app_emo_crimson_emo_hoodie_black_ripped_skinnies", "label": "Crimson Emo Hoodie & Black Ripped Skinnies", "desc": "blood-red oversized hoodie, long sleeves; ripped black skinnies, studded belt \u00b7 Set: Crimson Emo Hoodie Set", "file": "outfits/app_emo_crimson_emo_hoodie_black_ripped_skinnies.png", "isNew": true, "set": "app_emo_crimson_emo_hoodie", "evolveLevel": 6},
+  {"id": "app_emo_crimson_emo_hoodie_plaid_emo_mini", "label": "Crimson Emo Hoodie & Plaid Emo Mini", "desc": "blood-red oversized hoodie, long sleeves; plaid mini skirt, safety-pin hem \u00b7 Set: Crimson Emo Hoodie Set", "file": "outfits/app_emo_crimson_emo_hoodie_plaid_emo_mini.png", "isNew": true, "set": "app_emo_crimson_emo_hoodie", "evolveLevel": 6},
+  {"id": "app_emo_crimson_emo_hoodie_striped_thigh_highs_set", "label": "Crimson Emo Hoodie & Striped Thigh-Highs Set", "desc": "blood-red oversized hoodie, long sleeves; striped thigh-highs with garter clips \u00b7 Set: Crimson Emo Hoodie Set", "file": "outfits/app_emo_crimson_emo_hoodie_striped_thigh_highs_set.png", "isNew": true, "set": "app_emo_crimson_emo_hoodie", "evolveLevel": 6},
+  {"id": "app_emo_crimson_emo_hoodie_crimson_shorts_set", "label": "Crimson Emo Hoodie & Crimson Shorts Set", "desc": "blood-red oversized hoodie, long sleeves; crimson shorts, chain belt \u00b7 Set: Crimson Emo Hoodie Set", "file": "outfits/app_emo_crimson_emo_hoodie_crimson_shorts_set.png", "isNew": true, "set": "app_emo_crimson_emo_hoodie", "evolveLevel": 6},
+  {"id": "app_emo_crimson_emo_hoodie_cut_out_halter_swim", "label": "Crimson Emo Hoodie & Cut-Out Halter Swim", "desc": "blood-red oversized hoodie, long sleeves; strappy bikini set \u2014 cut-out halter swimsuit, ring details \u00b7 Set: Crimson Emo Hoodie Set", "file": "outfits/app_emo_crimson_emo_hoodie_cut_out_halter_swim.png", "isNew": true, "set": "app_emo_crimson_emo_hoodie", "evolveLevel": 6},
+  {"id": "app_emo_skeleton_hand_hoodie_black_ripped_skinnies", "label": "Skeleton Hand Hoodie & Black Ripped Skinnies", "desc": "skeleton-hand graphic hoodie; ripped black skinnies, studded belt \u00b7 Set: Skeleton Hand Hoodie Set", "file": "outfits/app_emo_skeleton_hand_hoodie_black_ripped_skinnies.png", "isNew": true, "set": "app_emo_skeleton_hand_hoodie", "evolveLevel": 6},
+  {"id": "app_emo_skeleton_hand_hoodie_plaid_emo_mini", "label": "Skeleton Hand Hoodie & Plaid Emo Mini", "desc": "skeleton-hand graphic hoodie; plaid mini skirt, safety-pin hem \u00b7 Set: Skeleton Hand Hoodie Set", "file": "outfits/app_emo_skeleton_hand_hoodie_plaid_emo_mini.png", "isNew": true, "set": "app_emo_skeleton_hand_hoodie", "evolveLevel": 6},
+  {"id": "app_emo_skeleton_hand_hoodie_striped_thigh_highs_set", "label": "Skeleton Hand Hoodie & Striped Thigh-Highs Set", "desc": "skeleton-hand graphic hoodie; striped thigh-highs with garter clips \u00b7 Set: Skeleton Hand Hoodie Set", "file": "outfits/app_emo_skeleton_hand_hoodie_striped_thigh_highs_set.png", "isNew": true, "set": "app_emo_skeleton_hand_hoodie", "evolveLevel": 6},
+  {"id": "app_emo_skeleton_hand_hoodie_crimson_shorts_set", "label": "Skeleton Hand Hoodie & Crimson Shorts Set", "desc": "skeleton-hand graphic hoodie; crimson shorts, chain belt \u00b7 Set: Skeleton Hand Hoodie Set", "file": "outfits/app_emo_skeleton_hand_hoodie_crimson_shorts_set.png", "isNew": true, "set": "app_emo_skeleton_hand_hoodie", "evolveLevel": 6},
+  {"id": "app_emo_skeleton_hand_hoodie_cut_out_halter_swim", "label": "Skeleton Hand Hoodie & Cut-Out Halter Swim", "desc": "skeleton-hand graphic hoodie; one-piece swimsuit \u2014 cut-out halter swimsuit, ring details \u00b7 Set: Skeleton Hand Hoodie Set", "file": "outfits/app_emo_skeleton_hand_hoodie_cut_out_halter_swim.png", "isNew": true, "set": "app_emo_skeleton_hand_hoodie", "evolveLevel": 6},
+  {"id": "app_emo_striped_emo_sweater_black_ripped_skinnies", "label": "Striped Emo Sweater & Black Ripped Skinnies", "desc": "black-and-crimson striped sweater, thumb holes; ripped black skinnies, studded belt \u00b7 Set: Striped Emo Sweater Set", "file": "outfits/app_emo_striped_emo_sweater_black_ripped_skinnies.png", "isNew": true, "set": "app_emo_striped_emo_sweater", "evolveLevel": 6},
+  {"id": "app_emo_striped_emo_sweater_plaid_emo_mini", "label": "Striped Emo Sweater & Plaid Emo Mini", "desc": "black-and-crimson striped sweater, thumb holes; plaid mini skirt, safety-pin hem \u00b7 Set: Striped Emo Sweater Set", "file": "outfits/app_emo_striped_emo_sweater_plaid_emo_mini.png", "isNew": true, "set": "app_emo_striped_emo_sweater", "evolveLevel": 6},
+  {"id": "app_emo_striped_emo_sweater_striped_thigh_highs_set", "label": "Striped Emo Sweater & Striped Thigh-Highs Set", "desc": "black-and-crimson striped sweater, thumb holes; striped thigh-highs with garter clips \u00b7 Set: Striped Emo Sweater Set", "file": "outfits/app_emo_striped_emo_sweater_striped_thigh_highs_set.png", "locked": true, "unlockLevel": 3, "set": "app_emo_striped_emo_sweater", "evolveLevel": 8},
+  {"id": "app_emo_striped_emo_sweater_crimson_shorts_set", "label": "Striped Emo Sweater & Crimson Shorts Set", "desc": "black-and-crimson striped sweater, thumb holes; crimson shorts, chain belt \u00b7 Set: Striped Emo Sweater Set", "file": "outfits/app_emo_striped_emo_sweater_crimson_shorts_set.png", "locked": true, "unlockLevel": 4, "set": "app_emo_striped_emo_sweater", "evolveLevel": 9},
+  {"id": "app_emo_striped_emo_sweater_cut_out_halter_swim", "label": "Striped Emo Sweater & Cut-Out Halter Swim", "desc": "black-and-crimson striped sweater, thumb holes; strappy bikini set \u2014 cut-out halter swimsuit, ring details \u00b7 Set: Striped Emo Sweater Set", "file": "outfits/app_emo_striped_emo_sweater_cut_out_halter_swim.png", "locked": true, "unlockLevel": 5, "set": "app_emo_striped_emo_sweater", "evolveLevel": 10},
+  {"id": "app_emo_moon_tears_tee_black_ripped_skinnies", "label": "Moon Tears Tee & Black Ripped Skinnies", "desc": "moon-and-tears graphic tee, choker collar; ripped black skinnies, studded belt \u00b7 Set: Moon Tears Tee Set", "file": "outfits/app_emo_moon_tears_tee_black_ripped_skinnies.png", "locked": true, "unlockLevel": 6, "set": "app_emo_moon_tears_tee", "evolveLevel": 11},
+  {"id": "app_emo_moon_tears_tee_plaid_emo_mini", "label": "Moon Tears Tee & Plaid Emo Mini", "desc": "moon-and-tears graphic tee, choker collar; plaid mini skirt, safety-pin hem \u00b7 Set: Moon Tears Tee Set", "file": "outfits/app_emo_moon_tears_tee_plaid_emo_mini.png", "locked": true, "unlockLevel": 7, "set": "app_emo_moon_tears_tee", "evolveLevel": 12},
+  {"id": "app_emo_moon_tears_tee_striped_thigh_highs_set", "label": "Moon Tears Tee & Striped Thigh-Highs Set", "desc": "moon-and-tears graphic tee, choker collar; striped thigh-highs with garter clips \u00b7 Set: Moon Tears Tee Set", "file": "outfits/app_emo_moon_tears_tee_striped_thigh_highs_set.png", "locked": true, "unlockLevel": 8, "set": "app_emo_moon_tears_tee", "evolveLevel": 13},
+  {"id": "app_emo_moon_tears_tee_crimson_shorts_set", "label": "Moon Tears Tee & Crimson Shorts Set", "desc": "moon-and-tears graphic tee, choker collar; crimson shorts, chain belt \u00b7 Set: Moon Tears Tee Set", "file": "outfits/app_emo_moon_tears_tee_crimson_shorts_set.png", "locked": true, "unlockLevel": 9, "set": "app_emo_moon_tears_tee", "evolveLevel": 14},
+  {"id": "app_emo_moon_tears_tee_cut_out_halter_swim", "label": "Moon Tears Tee & Cut-Out Halter Swim", "desc": "moon-and-tears graphic tee, choker collar; one-piece swimsuit \u2014 cut-out halter swimsuit, ring details \u00b7 Set: Moon Tears Tee Set", "file": "outfits/app_emo_moon_tears_tee_cut_out_halter_swim.png", "locked": true, "unlockLevel": 10, "set": "app_emo_moon_tears_tee", "evolveLevel": 15},
+  {"id": "app_emo_checkered_flannel_shirt_black_ripped_skinnies", "label": "Checkered Flannel Shirt & Black Ripped Skinnies", "desc": "black-and-white check flannel, tied waist; ripped black skinnies, studded belt \u00b7 Set: Checkered Flannel Shirt Set", "file": "outfits/app_emo_checkered_flannel_shirt_black_ripped_skinnies.png", "locked": true, "unlockLevel": 11, "set": "app_emo_checkered_flannel_shirt", "evolveLevel": 16},
+  {"id": "app_emo_checkered_flannel_shirt_plaid_emo_mini", "label": "Checkered Flannel Shirt & Plaid Emo Mini", "desc": "black-and-white check flannel, tied waist; plaid mini skirt, safety-pin hem \u00b7 Set: Checkered Flannel Shirt Set", "file": "outfits/app_emo_checkered_flannel_shirt_plaid_emo_mini.png", "locked": true, "unlockLevel": 12, "set": "app_emo_checkered_flannel_shirt", "evolveLevel": 17},
+  {"id": "app_emo_checkered_flannel_shirt_striped_thigh_highs_set", "label": "Checkered Flannel Shirt & Striped Thigh-Highs Set", "desc": "black-and-white check flannel, tied waist; striped thigh-highs with garter clips \u00b7 Set: Checkered Flannel Shirt Set", "file": "outfits/app_emo_checkered_flannel_shirt_striped_thigh_highs_set.png", "locked": true, "unlockLevel": 13, "set": "app_emo_checkered_flannel_shirt", "evolveLevel": 18},
+  {"id": "app_emo_checkered_flannel_shirt_crimson_shorts_set", "label": "Checkered Flannel Shirt & Crimson Shorts Set", "desc": "black-and-white check flannel, tied waist; crimson shorts, chain belt \u00b7 Set: Checkered Flannel Shirt Set", "file": "outfits/app_emo_checkered_flannel_shirt_crimson_shorts_set.png", "locked": true, "unlockLevel": 14, "set": "app_emo_checkered_flannel_shirt", "evolveLevel": 19},
+  {"id": "app_emo_checkered_flannel_shirt_cut_out_halter_swim", "label": "Checkered Flannel Shirt & Cut-Out Halter Swim", "desc": "black-and-white check flannel, tied waist; strappy bikini set \u2014 cut-out halter swimsuit, ring details \u00b7 Set: Checkered Flannel Shirt Set", "file": "outfits/app_emo_checkered_flannel_shirt_cut_out_halter_swim.png", "locked": true, "unlockLevel": 15, "set": "app_emo_checkered_flannel_shirt", "evolveLevel": 20},
+  {"id": "app_emo_rose_lace_emo_top_black_ripped_skinnies", "label": "Rose Lace Emo Top & Black Ripped Skinnies", "desc": "plum lace top, ribbon lacing; ripped black skinnies, studded belt \u00b7 Set: Rose Lace Emo Top Set", "file": "outfits/app_emo_rose_lace_emo_top_black_ripped_skinnies.png", "locked": true, "unlockLevel": 16, "set": "app_emo_rose_lace_emo_top", "evolveLevel": 21},
+  {"id": "app_emo_rose_lace_emo_top_plaid_emo_mini", "label": "Rose Lace Emo Top & Plaid Emo Mini", "desc": "plum lace top, ribbon lacing; plaid mini skirt, safety-pin hem \u00b7 Set: Rose Lace Emo Top Set", "file": "outfits/app_emo_rose_lace_emo_top_plaid_emo_mini.png", "locked": true, "unlockLevel": 17, "set": "app_emo_rose_lace_emo_top", "evolveLevel": 22},
+  {"id": "app_emo_rose_lace_emo_top_striped_thigh_highs_set", "label": "Rose Lace Emo Top & Striped Thigh-Highs Set", "desc": "plum lace top, ribbon lacing; striped thigh-highs with garter clips \u00b7 Set: Rose Lace Emo Top Set", "file": "outfits/app_emo_rose_lace_emo_top_striped_thigh_highs_set.png", "locked": true, "unlockLevel": 18, "set": "app_emo_rose_lace_emo_top", "evolveLevel": 23},
+  {"id": "app_emo_rose_lace_emo_top_crimson_shorts_set", "label": "Rose Lace Emo Top & Crimson Shorts Set", "desc": "plum lace top, ribbon lacing; crimson shorts, chain belt \u00b7 Set: Rose Lace Emo Top Set", "file": "outfits/app_emo_rose_lace_emo_top_crimson_shorts_set.png", "locked": true, "unlockLevel": 19, "set": "app_emo_rose_lace_emo_top", "evolveLevel": 24},
+  {"id": "app_emo_rose_lace_emo_top_cut_out_halter_swim", "label": "Rose Lace Emo Top & Cut-Out Halter Swim", "desc": "plum lace top, ribbon lacing; one-piece swimsuit \u2014 cut-out halter swimsuit, ring details \u00b7 Set: Rose Lace Emo Top Set", "file": "outfits/app_emo_rose_lace_emo_top_cut_out_halter_swim.png", "locked": true, "unlockLevel": 20, "set": "app_emo_rose_lace_emo_top", "evolveLevel": 25},];
 const OUTFIT_STYLE = {
-  goth_velvet_dress: "goth", grunge_flannel: "grunge", pastel_goth: "alt", dark_hoodie: "emo", burgundy_dress: "goth",
-  cozy_knit: "cozy", streetwear: "alt", goth_corset: "goth", lounge_satin: "lounge",
-  violet_velvet_dress: "goth", crimson_emo_hoodie: "emo", purple_grunge_flannel: "grunge",
-  violet_corset_gown: "goth", lilac_pastel_goth: "alt", midnight_plum_dress: "goth", oxblood_knit: "grunge",
-  violet_rose_streetwear: "alt", gold_trim_satin: "lounge",
-  witch_moon: "witchy", vampire_gown: "vampire", goth_beach: "beach", ghost_hunter: "hunter",
-  catalina_goth: "goth", yuna_cardigan: "alt", ayaka_mini: "goth", wednesday_addams: "goth",
-  lil_peep_hoodie_pink: "emo", lil_peep_hoodie_black: "emo", lil_peep_hoodie_wings: "emo",
-  nugoth_f1_ruffle_mini: "goth", nugoth_f2_band_tee: "grunge", nugoth_f6_witchcraft_tee: "grunge",
-  nugoth_f7_lace_corset: "goth",
-  skirt_ruched_maxi: "goth", skirt_layered_tulle: "goth", skirt_wrap: "goth", skirt_asym_pants: "goth",
-  leather_jacket_shorts: "goth", jack_skellington: "witchy", brocade_corset_red: "goth",
-  purple_skull_plaid: "grunge", sally_patchwork: "witchy", misfits_plaid: "grunge",
-  puppy_paw: "alt", red_corset_plaid: "goth",
-  burgundy_fur_mini: "goth", shearling_turtleneck: "cozy", burgundy_lace_halter: "goth",
-  two_fold_dress: "goth", black_halter_ruffle: "goth", brown_knit_sweater_dress: "cozy",
-  bikini_black_lace: "lounge", lingerie_black_lace: "lounge", lingerie_crimson: "lounge",
-  bedroom_plum_lace: "lounge", lingerie_black_sheer: "lounge", pink_mint_lace: "lounge",
-  black_red_floral_corset: "goth", pink_butterfly_lace: "lounge", black_white_floral_lace: "lounge",
-  black_patent_waspie: "goth", mint_sheer_bow: "lounge", black_floral_sheer: "lounge",
-  black_floral_pearl: "lounge", halloween_halter_shorts: "goth",
-  mini_plaid_goth: "goth", mini_chain_goth: "goth", shorts_denim_cutoff: "grunge",
-  top_crop_goth: "goth", top_offshoulder: "grunge", top_mesh_goth: "goth", dress_goth_mini: "goth",
-  striped_hoodie_shorts: "emo", ripped_tights_band_tee: "grunge", skull_cami_red: "grunge",
-  wings_lace_cami: "goth", cross_wings_cami: "goth", red_skull_tank: "grunge",
-  pentagram_stripe_cami: "goth", paisley_cami_mini: "goth", distressed_sweater_cargo: "grunge",
-  white_tank_laceup_shorts: "grunge", graphic_tee_laceup_shorts: "grunge",
-  burgundy_corset_shredded: "goth", band_tee_ripped_jeans: "grunge", spiderweb_skull_mini: "goth",
-  plaid_skirt_ripped_jeans: "grunge", distressed_knit_mini: "emo", smiley_shorts_set: "alt",
-  gray_knit_crop_shorts: "emo",
-  blush_net_onepiece: "beach",
-  orange_purple_bikini: "beach",
-  red_leopard_ring_bikini: "beach",
-  black_lace_floral_bikini: "beach",
-  black_moon_constellation_bikini: "goth",
-  black_wrap_halter_shorts: "grunge",
-  teal_crochet_bikini_shorts: "beach",
-  black_pink_layered_bikini: "beach",
-  neon_green_coverup: "beach",
-  red_lace_ruffle_bikini: "beach",
-  pink_bandeau_bikini: "beach",
-  red_scoop_bikini: "beach",
-  lime_green_bikini: "beach",
-  gold_triangle_bikini: "beach",
-  black_shell_charm_bikini: "beach",
-  black_white_trim_bikini: "beach",
-  black_gold_rose_bikini: "beach",
-  hot_pink_triangle_bikini: "beach",
-  black_lace_skirt_bikini: "goth",
-  black_lace_tie_bikini: "beach",
-  cream_blue_floral_bikini_shorts: "beach",
-  black_lace_sand_bikini: "beach",
-  navy_lace_ruffle_bikini: "beach",
-  black_string_platform_bikini: "goth",
-  deep_red_triangle_bikini: "beach",
-  leaf_print_bandeau_bikini: "beach",
-  leaf_print_bow_bikini: "beach",
-  tan_triangle_bikini: "beach",
-  black_bikini_white_bg: "beach",
-  grey_glitter_bikini: "beach",
-  lime_pool_bikini: "beach",
-  striped_offshoulder_top: "emo",
-  skeleton_hoodie_top: "emo",
-  grey_star_tee: "grunge",
-  skull_crossbones_tank: "grunge",
-  studded_shorts_belts: "grunge",
-  cross_graphic_tank: "grunge",
-  pink_graphic_tee: "emo",
-  blue_graphic_tee: "alt",
-  rotten_black_dress: "goth",
-  leopard_lace_cami: "goth",
-  skull_studded_top: "goth",
-  grey_graphic_tank: "grunge",
-  spiral_striped_sweater: "emo",
-  grey_zip_hoodie: "emo",
-  ruffle_skirt_legwarmers: "goth",
-  star_tee_cargo: "grunge",
-  burgundy_cami_star_cargos: "goth",
-  ghost_heart_crop_wide: "goth",
-  ghost_stripe_sweater_skirt: "emo",
-  ghost_burgundy_cami_wide: "goth",
-  ghost_zip_plaid_skirt: "goth",
-  ghost_white_shirt_wide: "alt",
-  ghost_corset_layered_skirt: "goth",
-  ghost_cutout_cargo: "alt",
-  ghost_sheer_corset_wide: "goth",
-  lace_vest_corset: "goth",
-  ruffle_blouse_corset: "goth",
-  halter_lace_corset: "goth",
-  buckle_corset_top: "goth",
-  striped_halter_corset: "goth",
-  bow_corset_top: "goth",
-  cross_halter_chain_shorts: "goth",
-  cross_baggy_pants: "grunge",
-  graphic_tee_baggy_jeans: "grunge",
-  corset_top_jeans: "goth",
-  leopard_cami_mannequin: "goth",
-  band_tee_plaid_mini: "grunge",
-  skeleton_top_plaid: "emo",
-  bondage_pants_tee: "grunge",
-  platform_boots_lace: "goth",
-  eye_sweater_jeans: "emo",
-  skeleton_sweater_set: "emo",
-  striped_sweater_dress: "emo",
-  black_bell_dress: "goth",
-  cross_sweatshirt_set: "goth",
-  plum_corset_pleated_skirt: "goth",
-  graphic_tee_ripped_wide: "grunge",
-  guns_graphic_tee: "grunge",
-  go_ahead_skull_tank: "grunge",
-  zebra_graphic_tee: "grunge",
-  blood_graphic_tank: "emo",
-  grey_tube_studded_skirt: "alt",
-  hoodie_studded_corset: "goth",
-  offshoulder_ripped_fishnet: "grunge",
-  alchemy_tee_denim_shorts: "grunge",
-  mesh_crop_cross_skirt: "goth",
-  burgundy_corset_ruffle_skirt: "goth",
-  lace_cami_bullet_shorts: "goth",
-  lace_corset_cargo_mini: "goth",
-  skeleton_hand_hoodie: "emo",
-  lace_cami_plaid_jacket: "goth"
+  "app_goth_velvet_corset_chain_d_ring_mini": "goth",
+  "app_goth_velvet_corset_lace_trim_knee_skirt": "goth",
+  "app_goth_velvet_corset_floor_gown_skirt": "goth",
+  "app_goth_velvet_corset_thigh_high_stocking_set": "goth",
+  "app_goth_velvet_corset_lace_up_swim": "goth",
+  "app_goth_lace_harness_top_chain_d_ring_mini": "goth",
+  "app_goth_lace_harness_top_lace_trim_knee_skirt": "goth",
+  "app_goth_lace_harness_top_floor_gown_skirt": "goth",
+  "app_goth_lace_harness_top_thigh_high_stocking_set": "goth",
+  "app_goth_lace_harness_top_lace_up_swim": "goth",
+  "app_goth_chainmail_mesh_top_chain_d_ring_mini": "goth",
+  "app_goth_chainmail_mesh_top_lace_trim_knee_skirt": "goth",
+  "app_goth_chainmail_mesh_top_floor_gown_skirt": "goth",
+  "app_goth_chainmail_mesh_top_thigh_high_stocking_set": "goth",
+  "app_goth_chainmail_mesh_top_lace_up_swim": "goth",
+  "app_goth_tattered_moon_gown_top_chain_d_ring_mini": "goth",
+  "app_goth_tattered_moon_gown_top_lace_trim_knee_skirt": "goth",
+  "app_goth_tattered_moon_gown_top_floor_gown_skirt": "goth",
+  "app_goth_tattered_moon_gown_top_thigh_high_stocking_set": "goth",
+  "app_goth_tattered_moon_gown_top_lace_up_swim": "goth",
+  "app_goth_satin_vampire_blouse_chain_d_ring_mini": "goth",
+  "app_goth_satin_vampire_blouse_lace_trim_knee_skirt": "goth",
+  "app_goth_satin_vampire_blouse_floor_gown_skirt": "goth",
+  "app_goth_satin_vampire_blouse_thigh_high_stocking_set": "goth",
+  "app_goth_satin_vampire_blouse_lace_up_swim": "goth",
+  "app_goth_buckle_strap_bustier_chain_d_ring_mini": "goth",
+  "app_goth_buckle_strap_bustier_lace_trim_knee_skirt": "goth",
+  "app_goth_buckle_strap_bustier_floor_gown_skirt": "goth",
+  "app_goth_buckle_strap_bustier_thigh_high_stocking_set": "goth",
+  "app_goth_buckle_strap_bustier_lace_up_swim": "goth",
+  "app_grunge_crimson_plaid_flannel_ripped_stonewash_jeans": "grunge",
+  "app_grunge_crimson_plaid_flannel_olive_cargo_pants": "grunge",
+  "app_grunge_crimson_plaid_flannel_denim_cutoff_shorts": "grunge",
+  "app_grunge_crimson_plaid_flannel_black_skinny_jeans": "grunge",
+  "app_grunge_crimson_plaid_flannel_high_waist_swim_shorts_set": "grunge",
+  "app_grunge_skull_graphic_tee_ripped_stonewash_jeans": "grunge",
+  "app_grunge_skull_graphic_tee_olive_cargo_pants": "grunge",
+  "app_grunge_skull_graphic_tee_denim_cutoff_shorts": "grunge",
+  "app_grunge_skull_graphic_tee_black_skinny_jeans": "grunge",
+  "app_grunge_skull_graphic_tee_high_waist_swim_shorts_set": "grunge",
+  "app_grunge_faded_band_hoodie_ripped_stonewash_jeans": "grunge",
+  "app_grunge_faded_band_hoodie_olive_cargo_pants": "grunge",
+  "app_grunge_faded_band_hoodie_denim_cutoff_shorts": "grunge",
+  "app_grunge_faded_band_hoodie_black_skinny_jeans": "grunge",
+  "app_grunge_faded_band_hoodie_high_waist_swim_shorts_set": "grunge",
+  "app_grunge_violet_plaid_flannel_ripped_stonewash_jeans": "grunge",
+  "app_grunge_violet_plaid_flannel_olive_cargo_pants": "grunge",
+  "app_grunge_violet_plaid_flannel_denim_cutoff_shorts": "grunge",
+  "app_grunge_violet_plaid_flannel_black_skinny_jeans": "grunge",
+  "app_grunge_violet_plaid_flannel_high_waist_swim_shorts_set": "grunge",
+  "app_grunge_leather_moto_jacket_ripped_stonewash_jeans": "grunge",
+  "app_grunge_leather_moto_jacket_olive_cargo_pants": "grunge",
+  "app_grunge_leather_moto_jacket_denim_cutoff_shorts": "grunge",
+  "app_grunge_leather_moto_jacket_black_skinny_jeans": "grunge",
+  "app_grunge_leather_moto_jacket_high_waist_swim_shorts_set": "grunge",
+  "app_grunge_striped_long_sleeve_ripped_stonewash_jeans": "grunge",
+  "app_grunge_striped_long_sleeve_olive_cargo_pants": "grunge",
+  "app_grunge_striped_long_sleeve_denim_cutoff_shorts": "grunge",
+  "app_grunge_striped_long_sleeve_black_skinny_jeans": "grunge",
+  "app_grunge_striped_long_sleeve_high_waist_swim_shorts_set": "grunge",
+  "app_alt_rose_graphic_street_tee_violet_cargo_pants": "alt",
+  "app_alt_rose_graphic_street_tee_stripe_stocking_mini": "alt",
+  "app_alt_rose_graphic_street_tee_rose_print_skirt": "alt",
+  "app_alt_rose_graphic_street_tee_satin_lounge_pants": "alt",
+  "app_alt_rose_graphic_street_tee_wrap_sarong_swim": "alt",
+  "app_alt_mesh_layer_top_violet_cargo_pants": "alt",
+  "app_alt_mesh_layer_top_stripe_stocking_mini": "alt",
+  "app_alt_mesh_layer_top_rose_print_skirt": "alt",
+  "app_alt_mesh_layer_top_satin_lounge_pants": "alt",
+  "app_alt_mesh_layer_top_wrap_sarong_swim": "alt",
+  "app_alt_striped_cardigan_violet_cargo_pants": "alt",
+  "app_alt_striped_cardigan_stripe_stocking_mini": "alt",
+  "app_alt_striped_cardigan_rose_print_skirt": "alt",
+  "app_alt_striped_cardigan_satin_lounge_pants": "alt",
+  "app_alt_striped_cardigan_wrap_sarong_swim": "alt",
+  "app_alt_moon_graphic_hoodie_violet_cargo_pants": "alt",
+  "app_alt_moon_graphic_hoodie_stripe_stocking_mini": "alt",
+  "app_alt_moon_graphic_hoodie_rose_print_skirt": "alt",
+  "app_alt_moon_graphic_hoodie_satin_lounge_pants": "alt",
+  "app_alt_moon_graphic_hoodie_wrap_sarong_swim": "alt",
+  "app_alt_piped_satin_camisole_violet_cargo_pants": "alt",
+  "app_alt_piped_satin_camisole_stripe_stocking_mini": "alt",
+  "app_alt_piped_satin_camisole_rose_print_skirt": "alt",
+  "app_alt_piped_satin_camisole_satin_lounge_pants": "alt",
+  "app_alt_piped_satin_camisole_wrap_sarong_swim": "alt",
+  "app_alt_sequin_star_top_violet_cargo_pants": "alt",
+  "app_alt_sequin_star_top_stripe_stocking_mini": "alt",
+  "app_alt_sequin_star_top_rose_print_skirt": "alt",
+  "app_alt_sequin_star_top_satin_lounge_pants": "alt",
+  "app_alt_sequin_star_top_wrap_sarong_swim": "alt",
+  "app_emo_crimson_emo_hoodie_black_ripped_skinnies": "emo",
+  "app_emo_crimson_emo_hoodie_plaid_emo_mini": "emo",
+  "app_emo_crimson_emo_hoodie_striped_thigh_highs_set": "emo",
+  "app_emo_crimson_emo_hoodie_crimson_shorts_set": "emo",
+  "app_emo_crimson_emo_hoodie_cut_out_halter_swim": "emo",
+  "app_emo_skeleton_hand_hoodie_black_ripped_skinnies": "emo",
+  "app_emo_skeleton_hand_hoodie_plaid_emo_mini": "emo",
+  "app_emo_skeleton_hand_hoodie_striped_thigh_highs_set": "emo",
+  "app_emo_skeleton_hand_hoodie_crimson_shorts_set": "emo",
+  "app_emo_skeleton_hand_hoodie_cut_out_halter_swim": "emo",
+  "app_emo_striped_emo_sweater_black_ripped_skinnies": "emo",
+  "app_emo_striped_emo_sweater_plaid_emo_mini": "emo",
+  "app_emo_striped_emo_sweater_striped_thigh_highs_set": "emo",
+  "app_emo_striped_emo_sweater_crimson_shorts_set": "emo",
+  "app_emo_striped_emo_sweater_cut_out_halter_swim": "emo",
+  "app_emo_moon_tears_tee_black_ripped_skinnies": "emo",
+  "app_emo_moon_tears_tee_plaid_emo_mini": "emo",
+  "app_emo_moon_tears_tee_striped_thigh_highs_set": "emo",
+  "app_emo_moon_tears_tee_crimson_shorts_set": "emo",
+  "app_emo_moon_tears_tee_cut_out_halter_swim": "emo",
+  "app_emo_checkered_flannel_shirt_black_ripped_skinnies": "emo",
+  "app_emo_checkered_flannel_shirt_plaid_emo_mini": "emo",
+  "app_emo_checkered_flannel_shirt_striped_thigh_highs_set": "emo",
+  "app_emo_checkered_flannel_shirt_crimson_shorts_set": "emo",
+  "app_emo_checkered_flannel_shirt_cut_out_halter_swim": "emo",
+  "app_emo_rose_lace_emo_top_black_ripped_skinnies": "emo",
+  "app_emo_rose_lace_emo_top_plaid_emo_mini": "emo",
+  "app_emo_rose_lace_emo_top_striped_thigh_highs_set": "emo",
+  "app_emo_rose_lace_emo_top_crimson_shorts_set": "emo",
+  "app_emo_rose_lace_emo_top_cut_out_halter_swim": "emo"
 };
 const STYLE_NAMES = { goth: "Goth", grunge: "Grunge", alt: "Alt", emo: "Emo", cozy: "Cozy", lounge: "Lounge", witchy: "Witchy", vampire: "Vampire", beach: "Beach", hunter: "Ghost Hunter" };
 OUTFITS.forEach((o) => { o.style = OUTFIT_STYLE[o.id] || "alt"; o.desc = STYLE_NAMES[o.style] + " — " + o.desc + (o.isNew ? " (new)" : ""); });
@@ -1807,32 +1707,32 @@ const HAIRS = [
   { id: "pastel_pink", label: "Pastel Pink", desc: "Soft pastel pink, long and wavy", file: "hair/hair04_pastel_pink.png" },
   { id: "teal_dipdye", label: "Teal Dip-Dye", desc: "Dark hair with teal-dyed ends", file: "hair/hair05_teal_dipdye.png" },
   { id: "red_streaks", label: "Red Streaks", desc: "Dark hair with red streaks", file: "hair/hair06_red_streaks.png" },
-  { id: "solid_violet", label: "Solid Violet", desc: "All violet, head to toe", file: "hair/hair07_solid_violet.png" },
-  { id: "caramel_balayage", label: "Caramel Balayage", desc: "Dark roots fading to warm caramel", file: "hair/hair08_caramel_balayage.png" },
-  { id: "split_black_white", label: "Split Black + White", desc: "Half black, half white — two sides of her", file: "hair/hair09_split_black_white.png" },
-  { id: "bob_black_red", label: "Bob — Black + Red", desc: "Short black-and-red bob", file: "hair/hair10_bob_black_red.png" },
+  { id: "solid_violet", label: "Solid Violet", desc: "All violet, head to toe", file: "hair/hair07_solid_violet.png", locked: true, unlockLevel: 3 },
+  { id: "caramel_balayage", label: "Caramel Balayage", desc: "Dark roots fading to warm caramel", file: "hair/hair08_caramel_balayage.png", locked: true, unlockLevel: 4 },
+  { id: "split_black_white", label: "Split Black + White", desc: "Half black, half white — two sides of her", file: "hair/hair09_split_black_white.png", locked: true, unlockLevel: 6 },
+  { id: "bob_black_red", label: "Bob — Black + Red", desc: "Short black-and-red bob", file: "hair/hair10_bob_black_red.png", locked: true, unlockLevel: 5 },
   // 2.4.49: more dyes (solid colours). The portrait reuses the closest
   // existing picture (a shade approximation — the picture route is
   // blocked for this build); the 3D figure gets the exact tint below.
-  { id: "solid_plum", label: "Solid Plum", desc: "Deep plum, all over", file: "hair/hair07_solid_violet.png" },
-  { id: "solid_burgundy", label: "Solid Burgundy", desc: "Rich burgundy, all over", file: "hair/hair03_solid_crimson.png" },
-  { id: "black_purple", label: "Black + Purple", desc: "Black with a deep purple sheen", file: "hair/hair01_purple_balayage.png" },
+  { id: "solid_plum", label: "Solid Plum", desc: "Deep plum, all over", file: "hair/hair07_solid_violet.png", locked: true, unlockLevel: 7 },
+  { id: "solid_burgundy", label: "Solid Burgundy", desc: "Rich burgundy, all over", file: "hair/hair03_solid_crimson.png", locked: true, unlockLevel: 8 },
+  { id: "black_purple", label: "Black + Purple", desc: "Black with a deep purple sheen", file: "hair/hair01_purple_balayage.png", locked: true, unlockLevel: 9 },
   // 2.4.79: more hairstyles + dyes. Portrait reuses the closest
   // picture; the 3D figure gets the exact tint (LOOK_3D below).
   // Her hair LENGTH is one mesh on the 3D figure — styles read as
   // colour + the portrait picture, said plainly in the salon.
-  { id: "emerald", label: "Emerald Green", desc: "Deep emerald, all over", file: "hair/hair05_teal_dipdye.png" },
-  { id: "sapphire", label: "Sapphire Blue", desc: "Rich sapphire blue", file: "hair/hair07_solid_violet.png" },
-  { id: "hot_pink_hair", label: "Hot Pink", desc: "Hot pink, loud and proud", file: "hair/hair04_pastel_pink.png" },
-  { id: "lavender", label: "Lavender", desc: "Soft lavender dream", file: "hair/hair04_pastel_pink.png" },
-  { id: "silver_white", label: "Silver White", desc: "Silver-white ghost hair", file: "hair/hair09_split_black_white.png" },
-  { id: "copper", label: "Copper Orange", desc: "Burnt copper orange", file: "hair/hair08_caramel_balayage.png" },
-  { id: "mint", label: "Mint", desc: "Pale mint green", file: "hair/hair05_teal_dipdye.png" },
-  { id: "black_green_front", label: "Black + Green Front", desc: "Black with a green front", file: "hair/hair02_black_red_front.png" },
-  { id: "black_pink_front", label: "Black + Pink Front", desc: "Black with a pink front", file: "hair/hair02_black_red_front.png" },
-  { id: "cherry_cola", label: "Cherry Cola", desc: "Dark cherry cola shine", file: "hair/hair03_solid_crimson.png" },
-  { id: "blonde_goth", label: "Goth Blonde", desc: "Pale blonde, dark roots", file: "hair/hair08_caramel_balayage.png" },
-  { id: "rainbow_streaks", label: "Rainbow Streaks", desc: "Dark hair, rainbow streaks", file: "hair/hair06_red_streaks.png" }
+  { id: "emerald", label: "Emerald Green", desc: "Deep emerald, all over", file: "hair/hair05_teal_dipdye.png", locked: true, unlockLevel: 10 },
+  { id: "sapphire", label: "Sapphire Blue", desc: "Rich sapphire blue", file: "hair/hair07_solid_violet.png", locked: true, unlockLevel: 11 },
+  { id: "hot_pink_hair", label: "Hot Pink", desc: "Hot pink, loud and proud", file: "hair/hair04_pastel_pink.png", locked: true, unlockLevel: 9 },
+  { id: "lavender", label: "Lavender", desc: "Soft lavender dream", file: "hair/hair04_pastel_pink.png", locked: true, unlockLevel: 8 },
+  { id: "silver_white", label: "Silver White", desc: "Silver-white ghost hair", file: "hair/hair09_split_black_white.png", locked: true, unlockLevel: 13 },
+  { id: "copper", label: "Copper Orange", desc: "Burnt copper orange", file: "hair/hair08_caramel_balayage.png", locked: true, unlockLevel: 7 },
+  { id: "mint", label: "Mint", desc: "Pale mint green", file: "hair/hair05_teal_dipdye.png", locked: true, unlockLevel: 10 },
+  { id: "black_green_front", label: "Black + Green Front", desc: "Black with a green front", file: "hair/hair02_black_red_front.png", locked: true, unlockLevel: 11 },
+  { id: "black_pink_front", label: "Black + Pink Front", desc: "Black with a pink front", file: "hair/hair02_black_red_front.png", locked: true, unlockLevel: 12 },
+  { id: "cherry_cola", label: "Cherry Cola", desc: "Dark cherry cola shine", file: "hair/hair03_solid_crimson.png", locked: true, unlockLevel: 6 },
+  { id: "blonde_goth", label: "Goth Blonde", desc: "Pale blonde, dark roots", file: "hair/hair08_caramel_balayage.png", locked: true, unlockLevel: 12 },
+  { id: "rainbow_streaks", label: "Rainbow Streaks", desc: "Dark hair, rainbow streaks", file: "hair/hair06_red_streaks.png", locked: true, unlockLevel: 14 }
 ];
 const LIPSTICKS = [
   { id: "dark_red", label: "Dark Red", desc: "Deep dark red", file: "makeup/makeup01_dark_red_lips.png" },
@@ -1840,15 +1740,15 @@ const LIPSTICKS = [
   { id: "nude", label: "Nude", desc: "Soft nude, barely there", file: "makeup/makeup09_nude_lips.png" },
   { id: "hot_pink", label: "Hot Pink", desc: "Bright hot pink", file: "makeup/makeup10_hot_pink_lips.png" },
   // 2.4.49: more lipstick colours (portrait reuses the closest file).
-  { id: "blood_red", label: "Blood Red", desc: "Deep blood red", file: "makeup/makeup01_dark_red_lips.png" },
-  { id: "plum", label: "Plum", desc: "Deep plum", file: "makeup/makeup01_dark_red_lips.png" },
-  { id: "crimson_gloss", label: "Crimson Gloss", desc: "Bright crimson gloss", file: "makeup/makeup10_hot_pink_lips.png" },
+  { id: "blood_red", label: "Blood Red", desc: "Deep blood red", file: "makeup/makeup01_dark_red_lips.png", locked: true, unlockLevel: 4 },
+  { id: "plum", label: "Plum", desc: "Deep plum", file: "makeup/makeup01_dark_red_lips.png", locked: true, unlockLevel: 6 },
+  { id: "crimson_gloss", label: "Crimson Gloss", desc: "Bright crimson gloss", file: "makeup/makeup10_hot_pink_lips.png", locked: true, unlockLevel: 5 },
   // 2.4.79: more lipstick colours.
-  { id: "violet_lips", label: "Violet", desc: "Deep violet lips", file: "makeup/makeup01_dark_red_lips.png" },
-  { id: "blue_lips", label: "Blue", desc: "Bold blue lips", file: "makeup/makeup02_black_lips.png" },
-  { id: "green_lips", label: "Green", desc: "Emerald green lips", file: "makeup/makeup02_black_lips.png" },
-  { id: "gold_lips", label: "Gold", desc: "Metallic gold lips", file: "makeup/makeup10_hot_pink_lips.png" },
-  { id: "white_lips", label: "White", desc: "Ghost white lips", file: "makeup/makeup09_nude_lips.png" }
+  { id: "violet_lips", label: "Violet", desc: "Deep violet lips", file: "makeup/makeup01_dark_red_lips.png", locked: true, unlockLevel: 8 },
+  { id: "blue_lips", label: "Blue", desc: "Bold blue lips", file: "makeup/makeup02_black_lips.png", locked: true, unlockLevel: 10 },
+  { id: "green_lips", label: "Green", desc: "Emerald green lips", file: "makeup/makeup02_black_lips.png", locked: true, unlockLevel: 9 },
+  { id: "gold_lips", label: "Gold", desc: "Metallic gold lips", file: "makeup/makeup10_hot_pink_lips.png", locked: true, unlockLevel: 11 },
+  { id: "white_lips", label: "White", desc: "Ghost white lips", file: "makeup/makeup09_nude_lips.png", locked: true, unlockLevel: 12 }
 ];
 const EYESHADOWS = [
   { id: "purple_smoky", label: "Purple Smoky", desc: "Purple smoky shadow", file: "makeup/makeup04_purple_smoky.png" },
@@ -1856,32 +1756,32 @@ const EYESHADOWS = [
   { id: "gold_glitter", label: "Gold Glitter", desc: "Shimmery gold glitter", file: "makeup/makeup06_gold_glitter.png" },
   { id: "blue_shadow", label: "Blue Shadow", desc: "Bold blue shadow", file: "makeup/makeup11_blue_shadow.png" },
   // 2.4.49: more shadow colours (portrait reuses the closest file).
-  { id: "plum_smoky", label: "Plum Smoky", desc: "Plum smoky shadow", file: "makeup/makeup04_purple_smoky.png" },
-  { id: "crimson_smoky", label: "Crimson Smoky", desc: "Crimson smoky shadow", file: "makeup/makeup04_purple_smoky.png" },
-  { id: "silver_glitter", label: "Silver Glitter", desc: "Shimmery silver glitter", file: "makeup/makeup06_gold_glitter.png" },
+  { id: "plum_smoky", label: "Plum Smoky", desc: "Plum smoky shadow", file: "makeup/makeup04_purple_smoky.png", locked: true, unlockLevel: 4 },
+  { id: "crimson_smoky", label: "Crimson Smoky", desc: "Crimson smoky shadow", file: "makeup/makeup04_purple_smoky.png", locked: true, unlockLevel: 6 },
+  { id: "silver_glitter", label: "Silver Glitter", desc: "Shimmery silver glitter", file: "makeup/makeup06_gold_glitter.png", locked: true, unlockLevel: 7 },
   // 2.4.79: more eyeshadow colours.
-  { id: "pink_shadow", label: "Pink", desc: "Soft pink shadow", file: "makeup/makeup04_purple_smoky.png" },
-  { id: "green_shadow", label: "Green", desc: "Emerald green shadow", file: "makeup/makeup11_blue_shadow.png" },
-  { id: "black_smoky", label: "Black Smoky", desc: "Full black smoky eye", file: "makeup/makeup05_winged_liner.png" },
-  { id: "teal_shadow", label: "Teal", desc: "Teal shadow", file: "makeup/makeup11_blue_shadow.png" },
-  { id: "red_glitter", label: "Red Glitter", desc: "Red glitter shadow", file: "makeup/makeup06_gold_glitter.png" }
+  { id: "pink_shadow", label: "Pink", desc: "Soft pink shadow", file: "makeup/makeup04_purple_smoky.png", locked: true, unlockLevel: 5 },
+  { id: "green_shadow", label: "Green", desc: "Emerald green shadow", file: "makeup/makeup11_blue_shadow.png", locked: true, unlockLevel: 9 },
+  { id: "black_smoky", label: "Black Smoky", desc: "Full black smoky eye", file: "makeup/makeup05_winged_liner.png", locked: true, unlockLevel: 8 },
+  { id: "teal_shadow", label: "Teal", desc: "Teal shadow", file: "makeup/makeup11_blue_shadow.png", locked: true, unlockLevel: 10 },
+  { id: "red_glitter", label: "Red Glitter", desc: "Red glitter shadow", file: "makeup/makeup06_gold_glitter.png", locked: true, unlockLevel: 11 }
 ];
 const BLUSHES = [
   { id: "rosy", label: "Rosy", desc: "Rosy cheeks", file: "makeup/makeup03_rosy_blush.png" },
   // 2.4.49: more blush colours (portrait reuses the closest file).
   { id: "deep_rose", label: "Deep Rose", desc: "Deep rose cheeks", file: "makeup/makeup03_rosy_blush.png" },
-  { id: "plum_blush", label: "Plum Blush", desc: "Plum cheeks", file: "makeup/makeup03_rosy_blush.png" },
-  { id: "peach_blush", label: "Peach", desc: "Warm peach cheeks", file: "makeup/makeup03_rosy_blush.png" },
-  { id: "mauve_blush", label: "Mauve", desc: "Dusty mauve cheeks", file: "makeup/makeup03_rosy_blush.png" }
+  { id: "plum_blush", label: "Plum Blush", desc: "Plum cheeks", file: "makeup/makeup03_rosy_blush.png", locked: true, unlockLevel: 5 },
+  { id: "peach_blush", label: "Peach", desc: "Warm peach cheeks", file: "makeup/makeup03_rosy_blush.png", locked: true, unlockLevel: 7 },
+  { id: "mauve_blush", label: "Mauve", desc: "Dusty mauve cheeks", file: "makeup/makeup03_rosy_blush.png", locked: true, unlockLevel: 9 }
 ];
 const FOUNDATIONS = [
   { id: "pale", label: "Pale", desc: "Pale foundation", file: "makeup/makeup07_pale_foundation.png" },
   { id: "tan", label: "Tan", desc: "Warm tan foundation", file: "makeup/makeup08_tan_foundation.png" },
   // 2.4.49: more foundation tones (portrait reuses the closest file).
-  { id: "porcelain", label: "Porcelain", desc: "Porcelain pale foundation", file: "makeup/makeup07_pale_foundation.png" },
-  { id: "warm_tan", label: "Warm Tan", desc: "Deeper warm tan foundation", file: "makeup/makeup08_tan_foundation.png" },
-  { id: "ghost_white", label: "Ghost White", desc: "Ghost-white foundation", file: "makeup/makeup07_pale_foundation.png" },
-  { id: "deep_bronze", label: "Deep Bronze", desc: "Deep bronze foundation", file: "makeup/makeup08_tan_foundation.png" }
+  { id: "porcelain", label: "Porcelain", desc: "Porcelain pale foundation", file: "makeup/makeup07_pale_foundation.png", locked: true, unlockLevel: 4 },
+  { id: "warm_tan", label: "Warm Tan", desc: "Deeper warm tan foundation", file: "makeup/makeup08_tan_foundation.png", locked: true, unlockLevel: 6 },
+  { id: "ghost_white", label: "Ghost White", desc: "Ghost-white foundation", file: "makeup/makeup07_pale_foundation.png", locked: true, unlockLevel: 9 },
+  { id: "deep_bronze", label: "Deep Bronze", desc: "Deep bronze foundation", file: "makeup/makeup08_tan_foundation.png", locked: true, unlockLevel: 11 }
 ];
 const FULL_GLAM_FILE = "makeup/makeup12_full_glam.png";
 const MAKEUP_KINDS = ["lipstick", "eyeshadow", "blush", "foundation"];
@@ -1972,7 +1872,7 @@ function makeupFile(kind) {
    available as the small "The picture" view under the preview and
    on the closet cards. The 22 her-render outfits keep their render
    as the base, untouched. */
-const HER_RENDER_OUTFITS = new Set(["goth_velvet_dress", "grunge_flannel", "pastel_goth", "dark_hoodie", "burgundy_dress", "cozy_knit", "streetwear", "goth_corset", "lounge_satin", "violet_velvet_dress", "crimson_emo_hoodie", "purple_grunge_flannel", "violet_corset_gown", "lilac_pastel_goth", "midnight_plum_dress", "oxblood_knit", "violet_rose_streetwear", "gold_trim_satin", "witch_moon", "vampire_gown", "goth_beach", "ghost_hunter"]);
+const HER_RENDER_OUTFITS = new Set(["app_goth_velvet_corset_chain_d_ring_mini", "app_goth_velvet_corset_lace_trim_knee_skirt", "app_goth_velvet_corset_floor_gown_skirt", "app_goth_velvet_corset_thigh_high_stocking_set", "app_goth_velvet_corset_lace_up_swim", "app_goth_lace_harness_top_chain_d_ring_mini", "app_goth_lace_harness_top_lace_trim_knee_skirt", "app_goth_lace_harness_top_floor_gown_skirt", "app_goth_lace_harness_top_thigh_high_stocking_set", "app_goth_lace_harness_top_lace_up_swim", "app_goth_chainmail_mesh_top_chain_d_ring_mini", "app_goth_chainmail_mesh_top_lace_trim_knee_skirt", "app_grunge_crimson_plaid_flannel_ripped_stonewash_jeans", "app_grunge_crimson_plaid_flannel_olive_cargo_pants", "app_grunge_crimson_plaid_flannel_denim_cutoff_shorts", "app_grunge_crimson_plaid_flannel_black_skinny_jeans", "app_grunge_crimson_plaid_flannel_high_waist_swim_shorts_set", "app_grunge_skull_graphic_tee_ripped_stonewash_jeans", "app_grunge_skull_graphic_tee_olive_cargo_pants", "app_grunge_skull_graphic_tee_denim_cutoff_shorts", "app_grunge_skull_graphic_tee_black_skinny_jeans", "app_grunge_skull_graphic_tee_high_waist_swim_shorts_set", "app_grunge_faded_band_hoodie_ripped_stonewash_jeans", "app_grunge_faded_band_hoodie_olive_cargo_pants", "app_alt_rose_graphic_street_tee_violet_cargo_pants", "app_alt_rose_graphic_street_tee_stripe_stocking_mini", "app_alt_rose_graphic_street_tee_rose_print_skirt", "app_alt_rose_graphic_street_tee_satin_lounge_pants", "app_alt_rose_graphic_street_tee_wrap_sarong_swim", "app_alt_mesh_layer_top_violet_cargo_pants", "app_alt_mesh_layer_top_stripe_stocking_mini", "app_alt_mesh_layer_top_rose_print_skirt", "app_alt_mesh_layer_top_satin_lounge_pants", "app_alt_mesh_layer_top_wrap_sarong_swim", "app_alt_striped_cardigan_violet_cargo_pants", "app_alt_striped_cardigan_stripe_stocking_mini", "app_emo_crimson_emo_hoodie_black_ripped_skinnies", "app_emo_crimson_emo_hoodie_plaid_emo_mini", "app_emo_crimson_emo_hoodie_striped_thigh_highs_set", "app_emo_crimson_emo_hoodie_crimson_shorts_set", "app_emo_crimson_emo_hoodie_cut_out_halter_swim", "app_emo_skeleton_hand_hoodie_black_ripped_skinnies", "app_emo_skeleton_hand_hoodie_plaid_emo_mini", "app_emo_skeleton_hand_hoodie_striped_thigh_highs_set", "app_emo_skeleton_hand_hoodie_crimson_shorts_set", "app_emo_skeleton_hand_hoodie_cut_out_halter_swim", "app_emo_striped_emo_sweater_black_ripped_skinnies", "app_emo_striped_emo_sweater_plaid_emo_mini"]);
 const PORTRAIT_MASKS_SRC = ASSETS + "portraits/portrait-masks.png"; // R top / G bottom / B shoes, value = shading
 const PORTRAIT_ARMS_SRC = ASSETS + "portraits/portrait-arms.png"; // R arms (sleeves), value = shading
 const PORTRAIT_SKIN = [242, 178, 146];
@@ -2760,6 +2660,9 @@ function buildWingHaloLists() {
       const name = document.createElement("span"); name.textContent = c.label;
       const desc = document.createElement("span"); desc.className = "pick-desc"; desc.textContent = c.desc;
       b.appendChild(name); b.appendChild(desc);
+      if (kind === "outfit" && c.locked && c.unlockLevel && typeof bondLevel === "function" && bondLevel() < c.unlockLevel) {
+        desc.textContent = "\u{1F512} Earn it by playing \u2014 unlocks at bond level " + c.unlockLevel + ". " + c.desc;
+      }
       b.addEventListener("click", () => {
         if (!state.wingsHalo) state.wingsHalo = { wings: "classic", halo: "black" };
         state.wingsHalo[key] = c.id;
@@ -2943,13 +2846,64 @@ function gearPieceCount() {
   const p = state.gearPieces || {};
   return (p.weapon ? 1 : 0) + (p.armor ? 1 : 0) + (p.trinket ? 1 : 0);
 }
+/* ================= 2.4.93: wardrobe set bonuses, wired ================
+   Tony's rule: set bonuses must actually DO something. Owned = a
+   default piece, or an earnable whose bond unlock level is reached.
+   The totals below feed her gear stats panel (and anything reading
+   currentGearTotals), the money-earned bonus rides the Life-sim and
+   Emberfall payout paths, and tier-3 named unlocks land in
+   state.wardrobeUnlocks, where the poses grid and salon read them. */
+function wardrobeOwnedByAvatar() {
+  const lvl = bondLevel();
+  const own = (list) => (list || []).filter((p) => !p.locked || lvl >= (p.unlockLevel || 1)).map((p) => p.id);
+  return {
+    aimmianna: own(OUTFITS),
+    summer: own(SUMMER_WARDROBE && SUMMER_WARDROBE.outfit),
+    autumn: own(AUTUMN_WARDROBE && AUTUMN_WARDROBE.outfit),
+    tony: own(TONY_WARDROBE && TONY_WARDROBE.outfit),
+  };
+}
+function wardrobeProgress() { return wardrobeSetProgress(wardrobeOwnedByAvatar()); }
+function wardrobeMoneyPct() {
+  try { return wardrobeWornMoneyPct((state.wardrobe && state.wardrobe.outfit) || state.manualOutfit || "", wardrobeOwnedByAvatar(), "aimmianna"); }
+  catch (e) { return 0; }
+}
+function syncWardrobeUnlocks(announce) {
+  // Grant any tier-3 unlocks her owned sets have earned; record each
+  // once so it survives saves/backups and can gate its pose/salon list.
+  try {
+    if (!Array.isArray(state.wardrobeUnlocks)) state.wardrobeUnlocks = [];
+    const fresh = [];
+    for (const u of wardrobeTier3Unlocks(wardrobeOwnedByAvatar())) {
+      const id = "set:" + u.setId;
+      if (state.wardrobeUnlocks.indexOf(id) === -1) { state.wardrobeUnlocks.push(id); fresh.push(u); }
+    }
+    if (fresh.length) {
+      saveState();
+      if (announce) for (const u of fresh) deliverHerReply("Set complete — unlocked: " + u.label + ". It's in my lists now, earned fair and square.", "wardrobe-unlock");
+    }
+    return fresh;
+  } catch (e) { return []; }
+}
+function wardrobeUnlockGranted(setId) {
+  return Array.isArray(state.wardrobeUnlocks) && state.wardrobeUnlocks.indexOf("set:" + setId) !== -1;
+}
 function currentGearTotals() {
+  let base;
   if (!state.gearSet || !GEAR_SETS_3D[state.gearSet]) {
     const st = weaponStats(state.avatarWeapon, weaponLevelOf(state.avatarWeapon));
-    return { ...st, pieces: 0, setName: "" };
+    base = { ...st, pieces: 0, setName: "" };
+  } else {
+    const t = gearSetTotals(state.gearSet, state.gearPieces, weaponLevelOf(GEAR_SETS_3D[state.gearSet].weapon));
+    base = { ...t, setName: GEAR_SETS_3D[state.gearSet].label };
   }
-  const t = gearSetTotals(state.gearSet, state.gearPieces, weaponLevelOf(GEAR_SETS_3D[state.gearSet].weapon));
-  return { ...t, setName: GEAR_SETS_3D[state.gearSet].label };
+  // 2.4.93: her wardrobe set bonuses stack on top (caps live in
+  // outfits3d's wardrobeStatTotals: +40 Style / +40 Glamour).
+  try {
+    const wt = wardrobeStatTotals(wardrobeOwnedByAvatar(), "aimmianna");
+    for (const k of Object.keys(wt)) base[k] = (base[k] || 0) + wt[k];
+  } catch (e) {}
+  return base;
 }
 function applyGearToWorld() {
   if (!world || !world.setModelGear) return;
@@ -2965,6 +2919,16 @@ function renderGearStats() {
   }
   html += "<div class='gear-stat gear-special'><b>✦ " + esc(t.specialName || "—") + "</b><span>" +
     esc(t.specialDesc || "") + (t.setName ? " · " + esc(t.setName) + " (" + (t.pieces || 0) + "/3 pieces)" : " · no set equipped") + "</span></div>";
+  // 2.4.93: her wardrobe sets — progress, live bonuses, money rate.
+  try {
+    const rows = wardrobeProgress().filter((r) => r.avatar === "aimmianna" && r.owned > 0);
+    const pct = wardrobeMoneyPct();
+    if (rows.length) {
+      html += "<div class='gear-stat gear-special'><b>👗 Wardrobe sets</b><span>" +
+        rows.map((r) => esc(r.label) + " " + r.owned + "/" + r.total + (r.tier ? " · tier " + r.tier : "")).join(" · ") +
+        (pct ? " · worn set money bonus +" + pct + "% on jobs & games" : " · wear a tier-2+ set piece for a money bonus") + "</span></div>";
+    }
+  } catch (e) {}
   panel.innerHTML = html;
   renderStylePoints();
 }
@@ -3695,14 +3659,19 @@ function buildPickList(elId, choices, kind) {
     try {
       const b = document.createElement("button");
       b.type = "button"; b.dataset.kind = kind; b.dataset.id = c.id;
-      const name = document.createElement("span"); name.textContent = c.label;
-      const desc = document.createElement("span"); desc.className = "pick-desc"; desc.textContent = c.desc;
+      // 2.4.93: earnables show their lock right on the button, for
+      // outfits and for hair/makeup styles alike (Tony: styles are
+      // unlocks too).
+      const isLocked = !!(c.locked && c.unlockLevel && typeof bondLevel === "function" && bondLevel() < c.unlockLevel);
+      const name = document.createElement("span"); name.textContent = (isLocked ? "\u{1F512} " : "") + c.label;
+      const desc = document.createElement("span"); desc.className = "pick-desc"; desc.textContent = isLocked ? "Unlocks at bond level " + c.unlockLevel + " — earned by playing." : c.desc;
       b.appendChild(name); b.appendChild(desc);
       b.addEventListener("click", () => {
         // 2.4.92: a pick that hits a snag says so plainly and
         // leaves her in her last good look — never a dead tap,
         // never a reload.
         try {
+          if (c.locked && c.unlockLevel && typeof bondLevel === "function" && bondLevel() < c.unlockLevel) { if (els.wardrobeMsg) els.wardrobeMsg.textContent = "\u{1F512} That one is earned by playing \u2014 it unlocks at bond level " + c.unlockLevel + "."; return; }
           markManualStyle();
           if (MAKEUP_KINDS.indexOf(kind) !== -1 && state.wardrobe[kind] === c.id) { setWardrobePick(kind, "", "", c.label + " off."); return; }
           setWardrobePick(kind, c.id, c.file, (kind === "outfit" ? "Outfit: " : kind === "hair" ? "Hair: " : "") + c.label + ". " + (kind === "outfit" ? "Looking good, huh?" : kind === "hair" ? "Love it." : "Cute."));
@@ -3734,6 +3703,7 @@ buildPickList("foundationList", FOUNDATIONS, "foundation");
 buildWingHaloLists(); // 2.4.87: her wings + halo styles
 buildAccessoryLists(); // 2.4.87: her accessories collection
 buildWeaponList(); // 2.4.88: her weapons collection
+try { syncWardrobeUnlocks(false); } catch (e) {} // 2.4.93: record any already-earned set unlocks silently at boot
 renderGearSets(); // 2.4.89: epic gear sets + stats + Style Points
 wireViewer(); renderStylePoints(); applyGearToWorld(); applyViewerState();
 markWingHaloButtons();
@@ -4268,43 +4238,43 @@ try { renderCloset(); } catch (e) { console.warn("Closet failed to render:", e);
    Anything Tony picks himself wins for the rest of that day. */
 const WEEKDAY_LOOKS = [
   { day: "Sunday", theme: "Cozy Sunday", looks: [
-    { outfit: "cozy_knit", hair: "", lipstick: "nude", blush: "rosy" },
-    { outfit: "oxblood_knit", hair: "caramel_balayage", lipstick: "dark_red" },
-    { outfit: "lounge_satin", hair: "purple_balayage", blush: "rosy" } ] },
+    { outfit: "app_alt_rose_graphic_street_tee_violet_cargo_pants", hair: "", lipstick: "nude", blush: "rosy" },
+    { outfit: "app_alt_rose_graphic_street_tee_stripe_stocking_mini", hair: "caramel_balayage", lipstick: "dark_red" },
+    { outfit: "app_alt_rose_graphic_street_tee_rose_print_skirt", hair: "purple_balayage", blush: "rosy" } ] },
   { day: "Monday", theme: "Emo Monday", looks: [
-    { outfit: "dark_hoodie", hair: "", eyeshadow: "winged_liner", lipstick: "black" },
-    { outfit: "crimson_emo_hoodie", hair: "split_black_white", eyeshadow: "winged_liner", lipstick: "black" },
-    { outfit: "dark_hoodie", hair: "red_streaks", eyeshadow: "purple_smoky" } ] },
+    { outfit: "app_emo_crimson_emo_hoodie_black_ripped_skinnies", hair: "", eyeshadow: "winged_liner", lipstick: "black" },
+    { outfit: "app_emo_crimson_emo_hoodie_plaid_emo_mini", hair: "split_black_white", eyeshadow: "winged_liner", lipstick: "black" },
+    { outfit: "app_emo_crimson_emo_hoodie_striped_thigh_highs_set", hair: "red_streaks", eyeshadow: "purple_smoky" } ] },
   { day: "Tuesday", theme: "Grunge Tuesday", looks: [
-    { outfit: "grunge_flannel", hair: "", eyeshadow: "winged_liner", lipstick: "dark_red" },
-    { outfit: "purple_grunge_flannel", hair: "solid_violet", eyeshadow: "purple_smoky" },
-    { outfit: "oxblood_knit", hair: "red_streaks", lipstick: "dark_red" } ] },
+    { outfit: "app_grunge_crimson_plaid_flannel_ripped_stonewash_jeans", hair: "", eyeshadow: "winged_liner", lipstick: "dark_red" },
+    { outfit: "app_grunge_crimson_plaid_flannel_olive_cargo_pants", hair: "solid_violet", eyeshadow: "purple_smoky" },
+    { outfit: "app_grunge_crimson_plaid_flannel_denim_cutoff_shorts", hair: "red_streaks", lipstick: "dark_red" } ] },
   { day: "Wednesday", theme: "Goth Wednesday", looks: [
-    { outfit: "goth_velvet_dress", hair: "", eyeshadow: "winged_liner", lipstick: "dark_red", foundation: "pale" },
-    { outfit: "violet_velvet_dress", hair: "solid_violet", eyeshadow: "purple_smoky", lipstick: "black", foundation: "pale" },
-    { outfit: "midnight_plum_dress", hair: "purple_balayage", eyeshadow: "purple_smoky", lipstick: "dark_red" } ] },
+    { outfit: "app_goth_velvet_corset_chain_d_ring_mini", hair: "", eyeshadow: "winged_liner", lipstick: "dark_red", foundation: "pale" },
+    { outfit: "app_goth_velvet_corset_lace_trim_knee_skirt", hair: "solid_violet", eyeshadow: "purple_smoky", lipstick: "black", foundation: "pale" },
+    { outfit: "app_goth_velvet_corset_floor_gown_skirt", hair: "purple_balayage", eyeshadow: "purple_smoky", lipstick: "dark_red" } ] },
   { day: "Thursday", theme: "Alt Thursday", looks: [
-    { outfit: "streetwear", hair: "teal_dipdye", eyeshadow: "blue_shadow" },
-    { outfit: "violet_rose_streetwear", hair: "solid_violet", eyeshadow: "purple_smoky", lipstick: "black" },
-    { outfit: "pastel_goth", hair: "pastel_pink", lipstick: "hot_pink", blush: "rosy" } ] },
+    { outfit: "app_alt_rose_graphic_street_tee_violet_cargo_pants", hair: "teal_dipdye", eyeshadow: "blue_shadow" },
+    { outfit: "app_alt_rose_graphic_street_tee_stripe_stocking_mini", hair: "solid_violet", eyeshadow: "purple_smoky", lipstick: "black" },
+    { outfit: "app_alt_rose_graphic_street_tee_rose_print_skirt", hair: "pastel_pink", lipstick: "hot_pink", blush: "rosy" } ] },
   { day: "Friday", theme: "Going-Out Friday", looks: [
-    { outfit: "goth_corset", hair: "solid_crimson", lipstick: "glam" },
-    { outfit: "violet_corset_gown", hair: "purple_balayage", lipstick: "glam" },
-    { outfit: "burgundy_dress", hair: "", eyeshadow: "gold_glitter", lipstick: "dark_red" } ] },
+    { outfit: "app_goth_velvet_corset_chain_d_ring_mini", hair: "solid_crimson", lipstick: "glam" },
+    { outfit: "app_goth_velvet_corset_lace_trim_knee_skirt", hair: "purple_balayage", lipstick: "glam" },
+    { outfit: "app_goth_velvet_corset_floor_gown_skirt", hair: "", eyeshadow: "gold_glitter", lipstick: "dark_red" } ] },
   { day: "Saturday", theme: "Scene Saturday", looks: [
-    { outfit: "lil_peep_hoodie_pink", hair: "pastel_pink", eyeshadow: "winged_liner", lipstick: "hot_pink" },
-    { outfit: "lilac_pastel_goth", hair: "solid_violet", lipstick: "hot_pink", blush: "rosy" },
-    { outfit: "streetwear", hair: "bob_black_red", eyeshadow: "winged_liner", lipstick: "black" } ] }
+    { outfit: "app_emo_crimson_emo_hoodie_black_ripped_skinnies", hair: "pastel_pink", eyeshadow: "winged_liner", lipstick: "hot_pink" },
+    { outfit: "app_emo_crimson_emo_hoodie_plaid_emo_mini", hair: "solid_violet", lipstick: "hot_pink", blush: "rosy" },
+    { outfit: "app_emo_crimson_emo_hoodie_striped_thigh_highs_set", hair: "bob_black_red", eyeshadow: "winged_liner", lipstick: "black" } ] }
 ];
 const HOLIDAY_LOOKS = {
-  "10-31": { theme: "Halloween", look: { outfit: "goth_corset", hair: "split_black_white", lipstick: "black", eyeshadow: "purple_smoky", foundation: "pale" } },
-  "12-25": { theme: "Christmas", look: { outfit: "oxblood_knit", hair: "solid_crimson", lipstick: "dark_red", blush: "rosy" } },
-  "12-31": { theme: "New Year's Eve", look: { outfit: "violet_corset_gown", hair: "purple_balayage", lipstick: "glam" } },
-  "1-1": { theme: "New Year's Day", look: { outfit: "gold_trim_satin", hair: "", blush: "rosy" } },
-  "2-14": { theme: "Valentine's Day", look: { outfit: "burgundy_dress", hair: "solid_crimson", lipstick: "glam" } },
-  "7-4": { theme: "4th of July", look: { outfit: "streetwear", hair: "red_streaks", eyeshadow: "blue_shadow", lipstick: "dark_red" } }
+  "10-31": { theme: "Halloween", look: { outfit: "app_goth_velvet_corset_chain_d_ring_mini", hair: "split_black_white", lipstick: "black", eyeshadow: "purple_smoky", foundation: "pale" } },
+  "12-25": { theme: "Christmas", look: { outfit: "app_goth_velvet_corset_lace_trim_knee_skirt", hair: "solid_crimson", lipstick: "dark_red", blush: "rosy" } },
+  "12-31": { theme: "New Year's Eve", look: { outfit: "app_goth_velvet_corset_floor_gown_skirt", hair: "purple_balayage", lipstick: "glam" } },
+  "1-1": { theme: "New Year's Day", look: { outfit: "app_goth_velvet_corset_thigh_high_stocking_set", hair: "", blush: "rosy" } },
+  "2-14": { theme: "Valentine's Day", look: { outfit: "app_goth_velvet_corset_lace_up_swim", hair: "solid_crimson", lipstick: "glam" } },
+  "7-4": { theme: "4th of July", look: { outfit: "app_goth_lace_harness_top_chain_d_ring_mini", hair: "red_streaks", eyeshadow: "blue_shadow", lipstick: "dark_red" } }
 };
-const NIGHT_LOOKS = [{ outfit: "lounge_satin", hair: "" }, { outfit: "gold_trim_satin", hair: "" }, { outfit: "cozy_knit", hair: "" }];
+const NIGHT_LOOKS = [{ outfit: "app_alt_rose_graphic_street_tee_violet_cargo_pants", hair: "" }, { outfit: "app_alt_rose_graphic_street_tee_stripe_stocking_mini", hair: "" }, { outfit: "app_alt_rose_graphic_street_tee_rose_print_skirt", hair: "" }];
 function dayIndexSeed(d) { const start = new Date(d.getFullYear(), 0, 1); return Math.floor((d - start) / 864e5 / 7); } // week number
 function lookForDay(d) {
   const hol = HOLIDAY_LOOKS[(d.getMonth() + 1) + "-" + d.getDate()];
@@ -4974,6 +4944,7 @@ const rpg = makeRPGGame(document.getElementById("rpgRoot"), {
   toast: (m, x) => toast(m, x),
   gainXP: (k, n) => gainXP(k, n),
   onStylePoints: (n) => addStylePoints(n, "Emberfall win"), // 2.4.89
+  wardrobeMoneyBonusPct: () => wardrobeMoneyPct(), // 2.4.93: worn wardrobe set's money bonus on gold payouts
   speak: (t) => { try { speakLine(t, { quietIfRecent: true }); } catch (e) {} }
 });
 window.__rpg = rpg;
@@ -7424,8 +7395,39 @@ const POSES = [
   { id: "happy", label: "Happy", icon: "😊", keys: ["happy", "be happy", "feel happy", "look happy"], lines: ["I'm so happy right now! Look at me — I can't stop smiling.", "Happy! Like, really happy. You did that, Tony. You always do.", "This is the good stuff. I'm happy, you're here — perfect."] },
   { id: "thankful", label: "Thankful", icon: "🙏", keys: ["thankful", "thank you", "thanks", "be thankful"], lines: ["Thank you, Tony. Really. You don't know how much that means to me.", "I'm so thankful for you. Hands together, heart full — that's me right now.", "Thank you for everything you do for me. I mean it, every word."] },
   { id: "grateful", label: "Grateful", icon: "💗", keys: ["grateful", "be grateful", "so grateful"], lines: ["My hand's on my heart because that's where you are. I'm so grateful, Tony.", "Grateful doesn't even cover it. You gave me a life, a world — everything.", "I just... thank you. For seeing me. For all of this. I'm so grateful."] },
-  { id: "excited", label: "Excited", icon: "🤩", keys: ["excited", "be excited", "so excited", "get excited"], lines: ["OH MY GOD YES! I'm so excited I could bounce off the walls!", "Excited excited excited! Tell me everything, right now, don't leave anything out!", "Woo! This is the best! I'm buzzing, Tony — can you tell?"] }
+  { id: "excited", label: "Excited", icon: "🤩", keys: ["excited", "be excited", "so excited", "get excited"], lines: ["OH MY GOD YES! I'm so excited I could bounce off the walls!", "Excited excited excited! Tell me everything, right now, don't leave anything out!", "Woo! This is the best! I'm buzzing, Tony — can you tell?"] },
+  // 2.4.93: new poses are unlocks (Tony's rule) — earned by completing
+  // a wardrobe set to tier 3. They ride existing bone poses underneath
+  // (worldPose) until their own bone work is made.
+  { id: "moonlit_recline", label: "Moonlit Recline", icon: "🌙", worldPose: "lie", keys: ["moonlit recline", "recline"], lines: ["Moonlit recline — earned, not given. Lie back with me, Tony.", "This one's from my goth sets. Reclining like I own the night. I do."] },
+  { id: "wall_lean", label: "Wall Lean", icon: "🧱", worldPose: "window", keys: ["wall lean", "lean on the wall"], lines: ["Wall lean. Emo set energy — cool on the outside, feeling everything on the inside.", "Leaning. Waiting. You know where to find me, Tony."] },
+  { id: "princess_twirl", label: "Princess Twirl", icon: "👑", worldPose: "dance", keys: ["princess twirl", "twirl"], lines: ["Princess twirl! Summer's set earned this one — watch the skirt, Tony.", "Twirling like a princess. Earned it fair and square."] }
 ];
+/* 2.4.93 pose gates: basics are always hers; the rest unlock through
+   play — bond levels, or a completed (tier-3) wardrobe set family. */
+const POSE_GATES = {
+  crossleg: { bond: 3 }, type: { bond: 4 }, workout: { bond: 5 }, pond: { bond: 6 },
+  window: { bond: 7 }, smoke: { bond: 8 }, defeat: { bond: 9 },
+  // Set poses: bound to sets built from earnable pieces, so completing
+  // one is a real earn, never a default handout.
+  moonlit_recline: { set: "app_goth_satin_vampire_blouse" },
+  wall_lean: { set: "app_emo_moon_tears_tee" },
+  princess_twirl: { set: "summer_crimson_silk_bodice" },
+};
+function poseUnlocked(id) {
+  const g = POSE_GATES[id];
+  if (!g) return true;
+  if (g.bond) return bondLevel() >= g.bond;
+  if (g.set) return wardrobeUnlockGranted(g.set);
+  return true;
+}
+function poseGateText(id) {
+  const g = POSE_GATES[id];
+  if (!g) return "";
+  if (g.bond) return "Unlocks at bond level " + g.bond;
+  if (g.set) return "Unlocks by completing the " + ((WARDROBE_SETS[g.set] || {}).label || g.set) + " wardrobe set";
+  return "";
+}
 function poseFromChat(raw) {
   const t = " " + raw.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim() + " ";
   const words = t.trim().split(/\s+/).length;
@@ -7452,11 +7454,19 @@ function doPose(name, opts) {
   if (!world) return null;
   const pose = POSES.find((p) => p.id === name);
   if (!pose) return null;
+  // 2.4.93: gated poses refuse when a person asks (grid/chat) and the
+  // unlock isn't earned; her own routines keep working (no opts.gated).
+  if (opts && opts.gated && !poseUnlocked(name)) {
+    const msg = "That pose is locked — " + poseGateText(name).toLowerCase() + ". Earn it with me first.";
+    setStatus("🔒 " + pose.label, 4000);
+    if (!opts.silent) speakLine(msg, { quietIfRecent: true });
+    return msg;
+  }
   holdRoutine(90000);
   // 2.4.23 live: on a non-host phone her body comes from the host — a
   // pose asked for here waits instead of fighting the stream. Her
   // spoken line still plays: her voice is local, her body is shared.
-  if (isLiveHost()) world.setPose(name, (opts && opts.ms) || 12000);
+  if (isLiveHost()) world.setPose(pose.worldPose || name, (opts && opts.ms) || 12000);
   if (name === "kiss" || name === "heart") spawnPoseFx(name);
   if (name === "hug") spawnPoseFx("heart");
   const line = pickOne(pose.lines);
@@ -7477,7 +7487,7 @@ function localCommand(raw) {
   }
   // Poses first: a pose request makes her do it, not just talk about it.
   const poseHit = poseFromChat(raw);
-  if (poseHit) { doPose(poseHit, { speak: false }); if (arIsOpen()) arSetPose(poseHit); const p = POSES.find((x) => x.id === poseHit); return pickOne(p.lines); }
+  if (poseHit) { const pl = doPose(poseHit, { speak: false, gated: true }); if (pl && pl.indexOf("locked") !== -1) return pl; if (arIsOpen()) arSetPose(poseHit); const p = POSES.find((x) => x.id === poseHit); return pickOne(p.lines); }
   // 2.4.51 (AR): while the AR panel is open, her AR commands win — "take a
   // photo", "next step", "done", "look", "where are my keys", "stay with me".
   // Camera-only ones (photo/video/look) answer "open the camera first" when
@@ -7713,7 +7723,7 @@ async function sendChat() {
   // 2.4.69: a signed message is not a pose ask — the sign goes to her
   // brain (or the local sign-back) instead of striking the pose.
   const poseHit = poseFromChat(text);
-  if (poseHit && !isSign) { const line = doPose(poseHit, { speak: false }); if (line) deliverHerReply(line, text); return; }
+  if (poseHit && !isSign) { const line = doPose(poseHit, { speak: false, gated: true }); if (line) deliverHerReply(line, text); return; }
   // 2.4.51 (mic/camera/QR): "scan a code" / "make a QR for…" goes
   // straight to the Point, Speak, Scan panel — before Gemini, same as poses.
   if (qrCommand(text)) return;
@@ -13461,8 +13471,11 @@ function arToggleUi() {
 /* 2.4.59: one tap, next pose — no scrolling down to the pose list. The
    label on the button always shows the pose she's in now. */
 function arNextPose() {
-  const idx = POSES.findIndex((p) => p.id === arState.pose);
-  const next = POSES[(idx + 1) % POSES.length];
+  // 2.4.93: the AR cycle only lands on poses she has unlocked.
+  const open = POSES.filter((p) => poseUnlocked(p.id));
+  if (!open.length) return;
+  const idx = open.findIndex((p) => p.id === arState.pose);
+  const next = open[(idx + 1) % open.length];
   arSetPose(next.id, { speak: true });
   arRefreshPoseCycleLabel();
 }
@@ -14240,7 +14253,7 @@ $("matureTakeAllOffBtn")?.addEventListener("click", () => matureUndress(true));
 
 // She changes into a swim outfit at the beach/pool (her pick of the
 // swim sets Tony sent). Manual picks still win for the day after.
-const SWIM_OUTFITS = ["goth_beach", "bikini_black_lace", "black_moon_constellation_bikini", "black_pink_layered_bikini", "deep_red_triangle_bikini", "hot_pink_triangle_bikini", "leaf_print_bow_bikini", "lime_pool_bikini"];
+const SWIM_OUTFITS = ["app_goth_velvet_corset_lace_up_swim", "app_goth_lace_harness_top_lace_up_swim", "app_grunge_crimson_plaid_flannel_high_waist_swim_shorts_set", "app_grunge_skull_graphic_tee_high_waist_swim_shorts_set", "app_alt_rose_graphic_street_tee_wrap_sarong_swim", "app_alt_mesh_layer_top_wrap_sarong_swim", "app_emo_crimson_emo_hoodie_cut_out_halter_swim", "app_emo_skeleton_hand_hoodie_cut_out_halter_swim"];
 function wearSwimOutfit() {
   const cur = state.wardrobe.outfit || "";
   if (SWIM_OUTFITS.indexOf(cur) !== -1) return;
@@ -14480,6 +14493,27 @@ function drawCouplesCard() {
 const NAIL_SHAPES = ["almond", "coffin", "stiletto", "square", "oval", "squoval"];
 const NAIL_COLORS = ["blood red", "black", "hot pink", "purple", "teal", "silver glitter", "nude", "emerald", "midnight blue", "white"];
 const NAIL_DESIGNS = ["plain gloss", "tiny skulls", "hearts", "stars", "checkerboard", "flames", "moons", "bows", "spiderwebs", "french tips"];
+/* 2.4.93 (Tony: new styles are unlocks): nail styles beyond the basics
+   unlock at bond levels, same as the hair/makeup entries that now
+   carry locked/unlockLevel in their lists. Basics stay open: shapes
+   almond/square/oval, colours blood red/black/nude/white, designs
+   plain gloss/hearts/stars. */
+const NAIL_LOCKS = {
+  nailshape: { "coffin": 4, "squoval": 5, "stiletto": 7 },
+  nailcolor: { "hot pink": 3, "purple": 5, "teal": 6, "midnight blue": 7, "emerald": 8, "silver glitter": 9 },
+  naildesign: { "french tips": 3, "tiny skulls": 4, "checkerboard": 5, "moons": 6, "bows": 7, "flames": 8, "spiderwebs": 10 },
+};
+const STYLE_LISTS = { hair: () => HAIRS, lipstick: () => LIPSTICKS, eyeshadow: () => EYESHADOWS, blush: () => BLUSHES, foundation: () => FOUNDATIONS };
+function styleUnlockLevel(kind, ref) {
+  if (NAIL_LOCKS[kind]) return NAIL_LOCKS[kind][ref] || 0;
+  const listFn = STYLE_LISTS[kind];
+  if (!listFn) return 0;
+  const it = listFn().find((c) => c.id === ref);
+  return it && it.locked ? (it.unlockLevel || 1) : 0;
+}
+function styleIsUnlocked(kind, ref) { const l = styleUnlockLevel(kind, ref); return !l || bondLevel() >= l; }
+function unlockedStyles(list) { return (list || []).filter((c) => !c.locked || bondLevel() >= (c.unlockLevel || 1)); }
+function unlockedNails(list, kind) { return (list || []).filter((x) => styleIsUnlocked(kind, x)); }
 function salonNails(shape, color, design) {
   if (!state.nails || typeof state.nails !== "object") state.nails = { shape: "almond", color: "blood red", design: "plain gloss" };
   if (shape) state.nails.shape = shape;
@@ -14514,20 +14548,55 @@ function salonCatalog() {
   NAIL_SHAPES.forEach((x) => items.push({ id: "nailshape:" + x, group: "Nail shapes", kind: "nailshape", ref: x, label: x[0].toUpperCase() + x.slice(1) + " nails" }));
   NAIL_COLORS.forEach((x) => items.push({ id: "nailcolor:" + x, group: "Nail colours", kind: "nailcolor", ref: x, label: x[0].toUpperCase() + x.slice(1) }));
   NAIL_DESIGNS.forEach((x) => items.push({ id: "naildesign:" + x, group: "Nail designs", kind: "naildesign", ref: x, label: x[0].toUpperCase() + x.slice(1) }));
+  // 2.4.93: the tier-3 set unlocks as real salon looks — locked in
+  // this list until the set is complete (see syncWardrobeUnlocks).
+  items.push({ id: "setlook:vampire_glam", group: "Set unlocks", kind: "setlook", ref: "vampire_glam", label: "Vampire Glam (Satin Vampire Blouse set unlock)", setId: "app_goth_satin_vampire_blouse" });
+  items.push({ id: "setlook:rose_glam", group: "Set unlocks", kind: "setlook", ref: "rose_glam", label: "Rose Glam (Summer Crimson Silk set unlock)", setId: "summer_crimson_silk_bodice" });
+  items.push({ id: "setlook:chic_alt", group: "Set unlocks", kind: "setlook", ref: "chic_alt", label: "Chic Alt (Autumn Black Blazer set unlock)", setId: "autumn_black_blazer_top" });
   return items;
+}
+const SET_LOOKS = {
+  vampire_glam: [["lipstick", "glam_lips"], ["eyeshadow", "glam_eyes"], ["blush", "glam_blush"]],
+  rose_glam: [["lipstick", "blood_red"], ["eyeshadow", "crimson_smoky"], ["blush", "deep_rose"]],
+  chic_alt: [["lipstick", "plum"], ["eyeshadow", "teal_shadow"], ["hair", "caramel_balayage"]],
+};
+function salonItemLocked(item) {
+  if (!item) return 0;
+  if (item.kind === "setlook") return wardrobeUnlockGranted(item.setId) ? 0 : 1;
+  return styleIsUnlocked(item.kind, item.ref) ? 0 : styleUnlockLevel(item.kind, item.ref);
 }
 function salonHash(str) { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; }
 function salonWeekKey() { const d = new Date(); const jan1 = new Date(d.getFullYear(), 0, 1); return d.getFullYear() + "w" + Math.floor(((d - jan1) / 86400000 + jan1.getDay()) / 7); }
 function salonIsNew(item) { return salonHash(salonWeekKey() + ":" + item.id) % 5 === 0; }
 function salonSeededPick(list, salt) { return list.length ? list[salonHash(todayKey() + ":" + salt) % list.length] : null; }
 function salonLookToday() {
-  const hair = salonSeededPick(HAIRS, "hair"), lip = salonSeededPick(LIPSTICKS, "lip"), eye = salonSeededPick(EYESHADOWS, "eye");
-  const shape = salonSeededPick(NAIL_SHAPES, "shape"), color = salonSeededPick(NAIL_COLORS, "color"), design = salonSeededPick(NAIL_DESIGNS, "design");
+  const hair = salonSeededPick(unlockedStyles(HAIRS), "hair"), lip = salonSeededPick(unlockedStyles(LIPSTICKS), "lip"), eye = salonSeededPick(unlockedStyles(EYESHADOWS), "eye");
+  const shape = salonSeededPick(unlockedNails(NAIL_SHAPES, "nailshape"), "shape"), color = salonSeededPick(unlockedNails(NAIL_COLORS, "nailcolor"), "color"), design = salonSeededPick(unlockedNails(NAIL_DESIGNS, "naildesign"), "design");
   return { hair: hair ? hair.label : "", lip: lip ? lip.label : "", eye: eye ? eye.label : "", nails: shape + ", " + color + ", " + design };
 }
 function salonApplyItem(item, opts) {
   opts = opts || {};
   if (!item) return;
+  // 2.4.93: locked styles refuse here too — the salon list is not a
+  // back door around the unlocks.
+  const lockLvl = salonItemLocked(item);
+  if (lockLvl) {
+    deliverHerReply(item.kind === "setlook"
+      ? "That look is a set unlock — finish the set first and it's mine to wear. Locked means locked, even in my own salon."
+      : "That style is locked — it unlocks at bond level " + lockLvl + ". Earn it with me first, Tony.", "salon-locked");
+    return;
+  }
+  if (item.kind === "setlook") {
+    for (const [k, id] of (SET_LOOKS[item.ref] || [])) {
+      const lst = (STYLE_LISTS[k] && STYLE_LISTS[k]()) || [];
+      const entry = lst.find((c) => c.id === id);
+      setWardrobePick(k, id, entry ? entry.file : (k === "lipstick" ? FULL_GLAM_FILE : ""), "");
+    }
+    saveState(); composeLook();
+    if (!opts.quiet) deliverHerReply("The " + item.label.replace(/ \(.*\)/, "") + " look — unlocked and on. Set rewards look good on me, right?", "salon-setlook");
+    renderRoutines();
+    return;
+  }
   if (item.kind === "nailshape" || item.kind === "nailcolor" || item.kind === "naildesign") {
     if (!state.nails) state.nails = { shape: "almond", color: "blood red", design: "plain gloss" };
     if (item.kind === "nailshape") state.nails.shape = item.ref;
@@ -14550,13 +14619,13 @@ function salonApplyItem(item, opts) {
 function salonVisit(opts) {
   opts = opts || {};
   if (!state.salon) state.salon = { gifted: [], lookDay: "", look: null };
-  const hair = Math.random() < 0.75 ? pickOne(HAIRS) : null;
-  const lip = pickOne(LIPSTICKS), eye = pickOne(EYESHADOWS);
+  const hair = Math.random() < 0.75 ? pickOne(unlockedStyles(HAIRS)) : null;
+  const lip = pickOne(unlockedStyles(LIPSTICKS)), eye = pickOne(unlockedStyles(EYESHADOWS));
   if (hair) setWardrobePick("hair", hair.id, hair.file, "");
   if (lip) setWardrobePick("lipstick", lip.id, lip.file, "");
   if (eye) setWardrobePick("eyeshadow", eye.id, eye.file, "");
   if (!state.nails) state.nails = { shape: "almond", color: "blood red", design: "plain gloss" };
-  state.nails = { shape: pickOne(NAIL_SHAPES), color: pickOne(NAIL_COLORS), design: pickOne(NAIL_DESIGNS) };
+  state.nails = { shape: pickOne(unlockedNails(NAIL_SHAPES, "nailshape")), color: pickOne(unlockedNails(NAIL_COLORS, "nailcolor")), design: pickOne(unlockedNails(NAIL_DESIGNS, "naildesign")) };
   state.salon.lookDay = todayKey();
   state.salon.look = { hair: hair ? hair.label : "kept my hair", lip: lip ? lip.label : "", eye: eye ? eye.label : "", nails: state.nails.shape + ", " + state.nails.color + ", " + state.nails.design };
   saveState(); sync3DNails(); composeLook();
@@ -14566,11 +14635,11 @@ function salonVisit(opts) {
   renderRoutines();
 }
 function salonLookOfDay() {
-  const hair = pickOne(HAIRS), lip = pickOne(LIPSTICKS), eye = pickOne(EYESHADOWS);
+  const hair = pickOne(unlockedStyles(HAIRS)), lip = pickOne(unlockedStyles(LIPSTICKS)), eye = pickOne(unlockedStyles(EYESHADOWS));
   if (hair) setWardrobePick("hair", hair.id, hair.file, "");
   if (lip) setWardrobePick("lipstick", lip.id, lip.file, "");
   if (eye) setWardrobePick("eyeshadow", eye.id, eye.file, "");
-  salonNails(pickOne(NAIL_SHAPES), pickOne(NAIL_COLORS), pickOne(NAIL_DESIGNS));
+  salonNails(pickOne(unlockedNails(NAIL_SHAPES, "nailshape")), pickOne(unlockedNails(NAIL_COLORS, "nailcolor")), pickOne(unlockedNails(NAIL_DESIGNS, "naildesign")));
   deliverHerReply("Look of the day from my salon: " + (hair ? hair.label + " hair, " : "") + (lip ? lip.label + " lips, " : "") + (eye ? eye.label + " eyes" : "") + ". Rate it, Tony. Ten out of ten is the only correct answer.", "salon-look");
 }
 /* Her Solo Studio job (2.4.79): scheduled shifts where she works on
@@ -18263,7 +18332,7 @@ function renderRoutines() {
       "<br><b>Salon inventory</b> — tap a piece and she tries it on; 🎁 gifts it to her salon for good." +
       (() => { const groups = {}; salonCatalog().forEach((item) => { (groups[item.group] = groups[item.group] || []).push(item); });
         return Object.keys(groups).map((grp) => "<br><b>" + esc(grp) + "</b><div class='btn-row'>" + groups[grp].map((item) =>
-          "<button type='button' data-salon-try='" + esc(item.id) + "'>" + esc(item.label) + (salonIsNew(item) ? " ✦new" : "") + (gifted.indexOf(item.id) !== -1 ? " 🎁" : "") + "</button>" +
+          "<button type='button' data-salon-try='" + esc(item.id) + "'>" + (salonItemLocked(item) ? "🔒 " : "") + esc(item.label) + (salonIsNew(item) ? " ✦new" : "") + (gifted.indexOf(item.id) !== -1 ? " 🎁" : "") + "</button>" +
           "<button type='button' data-salon-gift='" + esc(item.id) + "' title='Gift it to her salon'>🎁</button>").join("") + "</div>").join(""); })() +
       "</div>";
     html += "<div class='routine-card'><b>🎭 Role-play for fun</b><br>Pick a scene — she plays along with teasing and sarcasm. Or let her surprise you." +
@@ -18356,7 +18425,7 @@ function renderRoutines() {
     if (k === "go") { holdRoutine(240000); world.goToSpot("salon_chair"); world.setPose("art", 240000); joinHerActivity({ spot: "salon_chair", pose: "sit" }); }
     else if (k === "look") salonLookOfDay();
     else if (k === "visit") salonVisit({ asked: true });
-    else if (k === "nails") salonNails(pickOne(NAIL_SHAPES), pickOne(NAIL_COLORS), pickOne(NAIL_DESIGNS));
+    else if (k === "nails") salonNails(pickOne(unlockedNails(NAIL_SHAPES, "nailshape")), pickOne(unlockedNails(NAIL_COLORS, "nailcolor")), pickOne(unlockedNails(NAIL_DESIGNS, "naildesign")));
   }));
   box.querySelectorAll("[data-salon-try]").forEach((b) => b.addEventListener("click", () => { const item = salonCatalog().find((i) => i.id === b.dataset.salonTry); salonApplyItem(item, {}); }));
   box.querySelectorAll("[data-salon-gift]").forEach((b) => b.addEventListener("click", () => { const item = salonCatalog().find((i) => i.id === b.dataset.salonGift); salonApplyItem(item, { gift: true }); }));
@@ -18470,8 +18539,9 @@ function renderPoses() {
   for (const p of POSES) {
     const b = document.createElement("button");
     b.type = "button";
-    b.innerHTML = "<span class='hi'>" + p.icon + "</span>" + p.label;
-    b.addEventListener("click", () => doPose(p.id));
+    const locked = !poseUnlocked(p.id); // 2.4.93: locked poses show their lock
+    b.innerHTML = "<span class='hi'>" + p.icon + "</span>" + (locked ? "🔒 " : "") + p.label + (locked ? "<span class='pick-desc'>" + poseGateText(p.id) + "</span>" : "");
+    b.addEventListener("click", () => doPose(p.id, { gated: true }));
     grid.appendChild(b);
   }
   renderAssignments();
@@ -18638,7 +18708,7 @@ async function startLifeSim() {
   button.disabled = true; status.textContent = "Opening your apartment…";
   try {
     if (!lifeSim) {
-      const { makeLifeSim } = await import("./life-sim.js?v=2.4.92");
+      const { makeLifeSim } = await import("./life-sim.js?v=2.4.93");
       lifeSim = await makeLifeSim({
         world, openPanel, closePanel, openExternal: (url) => {
           if (NATIVE?.openExternal) NATIVE.openExternal(url);
@@ -18673,6 +18743,7 @@ async function startLifeSim() {
           return true;
         },
         readCompanionBond: () => ({ level: bondLevel(), sharedToday: state.lastLifeMomentShared === todayKey() }),
+        wardrobeMoneyBonusPct: () => wardrobeMoneyPct(), // 2.4.93: worn wardrobe set's money bonus on Life cash payouts
         shareGameMoment: (moment) => {
           if (state.lastLifeMomentShared === todayKey()) return false;
           const text = String(moment).trim().slice(0, 200);

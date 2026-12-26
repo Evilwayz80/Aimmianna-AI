@@ -45,352 +45,131 @@ const C = (h) => new THREE.Color(h);
 export const OUTFIT_3D = {
   original: null,
   "black-top": { top: ["#121014", "graphicMoon", "#8a7fd0"], boots: { style: "chunky", color: "#121014", accent: "#8c1020" } },
-  goth_velvet_dress:   { top: ["#17101a", "velvet"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#0d0b0f"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#17101a", folds: 9, trim: "#0d0b0f", laceTrim: "#2a2030" } },
-  grunge_flannel:      { top: ["#7a1620", "plaid", "#121012"], bottom: ["#527aae", "ripped"], shoes: ["#121014"], boots: { style: "chunky" } },
-  pastel_goth:         { top: ["#c878aa", "cardigan", "#121014"], bottom: ["#e6a8c8", "stripes", "#121014"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 14 } },
-  dark_hoodie:         { top: ["#141216", "graphicMoon", "#8a7fd0"], bottom: ["#478a5c"], shoes: ["#121014"], boots: { style: "chunky" } },
-  burgundy_dress:      { top: ["#5c1022", "velvet"], bottom: ["#121014"], shoes: ["#121014"], boots: { style: "knee" }, skirt: { len: "knee", color: "#5c1022", folds: 10, laceTrim: "#1a0b0e" } },
-  cozy_knit:           { top: ["#3a3a40", "knit"], bottom: ["#8e8c98"], shoes: ["#121014", "fuzzy"], boots: { style: "fuzzy" }, skirt: { len: "mini", color: "#8e8c98", folds: 9 } },
-  streetwear:          { top: ["#141416", "graphicRose", "#a01226"], bottom: ["#7a8a4a", "cargo"], shoes: ["#a01226"], boots: { style: "sneaker" } },
-  goth_corset:         { top: ["#0f0d10", "corset", "#8c1020"], bottom: ["#121014"], shoes: ["#121014"], boots: { style: "heel" }, skirt: { len: "gown", color: "#0f0d10", folds: 12, under: "#8c1020" } },
-  lounge_satin:        { top: ["#121014", "piping", "#a01226"], bottom: ["#c98f9c", "satin"], shoes: ["#121014", "fuzzy"], boots: { style: "fuzzy" } },
-  violet_velvet_dress: { top: ["#3d1a5c", "velvet"], bottom: ["#3d1a5c", "lace", "#121014"], shoes: ["#121014"], boots: { style: "knee" }, skirt: { len: "mini", color: "#3d1a5c", folds: 9, trim: "#121014", laceTrim: "#121014" } },
-  crimson_emo_hoodie:  { top: ["#7a1620", "knit"], bottom: ["#7a1620"], shoes: ["#d8d8d8"], boots: { style: "sneaker" } },
-  purple_grunge_flannel: { top: ["#4c1f73", "plaid", "#111014"], bottom: ["#4a2a8a", "ripped"], shoes: ["#121014"], boots: { style: "chunky" } },
-  violet_corset_gown:  { top: ["#0f0d10", "corset", "#5d2a8f"], bottom: ["#121014"], shoes: ["#121014"], boots: { style: "heel" }, skirt: { len: "gown", color: "#0f0d10", folds: 12, under: "#7a3fa0" } },
-  lilac_pastel_goth:   { top: ["#aa7dcd", "cardigan", "#121014"], bottom: ["#c3a6e6", "stripes", "#121014"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 12 } },
-  midnight_plum_dress: { top: ["#3b1235", "velvet"], bottom: ["#121014"], shoes: ["#121014"], boots: { style: "knee" }, skirt: { len: "knee", color: "#3b1235", folds: 11 } },
-  oxblood_knit:        { top: ["#5a1414", "knit"], bottom: ["#7a3a2e", "lace", "#7a3a3a"], shoes: ["#121014", "fuzzy"], boots: { style: "fuzzy" }, skirt: { len: "mini", color: "#7a3a2e", folds: 9 } },
-  violet_rose_streetwear: { top: ["#121014", "graphicRose", "#7a3fb4"], bottom: ["#8270d6", "cargo"], shoes: ["#7a3fb4"], boots: { style: "sneaker" } },
-  gold_trim_satin:     { top: ["#121014", "piping", "#c9a24a"], bottom: ["#c0a03a", "piping", "#c9a24a"], shoes: ["#121014", "fuzzy"], boots: { style: "fuzzy" } },
-  witch_moon:          { top: ["#110f14", "tattered", "#5d2a8f"], bottom: ["#121014"], shoes: ["#121014"], boots: { style: "knee" }, skirt: { len: "gown", color: "#121014", folds: 13, under: "#5d2a8f", ragged: true, pattern: "tattered", patternAlt: "#5d2a8f", laceTrim: "#3a2a4a" } },
-  vampire_gown:        { top: ["#7a0a14", "velvet"], bottom: ["#6a0f2a"], shoes: ["#b01a28"], boots: { style: "heel" }, skirt: { len: "gown", color: "#6a0f2a", folds: 12, trim: "#1a0b0e" }, collar: "#120a0c" },
-  // 2.4.49: a real one-piece — bottom is a swimsuit kind (hip coverage
-  // from the overlay), so the black suit covers the hips and the waist
-  // instead of bare skin; sarong is a sheer mid-thigh wrap, not a long
-  // opaque drape. Shoes stay the baked boots: a platform-sandal shape
-  // needs a new shoe model, which this build does not have.
-  goth_beach:          { top: ["#0d0c0f", "corset", "#0d0c0f"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "sandal" }, skirt: { len: "sarong", color: "#121014", folds: 10, sheer: 0.55 } },
-  ghost_hunter:        { top: ["#121014", "leather"], bottom: ["#5a6a3a", "cargo"], shoes: ["#121014"], boots: { style: "chunky" }, flashlight: true },
-  // ---- 2.4.49/2.4.53 reserved specs, cleaned out in 2.4.77 at Tony's
-  // word ("get rid of any of the old wardrobe that was problem"): the
-  // ones Tony's pictures filled (2.4.76 + 2.4.77) stay, recoloured to
-  // their pictures; the 23 that never got a picture and could not be
-  // picked were removed as dead weight. Every spec left in OUTFIT_3D
-  // is pickable in the catalogue. Suggestive, never explicit.)
-  mini_plaid_goth:     { top: ["#121014", "lace", "#3a3a42"], bottom: ["#2a2a30", "stripes", "#121014"], shoes: ["#121014"], boots: { style: "platform", color: "#121014", accent: "#c0c0c8" }, skirt: { len: "mini", color: "#1a1a20", folds: 10, pattern: "plaid", patternAlt: "#8a8a92" } }, // 2.4.77: Tony picture (black lace top + plaid mini) fills outfit28
-  mini_chain_goth:     { top: ["#121014", "corset", "#3a3a42"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "chunky", color: "#121014", accent: "#c0c0c8" }, skirt: { len: "mini", color: "#121014", folds: 8, chain: true } }, // 2.4.77: Tony picture (corset top + D-ring mini) fills outfit31
-bikini_black_lace: { bikini: true, top: ["#0d0c0f", "lace", "#3a3a42"], bottom: ["#0d0c0f", "swimsuit", "#3a3a42"], shoes: ["#121014"], boots: { style: "heel", color: "#0d0c0f", accent: "#3a3a42" } }, // 2.4.76: Tony picture (black lace crisscross set) fills outfit35
+  // 2.4.93 wardrobe reset: old catalogue recipes removed with the old
+  // wardrobe. Base look (lingerie_black_lace) kept — it is her base, not
+  // a catalogue pick. New app-only recipes below, one per catalogue entry.
   lingerie_black_lace: { top: ["#0d0c0f", "corset", "#0d0c0f"], bottom: ["#0d0c0f", "swimsuit", "#1a1512"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#0d0c0f", accent: "#8c1020" }, choker: true },
-  lingerie_crimson:    { top: ["#5e1224", "lace", "#c06080"], bottom: ["#5e1224", "swimsuit", "#c06080"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#5e1224", accent: "#c06080" } }, // 2.4.76: Tony picture (burgundy rose corset set) fills outfit38
-  shorts_denim_cutoff: { top: ["#e8e2d8", "graphicSkull", "#1a1518"], bottom: ["#3a4a6a", "shorts", "#c0c0c8"], shoes: ["#121014"], boots: { style: "platform", color: "#121014", accent: "#c0c0c8" } }, // 2.4.77: Tony picture (white skull tank + denim cutoffs) fills outfit40
-  top_crop_goth:       { top: ["#121014", "knit"], bottom: ["#3a3a40", "shorts", "#c0c0c8"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#121014", accent: "#c0c0c8" }, choker: true }, // 2.4.77: Tony picture (black tube top + faded shorts, lace stockings read via thigh-high boots) fills outfit43
-  top_offshoulder:     { top: ["#1a1518", "graphicSkull", "#c8b8a0"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "chunky" }, skirt: { len: "mini", color: "#121014", folds: 9 } }, // 2.4.77: Tony picture (off-shoulder band tee, cropped from his tops grid) fills outfit44
-  top_mesh_goth:       { top: ["#121014", "fishnet", "#3a3a42"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform", color: "#121014", accent: "#e8e0d8" }, skirt: { len: "mini", color: "#2a2a30", folds: 9, pattern: "plaid", patternAlt: "#121014" } }, // 2.4.77: Tony picture (sheer star top + plaid mini on mannequin) fills outfit45
-  dress_goth_mini:     { top: ["#6e1220", "corset", "#121014"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], boots: { style: "platform", color: "#4a0f18", accent: "#c0c0c8" }, skirt: { len: "mini", color: "#121014", folds: 10, trim: "#6e1220", laceTrim: "#3a3a42" }, choker: true }, // 2.4.77: Tony picture (burgundy brocade corset + black ruffle mini) fills outfit46
-  bedroom_plum_lace:   { top: ["#6e1a2e", "lace", "#f0e6da"], bottom: ["#6e1a2e", "shorts", "#f0e6da"], shoes: ["#121014"], boots: { style: "fuzzy", color: "#6e1a2e", accent: "#f0e6da" } }, // 2.4.76: Tony picture (burgundy/white lace bralette + shorts) fills outfit50
-  lingerie_black_sheer:{ top: ["#0d0c0f", "fishnet", "#3a3a42"], bottom: ["#0d0c0f", "swimsuit", "#3a3a42"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#0d0c0f", accent: "#c0c0c8" }, bellychain: true }, // 2.4.76: Tony picture (black lace harness ring set) fills outfit55; rings/straps read via bellychain + silver accents
-  // ---- 2.4.54 new (Tony-supplied pictures; catalogue entries in app.js
-  // OUTFITS as outfit60-74). The 35 specs from 2.4.49 (outfit25-47) and
-  // 2.4.53 (outfit48-59) are STILL code-ready and NOT pickable — none of
-  // this batch's usable pictures shows a bedroom slip, bikini, lingerie
-  // set, swim one-piece, or the specific minis/shorts/tops/dresses in
-  // those specs, so outfit25-59 stay RESERVED and empty. Do NOT reuse
-  // those slots for new specs. New specs below are built ONLY where the
-  // picture matches the spec (top, bottom, shoes, dress shape); flagged
-  // ones that could not be built faithfully were skipped, not faked —
-  // see BUILD_NOTE_2.4.54.md. Suggestive, never explicit.)
-  // Catalina (29): black crop top + long sheer black skirt + thigh
-  // straps. Long/maxi length renders faithfully: LEN.gown is floor
-  // length (used by the gowns) and sheer is an established skirt
-  // option (bedroom slips). Thigh straps + bare midriff + white/red
-  // boots do NOT render (no strap piece; top paints the whole torso;
-  // shoes are a single-colour repaint, white reads light grey).
-  catalina_goth:       { top: ["#0d0c0f", "velvet"], bottom: ["skin"], shoes: ["#d8d8d8"], boots: { style: "thighhigh" }, skirt: { len: "gown", color: "#0d0c0f", folds: 12, sheer: 0.55, trim: "#1a1512" }, choker: true },
-  // Yuna (20): lavender cardigan + black mini + black boots.
-  yuna_cardigan:       { top: ["#9a7fd0", "cardigan", "#121014"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 9 } },
-  // Ayaka Kurogami (19): black sleeveless top + black pleated mini,
-  // red trim + black boots.
-  ayaka_mini:          { top: ["#0d0c0f", "velvet"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#0d0c0f", folds: 10, pattern: "lace", patternAlt: "#1a1512", trim: "#8c1020", laceTrim: "#8c1020" } },
-  // Wednesday Addams flat lay: black pinstripe corset + white collar +
-  // black pleated mini skirt. The white collar DOES render (the collar
-  // piece, as on vampire_gown). Picture is the text-free window over
-  // the central costume; the platform shoes + left sleeve sit outside
-  // that window (text block overlaps them) — spec shoes stay plain
-  // black boots, as on most specs.
-  wednesday_addams:    { top: ["#0d0c0f", "corset", "#121014"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#121014", folds: 10, trim: "#1a1512" }, collar: "#e8e8e8" },
-  // Lil Peep hoodies (product shots, hoodie only): hoodie top speccs
-  // exactly like outfit04 dark_hoodie — knit top + pants bottom +
-  // shoes. Prints are not renderable on the 3D figure (same as the
-  // existing hoodies); the picture carries the print.
-  lil_peep_hoodie_pink:{ top: ["#e6a8c8", "graphicWings", "#121014"], bottom: ["#121014"], shoes: ["#121014"], boots: { style: "sneaker" } },
-  lil_peep_hoodie_black:{ top: ["#141216", "graphicRose", "#e6a8c8"], bottom: ["#121014"], shoes: ["#121014"], boots: { style: "sneaker" } },
-  lil_peep_hoodie_wings:{ top: ["#141216", "graphicWings", "#e8e8e8"], bottom: ["#121014"], shoes: ["#121014"], boots: { style: "sneaker" } },
-  // Nu-Goth lineup figures 1, 2, 6, 7 (figure 5 skipped — the
-  // "Nu-Goth" text runs across her plaid skirt, no clean window).
-  // f1: black ruffle mini dress + cardigan + black thigh-highs.
-  nugoth_f1_ruffle_mini:{ top: ["#121014", "cardigan", "#121014"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#121014", folds: 10 }, choker: true },
-  // f2: black band tee + black shorts. Fishnet thigh-highs cannot
-  // render together with shorts (one bottom kind only); shorts are
-  // the bottom garment, so they win.
-  nugoth_f2_band_tee:  { top: ["#121014", "graphicSkull", "#d8d8d8"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "sneaker" } },
-  // f6: WITCHCRAFT tee + black shorts + fishnets. Same 3D spec as f2
-  // (tee prints are not renderable); the pictures differ.
-  nugoth_f6_witchcraft_tee:{ top: ["#121014", "graphicMoon", "#bfc6d8"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "sneaker" } },
-  // f7: black lace corset + ruffle mini + fishnet thigh-highs
-  // (thighhigh kind is solid black — the fishnet weave itself does
-  // not render on legs).
-  nugoth_f7_lace_corset:{ top: ["#0d0c0f", "corset", "#0d0c0f"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#0d0c0f", folds: 10, pattern: "lace", patternAlt: "#1a1512", laceTrim: "#1a1512" }, choker: true },
-  // Gothic Bottom Wear grid skirts (waist-down panels; top is the
-  // black crop/velvet from the grid's black crop tops). Pants panels
-  // are reference-only — no new pants specs.
-  // Ruched Maxi Skirt: black ruched floor-length skirt (gown length).
-  skirt_ruched_maxi:   { top: ["#0d0c0f", "velvet"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "chunky" }, skirt: { len: "gown", color: "#0d0c0f", folds: 12 } },
-  // Layered Tulle Skirt: black tiered tulle — opaque tiers end at the
-  // knee, sheer tulle continues to mid-calf; knee is the closest
-  // available length below gown, sheer carries the tulle read.
-  skirt_layered_tulle: { top: ["#0d0c0f", "velvet"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "knee" }, skirt: { len: "knee", color: "#0d0c0f", folds: 12, sheer: 0.4 } },
-  // Wrap Skirt: black wrap maxi with slit + fishnet underlayer — the
-  // slit and fishnet do not render (slit exists only on sarong);
-  // the floor-length wrap silhouette does.
-  skirt_wrap:          { top: ["#0d0c0f", "velvet"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "chunky" }, skirt: { len: "gown", color: "#0d0c0f", folds: 10 } },
-  // Asymmetrical Skirt Pants: black layered skirt over black pants.
-  // Asymmetry does not render (skirts are symmetric); a knee skirt
-  // over a black pants bottom carries the layered look.
-  skirt_asym_pants:    { top: ["#0d0c0f", "velvet"], bottom: ["#121014"], shoes: ["#121014"], boots: { style: "chunky" }, skirt: { len: "knee", color: "#121014", folds: 8 } },
-  // v2.4.56 — Tony's second picture batch (Dec 7 ~23:45 EST), 8 new
-  // specs only (outfit75-82). outfit25-59 stay RESERVED and empty: 0
-  // of the 35 got a picture from this batch either — no slip,
-  // lingerie, bikini, or swim one-piece in it. See BUILD_NOTE_2.4.56.md.
-  // Leather jacket (seated 3/4 shot): black leather moto jacket,
-  // zipped over a black crop, black shorts + fishnet thigh-highs.
-  // Fishnets cannot render with shorts (one bottom kind only);
-  // shorts are the bottom garment, so they win. Boots are not visible
-  // in the seated shot — plain black boots. Studded choker renders.
-  leather_jacket_shorts:{ top: ["#121014", "leather"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "chunky" }, choker: true },
-  // Jack Skellington: pinstripe crop with the Jack face + black
-  // ruffle mini + striped thigh-highs + platform boots. The face
-  // print does not render (knit is a flat colour); the stripes kind
-  // carries the striped thigh-highs. The source carries a very faint
-  // diagonal stock watermark across the middle — it survives the
-  // crop because it spans the whole figure.
-  jack_skellington:    { top: ["#121014", "graphicSkull", "#e8e8e8"], bottom: ["#e8e8e8", "stripes", "#121014"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 10 } },
-  // Brocade corset (left panel only — right side is detail crops):
-  // black/silver brocade corset + red ruffle mini + lace thigh-highs
-  // + platform boots. Brocade does not render (corset is solid +
-  // lacing); lace weave does not render (thighhigh is solid black).
-  brocade_corset_red:  { top: ["#0d0c0f", "corset", "#121014"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#8c1020", folds: 10 } },
-  // Purple skull crop + purple plaid pleated mini + fishnet
-  // thigh-highs. Skull print does not render; plaid renders on the
-  // skirt (pattern plaid); fishnet weave does not render.
-  purple_skull_plaid: { top: ["#121014", "graphicSkull", "#a678e0"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#5b2a86", folds: 9, pattern: "plaid", patternAlt: "#121014" } },
-  // Sally patchwork: cream/black patchwork off-shoulder crop +
-  // patchwork shorts + striped socks. Patchwork does not render
-  // (single cream); striped socks lose to shorts (one bottom kind);
-  // shoes are not visible (seated) — plain black boots. The crop
-  // cuts the "4/6" carousel badge and the "Lala" signature at the
-  // right edge, and with them her left hand and the tip of her
-  // left foot.
-  sally_patchwork:     { top: ["#d8cbb0", "graphicStar", "#7a1620"], bottom: ["#d8cbb0", "shorts", "#121014"], shoes: ["#121014"], boots: { style: "chunky" } },
-  // Misfits skull tee + grey plaid mini + striped knee socks + black
-  // boots. Tee print does not render; stripes kind renders
-  // thigh-high (the socks are knee-high — closest available).
-  misfits_plaid:       { top: ["#121014", "graphicSkull", "#e8e8e8"], bottom: ["#e8e8e8", "stripes", "#121014"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#6a6a72", folds: 9, pattern: "plaid", patternAlt: "#121014" } },
-  // Puppy paw set (left panel only): white paw-print crop + black
-  // pleated mini + black/white varsity jacket + platform sneakers.
-  // The jacket cannot render as a separate piece — the top is the
-  // white crop (her torso shows the crop; the jacket is worn open
-  // off-shoulder) and the picture carries the jacket and the paw
-  // prints. Sneakers read as plain black boots (single-colour
-  // repaint).
-  puppy_paw:           { top: ["#e8e2d8", "graphicPaw", "#121014"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "sneaker" }, skirt: { len: "mini", color: "#121014", folds: 9 } },
-  // Red/black corset mannequin (product shot): red off-shoulder
-  // corset top with black lace-up panel + red plaid asymmetrical
-  // mini + fishnets + striped leg warmers + platform shoes.
-  // Asymmetry does not render; fishnet weave does not render;
-  // leg warmers do not render.
-  red_corset_plaid:    { top: ["#7a0f1e", "corset", "#121014"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], boots: { style: "thighhigh" }, skirt: { len: "mini", color: "#8c1020", folds: 10, pattern: "plaid", patternAlt: "#121014" } },
-  // v2.4.56 batch 2 — Tony's 10-image drop (first half of "20 more"),
-  // 6 new specs only (outfit83-88). Still 0 of the 35: the flat-lay
-  // star-chain halter + thong matches no revealing-top / shorts spec
-  // (no chain-halter top kind; thong is not a spec bottom), and the
-  // black bra / lace bra / lace panty panels match no lingerie spec
-  // (a bra is not a corset / lace / satin top). See BUILD_NOTE_2.4.56.md.
-  // Burgundy faux-fur cropped jacket + navy pleated mini + burgundy
-  // knee boots (mannequin flat-lay, left panel). No fur kind — velvet
-  // in burgundy carries the plush cropped jacket; the fur texture
-  // itself does not render.
-  burgundy_fur_mini:   { top: ["#7a1620", "velvet"], bottom: ["skin"], shoes: ["#7a1620"], boots: { style: "knee", color: "#7a1620", accent: "#3a0a12" }, skirt: { len: "mini", color: "#1a2440", folds: 9 } },
-  // Black shearling jacket + white turtleneck crop + black pleated
-  // skirt with white ruffle hem (flat-lay, main outfit only). The
-  // jacket cannot render as a separate piece — the top is the white
-  // knit crop (her torso shows the crop; the jacket is worn open)
-  // and the picture carries the jacket. The white hem reads as skirt
-  // trim.
-  shearling_turtleneck:{ top: ["#e8e2d8", "knit"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 10, trim: "#e8e2d8" } },
-  // Burgundy lace halter mini dress with a long lace train/sash
-  // (flat-lay, dress panel only). Lace renders on the top and on the
-  // skirt (pattern lace). The train/sash does not render.
-  burgundy_lace_halter:{ top: ["#7a1620", "lace", "#121014"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#7a1620", folds: 9, pattern: "lace", patternAlt: "#121014", laceTrim: "#121014" } },
-  // "Two Fold Dress" (product sheet, main dress panel only): black
-  // halter top with ring detail + tiered black ruffle skirt. The
-  // ring, criss-cross straps, and chain belt do not render.
-  two_fold_dress:      { top: ["#121014", "velvet"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 12 } },
-  // Black halter sheer ruffle mini dress (mannequin, whole image).
-  // The bare midriff / open sides do not render (the top paints the
-  // whole torso); sheer carries the ruffle read.
-  black_halter_ruffle: { top: ["#121014", "velvet"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 12, sheer: 0.4 } },
-  // Oversized brown off-shoulder knit sweater dress + thigh-high
-  // brown boots (AI-art adult woman). Same pattern as cozy_knit /
-  // oxblood_knit: knit top + mini skirt in the same brown carry the
-  // sweater dress; boots are a single-colour repaint.
-  brown_knit_sweater_dress:{ top: ["#6b543a", "knit"], bottom: ["skin"], shoes: ["#6b543a"], boots: { style: "thighhigh", color: "#6b543a", accent: "#3a2a1a" }, skirt: { len: "mini", color: "#6b543a", folds: 8 } },
-  // ---- 2.4.76 new (Tony's product/mannequin pictures, outfit89-97).
-  // Five reserved specs were filled by matching pictures (outfit35
-  // bikini_black_lace, outfit37 lingerie_black_lace — spec untouched,
-  // it is her base look — outfit38 lingerie_crimson, outfit50
-  // bedroom_plum_lace, outfit55 lingerie_black_sheer); 30 of the 35
-  // remain unpickable. These nine matched no reserved spec, so they
-  // are new outfits. Colours/lace/graphics follow each picture;
-  // garter straps, bows and rings that have no 3D piece are carried
-  // by the picture and the closest accent, never faked as geometry.
-  // Tony's rule for this drop: any picture with a person in it —
-  // real or AI-generated, anyone who is not Aimmianna — is removed
-  // entirely, no spec built from it. Only product/mannequin shots.
-  pink_mint_lace:      { top: ["#f7a8c4", "lace", "#7fd8c8"], bottom: ["#f78fb8", "swimsuit", "#7fd8c8"], shoes: ["#f78fb8"], boots: { style: "heel", color: "#f78fb8", accent: "#7fd8c8" } },
-  black_red_floral_corset:{ top: ["#1a1216", "roses", "#b01a30"], bottom: ["#1a1216", "swimsuit", "#b01a30"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#121014", accent: "#b01a30" } },
-  pink_butterfly_lace: { top: ["#f2e8e4", "butterfly", "#e87aa0"], bottom: ["#f2e8e4", "swimsuit", "#1a1518"], shoes: ["#121014"], boots: { style: "heel", color: "#1a1518", accent: "#e87aa0" } },
-  black_white_floral_lace:{ top: ["#efe6da", "lace", "#1a1518"], bottom: ["#efe6da", "swimsuit", "#1a1518"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#1a1518", accent: "#efe6da" } },
-  black_patent_waspie:{ top: ["#121014", "lace", "#3a3a42"], bottom: ["#121014", "swimsuit", "#3a3a42"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#0d0c0f", accent: "#c9a24a" }, skirt: { len: "mini", color: "#121014", folds: 10, sheer: 0.45, pattern: "lace", patternAlt: "#3a3a42", laceTrim: "#3a3a42" } },
-  mint_sheer_bow:      { top: ["#bfe8e2", "bows", "#f06aa8"], bottom: ["#bfe8e2", "swimsuit", "#f06aa8"], shoes: ["#bfe8e2"], boots: { style: "heel", color: "#9fd8d2", accent: "#f06aa8" } },
-  black_floral_sheer:  { top: ["#1a1518", "roses", "#4a3a42"], bottom: ["#1a1518", "swimsuit", "#4a3a42"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#121014", accent: "#4a3a42" } },
-  black_floral_pearl:  { top: ["#1a1518", "roses", "#5a4a52"], bottom: ["#1a1518", "swimsuit", "#e8e0d8"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#121014", accent: "#e8e0d8" }, choker: true },
-  halloween_halter_shorts:{ top: ["#e86a10", "check", "#1a1518"], bottom: ["#1a1518", "shorts", "#e86a10"], shoes: ["#121014"], boots: { style: "chunky", color: "#121014", accent: "#e86a10" } },
-  // ---- 2.4.77 new: Tony's saved outfit pictures (flat-lay / collage /
-  // mannequin shots, nobody wearing them). Wardrobe rule: pick the
-  // picture, she looks like that picture. One bottom kind only, so
-  // stockings/tights in a picture with shorts are carried by the
-  // picture and the boots. See BUILD_NOTE_2.4.77.md.
-  striped_hoodie_shorts:{ top: ["#3a3a40", "stripes", "#121014"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "platform", color: "#121014", accent: "#c0c0c8" } },
-  ripped_tights_band_tee:{ top: ["#121014", "graphicSkull", "#8c1020"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "chunky", color: "#121014", accent: "#c0c0c8" }, choker: true },
-  skull_cami_red:      { top: ["#121014", "graphicSkull", "#c01a28"], bottom: ["#121014", "shorts", "#c01a28"], shoes: ["#121014"], boots: { style: "chunky" } },
-  wings_lace_cami:     { top: ["#2a2a30", "graphicWings", "#d8d8de"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 9, laceTrim: "#3a3a42" } },
-  cross_wings_cami:    { top: ["#121014", "graphicWings", "#c8b8a8"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 9, laceTrim: "#3a3a42" } },
-  red_skull_tank:      { top: ["#8c1420", "graphicSkull", "#121014"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "chunky" } },
-  pentagram_stripe_cami:{ top: ["#7a1620", "stripes", "#121014"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 9 } },
-  paisley_cami_mini:   { top: ["#121014", "roses", "#8a8a92"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "knee", color: "#121014", accent: "#c0c0c8" }, skirt: { len: "mini", color: "#121014", folds: 8, pattern: "studs" } },
-  distressed_sweater_cargo:{ top: ["#1a1518", "tattered", "#5a5a62"], bottom: ["#1a1a20", "cargo"], shoes: ["#121014"], boots: { style: "platform", color: "#121014", accent: "#c0c0c8" } },
-  white_tank_laceup_shorts:{ top: ["#e8e4dc", "graphicSkull", "#5a5a62"], bottom: ["#121014", "shorts", "#c0c0c8"], shoes: ["#121014"], boots: { style: "knee", color: "#121014", accent: "#c0c0c8" } },
-  graphic_tee_laceup_shorts:{ top: ["#121014", "graphicSkull", "#8a8a92"], bottom: ["#121014", "shorts", "#c0c0c8"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#121014", accent: "#3a3a42" }, choker: true },
-  burgundy_corset_shredded:{ top: ["#6e1220", "corset", "#121014"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform", color: "#4a0f18", accent: "#121014" }, skirt: { len: "mini", color: "#1a1216", folds: 10, ragged: true, pattern: "tattered", patternAlt: "#7a1620" } },
-  band_tee_ripped_jeans:{ top: ["#1a1518", "graphicWings", "#c8a878"], bottom: ["#1a1a20", "ripped"], shoes: ["#121014"], boots: { style: "chunky", color: "#121014", accent: "#c0c0c8" } },
-  spiderweb_skull_mini:{ top: ["#121014", "velvet"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#6a6a72", folds: 8, pattern: "lace", patternAlt: "#d8d8de" }, bellychain: true },
-  plaid_skirt_ripped_jeans:{ top: ["#121014", "graphicSkull", "#c01a28"], bottom: ["#1a1a20", "ripped"], shoes: ["#121014"], boots: { style: "chunky" }, skirt: { len: "mini", color: "#7a1620", folds: 9, pattern: "plaid", patternAlt: "#121012" } },
-  distressed_knit_mini:{ top: ["#121014", "tattered", "#5a5a62"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "chunky", color: "#121014", accent: "#c0c0c8" }, skirt: { len: "mini", color: "#121014", folds: 12 } },
-  smiley_shorts_set:   { top: ["#121014", "velvet"], bottom: ["#3a3a40", "shorts", "#e8c832"], shoes: ["#121014"], boots: { style: "sneaker", color: "#121014", accent: "#e8e8e8" } },
-  gray_knit_crop_shorts:{ top: ["#4a4a52", "knit"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "platform", color: "#121014", accent: "#c0c0c8" } },
-  // ---- 2.4.78 new: Tony's swim/outfit pictures (flat-lay / product
-  // shots, nobody modeling; outfit116-139). One picture dropped
-  // entirely (corkboard gold-stud bikini — pinned photo of a person
-  // overlapping the top, could not be cropped out). Sandals follow
-  // the swim pictures; cover-up shirt reads via the sheer sarong
-  // wrap; lace/net/ring/chain details ride the picture + closest
-  // accent, never faked as geometry.
-  blush_net_onepiece: { top: ["#e6c4bc", "fishnet", "#f2ddd6"], bottom: ["#e6c4bc", "swimsuit", "#f2ddd6"], shoes: ["#e6c4bc"], boots: { style: "sandal", color: "#e6c4bc", accent: "#f2ddd6" } },
-orange_purple_bikini: { bikini: true, top: ["#f06414", "piping", "#5a1a6e"], bottom: ["#f06414", "swimsuit", "#5a1a6e"], shoes: ["#f06414"], boots: { style: "sandal", color: "#f06414", accent: "#5a1a6e" } },
-red_leopard_ring_bikini: { bikini: true, top: ["#8a5a3a", "roses", "#2a1a12"], bottom: ["#c40f24", "swimsuit", "#c9a24a"], shoes: ["#c40f24"], boots: { style: "sandal", color: "#c40f24", accent: "#c9a24a" }, bellychain: true },
-black_lace_floral_bikini: { bikini: true, top: ["#0d0c0f", "lace", "#c8a88e"], bottom: ["#0d0c0f", "swimsuit", "#c8a88e"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#c9a24a" } },
-black_moon_constellation_bikini: { bikini: true, top: ["#0d0c0f", "moons", "#c9a24a"], bottom: ["#0d0c0f", "swimsuit", "#c9a24a"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#c9a24a" }, bellychain: true },
-  black_wrap_halter_shorts: { top: ["#121014", "velvet"], bottom: ["#1a1a20", "shorts", "#3a3a42"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#3a3a42" } },
-teal_crochet_bikini_shorts: { bikini: true, top: ["#1e5a5e", "knit"], bottom: ["#4a6a96", "shorts", "#c8b8a0"], shoes: ["#c8a878"], boots: { style: "sandal", color: "#c8a878", accent: "#1e5a5e" } },
-black_pink_layered_bikini: { bikini: true, top: ["#e8a8c0", "piping", "#121014"], bottom: ["#121014", "swimsuit", "#e8a8c0"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#e8a8c0" } },
-  neon_green_coverup: { top: ["#3ee63e", "satin"], bottom: ["#3ee63e", "swimsuit", "#e8e8e8"], shoes: ["#e8e8e8"], boots: { style: "sandal", color: "#e8e8e8", accent: "#3ee63e" }, skirt: { len: "sarong", color: "#f0f0ea", folds: 10, sheer: 0.55 } },
-red_lace_ruffle_bikini: { bikini: true, top: ["#a81226", "lace", "#5e0a16"], bottom: ["#a81226", "swimsuit", "#5e0a16"], shoes: ["#a81226"], boots: { style: "sandal", color: "#a81226", accent: "#e8c8c8" }, skirt: { len: "mini", color: "#a81226", folds: 10, pattern: "lace", patternAlt: "#5e0a16", laceTrim: "#5e0a16" } },
-pink_bandeau_bikini: { bikini: "bandeau", top: ["#e0146e", "satin"], bottom: ["#e0146e", "swimsuit", "#f2a8c8"], shoes: ["#e0146e"], boots: { style: "sandal", color: "#e0146e", accent: "#f2a8c8" } },
-red_scoop_bikini: { bikini: true, top: ["#d8142e", "satin"], bottom: ["#d8142e", "swimsuit", "#f2a8a8"], shoes: ["#d8142e"], boots: { style: "sandal", color: "#d8142e", accent: "#f2a8a8" } },
-lime_green_bikini: { bikini: true, top: ["#8ee63e", "satin"], bottom: ["#8ee63e", "swimsuit", "#e8f2c8"], shoes: ["#8ee63e"], boots: { style: "sandal", color: "#8ee63e", accent: "#e8f2c8" } },
-gold_triangle_bikini: { bikini: true, top: ["#d8a812", "satin"], bottom: ["#121014", "swimsuit", "#d8a812"], shoes: ["#d8a812"], boots: { style: "sandal", color: "#d8a812", accent: "#121014" } },
-black_shell_charm_bikini: { bikini: true, top: ["#12101a", "satin"], bottom: ["#12101a", "swimsuit", "#c9a24a"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#c9a24a" }, bellychain: true },
-black_white_trim_bikini: { bikini: true, top: ["#0d0c0f", "piping", "#e8e8e8"], bottom: ["#0d0c0f", "swimsuit", "#e8e8e8"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#e8e8e8" } },
-black_gold_rose_bikini: { bikini: true, top: ["#0d0c0f", "satin"], bottom: ["#0d0c0f", "swimsuit", "#c9a24a"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#c9a24a" }, bellychain: true },
-hot_pink_triangle_bikini: { bikini: true, top: ["#e60a5e", "satin"], bottom: ["#e60a5e", "swimsuit", "#f2a8c8"], shoes: ["#e60a5e"], boots: { style: "sandal", color: "#e60a5e", accent: "#c9a24a" } },
-black_lace_skirt_bikini: { bikini: true, top: ["#0d0c0f", "lace", "#a87e66"], bottom: ["#0d0c0f", "swimsuit", "#a87e66"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#3a3a42" }, skirt: { len: "mini", color: "#0d0c0f", folds: 10, pattern: "lace", patternAlt: "#1a1512", laceTrim: "#1a1512" } },
-black_lace_tie_bikini: { bikini: true, top: ["#0d0c0f", "lace", "#8a7a66"], bottom: ["#0d0c0f", "swimsuit", "#8a7a66"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#c9a24a" } },
-cream_blue_floral_bikini_shorts: { bikini: true, top: ["#f0e8da", "roses", "#7a9ac8"], bottom: ["#f4f0e8", "shorts", "#d8cfc0"], shoes: ["#d8b878"], boots: { style: "sandal", color: "#d8b878", accent: "#7a9ac8" } },
-black_lace_sand_bikini: { bikini: true, top: ["#0d0c0f", "lace", "#c8a88e"], bottom: ["#0d0c0f", "swimsuit", "#c8a88e"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#e85a6e" } },
-navy_lace_ruffle_bikini: { bikini: true, top: ["#16264e", "lace", "#7a9ac8"], bottom: ["#16264e", "swimsuit", "#7a9ac8"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#7a9ac8" }, skirt: { len: "mini", color: "#16264e", folds: 10, pattern: "lace", patternAlt: "#0e1830", laceTrim: "#0e1830" } },
-black_string_platform_bikini: { bikini: true, top: ["#0d0c0f", "satin"], bottom: ["#0d0c0f", "swimsuit", "#3a3a42"], shoes: ["#0d0c0f"], boots: { style: "platform", color: "#0d0c0f", accent: "#c0c0c8" } },
-  // ---- 2.4.78 continued: 29 more unique pictures -> 68 outfits
-  // (outfit140-207). Colours/patterns/shoes follow each
-  // picture; hats, bags, jewellery and skateboard ride the picture.
-deep_red_triangle_bikini: { bikini: true, top: ["#7a0f1e", "satin"], bottom: ["#7a0f1e", "swimsuit", "#a81226"], shoes: ["#7a0f1e"], boots: { style: "sandal", color: "#7a0f1e", accent: "#a81226" } },
-leaf_print_bandeau_bikini: { bikini: "bandeau", top: ["#f2e2c8", "roses", "#e87a1e"], bottom: ["#f2e2c8", "swimsuit", "#e87a1e"], shoes: ["#e87a1e"], boots: { style: "sandal", color: "#e87a1e", accent: "#f2e2c8" } },
-leaf_print_bow_bikini: { bikini: true, top: ["#f2e2c8", "roses", "#e87a1e"], bottom: ["#f2e2c8", "swimsuit", "#e87a1e"], shoes: ["#e87a1e"], boots: { style: "sandal", color: "#e87a1e", accent: "#f2e2c8" }, bellychain: true },
-tan_triangle_bikini: { bikini: true, top: ["#a87e5a", "satin"], bottom: ["#a87e5a", "swimsuit", "#c8a878"], shoes: ["#a87e5a"], boots: { style: "sandal", color: "#a87e5a", accent: "#c8a878" } },
-black_bikini_white_bg: { bikini: true, top: ["#121014", "satin"], bottom: ["#121014", "swimsuit", "#3a3a42"], shoes: ["#121014"], boots: { style: "sandal", color: "#121014", accent: "#3a3a42" } },
-grey_glitter_bikini: { bikini: true, top: ["#6a6a72", "sequin", "#d8d8de"], bottom: ["#6a6a72", "swimsuit", "#d8d8de"], shoes: ["#6a6a72"], boots: { style: "sandal", color: "#6a6a72", accent: "#d8d8de" } },
-lime_pool_bikini: { bikini: true, top: ["#8ee63e", "satin"], bottom: ["#8ee63e", "swimsuit", "#f2e2c8"], shoes: ["#e8e8e8"], boots: { style: "sandal", color: "#e8e8e8", accent: "#8ee63e" } },
-  striped_offshoulder_top: { top: ["#3a3a40", "stripes", "#121014"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "chunky" } },
-  skeleton_hoodie_top: { top: ["#121014", "graphicSkull", "#d8d8de"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "chunky" } },
-  grey_star_tee: { top: ["#6a6a72", "graphicStar", "#121014"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "sneaker", color: "#121014", accent: "#e8e8e8" } },
-  skull_crossbones_tank: { top: ["#121014", "graphicSkull", "#c8b8a8"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "chunky" } },
-  studded_shorts_belts: { top: ["#121014", "graphicSkull", "#8a8a92"], bottom: ["#121014", "shorts", "#c0c0c8"], shoes: ["#121014"], boots: { style: "fuzzy", color: "#121014", accent: "#3a3a42" }, choker: true },
-  cross_graphic_tank: { top: ["#e8e4dc", "graphicWings", "#121014"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "platform" } },
-  pink_graphic_tee: { top: ["#e8a8c0", "graphicWings", "#7a1620"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "sneaker", color: "#121014", accent: "#e8a8c0" } },
-  blue_graphic_tee: { top: ["#1e6aa8", "graphicWings", "#121014"], bottom: ["#121014", "shorts", "#c0c0c8"], shoes: ["#121014"], boots: { style: "sneaker", color: "#121014", accent: "#e8e8e8" } },
-  rotten_black_dress: { top: ["#121014", "corset", "#c0c0c8"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 9 } },
-  leopard_lace_cami: { top: ["#8a5a3a", "roses", "#121014"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 9, laceTrim: "#3a3a42" } },
-  skull_studded_top: { top: ["#121014", "graphicSkull", "#c0c0c8"], bottom: ["#121014", "shorts", "#c0c0c8"], shoes: ["#121014"], boots: { style: "chunky" }, choker: true },
-  grey_graphic_tank: { top: ["#6a6a72", "graphicSkull", "#121014"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "chunky" } },
-  spiral_striped_sweater: { top: ["#e8e8e8", "stripes", "#121014"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 10 } },
-  grey_zip_hoodie: { top: ["#6a6a72", "knit"], bottom: ["#1a1a20", "cargo"], shoes: ["#121014"], boots: { style: "chunky" } },
-  ruffle_skirt_legwarmers: { top: ["#121014", "velvet"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 12 } },
-  star_tee_cargo: { top: ["#121014", "graphicStar", "#e8e8e8"], bottom: ["#2a2a30", "cargo"], shoes: ["#121014"], boots: { style: "chunky" } },
-  burgundy_cami_star_cargos: { top: ["#6e1220", "lace", "#121014"], bottom: ["#1a1518", "cargo"], shoes: ["#4a0f18"], boots: { style: "chunky", color: "#4a0f18", accent: "#121014" }, choker: true },
-  ghost_heart_crop_wide: { top: ["#121014", "graphicRose", "#8c1020"], bottom: ["#121014", "cargo"], shoes: ["#121014"], boots: { style: "platform" } },
-  ghost_stripe_sweater_skirt: { top: ["#7a1620", "stripes", "#121014"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], boots: { style: "knee", color: "#121014", accent: "#c0c0c8" }, skirt: { len: "mini", color: "#121014", folds: 9 } },
-  ghost_burgundy_cami_wide: { top: ["#6e1220", "lace", "#121014"], bottom: ["#121014", "cargo"], shoes: ["#121014"], boots: { style: "platform" }, bellychain: true },
-  ghost_zip_plaid_skirt: { top: ["#121014", "leather"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#121014", accent: "#7a1620" }, skirt: { len: "mini", color: "#7a1620", folds: 9, pattern: "plaid", patternAlt: "#121012" } },
-  ghost_white_shirt_wide: { top: ["#e8e4dc", "cardigan", "#121014"], bottom: ["#121014", "cargo"], shoes: ["#121014"], boots: { style: "platform" } },
-  ghost_corset_layered_skirt: { top: ["#121014", "corset", "#3a3a42"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "knee", color: "#121014", accent: "#c0c0c8" }, skirt: { len: "knee", color: "#1a2440", folds: 11, sheer: 0.35 } },
-  ghost_cutout_cargo: { top: ["#121014", "fishnet", "#3a3a42"], bottom: ["#4a4a3a", "cargo"], shoes: ["#121014"], boots: { style: "chunky" } },
-  ghost_sheer_corset_wide: { top: ["#121014", "lace", "#3a3a42"], bottom: ["#121014", "cargo"], shoes: ["#121014"], boots: { style: "platform" }, bellychain: true },
-  lace_vest_corset: { top: ["#121014", "corset", "#3a3a42"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 9 } },
-  ruffle_blouse_corset: { top: ["#121014", "corset", "#3a3a42"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 9 } },
-  halter_lace_corset: { top: ["#121014", "corset", "#3a3a42"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 9 } },
-  buckle_corset_top: { top: ["#121014", "corset", "#3a3a42"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 9 } },
-  striped_halter_corset: { top: ["#3a3a40", "stripes", "#121014"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "platform" } },
-  bow_corset_top: { top: ["#121014", "corset", "#3a3a42"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 9 } },
-  cross_halter_chain_shorts: { top: ["#121014", "graphicWings", "#e8e8e8"], bottom: ["#2a2a30", "shorts", "#c0c0c8"], shoes: ["#121014"], boots: { style: "sneaker", color: "#121014", accent: "#e8e8e8" }, bellychain: true },
-  cross_baggy_pants: { top: ["#121014", "velvet"], bottom: ["#4a4a42", "cargo"], shoes: ["#121014"], boots: { style: "chunky" } },
-  graphic_tee_baggy_jeans: { top: ["#121014", "graphicSkull", "#c8b8a8"], bottom: ["#2a2a30", "ripped"], shoes: ["#121014"], boots: { style: "chunky" } },
-  corset_top_jeans: { top: ["#121014", "corset", "#3a3a42"], bottom: ["#1a2440", "ripped"], shoes: ["#121014"], boots: { style: "chunky" } },
-  leopard_cami_mannequin: { top: ["#8a5a3a", "roses", "#121014"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "knee", color: "#121014", accent: "#c0c0c8" }, skirt: { len: "mini", color: "#121014", folds: 9 } },
-  band_tee_plaid_mini: { top: ["#121014", "graphicSkull", "#8c1020"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#7a1620", folds: 9, pattern: "plaid", patternAlt: "#121012" } },
-  skeleton_top_plaid: { top: ["#121014", "graphicSkull", "#d8d8de"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#4a0f18", folds: 9, pattern: "plaid", patternAlt: "#121012" } },
-  bondage_pants_tee: { top: ["#121014", "graphicWings", "#8c1020"], bottom: ["#121014", "cargo"], shoes: ["#121014"], boots: { style: "chunky" } },
-  platform_boots_lace: { top: ["#121014", "lace", "#3a3a42"], bottom: ["skin", "thighhigh", "#121014"], shoes: ["#121014"], boots: { style: "platform", color: "#121014", accent: "#c0c0c8" }, skirt: { len: "mini", color: "#121014", folds: 9 } },
-  eye_sweater_jeans: { top: ["#121014", "graphicMoon", "#d8d8de"], bottom: ["#1a1a20", "ripped"], shoes: ["#121014"], boots: { style: "chunky" } },
-  skeleton_sweater_set: { top: ["#121014", "graphicSkull", "#d8d8de"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "knee", color: "#121014", accent: "#c0c0c8" }, skirt: { len: "mini", color: "#121014", folds: 9 } },
-  striped_sweater_dress: { top: ["#6a6a72", "stripes", "#121014"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#3a3a40", folds: 9, pattern: "stripes", patternAlt: "#121014" } },
-  black_bell_dress: { top: ["#121014", "velvet"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#121014", folds: 11 } },
-  cross_sweatshirt_set: { top: ["#121014", "graphicWings", "#e8e8e8"], bottom: ["#121014", "shorts", "#c0c0c8"], shoes: ["#121014"], boots: { style: "knee", color: "#121014", accent: "#c0c0c8" } },
-  plum_corset_pleated_skirt: { top: ["#4a1a2e", "corset", "#121014"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform" }, skirt: { len: "mini", color: "#1a1a20", folds: 12 } },
-  graphic_tee_ripped_wide: { top: ["#121014", "graphicSkull", "#e8e8e8"], bottom: ["#121014", "ripped"], shoes: ["#121014"], boots: { style: "chunky", color: "#121014", accent: "#c0c0c8" }, choker: true },
-  guns_graphic_tee: { top: ["#121014", "graphicSkull", "#c8a878"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "chunky" } },
-  go_ahead_skull_tank: { top: ["#121014", "graphicSkull", "#e8e8e8"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "chunky" } },
-  zebra_graphic_tee: { top: ["#121014", "graphicWings", "#c01a28"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "sneaker", color: "#121014", accent: "#e8e8e8" } },
-  blood_graphic_tank: { top: ["#121014", "graphicRose", "#a81226"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "chunky" } },
-  grey_tube_studded_skirt: { top: ["#4a4a52", "graphicSkull", "#121014"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform", color: "#121014", accent: "#c0c0c8" }, skirt: { len: "mini", color: "#1a1a20", folds: 8, pattern: "studs" } },
-  hoodie_studded_corset: { top: ["#121014", "corset", "#c0c0c8"], bottom: ["#1a1a20", "shorts", "#c0c0c8"], shoes: ["#121014"], boots: { style: "sneaker", color: "#121014", accent: "#e8e8e8" } },
-  offshoulder_ripped_fishnet: { top: ["#121014", "velvet"], bottom: ["#121014", "ripped"], shoes: ["#121014"], boots: { style: "sneaker", color: "#121014", accent: "#e8e8e8" } },
-  alchemy_tee_denim_shorts: { top: ["#4a4a52", "graphicSkull", "#a81226"], bottom: ["#3a4a6a", "shorts", "#c8b8a0"], shoes: ["#121014"], boots: { style: "thighhigh", color: "#121014", accent: "#3a3a42" } },
-  mesh_crop_cross_skirt: { top: ["#121014", "fishnet", "#3a3a42"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform", color: "#121014", accent: "#c0c0c8" }, skirt: { len: "mini", color: "#121014", folds: 12 }, bellychain: true },
-  burgundy_corset_ruffle_skirt: { top: ["#6e1220", "corset", "#121014"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform", color: "#121014", accent: "#6e1220" }, skirt: { len: "mini", color: "#2a0f16", folds: 12, pattern: "lace", patternAlt: "#6e1220", laceTrim: "#6e1220" } },
-  lace_cami_bullet_shorts: { top: ["#121014", "lace", "#3a3a42"], bottom: ["#121014", "shorts", "#c0c0c8"], shoes: ["#121014"], boots: { style: "sneaker", color: "#121014", accent: "#e8e8e8" }, choker: true },
-  lace_corset_cargo_mini: { top: ["#121014", "corset", "#3a3a42"], bottom: ["skin"], shoes: ["#121014"], boots: { style: "platform", color: "#121014", accent: "#c0c0c8" }, skirt: { len: "mini", color: "#1a1a20", folds: 8, chain: true } },
-  skeleton_hand_hoodie: { top: ["#121014", "graphicSkull", "#d8d8de"], bottom: ["#121014", "shorts", "#1a1512"], shoes: ["#121014"], boots: { style: "sneaker", color: "#121014", accent: "#e8e8e8" } },
-  lace_cami_plaid_jacket: { top: ["#1a1518", "lace", "#3a3a42"], bottom: ["skin"], shoes: ["#2a1a12"], boots: { style: "knee", color: "#2a1a12", accent: "#c0c0c8" }, skirt: { len: "mini", color: "#3a2a2a", folds: 12, pattern: "plaid", patternAlt: "#121012" }, choker: true }
+  "app_goth_velvet_corset_chain_d_ring_mini": {"top": ["#17101a", "corset", "#8c1020"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#8c1020"}, "bottom": ["skin", "thighhigh", "#121014"], "skirt": {"len": "mini", "color": "#121014", "folds": 9, "trim": "#8c1020", "chain": true}},
+  "app_goth_velvet_corset_lace_trim_knee_skirt": {"top": ["#17101a", "corset", "#8c1020"], "shoes": ["#121014"], "boots": {"style": "heel", "color": "#121014", "accent": "#8c1020"}, "bottom": ["#1a1216"], "skirt": {"len": "knee", "color": "#1a1216", "folds": 9, "trim": "#8c1020"}},
+  "app_goth_velvet_corset_floor_gown_skirt": {"top": ["#17101a", "corset", "#8c1020"], "shoes": ["#121014"], "boots": {"style": "thighhigh", "color": "#121014", "accent": "#8c1020"}, "bottom": ["#17101a"], "skirt": {"len": "gown", "color": "#17101a", "folds": 9, "trim": "#8c1020"}},
+  "app_goth_velvet_corset_thigh_high_stocking_set": {"top": ["#17101a", "corset", "#8c1020"], "shoes": ["#121014"], "boots": {"style": "knee", "color": "#121014", "accent": "#8c1020"}, "bottom": ["#121014", "thighhigh", "#8c1020"]},
+  "app_goth_velvet_corset_lace_up_swim": {"top": ["#17101a", "corset", "#8c1020"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#8c1020"}, "bottom": ["#0d0c0f", "swimsuit", "#8c1020"], "bikini": true},
+  "app_goth_lace_harness_top_chain_d_ring_mini": {"top": ["#0d0c0f", "lace", "#3a3a42"], "shoes": ["#121014"], "boots": {"style": "heel", "color": "#121014", "accent": "#3a3a42"}, "bottom": ["skin", "thighhigh", "#121014"], "skirt": {"len": "mini", "color": "#121014", "folds": 10, "trim": "#3a3a42", "chain": true}},
+  "app_goth_lace_harness_top_lace_trim_knee_skirt": {"top": ["#0d0c0f", "lace", "#3a3a42"], "shoes": ["#121014"], "boots": {"style": "thighhigh", "color": "#121014", "accent": "#3a3a42"}, "bottom": ["#1a1216"], "skirt": {"len": "knee", "color": "#1a1216", "folds": 10, "trim": "#3a3a42"}},
+  "app_goth_lace_harness_top_floor_gown_skirt": {"top": ["#0d0c0f", "lace", "#3a3a42"], "shoes": ["#121014"], "boots": {"style": "knee", "color": "#121014", "accent": "#3a3a42"}, "bottom": ["#17101a"], "skirt": {"len": "gown", "color": "#17101a", "folds": 10, "trim": "#3a3a42"}},
+  "app_goth_lace_harness_top_thigh_high_stocking_set": {"top": ["#0d0c0f", "lace", "#3a3a42"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#3a3a42"}, "bottom": ["#121014", "thighhigh", "#3a3a42"]},
+  "app_goth_lace_harness_top_lace_up_swim": {"top": ["#0d0c0f", "lace", "#3a3a42"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#3a3a42"}, "bottom": ["#0d0c0f", "swimsuit", "#3a3a42"]},
+  "app_goth_chainmail_mesh_top_chain_d_ring_mini": {"top": ["#121014", "fishnet", "#c0c0c8"], "shoes": ["#121014"], "boots": {"style": "thighhigh", "color": "#121014", "accent": "#c0c0c8"}, "bottom": ["skin", "thighhigh", "#121014"], "skirt": {"len": "mini", "color": "#121014", "folds": 11, "trim": "#c0c0c8", "chain": true}},
+  "app_goth_chainmail_mesh_top_lace_trim_knee_skirt": {"top": ["#121014", "fishnet", "#c0c0c8"], "shoes": ["#121014"], "boots": {"style": "knee", "color": "#121014", "accent": "#c0c0c8"}, "bottom": ["#1a1216"], "skirt": {"len": "knee", "color": "#1a1216", "folds": 11, "trim": "#c0c0c8"}},
+  "app_goth_chainmail_mesh_top_floor_gown_skirt": {"top": ["#121014", "fishnet", "#c0c0c8"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#c0c0c8"}, "bottom": ["#17101a"], "skirt": {"len": "gown", "color": "#17101a", "folds": 11, "trim": "#c0c0c8"}},
+  "app_goth_chainmail_mesh_top_thigh_high_stocking_set": {"top": ["#121014", "fishnet", "#c0c0c8"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#c0c0c8"}, "bottom": ["#121014", "thighhigh", "#c0c0c8"]},
+  "app_goth_chainmail_mesh_top_lace_up_swim": {"top": ["#121014", "fishnet", "#c0c0c8"], "shoes": ["#121014"], "boots": {"style": "heel", "color": "#121014", "accent": "#c0c0c8"}, "bottom": ["#0d0c0f", "swimsuit", "#c0c0c8"], "bikini": true},
+  "app_goth_tattered_moon_gown_top_chain_d_ring_mini": {"top": ["#110f14", "tattered", "#5d2a8f"], "shoes": ["#121014"], "boots": {"style": "knee", "color": "#121014", "accent": "#5d2a8f"}, "bottom": ["skin", "thighhigh", "#121014"], "skirt": {"len": "mini", "color": "#121014", "folds": 12, "trim": "#5d2a8f", "chain": true}},
+  "app_goth_tattered_moon_gown_top_lace_trim_knee_skirt": {"top": ["#110f14", "tattered", "#5d2a8f"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#5d2a8f"}, "bottom": ["#1a1216"], "skirt": {"len": "knee", "color": "#1a1216", "folds": 12, "trim": "#5d2a8f"}},
+  "app_goth_tattered_moon_gown_top_floor_gown_skirt": {"top": ["#110f14", "tattered", "#5d2a8f"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#5d2a8f"}, "bottom": ["#17101a"], "skirt": {"len": "gown", "color": "#17101a", "folds": 12, "trim": "#5d2a8f"}},
+  "app_goth_tattered_moon_gown_top_thigh_high_stocking_set": {"top": ["#110f14", "tattered", "#5d2a8f"], "shoes": ["#121014"], "boots": {"style": "heel", "color": "#121014", "accent": "#5d2a8f"}, "bottom": ["#121014", "thighhigh", "#5d2a8f"]},
+  "app_goth_tattered_moon_gown_top_lace_up_swim": {"top": ["#110f14", "tattered", "#5d2a8f"], "shoes": ["#121014"], "boots": {"style": "thighhigh", "color": "#121014", "accent": "#5d2a8f"}, "bottom": ["#0d0c0f", "swimsuit", "#5d2a8f"]},
+  "app_goth_satin_vampire_blouse_chain_d_ring_mini": {"top": ["#7a0a14", "velvet", "#1a0b0e"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#1a0b0e"}, "bottom": ["skin", "thighhigh", "#121014"], "skirt": {"len": "mini", "color": "#121014", "folds": 13, "trim": "#1a0b0e", "chain": true}},
+  "app_goth_satin_vampire_blouse_lace_trim_knee_skirt": {"top": ["#7a0a14", "velvet", "#1a0b0e"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#1a0b0e"}, "bottom": ["#1a1216"], "skirt": {"len": "knee", "color": "#1a1216", "folds": 13, "trim": "#1a0b0e"}},
+  "app_goth_satin_vampire_blouse_floor_gown_skirt": {"top": ["#7a0a14", "velvet", "#1a0b0e"], "shoes": ["#121014"], "boots": {"style": "heel", "color": "#121014", "accent": "#1a0b0e"}, "bottom": ["#17101a"], "skirt": {"len": "gown", "color": "#17101a", "folds": 13, "trim": "#1a0b0e"}},
+  "app_goth_satin_vampire_blouse_thigh_high_stocking_set": {"top": ["#7a0a14", "velvet", "#1a0b0e"], "shoes": ["#121014"], "boots": {"style": "thighhigh", "color": "#121014", "accent": "#1a0b0e"}, "bottom": ["#121014", "thighhigh", "#1a0b0e"]},
+  "app_goth_satin_vampire_blouse_lace_up_swim": {"top": ["#7a0a14", "velvet", "#1a0b0e"], "shoes": ["#121014"], "boots": {"style": "knee", "color": "#121014", "accent": "#1a0b0e"}, "bottom": ["#0d0c0f", "swimsuit", "#1a0b0e"], "bikini": true},
+  "app_goth_buckle_strap_bustier_chain_d_ring_mini": {"top": ["#141216", "leather", "#c0c0c8"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#c0c0c8"}, "bottom": ["skin", "thighhigh", "#121014"], "skirt": {"len": "mini", "color": "#121014", "folds": 9, "trim": "#c0c0c8", "chain": true}},
+  "app_goth_buckle_strap_bustier_lace_trim_knee_skirt": {"top": ["#141216", "leather", "#c0c0c8"], "shoes": ["#121014"], "boots": {"style": "heel", "color": "#121014", "accent": "#c0c0c8"}, "bottom": ["#1a1216"], "skirt": {"len": "knee", "color": "#1a1216", "folds": 9, "trim": "#c0c0c8"}},
+  "app_goth_buckle_strap_bustier_floor_gown_skirt": {"top": ["#141216", "leather", "#c0c0c8"], "shoes": ["#121014"], "boots": {"style": "thighhigh", "color": "#121014", "accent": "#c0c0c8"}, "bottom": ["#17101a"], "skirt": {"len": "gown", "color": "#17101a", "folds": 9, "trim": "#c0c0c8"}},
+  "app_goth_buckle_strap_bustier_thigh_high_stocking_set": {"top": ["#141216", "leather", "#c0c0c8"], "shoes": ["#121014"], "boots": {"style": "knee", "color": "#121014", "accent": "#c0c0c8"}, "bottom": ["#121014", "thighhigh", "#c0c0c8"]},
+  "app_goth_buckle_strap_bustier_lace_up_swim": {"top": ["#141216", "leather", "#c0c0c8"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#c0c0c8"}, "bottom": ["#0d0c0f", "swimsuit", "#c0c0c8"]},
+  "app_grunge_crimson_plaid_flannel_ripped_stonewash_jeans": {"top": ["#7a1620", "plaid", "#121012"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#121012"}, "bottom": ["#527aae", "ripped"]},
+  "app_grunge_crimson_plaid_flannel_olive_cargo_pants": {"top": ["#7a1620", "plaid", "#121012"], "shoes": ["#121014"], "boots": {"style": "sneaker", "color": "#121014", "accent": "#121012"}, "bottom": ["#5a6a3a", "cargo"]},
+  "app_grunge_crimson_plaid_flannel_denim_cutoff_shorts": {"top": ["#7a1620", "plaid", "#121012"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#121012"}, "bottom": ["#3a4a6a", "shorts"]},
+  "app_grunge_crimson_plaid_flannel_black_skinny_jeans": {"top": ["#7a1620", "plaid", "#121012"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#121012"}, "bottom": ["#1a1a1e"], "skirt": null},
+  "app_grunge_crimson_plaid_flannel_high_waist_swim_shorts_set": {"top": ["#7a1620", "plaid", "#121012"], "shoes": ["#121014"], "boots": {"style": "sandal", "color": "#121014", "accent": "#121012"}, "bottom": ["#1a3a4a", "swimsuit", "#121012"], "bikini": true},
+  "app_grunge_skull_graphic_tee_ripped_stonewash_jeans": {"top": ["#e8e2d8", "graphicSkull", "#1a1518"], "shoes": ["#121014"], "boots": {"style": "sneaker", "color": "#121014", "accent": "#1a1518"}, "bottom": ["#527aae", "ripped"]},
+  "app_grunge_skull_graphic_tee_olive_cargo_pants": {"top": ["#e8e2d8", "graphicSkull", "#1a1518"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#1a1518"}, "bottom": ["#5a6a3a", "cargo"]},
+  "app_grunge_skull_graphic_tee_denim_cutoff_shorts": {"top": ["#e8e2d8", "graphicSkull", "#1a1518"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#1a1518"}, "bottom": ["#3a4a6a", "shorts"]},
+  "app_grunge_skull_graphic_tee_black_skinny_jeans": {"top": ["#e8e2d8", "graphicSkull", "#1a1518"], "shoes": ["#121014"], "boots": {"style": "sandal", "color": "#121014", "accent": "#1a1518"}, "bottom": ["#1a1a1e"], "skirt": null},
+  "app_grunge_skull_graphic_tee_high_waist_swim_shorts_set": {"top": ["#e8e2d8", "graphicSkull", "#1a1518"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#1a1518"}, "bottom": ["#1a3a4a", "swimsuit", "#1a1518"]},
+  "app_grunge_faded_band_hoodie_ripped_stonewash_jeans": {"top": ["#2a2a30", "knit", "#8a8a92"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#8a8a92"}, "bottom": ["#527aae", "ripped"]},
+  "app_grunge_faded_band_hoodie_olive_cargo_pants": {"top": ["#2a2a30", "knit", "#8a8a92"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#8a8a92"}, "bottom": ["#5a6a3a", "cargo"]},
+  "app_grunge_faded_band_hoodie_denim_cutoff_shorts": {"top": ["#2a2a30", "knit", "#8a8a92"], "shoes": ["#121014"], "boots": {"style": "sandal", "color": "#121014", "accent": "#8a8a92"}, "bottom": ["#3a4a6a", "shorts"]},
+  "app_grunge_faded_band_hoodie_black_skinny_jeans": {"top": ["#2a2a30", "knit", "#8a8a92"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#8a8a92"}, "bottom": ["#1a1a1e"], "skirt": null},
+  "app_grunge_faded_band_hoodie_high_waist_swim_shorts_set": {"top": ["#2a2a30", "knit", "#8a8a92"], "shoes": ["#121014"], "boots": {"style": "sneaker", "color": "#121014", "accent": "#8a8a92"}, "bottom": ["#1a3a4a", "swimsuit", "#8a8a92"], "bikini": true},
+  "app_grunge_violet_plaid_flannel_ripped_stonewash_jeans": {"top": ["#4c1f73", "plaid", "#111014"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#111014"}, "bottom": ["#527aae", "ripped"]},
+  "app_grunge_violet_plaid_flannel_olive_cargo_pants": {"top": ["#4c1f73", "plaid", "#111014"], "shoes": ["#121014"], "boots": {"style": "sandal", "color": "#121014", "accent": "#111014"}, "bottom": ["#5a6a3a", "cargo"]},
+  "app_grunge_violet_plaid_flannel_denim_cutoff_shorts": {"top": ["#4c1f73", "plaid", "#111014"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#111014"}, "bottom": ["#3a4a6a", "shorts"]},
+  "app_grunge_violet_plaid_flannel_black_skinny_jeans": {"top": ["#4c1f73", "plaid", "#111014"], "shoes": ["#121014"], "boots": {"style": "sneaker", "color": "#121014", "accent": "#111014"}, "bottom": ["#1a1a1e"], "skirt": null},
+  "app_grunge_violet_plaid_flannel_high_waist_swim_shorts_set": {"top": ["#4c1f73", "plaid", "#111014"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#111014"}, "bottom": ["#1a3a4a", "swimsuit", "#111014"]},
+  "app_grunge_leather_moto_jacket_ripped_stonewash_jeans": {"top": ["#121014", "leather", "#c0c0c8"], "shoes": ["#121014"], "boots": {"style": "sandal", "color": "#121014", "accent": "#c0c0c8"}, "bottom": ["#527aae", "ripped"]},
+  "app_grunge_leather_moto_jacket_olive_cargo_pants": {"top": ["#121014", "leather", "#c0c0c8"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#c0c0c8"}, "bottom": ["#5a6a3a", "cargo"]},
+  "app_grunge_leather_moto_jacket_denim_cutoff_shorts": {"top": ["#121014", "leather", "#c0c0c8"], "shoes": ["#121014"], "boots": {"style": "sneaker", "color": "#121014", "accent": "#c0c0c8"}, "bottom": ["#3a4a6a", "shorts"]},
+  "app_grunge_leather_moto_jacket_black_skinny_jeans": {"top": ["#121014", "leather", "#c0c0c8"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#c0c0c8"}, "bottom": ["#1a1a1e"], "skirt": null},
+  "app_grunge_leather_moto_jacket_high_waist_swim_shorts_set": {"top": ["#121014", "leather", "#c0c0c8"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#c0c0c8"}, "bottom": ["#1a3a4a", "swimsuit", "#c0c0c8"], "bikini": true},
+  "app_grunge_striped_long_sleeve_ripped_stonewash_jeans": {"top": ["#3a3a40", "cardigan", "#c8b8a0"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#c8b8a0"}, "bottom": ["#527aae", "ripped"]},
+  "app_grunge_striped_long_sleeve_olive_cargo_pants": {"top": ["#3a3a40", "cardigan", "#c8b8a0"], "shoes": ["#121014"], "boots": {"style": "sneaker", "color": "#121014", "accent": "#c8b8a0"}, "bottom": ["#5a6a3a", "cargo"]},
+  "app_grunge_striped_long_sleeve_denim_cutoff_shorts": {"top": ["#3a3a40", "cardigan", "#c8b8a0"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#c8b8a0"}, "bottom": ["#3a4a6a", "shorts"]},
+  "app_grunge_striped_long_sleeve_black_skinny_jeans": {"top": ["#3a3a40", "cardigan", "#c8b8a0"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#c8b8a0"}, "bottom": ["#1a1a1e"], "skirt": null},
+  "app_grunge_striped_long_sleeve_high_waist_swim_shorts_set": {"top": ["#3a3a40", "cardigan", "#c8b8a0"], "shoes": ["#121014"], "boots": {"style": "sandal", "color": "#121014", "accent": "#c8b8a0"}, "bottom": ["#1a3a4a", "swimsuit", "#c8b8a0"]},
+  "app_alt_rose_graphic_street_tee_violet_cargo_pants": {"top": ["#141416", "graphicRose", "#a01226"], "shoes": ["#121014"], "boots": {"style": "sneaker", "color": "#121014", "accent": "#a01226"}, "bottom": ["#8270d6", "cargo"], "skirt": null},
+  "app_alt_rose_graphic_street_tee_stripe_stocking_mini": {"top": ["#141416", "graphicRose", "#a01226"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#a01226"}, "bottom": ["skin", "thighhigh", "#121014"], "skirt": {"len": "mini", "color": "#121014", "folds": 9, "trim": "#a01226"}},
+  "app_alt_rose_graphic_street_tee_rose_print_skirt": {"top": ["#141416", "graphicRose", "#a01226"], "shoes": ["#121014"], "boots": {"style": "knee", "color": "#121014", "accent": "#a01226"}, "bottom": ["#5c1022"], "skirt": {"len": "knee", "color": "#5c1022", "folds": 9, "trim": "#a01226"}},
+  "app_alt_rose_graphic_street_tee_satin_lounge_pants": {"top": ["#141416", "graphicRose", "#a01226"], "shoes": ["#121014"], "boots": {"style": "fuzzy", "color": "#121014", "accent": "#a01226"}, "bottom": ["#c98f9c"]},
+  "app_alt_rose_graphic_street_tee_wrap_sarong_swim": {"top": ["#141416", "graphicRose", "#a01226"], "shoes": ["#121014"], "boots": {"style": "sandal", "color": "#121014", "accent": "#a01226"}, "bottom": ["#121014", "swimsuit", "#a01226"], "bikini": true, "skirt": {"len": "sarong", "color": "#121014", "folds": 10, "sheer": 0.55}},
+  "app_alt_mesh_layer_top_violet_cargo_pants": {"top": ["#1a1a20", "fishnet", "#7a3fb4"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#7a3fb4"}, "bottom": ["#8270d6", "cargo"], "skirt": null},
+  "app_alt_mesh_layer_top_stripe_stocking_mini": {"top": ["#1a1a20", "fishnet", "#7a3fb4"], "shoes": ["#121014"], "boots": {"style": "knee", "color": "#121014", "accent": "#7a3fb4"}, "bottom": ["skin", "thighhigh", "#121014"], "skirt": {"len": "mini", "color": "#121014", "folds": 10, "trim": "#7a3fb4"}},
+  "app_alt_mesh_layer_top_rose_print_skirt": {"top": ["#1a1a20", "fishnet", "#7a3fb4"], "shoes": ["#121014"], "boots": {"style": "fuzzy", "color": "#121014", "accent": "#7a3fb4"}, "bottom": ["#5c1022"], "skirt": {"len": "knee", "color": "#5c1022", "folds": 10, "trim": "#7a3fb4"}},
+  "app_alt_mesh_layer_top_satin_lounge_pants": {"top": ["#1a1a20", "fishnet", "#7a3fb4"], "shoes": ["#121014"], "boots": {"style": "sandal", "color": "#121014", "accent": "#7a3fb4"}, "bottom": ["#c98f9c"]},
+  "app_alt_mesh_layer_top_wrap_sarong_swim": {"top": ["#1a1a20", "fishnet", "#7a3fb4"], "shoes": ["#121014"], "boots": {"style": "sneaker", "color": "#121014", "accent": "#7a3fb4"}, "bottom": ["#121014", "swimsuit", "#7a3fb4"], "skirt": {"len": "sarong", "color": "#121014", "folds": 10, "sheer": 0.55}},
+  "app_alt_striped_cardigan_violet_cargo_pants": {"top": ["#aa7dcd", "cardigan", "#121014"], "shoes": ["#121014"], "boots": {"style": "knee", "color": "#121014", "accent": "#121014"}, "bottom": ["#8270d6", "cargo"], "skirt": null},
+  "app_alt_striped_cardigan_stripe_stocking_mini": {"top": ["#aa7dcd", "cardigan", "#121014"], "shoes": ["#121014"], "boots": {"style": "fuzzy", "color": "#121014", "accent": "#121014"}, "bottom": ["skin", "thighhigh", "#121014"], "skirt": {"len": "mini", "color": "#121014", "folds": 11, "trim": "#121014"}},
+  "app_alt_striped_cardigan_rose_print_skirt": {"top": ["#aa7dcd", "cardigan", "#121014"], "shoes": ["#121014"], "boots": {"style": "sandal", "color": "#121014", "accent": "#121014"}, "bottom": ["#5c1022"], "skirt": {"len": "knee", "color": "#5c1022", "folds": 11, "trim": "#121014"}},
+  "app_alt_striped_cardigan_satin_lounge_pants": {"top": ["#aa7dcd", "cardigan", "#121014"], "shoes": ["#121014"], "boots": {"style": "sneaker", "color": "#121014", "accent": "#121014"}, "bottom": ["#c98f9c"]},
+  "app_alt_striped_cardigan_wrap_sarong_swim": {"top": ["#aa7dcd", "cardigan", "#121014"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#121014"}, "bottom": ["#121014", "swimsuit", "#121014"], "bikini": true, "skirt": {"len": "sarong", "color": "#121014", "folds": 10, "sheer": 0.55}},
+  "app_alt_moon_graphic_hoodie_violet_cargo_pants": {"top": ["#141216", "graphicMoon", "#8a7fd0"], "shoes": ["#121014"], "boots": {"style": "fuzzy", "color": "#121014", "accent": "#8a7fd0"}, "bottom": ["#8270d6", "cargo"], "skirt": null},
+  "app_alt_moon_graphic_hoodie_stripe_stocking_mini": {"top": ["#141216", "graphicMoon", "#8a7fd0"], "shoes": ["#121014"], "boots": {"style": "sandal", "color": "#121014", "accent": "#8a7fd0"}, "bottom": ["skin", "thighhigh", "#121014"], "skirt": {"len": "mini", "color": "#121014", "folds": 12, "trim": "#8a7fd0"}},
+  "app_alt_moon_graphic_hoodie_rose_print_skirt": {"top": ["#141216", "graphicMoon", "#8a7fd0"], "shoes": ["#121014"], "boots": {"style": "sneaker", "color": "#121014", "accent": "#8a7fd0"}, "bottom": ["#5c1022"], "skirt": {"len": "knee", "color": "#5c1022", "folds": 12, "trim": "#8a7fd0"}},
+  "app_alt_moon_graphic_hoodie_satin_lounge_pants": {"top": ["#141216", "graphicMoon", "#8a7fd0"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#8a7fd0"}, "bottom": ["#c98f9c"]},
+  "app_alt_moon_graphic_hoodie_wrap_sarong_swim": {"top": ["#141216", "graphicMoon", "#8a7fd0"], "shoes": ["#121014"], "boots": {"style": "knee", "color": "#121014", "accent": "#8a7fd0"}, "bottom": ["#121014", "swimsuit", "#8a7fd0"], "skirt": {"len": "sarong", "color": "#121014", "folds": 10, "sheer": 0.55}},
+  "app_alt_piped_satin_camisole_violet_cargo_pants": {"top": ["#121014", "piping", "#c9a24a"], "shoes": ["#121014"], "boots": {"style": "sandal", "color": "#121014", "accent": "#c9a24a"}, "bottom": ["#8270d6", "cargo"], "skirt": null},
+  "app_alt_piped_satin_camisole_stripe_stocking_mini": {"top": ["#121014", "piping", "#c9a24a"], "shoes": ["#121014"], "boots": {"style": "sneaker", "color": "#121014", "accent": "#c9a24a"}, "bottom": ["skin", "thighhigh", "#121014"], "skirt": {"len": "mini", "color": "#121014", "folds": 13, "trim": "#c9a24a"}},
+  "app_alt_piped_satin_camisole_rose_print_skirt": {"top": ["#121014", "piping", "#c9a24a"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#c9a24a"}, "bottom": ["#5c1022"], "skirt": {"len": "knee", "color": "#5c1022", "folds": 13, "trim": "#c9a24a"}},
+  "app_alt_piped_satin_camisole_satin_lounge_pants": {"top": ["#121014", "piping", "#c9a24a"], "shoes": ["#121014"], "boots": {"style": "knee", "color": "#121014", "accent": "#c9a24a"}, "bottom": ["#c98f9c"]},
+  "app_alt_piped_satin_camisole_wrap_sarong_swim": {"top": ["#121014", "piping", "#c9a24a"], "shoes": ["#121014"], "boots": {"style": "fuzzy", "color": "#121014", "accent": "#c9a24a"}, "bottom": ["#121014", "swimsuit", "#c9a24a"], "bikini": true, "skirt": {"len": "sarong", "color": "#121014", "folds": 10, "sheer": 0.55}},
+  "app_alt_sequin_star_top_violet_cargo_pants": {"top": ["#1a2340", "sequin", "#dfe8ff"], "shoes": ["#121014"], "boots": {"style": "sneaker", "color": "#121014", "accent": "#dfe8ff"}, "bottom": ["#8270d6", "cargo"], "skirt": null},
+  "app_alt_sequin_star_top_stripe_stocking_mini": {"top": ["#1a2340", "sequin", "#dfe8ff"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#dfe8ff"}, "bottom": ["skin", "thighhigh", "#121014"], "skirt": {"len": "mini", "color": "#121014", "folds": 9, "trim": "#dfe8ff"}},
+  "app_alt_sequin_star_top_rose_print_skirt": {"top": ["#1a2340", "sequin", "#dfe8ff"], "shoes": ["#121014"], "boots": {"style": "knee", "color": "#121014", "accent": "#dfe8ff"}, "bottom": ["#5c1022"], "skirt": {"len": "knee", "color": "#5c1022", "folds": 9, "trim": "#dfe8ff"}},
+  "app_alt_sequin_star_top_satin_lounge_pants": {"top": ["#1a2340", "sequin", "#dfe8ff"], "shoes": ["#121014"], "boots": {"style": "fuzzy", "color": "#121014", "accent": "#dfe8ff"}, "bottom": ["#c98f9c"]},
+  "app_alt_sequin_star_top_wrap_sarong_swim": {"top": ["#1a2340", "sequin", "#dfe8ff"], "shoes": ["#121014"], "boots": {"style": "sandal", "color": "#121014", "accent": "#dfe8ff"}, "bottom": ["#121014", "swimsuit", "#dfe8ff"], "skirt": {"len": "sarong", "color": "#121014", "folds": 10, "sheer": 0.55}},
+  "app_emo_crimson_emo_hoodie_black_ripped_skinnies": {"top": ["#7a1620", "knit", "#d8d8d8"], "shoes": ["#121014"], "boots": {"style": "sneaker", "color": "#121014", "accent": "#d8d8d8"}, "bottom": ["#121014", "ripped"]},
+  "app_emo_crimson_emo_hoodie_plaid_emo_mini": {"top": ["#7a1620", "knit", "#d8d8d8"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#d8d8d8"}, "bottom": ["skin", "thighhigh", "#121014"], "skirt": {"len": "mini", "color": "#6e1220", "folds": 9, "trim": "#d8d8d8"}},
+  "app_emo_crimson_emo_hoodie_striped_thigh_highs_set": {"top": ["#7a1620", "knit", "#d8d8d8"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#d8d8d8"}, "bottom": ["#2a2a30", "thighhigh", "#d8d8d8"]},
+  "app_emo_crimson_emo_hoodie_crimson_shorts_set": {"top": ["#7a1620", "knit", "#d8d8d8"], "shoes": ["#121014"], "boots": {"style": "heel", "color": "#121014", "accent": "#d8d8d8"}, "bottom": ["#5e1224", "shorts"], "skirt": null},
+  "app_emo_crimson_emo_hoodie_cut_out_halter_swim": {"top": ["#7a1620", "knit", "#d8d8d8"], "shoes": ["#121014"], "boots": {"style": "sandal", "color": "#121014", "accent": "#d8d8d8"}, "bottom": ["#0d0c0f", "swimsuit", "#d8d8d8"], "bikini": true},
+  "app_emo_skeleton_hand_hoodie_black_ripped_skinnies": {"top": ["#121014", "graphicSkull", "#e8e0d8"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#e8e0d8"}, "bottom": ["#121014", "ripped"]},
+  "app_emo_skeleton_hand_hoodie_plaid_emo_mini": {"top": ["#121014", "graphicSkull", "#e8e0d8"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#e8e0d8"}, "bottom": ["skin", "thighhigh", "#121014"], "skirt": {"len": "mini", "color": "#6e1220", "folds": 10, "trim": "#e8e0d8"}},
+  "app_emo_skeleton_hand_hoodie_striped_thigh_highs_set": {"top": ["#121014", "graphicSkull", "#e8e0d8"], "shoes": ["#121014"], "boots": {"style": "heel", "color": "#121014", "accent": "#e8e0d8"}, "bottom": ["#2a2a30", "thighhigh", "#e8e0d8"]},
+  "app_emo_skeleton_hand_hoodie_crimson_shorts_set": {"top": ["#121014", "graphicSkull", "#e8e0d8"], "shoes": ["#121014"], "boots": {"style": "sandal", "color": "#121014", "accent": "#e8e0d8"}, "bottom": ["#5e1224", "shorts"], "skirt": null},
+  "app_emo_skeleton_hand_hoodie_cut_out_halter_swim": {"top": ["#121014", "graphicSkull", "#e8e0d8"], "shoes": ["#121014"], "boots": {"style": "sneaker", "color": "#121014", "accent": "#e8e0d8"}, "bottom": ["#0d0c0f", "swimsuit", "#e8e0d8"]},
+  "app_emo_striped_emo_sweater_black_ripped_skinnies": {"top": ["#2a2a30", "cardigan", "#8c1020"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#8c1020"}, "bottom": ["#121014", "ripped"]},
+  "app_emo_striped_emo_sweater_plaid_emo_mini": {"top": ["#2a2a30", "cardigan", "#8c1020"], "shoes": ["#121014"], "boots": {"style": "heel", "color": "#121014", "accent": "#8c1020"}, "bottom": ["skin", "thighhigh", "#121014"], "skirt": {"len": "mini", "color": "#6e1220", "folds": 11, "trim": "#8c1020"}},
+  "app_emo_striped_emo_sweater_striped_thigh_highs_set": {"top": ["#2a2a30", "cardigan", "#8c1020"], "shoes": ["#121014"], "boots": {"style": "sandal", "color": "#121014", "accent": "#8c1020"}, "bottom": ["#2a2a30", "thighhigh", "#8c1020"]},
+  "app_emo_striped_emo_sweater_crimson_shorts_set": {"top": ["#2a2a30", "cardigan", "#8c1020"], "shoes": ["#121014"], "boots": {"style": "sneaker", "color": "#121014", "accent": "#8c1020"}, "bottom": ["#5e1224", "shorts"], "skirt": null},
+  "app_emo_striped_emo_sweater_cut_out_halter_swim": {"top": ["#2a2a30", "cardigan", "#8c1020"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#8c1020"}, "bottom": ["#0d0c0f", "swimsuit", "#8c1020"], "bikini": true},
+  "app_emo_moon_tears_tee_black_ripped_skinnies": {"top": ["#1a1518", "graphicMoon", "#8a7fd0"], "shoes": ["#121014"], "boots": {"style": "heel", "color": "#121014", "accent": "#8a7fd0"}, "bottom": ["#121014", "ripped"]},
+  "app_emo_moon_tears_tee_plaid_emo_mini": {"top": ["#1a1518", "graphicMoon", "#8a7fd0"], "shoes": ["#121014"], "boots": {"style": "sandal", "color": "#121014", "accent": "#8a7fd0"}, "bottom": ["skin", "thighhigh", "#121014"], "skirt": {"len": "mini", "color": "#6e1220", "folds": 12, "trim": "#8a7fd0"}},
+  "app_emo_moon_tears_tee_striped_thigh_highs_set": {"top": ["#1a1518", "graphicMoon", "#8a7fd0"], "shoes": ["#121014"], "boots": {"style": "sneaker", "color": "#121014", "accent": "#8a7fd0"}, "bottom": ["#2a2a30", "thighhigh", "#8a7fd0"]},
+  "app_emo_moon_tears_tee_crimson_shorts_set": {"top": ["#1a1518", "graphicMoon", "#8a7fd0"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#8a7fd0"}, "bottom": ["#5e1224", "shorts"], "skirt": null},
+  "app_emo_moon_tears_tee_cut_out_halter_swim": {"top": ["#1a1518", "graphicMoon", "#8a7fd0"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#8a7fd0"}, "bottom": ["#0d0c0f", "swimsuit", "#8a7fd0"]},
+  "app_emo_checkered_flannel_shirt_black_ripped_skinnies": {"top": ["#22222a", "plaid", "#c0c0c8"], "shoes": ["#121014"], "boots": {"style": "sandal", "color": "#121014", "accent": "#c0c0c8"}, "bottom": ["#121014", "ripped"]},
+  "app_emo_checkered_flannel_shirt_plaid_emo_mini": {"top": ["#22222a", "plaid", "#c0c0c8"], "shoes": ["#121014"], "boots": {"style": "sneaker", "color": "#121014", "accent": "#c0c0c8"}, "bottom": ["skin", "thighhigh", "#121014"], "skirt": {"len": "mini", "color": "#6e1220", "folds": 13, "trim": "#c0c0c8"}},
+  "app_emo_checkered_flannel_shirt_striped_thigh_highs_set": {"top": ["#22222a", "plaid", "#c0c0c8"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#c0c0c8"}, "bottom": ["#2a2a30", "thighhigh", "#c0c0c8"]},
+  "app_emo_checkered_flannel_shirt_crimson_shorts_set": {"top": ["#22222a", "plaid", "#c0c0c8"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#c0c0c8"}, "bottom": ["#5e1224", "shorts"], "skirt": null},
+  "app_emo_checkered_flannel_shirt_cut_out_halter_swim": {"top": ["#22222a", "plaid", "#c0c0c8"], "shoes": ["#121014"], "boots": {"style": "heel", "color": "#121014", "accent": "#c0c0c8"}, "bottom": ["#0d0c0f", "swimsuit", "#c0c0c8"], "bikini": true},
+  "app_emo_rose_lace_emo_top_black_ripped_skinnies": {"top": ["#3b1235", "lace", "#c06080"], "shoes": ["#121014"], "boots": {"style": "sneaker", "color": "#121014", "accent": "#c06080"}, "bottom": ["#121014", "ripped"]},
+  "app_emo_rose_lace_emo_top_plaid_emo_mini": {"top": ["#3b1235", "lace", "#c06080"], "shoes": ["#121014"], "boots": {"style": "chunky", "color": "#121014", "accent": "#c06080"}, "bottom": ["skin", "thighhigh", "#121014"], "skirt": {"len": "mini", "color": "#6e1220", "folds": 9, "trim": "#c06080"}},
+  "app_emo_rose_lace_emo_top_striped_thigh_highs_set": {"top": ["#3b1235", "lace", "#c06080"], "shoes": ["#121014"], "boots": {"style": "platform", "color": "#121014", "accent": "#c06080"}, "bottom": ["#2a2a30", "thighhigh", "#c06080"]},
+  "app_emo_rose_lace_emo_top_crimson_shorts_set": {"top": ["#3b1235", "lace", "#c06080"], "shoes": ["#121014"], "boots": {"style": "heel", "color": "#121014", "accent": "#c06080"}, "bottom": ["#5e1224", "shorts"], "skirt": null},
+  "app_emo_rose_lace_emo_top_cut_out_halter_swim": {"top": ["#3b1235", "lace", "#c06080"], "shoes": ["#121014"], "boots": {"style": "sandal", "color": "#121014", "accent": "#c06080"}, "bottom": ["#0d0c0f", "swimsuit", "#c06080"]},
+
 };
 
 /* 2.4.39 — AUTUMN_BODY: Autumn's own radius profile, measured from HER
@@ -2490,61 +2269,2051 @@ export function buildGarments(base, spec, body, outfitId) {
    photos later — those wire in under the nobody-in-them rule;
    until then these are her collection). Every piece is skinned
    to the bone it rides so it moves with her. */
+// 2.4.93 wardrobe SETS (Tony, 2026-12-25): completed sets grant stat
+// bonuses and a money-earned bonus; sets have tiers, fusion and
+// evolution, and duplicates always have options. See WARDROBE_SET_RULES.
+export const WARDROBE_SETS = {
+ "app_goth_velvet_corset": {
+  "label": "Velvet Corset Set",
+  "family": "goth",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_goth_velvet_corset_chain_d_ring_mini",
+   "app_goth_velvet_corset_lace_trim_knee_skirt",
+   "app_goth_velvet_corset_floor_gown_skirt",
+   "app_goth_velvet_corset_thigh_high_stocking_set",
+   "app_goth_velvet_corset_lace_up_swim"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "pose+salon",
+     "label": "Moonlit Recline pose + Vampire Glam salon makeup option"
+    }
+   }
+  }
+ },
+ "app_goth_lace_harness_top": {
+  "label": "Lace Harness Top Set",
+  "family": "goth",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_goth_lace_harness_top_chain_d_ring_mini",
+   "app_goth_lace_harness_top_lace_trim_knee_skirt",
+   "app_goth_lace_harness_top_floor_gown_skirt",
+   "app_goth_lace_harness_top_thigh_high_stocking_set",
+   "app_goth_lace_harness_top_lace_up_swim"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "pose+salon",
+     "label": "Moonlit Recline pose + Vampire Glam salon makeup option"
+    }
+   }
+  }
+ },
+ "app_goth_chainmail_mesh_top": {
+  "label": "Chainmail Mesh Top Set",
+  "family": "goth",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_goth_chainmail_mesh_top_chain_d_ring_mini",
+   "app_goth_chainmail_mesh_top_lace_trim_knee_skirt",
+   "app_goth_chainmail_mesh_top_floor_gown_skirt",
+   "app_goth_chainmail_mesh_top_thigh_high_stocking_set",
+   "app_goth_chainmail_mesh_top_lace_up_swim"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "pose+salon",
+     "label": "Moonlit Recline pose + Vampire Glam salon makeup option"
+    }
+   }
+  }
+ },
+ "app_goth_tattered_moon_gown_top": {
+  "label": "Tattered Moon Gown Top Set",
+  "family": "goth",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_goth_tattered_moon_gown_top_chain_d_ring_mini",
+   "app_goth_tattered_moon_gown_top_lace_trim_knee_skirt",
+   "app_goth_tattered_moon_gown_top_floor_gown_skirt",
+   "app_goth_tattered_moon_gown_top_thigh_high_stocking_set",
+   "app_goth_tattered_moon_gown_top_lace_up_swim"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "pose+salon",
+     "label": "Moonlit Recline pose + Vampire Glam salon makeup option"
+    }
+   }
+  }
+ },
+ "app_goth_satin_vampire_blouse": {
+  "label": "Satin Vampire Blouse Set",
+  "family": "goth",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_goth_satin_vampire_blouse_chain_d_ring_mini",
+   "app_goth_satin_vampire_blouse_lace_trim_knee_skirt",
+   "app_goth_satin_vampire_blouse_floor_gown_skirt",
+   "app_goth_satin_vampire_blouse_thigh_high_stocking_set",
+   "app_goth_satin_vampire_blouse_lace_up_swim"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "pose+salon",
+     "label": "Moonlit Recline pose + Vampire Glam salon makeup option"
+    }
+   }
+  }
+ },
+ "app_goth_buckle_strap_bustier": {
+  "label": "Buckle Strap Bustier Set",
+  "family": "goth",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_goth_buckle_strap_bustier_chain_d_ring_mini",
+   "app_goth_buckle_strap_bustier_lace_trim_knee_skirt",
+   "app_goth_buckle_strap_bustier_floor_gown_skirt",
+   "app_goth_buckle_strap_bustier_thigh_high_stocking_set",
+   "app_goth_buckle_strap_bustier_lace_up_swim"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "pose+salon",
+     "label": "Moonlit Recline pose + Vampire Glam salon makeup option"
+    }
+   }
+  }
+ },
+ "app_grunge_crimson_plaid_flannel": {
+  "label": "Crimson Plaid Flannel Set",
+  "family": "grunge",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_grunge_crimson_plaid_flannel_ripped_stonewash_jeans",
+   "app_grunge_crimson_plaid_flannel_olive_cargo_pants",
+   "app_grunge_crimson_plaid_flannel_denim_cutoff_shorts",
+   "app_grunge_crimson_plaid_flannel_black_skinny_jeans",
+   "app_grunge_crimson_plaid_flannel_high_waist_swim_shorts_set"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "spot+job",
+     "label": "Night Run skate spot option + Studio Session job pay tier"
+    }
+   }
+  }
+ },
+ "app_grunge_skull_graphic_tee": {
+  "label": "Skull Graphic Tee Set",
+  "family": "grunge",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_grunge_skull_graphic_tee_ripped_stonewash_jeans",
+   "app_grunge_skull_graphic_tee_olive_cargo_pants",
+   "app_grunge_skull_graphic_tee_denim_cutoff_shorts",
+   "app_grunge_skull_graphic_tee_black_skinny_jeans",
+   "app_grunge_skull_graphic_tee_high_waist_swim_shorts_set"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "spot+job",
+     "label": "Night Run skate spot option + Studio Session job pay tier"
+    }
+   }
+  }
+ },
+ "app_grunge_faded_band_hoodie": {
+  "label": "Faded Band Hoodie Set",
+  "family": "grunge",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_grunge_faded_band_hoodie_ripped_stonewash_jeans",
+   "app_grunge_faded_band_hoodie_olive_cargo_pants",
+   "app_grunge_faded_band_hoodie_denim_cutoff_shorts",
+   "app_grunge_faded_band_hoodie_black_skinny_jeans",
+   "app_grunge_faded_band_hoodie_high_waist_swim_shorts_set"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "spot+job",
+     "label": "Night Run skate spot option + Studio Session job pay tier"
+    }
+   }
+  }
+ },
+ "app_grunge_violet_plaid_flannel": {
+  "label": "Violet Plaid Flannel Set",
+  "family": "grunge",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_grunge_violet_plaid_flannel_ripped_stonewash_jeans",
+   "app_grunge_violet_plaid_flannel_olive_cargo_pants",
+   "app_grunge_violet_plaid_flannel_denim_cutoff_shorts",
+   "app_grunge_violet_plaid_flannel_black_skinny_jeans",
+   "app_grunge_violet_plaid_flannel_high_waist_swim_shorts_set"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "spot+job",
+     "label": "Night Run skate spot option + Studio Session job pay tier"
+    }
+   }
+  }
+ },
+ "app_grunge_leather_moto_jacket": {
+  "label": "Leather Moto Jacket Set",
+  "family": "grunge",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_grunge_leather_moto_jacket_ripped_stonewash_jeans",
+   "app_grunge_leather_moto_jacket_olive_cargo_pants",
+   "app_grunge_leather_moto_jacket_denim_cutoff_shorts",
+   "app_grunge_leather_moto_jacket_black_skinny_jeans",
+   "app_grunge_leather_moto_jacket_high_waist_swim_shorts_set"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "spot+job",
+     "label": "Night Run skate spot option + Studio Session job pay tier"
+    }
+   }
+  }
+ },
+ "app_grunge_striped_long_sleeve": {
+  "label": "Striped Long-Sleeve Set",
+  "family": "grunge",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_grunge_striped_long_sleeve_ripped_stonewash_jeans",
+   "app_grunge_striped_long_sleeve_olive_cargo_pants",
+   "app_grunge_striped_long_sleeve_denim_cutoff_shorts",
+   "app_grunge_striped_long_sleeve_black_skinny_jeans",
+   "app_grunge_striped_long_sleeve_high_waist_swim_shorts_set"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "spot+job",
+     "label": "Night Run skate spot option + Studio Session job pay tier"
+    }
+   }
+  }
+ },
+ "app_alt_rose_graphic_street_tee": {
+  "label": "Rose Graphic Street Tee Set",
+  "family": "alt",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_alt_rose_graphic_street_tee_violet_cargo_pants",
+   "app_alt_rose_graphic_street_tee_stripe_stocking_mini",
+   "app_alt_rose_graphic_street_tee_rose_print_skirt",
+   "app_alt_rose_graphic_street_tee_satin_lounge_pants",
+   "app_alt_rose_graphic_street_tee_wrap_sarong_swim"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "spot+ar",
+     "label": "Barista Bar beach spot option + Star Frame AR option"
+    }
+   }
+  }
+ },
+ "app_alt_mesh_layer_top": {
+  "label": "Mesh Layer Top Set",
+  "family": "alt",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_alt_mesh_layer_top_violet_cargo_pants",
+   "app_alt_mesh_layer_top_stripe_stocking_mini",
+   "app_alt_mesh_layer_top_rose_print_skirt",
+   "app_alt_mesh_layer_top_satin_lounge_pants",
+   "app_alt_mesh_layer_top_wrap_sarong_swim"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "spot+ar",
+     "label": "Barista Bar beach spot option + Star Frame AR option"
+    }
+   }
+  }
+ },
+ "app_alt_striped_cardigan": {
+  "label": "Striped Cardigan Set",
+  "family": "alt",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_alt_striped_cardigan_violet_cargo_pants",
+   "app_alt_striped_cardigan_stripe_stocking_mini",
+   "app_alt_striped_cardigan_rose_print_skirt",
+   "app_alt_striped_cardigan_satin_lounge_pants",
+   "app_alt_striped_cardigan_wrap_sarong_swim"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "spot+ar",
+     "label": "Barista Bar beach spot option + Star Frame AR option"
+    }
+   }
+  }
+ },
+ "app_alt_moon_graphic_hoodie": {
+  "label": "Moon Graphic Hoodie Set",
+  "family": "alt",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_alt_moon_graphic_hoodie_violet_cargo_pants",
+   "app_alt_moon_graphic_hoodie_stripe_stocking_mini",
+   "app_alt_moon_graphic_hoodie_rose_print_skirt",
+   "app_alt_moon_graphic_hoodie_satin_lounge_pants",
+   "app_alt_moon_graphic_hoodie_wrap_sarong_swim"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "spot+ar",
+     "label": "Barista Bar beach spot option + Star Frame AR option"
+    }
+   }
+  }
+ },
+ "app_alt_piped_satin_camisole": {
+  "label": "Piped Satin Camisole Set",
+  "family": "alt",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_alt_piped_satin_camisole_violet_cargo_pants",
+   "app_alt_piped_satin_camisole_stripe_stocking_mini",
+   "app_alt_piped_satin_camisole_rose_print_skirt",
+   "app_alt_piped_satin_camisole_satin_lounge_pants",
+   "app_alt_piped_satin_camisole_wrap_sarong_swim"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "spot+ar",
+     "label": "Barista Bar beach spot option + Star Frame AR option"
+    }
+   }
+  }
+ },
+ "app_alt_sequin_star_top": {
+  "label": "Sequin Star Top Set",
+  "family": "alt",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_alt_sequin_star_top_violet_cargo_pants",
+   "app_alt_sequin_star_top_stripe_stocking_mini",
+   "app_alt_sequin_star_top_rose_print_skirt",
+   "app_alt_sequin_star_top_satin_lounge_pants",
+   "app_alt_sequin_star_top_wrap_sarong_swim"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "spot+ar",
+     "label": "Barista Bar beach spot option + Star Frame AR option"
+    }
+   }
+  }
+ },
+ "app_emo_crimson_emo_hoodie": {
+  "label": "Crimson Emo Hoodie Set",
+  "family": "emo",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_emo_crimson_emo_hoodie_black_ripped_skinnies",
+   "app_emo_crimson_emo_hoodie_plaid_emo_mini",
+   "app_emo_crimson_emo_hoodie_striped_thigh_highs_set",
+   "app_emo_crimson_emo_hoodie_crimson_shorts_set",
+   "app_emo_crimson_emo_hoodie_cut_out_halter_swim"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "pose+music",
+     "label": "Wall Lean pose option + Emo Classics stereo playlist option"
+    }
+   }
+  }
+ },
+ "app_emo_skeleton_hand_hoodie": {
+  "label": "Skeleton Hand Hoodie Set",
+  "family": "emo",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_emo_skeleton_hand_hoodie_black_ripped_skinnies",
+   "app_emo_skeleton_hand_hoodie_plaid_emo_mini",
+   "app_emo_skeleton_hand_hoodie_striped_thigh_highs_set",
+   "app_emo_skeleton_hand_hoodie_crimson_shorts_set",
+   "app_emo_skeleton_hand_hoodie_cut_out_halter_swim"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "pose+music",
+     "label": "Wall Lean pose option + Emo Classics stereo playlist option"
+    }
+   }
+  }
+ },
+ "app_emo_striped_emo_sweater": {
+  "label": "Striped Emo Sweater Set",
+  "family": "emo",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_emo_striped_emo_sweater_black_ripped_skinnies",
+   "app_emo_striped_emo_sweater_plaid_emo_mini",
+   "app_emo_striped_emo_sweater_striped_thigh_highs_set",
+   "app_emo_striped_emo_sweater_crimson_shorts_set",
+   "app_emo_striped_emo_sweater_cut_out_halter_swim"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "pose+music",
+     "label": "Wall Lean pose option + Emo Classics stereo playlist option"
+    }
+   }
+  }
+ },
+ "app_emo_moon_tears_tee": {
+  "label": "Moon Tears Tee Set",
+  "family": "emo",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_emo_moon_tears_tee_black_ripped_skinnies",
+   "app_emo_moon_tears_tee_plaid_emo_mini",
+   "app_emo_moon_tears_tee_striped_thigh_highs_set",
+   "app_emo_moon_tears_tee_crimson_shorts_set",
+   "app_emo_moon_tears_tee_cut_out_halter_swim"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "pose+music",
+     "label": "Wall Lean pose option + Emo Classics stereo playlist option"
+    }
+   }
+  }
+ },
+ "app_emo_checkered_flannel_shirt": {
+  "label": "Checkered Flannel Shirt Set",
+  "family": "emo",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_emo_checkered_flannel_shirt_black_ripped_skinnies",
+   "app_emo_checkered_flannel_shirt_plaid_emo_mini",
+   "app_emo_checkered_flannel_shirt_striped_thigh_highs_set",
+   "app_emo_checkered_flannel_shirt_crimson_shorts_set",
+   "app_emo_checkered_flannel_shirt_cut_out_halter_swim"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "pose+music",
+     "label": "Wall Lean pose option + Emo Classics stereo playlist option"
+    }
+   }
+  }
+ },
+ "app_emo_rose_lace_emo_top": {
+  "label": "Rose Lace Emo Top Set",
+  "family": "emo",
+  "avatar": "aimmianna",
+  "pieces": [
+   "app_emo_rose_lace_emo_top_black_ripped_skinnies",
+   "app_emo_rose_lace_emo_top_plaid_emo_mini",
+   "app_emo_rose_lace_emo_top_striped_thigh_highs_set",
+   "app_emo_rose_lace_emo_top_crimson_shorts_set",
+   "app_emo_rose_lace_emo_top_cut_out_halter_swim"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "pose+music",
+     "label": "Wall Lean pose option + Emo Classics stereo playlist option"
+    }
+   }
+  }
+ },
+ "summer_midnight_velvet_gown_top": {
+  "label": "Midnight Velvet Gown Top Set",
+  "family": "summer",
+  "avatar": "summer",
+  "pieces": [
+   "summer_app_midnight_velvet_gown_top_velvet_gown_skirt",
+   "summer_app_midnight_velvet_gown_top_crimson_gown_skirt",
+   "summer_app_midnight_velvet_gown_top_flared_mini_skirt",
+   "summer_app_midnight_velvet_gown_top_striped_skirt",
+   "summer_app_midnight_velvet_gown_top_satin_slumber_pants"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "pose+salon",
+     "label": "Princess Twirl pose + Rose Glam salon option"
+    }
+   }
+  }
+ },
+ "summer_crimson_silk_bodice": {
+  "label": "Crimson Silk Bodice Set",
+  "family": "summer",
+  "avatar": "summer",
+  "pieces": [
+   "summer_app_crimson_silk_bodice_velvet_gown_skirt",
+   "summer_app_crimson_silk_bodice_crimson_gown_skirt",
+   "summer_app_crimson_silk_bodice_flared_mini_skirt",
+   "summer_app_crimson_silk_bodice_striped_skirt",
+   "summer_app_crimson_silk_bodice_satin_slumber_pants"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "pose+salon",
+     "label": "Princess Twirl pose + Rose Glam salon option"
+    }
+   }
+  }
+ },
+ "summer_lilac_chiffon_top": {
+  "label": "Lilac Chiffon Top Set",
+  "family": "summer",
+  "avatar": "summer",
+  "pieces": [
+   "summer_app_lilac_chiffon_top_velvet_gown_skirt",
+   "summer_app_lilac_chiffon_top_crimson_gown_skirt",
+   "summer_app_lilac_chiffon_top_flared_mini_skirt",
+   "summer_app_lilac_chiffon_top_striped_skirt",
+   "summer_app_lilac_chiffon_top_satin_slumber_pants"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "pose+salon",
+     "label": "Princess Twirl pose + Rose Glam salon option"
+    }
+   }
+  }
+ },
+ "summer_onyx_satin_bodice": {
+  "label": "Onyx Satin Bodice Set",
+  "family": "summer",
+  "avatar": "summer",
+  "pieces": [
+   "summer_app_onyx_satin_bodice_velvet_gown_skirt",
+   "summer_app_onyx_satin_bodice_crimson_gown_skirt",
+   "summer_app_onyx_satin_bodice_flared_mini_skirt",
+   "summer_app_onyx_satin_bodice_striped_skirt",
+   "summer_app_onyx_satin_bodice_satin_slumber_pants"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "pose+salon",
+     "label": "Princess Twirl pose + Rose Glam salon option"
+    }
+   }
+  }
+ },
+ "summer_rose_velvet_top": {
+  "label": "Rose Velvet Top Set",
+  "family": "summer",
+  "avatar": "summer",
+  "pieces": [
+   "summer_app_rose_velvet_top_velvet_gown_skirt",
+   "summer_app_rose_velvet_top_crimson_gown_skirt",
+   "summer_app_rose_velvet_top_flared_mini_skirt",
+   "summer_app_rose_velvet_top_striped_skirt",
+   "summer_app_rose_velvet_top_satin_slumber_pants"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "pose+salon",
+     "label": "Princess Twirl pose + Rose Glam salon option"
+    }
+   }
+  }
+ },
+ "summer_star_sequin_top": {
+  "label": "Star Sequin Top Set",
+  "family": "summer",
+  "avatar": "summer",
+  "pieces": [
+   "summer_app_star_sequin_top_velvet_gown_skirt",
+   "summer_app_star_sequin_top_crimson_gown_skirt",
+   "summer_app_star_sequin_top_flared_mini_skirt",
+   "summer_app_star_sequin_top_striped_skirt",
+   "summer_app_star_sequin_top_satin_slumber_pants"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "pose+salon",
+     "label": "Princess Twirl pose + Rose Glam salon option"
+    }
+   }
+  }
+ },
+ "summer_lace_doll_top": {
+  "label": "Lace Doll Top Set",
+  "family": "summer",
+  "avatar": "summer",
+  "pieces": [
+   "summer_app_lace_doll_top_velvet_gown_skirt",
+   "summer_app_lace_doll_top_crimson_gown_skirt",
+   "summer_app_lace_doll_top_flared_mini_skirt",
+   "summer_app_lace_doll_top_striped_skirt",
+   "summer_app_lace_doll_top_satin_slumber_pants"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "pose+salon",
+     "label": "Princess Twirl pose + Rose Glam salon option"
+    }
+   }
+  }
+ },
+ "summer_plaid_emo_shirt": {
+  "label": "Plaid Emo Shirt Set",
+  "family": "summer",
+  "avatar": "summer",
+  "pieces": [
+   "summer_app_plaid_emo_shirt_velvet_gown_skirt",
+   "summer_app_plaid_emo_shirt_crimson_gown_skirt",
+   "summer_app_plaid_emo_shirt_flared_mini_skirt",
+   "summer_app_plaid_emo_shirt_striped_skirt",
+   "summer_app_plaid_emo_shirt_satin_slumber_pants"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "pose+salon",
+     "label": "Princess Twirl pose + Rose Glam salon option"
+    }
+   }
+  }
+ },
+ "autumn_burgundy_wrap_top": {
+  "label": "Burgundy Wrap Top Set",
+  "family": "autumn",
+  "avatar": "autumn",
+  "pieces": [
+   "autumn_app_burgundy_wrap_top_black_midi_skirt",
+   "autumn_app_burgundy_wrap_top_denim_jeans",
+   "autumn_app_burgundy_wrap_top_pleated_mini_skirt",
+   "autumn_app_burgundy_wrap_top_cargo_trousers",
+   "autumn_app_burgundy_wrap_top_velvet_evening_skirt"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "room+salon",
+     "label": "Reading Nook room option + Chic Alt salon option"
+    }
+   }
+  }
+ },
+ "autumn_olive_utility_shirt": {
+  "label": "Olive Utility Shirt Set",
+  "family": "autumn",
+  "avatar": "autumn",
+  "pieces": [
+   "autumn_app_olive_utility_shirt_black_midi_skirt",
+   "autumn_app_olive_utility_shirt_denim_jeans",
+   "autumn_app_olive_utility_shirt_pleated_mini_skirt",
+   "autumn_app_olive_utility_shirt_cargo_trousers",
+   "autumn_app_olive_utility_shirt_velvet_evening_skirt"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "room+salon",
+     "label": "Reading Nook room option + Chic Alt salon option"
+    }
+   }
+  }
+ },
+ "autumn_cream_knit_sweater": {
+  "label": "Cream Knit Sweater Set",
+  "family": "autumn",
+  "avatar": "autumn",
+  "pieces": [
+   "autumn_app_cream_knit_sweater_black_midi_skirt",
+   "autumn_app_cream_knit_sweater_denim_jeans",
+   "autumn_app_cream_knit_sweater_pleated_mini_skirt",
+   "autumn_app_cream_knit_sweater_cargo_trousers",
+   "autumn_app_cream_knit_sweater_velvet_evening_skirt"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "room+salon",
+     "label": "Reading Nook room option + Chic Alt salon option"
+    }
+   }
+  }
+ },
+ "autumn_plum_cardigan": {
+  "label": "Plum Cardigan Set",
+  "family": "autumn",
+  "avatar": "autumn",
+  "pieces": [
+   "autumn_app_plum_cardigan_black_midi_skirt",
+   "autumn_app_plum_cardigan_denim_jeans",
+   "autumn_app_plum_cardigan_pleated_mini_skirt",
+   "autumn_app_plum_cardigan_cargo_trousers",
+   "autumn_app_plum_cardigan_velvet_evening_skirt"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "room+salon",
+     "label": "Reading Nook room option + Chic Alt salon option"
+    }
+   }
+  }
+ },
+ "autumn_black_blazer_top": {
+  "label": "Black Blazer Top Set",
+  "family": "autumn",
+  "avatar": "autumn",
+  "pieces": [
+   "autumn_app_black_blazer_top_black_midi_skirt",
+   "autumn_app_black_blazer_top_denim_jeans",
+   "autumn_app_black_blazer_top_pleated_mini_skirt",
+   "autumn_app_black_blazer_top_cargo_trousers",
+   "autumn_app_black_blazer_top_velvet_evening_skirt"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "room+salon",
+     "label": "Reading Nook room option + Chic Alt salon option"
+    }
+   }
+  }
+ },
+ "autumn_denim_jacket_top": {
+  "label": "Denim Jacket Top Set",
+  "family": "autumn",
+  "avatar": "autumn",
+  "pieces": [
+   "autumn_app_denim_jacket_top_black_midi_skirt",
+   "autumn_app_denim_jacket_top_denim_jeans",
+   "autumn_app_denim_jacket_top_pleated_mini_skirt",
+   "autumn_app_denim_jacket_top_cargo_trousers",
+   "autumn_app_denim_jacket_top_velvet_evening_skirt"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 5,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "room+salon",
+     "label": "Reading Nook room option + Chic Alt salon option"
+    }
+   }
+  }
+ },
+ "tony_skull_hoodie": {
+  "label": "Skull Hoodie Set",
+  "family": "tony",
+  "avatar": "tony",
+  "pieces": [
+   "tony_app_skull_hoodie_black_skinnies",
+   "tony_app_skull_hoodie_cargo_shorts",
+   "tony_app_skull_hoodie_ripped_jeans",
+   "tony_app_skull_hoodie_camo_cargos"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 4,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "spot+skate",
+     "label": "Half-Pipe Night spot option + board graphic option"
+    }
+   }
+  }
+ },
+ "tony_black_flannel_shirt": {
+  "label": "Black Flannel Shirt Set",
+  "family": "tony",
+  "avatar": "tony",
+  "pieces": [
+   "tony_app_black_flannel_shirt_black_skinnies",
+   "tony_app_black_flannel_shirt_cargo_shorts",
+   "tony_app_black_flannel_shirt_ripped_jeans",
+   "tony_app_black_flannel_shirt_camo_cargos"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 4,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "spot+skate",
+     "label": "Half-Pipe Night spot option + board graphic option"
+    }
+   }
+  }
+ },
+ "tony_band_tee": {
+  "label": "Band Tee Set",
+  "family": "tony",
+  "avatar": "tony",
+  "pieces": [
+   "tony_app_band_tee_black_skinnies",
+   "tony_app_band_tee_cargo_shorts",
+   "tony_app_band_tee_ripped_jeans",
+   "tony_app_band_tee_camo_cargos"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 4,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "spot+skate",
+     "label": "Half-Pipe Night spot option + board graphic option"
+    }
+   }
+  }
+ },
+ "tony_moto_jacket": {
+  "label": "Moto Jacket Set",
+  "family": "tony",
+  "avatar": "tony",
+  "pieces": [
+   "tony_app_moto_jacket_black_skinnies",
+   "tony_app_moto_jacket_cargo_shorts",
+   "tony_app_moto_jacket_ripped_jeans",
+   "tony_app_moto_jacket_camo_cargos"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 4,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "spot+skate",
+     "label": "Half-Pipe Night spot option + board graphic option"
+    }
+   }
+  }
+ },
+ "tony_striped_skater_tee": {
+  "label": "Striped Skater Tee Set",
+  "family": "tony",
+  "avatar": "tony",
+  "pieces": [
+   "tony_app_striped_skater_tee_black_skinnies",
+   "tony_app_striped_skater_tee_cargo_shorts",
+   "tony_app_striped_skater_tee_ripped_jeans",
+   "tony_app_striped_skater_tee_camo_cargos"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 4,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "spot+skate",
+     "label": "Half-Pipe Night spot option + board graphic option"
+    }
+   }
+  }
+ },
+ "tony_crimson_hoodie": {
+  "label": "Crimson Hoodie Set",
+  "family": "tony",
+  "avatar": "tony",
+  "pieces": [
+   "tony_app_crimson_hoodie_black_skinnies",
+   "tony_app_crimson_hoodie_cargo_shorts",
+   "tony_app_crimson_hoodie_ripped_jeans",
+   "tony_app_crimson_hoodie_camo_cargos"
+  ],
+  "tiers": {
+   "tier1": {
+    "pieces": 2,
+    "stats": {
+     "style": 2,
+     "glamour": 2
+    }
+   },
+   "tier2": {
+    "pieces": 3,
+    "stats": {
+     "style": 4,
+     "glamour": 4,
+     "spirit": 2
+    },
+    "moneyBonusPct": 5
+   },
+   "tier3": {
+    "pieces": 4,
+    "stats": {
+     "style": 8,
+     "glamour": 8,
+     "spirit": 4,
+     "dodge": 2
+    },
+    "moneyBonusPct": 10,
+    "unlock": {
+     "kind": "spot+skate",
+     "label": "Half-Pipe Night spot option + board graphic option"
+    }
+   }
+  }
+ }
+};
+export const WARDROBE_SET_RULES = {
+ "counting": "A set's tier counts pieces owned: Aimmianna defaults are owned from the start; earnables count once unlocked (bond level). Guest defaults/earnables the same.",
+ "statStacking": "Stat bonuses stack across sets, capped at +40 Style and +40 Glamour total. Stats use the app's own keys (GEAR_STAT_KEYS: style, glamour, spirit, dodge).",
+ "moneyBonus": "While any piece of a set at tier 2+ is worn, coins earned from jobs, games and caf\u00e9-style work are increased by that set's moneyBonusPct (tier 2: +5%, tier 3: +10%). Only the best worn set's money bonus applies; it does not stack across sets.",
+ "fusion": "Fuse 3 duplicates of the same piece into that piece: +1 upgrade level, max +5 (same cap as her weapons). Each upgrade level adds +2 Style and +2 Glamour to the piece and a visible trim/glow step on the avatar.",
+ "evolution": "A piece at upgrade +5 whose owner reaches its evolveLevel (its unlockLevel + 5) evolves: new Evolved form \u2014 name gains 'Evolved', the recipe gains its accent glow trim and the picture is redrawn in the evolved trim. The original form stays in the collection.",
+ "duplicates": {
+  "fuse": "3 duplicates -> +1 upgrade level on that piece (see fusion).",
+  "tradeIn": "Trade a duplicate in for coins: 15 + 5 x the piece's unlockLevel (defaults count as level 1), or 2 Thread materials toward salon stock.",
+  "gift": "Gift a duplicate to another avatar: it converts into that avatar's own matching set piece of the same family and tier slot (per-character pieces are never identical, so the gift arrives as their version, in their style).",
+  "keepVariant": "Keep the duplicate as a colour variant of the piece \u2014 a variant, never counted as a new item."
+ }
+};
+/* 2.4.93 bonus wiring: the set rules above, as working math. Pure
+   helpers — the caller passes the set of owned piece ids (defaults
+   count as owned; earnables count once unlocked). app.js feeds the
+   results into her gear stats, the money-earned bonus on payout
+   paths, and the tier-3 unlock registry. */
+export function wardrobeSetTier(set, ownedIds) {
+  if (!set || !set.pieces) return 0;
+  const owned = ownedIds instanceof Set ? ownedIds : new Set(ownedIds || []);
+  const n = set.pieces.filter((p) => owned.has(p)).length;
+  let tier = 0;
+  for (const t of [1, 2, 3]) {
+    const need = set.tiers && set.tiers["tier" + t] && set.tiers["tier" + t].pieces;
+    if (typeof need === "number" && n >= need) tier = t;
+  }
+  return tier;
+}
+export function wardrobeSetProgress(ownedByAvatar) {
+  // ownedByAvatar: { avatarName: [owned piece ids] } -> one row per set.
+  const rows = [];
+  for (const [setId, set] of Object.entries(WARDROBE_SETS)) {
+    const ownedIds = new Set((ownedByAvatar && ownedByAvatar[set.avatar]) || []);
+    const ownedCount = set.pieces.filter((p) => ownedIds.has(p)).length;
+    const tier = wardrobeSetTier(set, ownedIds);
+    const tierDef = tier ? set.tiers["tier" + tier] : null;
+    rows.push({
+      setId, label: set.label, avatar: set.avatar, family: set.family,
+      owned: ownedCount, total: set.pieces.length, tier,
+      stats: tierDef && tierDef.stats ? { ...tierDef.stats } : {},
+      moneyBonusPct: tierDef && typeof tierDef.moneyBonusPct === "number" ? tierDef.moneyBonusPct : 0,
+      unlock: tier >= 3 && set.tiers.tier3 ? set.tiers.tier3.unlock : null,
+    });
+  }
+  return rows;
+}
+export function wardrobeStatTotals(ownedByAvatar, avatar) {
+  // Stacked stat bonuses for one avatar's sets, capped per the rules.
+  const totals = {};
+  for (const row of wardrobeSetProgress(ownedByAvatar)) {
+    if (row.avatar !== avatar) continue;
+    for (const [k, v] of Object.entries(row.stats)) totals[k] = (totals[k] || 0) + v;
+  }
+  if (totals.style > 40) totals.style = 40;
+  if (totals.glamour > 40) totals.glamour = 40;
+  return totals;
+}
+export function wardrobeWornMoneyPct(wornPieceId, ownedByAvatar, avatar) {
+  // Best money bonus among sets the worn piece belongs to (tier 2+).
+  if (!wornPieceId) return 0;
+  let best = 0;
+  for (const row of wardrobeSetProgress(ownedByAvatar)) {
+    if (row.avatar !== avatar || row.tier < 2) continue;
+    const set = WARDROBE_SETS[row.setId];
+    if (set && set.pieces.indexOf(wornPieceId) !== -1 && row.moneyBonusPct > best) best = row.moneyBonusPct;
+  }
+  return best;
+}
+export function wardrobeTier3Unlocks(ownedByAvatar) {
+  // The named tier-3 unlocks actually earned, one entry per set.
+  return wardrobeSetProgress(ownedByAvatar)
+    .filter((r) => r.tier >= 3 && r.unlock)
+    .map((r) => ({ setId: r.setId, avatar: r.avatar, family: r.family, kind: r.unlock.kind, label: r.unlock.label }));
+}
 export const ACCESSORY_SLOTS = ["choker", "necklace", "earrings", "bracelet", "ring", "hairpiece", "belt", "bag", "sunglasses", "hat"];
 export const ACCESSORIES_3D = [
-  // chokers
-  { id: "choker_velvet", slot: "choker", label: "Velvet Choker", desc: "Black velvet band with a silver cross", style: "velvet", color: "#17101a", accent: "#c8ccd4" },
-  { id: "choker_spiked", slot: "choker", label: "Spiked Choker", desc: "Black band, silver spikes all round", style: "spiked", color: "#121014", accent: "#c8ccd4" },
-  { id: "choker_pearl", slot: "choker", label: "Pearl Choker", desc: "A ring of pale pearls", style: "pearl", color: "#efe6da", accent: "#c9a24a" },
-  { id: "choker_chain", slot: "choker", label: "Chain Choker", desc: "Fine silver chain with a heart charm", style: "chain", color: "#c8ccd4", accent: "#b01a30" },
-  { id: "choker_lace", slot: "choker", label: "Lace Choker", desc: "Black lace band, soft and goth", style: "lace", color: "#0d0c0f", accent: "#3a3a42" },
-  // necklaces
-  { id: "neck_cross", slot: "necklace", label: "Cross Necklace", desc: "Silver chain, cross pendant", style: "cross", color: "#c8ccd4", accent: "#c8ccd4" },
-  { id: "neck_moon", slot: "necklace", label: "Moon Necklace", desc: "Crescent moon pendant on a fine chain", style: "moon", color: "#c8ccd4", accent: "#d8d8de" },
-  { id: "neck_crystal", slot: "necklace", label: "Amethyst Crystal", desc: "Glowing violet crystal point", style: "crystal", color: "#8a5cff", accent: "#6a3cff" },
-  { id: "neck_heart", slot: "necklace", label: "Blood Heart", desc: "Deep red heart pendant", style: "heart", color: "#8c1020", accent: "#c8ccd4" },
-  { id: "neck_rosary", slot: "necklace", label: "Rosary", desc: "Beaded rosary with a cross", style: "rosary", color: "#2a2030", accent: "#c9a24a" },
-  // earrings
-  { id: "ear_hoops", slot: "earrings", label: "Silver Hoops", desc: "Classic silver hoops", style: "hoops", color: "#c8ccd4", accent: "#c8ccd4" },
-  { id: "ear_cross", slot: "earrings", label: "Cross Earrings", desc: "Little dangling crosses", style: "cross", color: "#c8ccd4", accent: "#c8ccd4" },
-  { id: "ear_studs", slot: "earrings", label: "Star Studs", desc: "Tiny star studs", style: "studs", color: "#d8d8de", accent: "#d8d8de" },
-  { id: "ear_bats", slot: "earrings", label: "Bat Earrings", desc: "Tiny black bats", style: "bats", color: "#17101a", accent: "#8c1020" },
-  // bracelets / cuffs
-  { id: "brace_cuff", slot: "bracelet", label: "Spiked Cuff", desc: "Wide black cuff with spikes", style: "cuff", color: "#121014", accent: "#c8ccd4" },
-  { id: "brace_chain", slot: "bracelet", label: "Chain Bracelet", desc: "Silver chain links", style: "chain", color: "#c8ccd4", accent: "#c8ccd4" },
-  { id: "brace_beads", slot: "bracelet", label: "Bead Bracelet", desc: "Purple and black beads", style: "beads", color: "#5d2a8f", accent: "#17101a" },
-  { id: "brace_lace", slot: "bracelet", label: "Lace Cuff", desc: "Soft black lace wrist cuff", style: "lace", color: "#0d0c0f", accent: "#3a3a42" },
-  // rings
-  { id: "ring_skull", slot: "ring", label: "Skull Ring", desc: "Silver skull ring", style: "skull", color: "#c8ccd4", accent: "#17101a" },
-  { id: "ring_gem", slot: "ring", label: "Blood Gem Ring", desc: "Silver band, deep red gem", style: "gem", color: "#c8ccd4", accent: "#8c1020" },
-  { id: "ring_band", slot: "ring", label: "Black Band", desc: "Plain black band", style: "band", color: "#17101a", accent: "#17101a" },
-  // hairpieces
-  { id: "hair_bow_black", slot: "hairpiece", label: "Black Bow", desc: "Big black hair bow", style: "bow", color: "#121014", accent: "#8c1020" },
-  { id: "hair_bow_pink", slot: "hairpiece", label: "Pink Bow", desc: "Soft pink hair bow", style: "bow", color: "#f2a8c4", accent: "#f7d8e4" },
-  { id: "hair_clip_skull", slot: "hairpiece", label: "Skull Clip", desc: "Silver skull hair clip", style: "clip", color: "#c8ccd4", accent: "#17101a" },
-  { id: "hair_clip_moon", slot: "hairpiece", label: "Moon Clip", desc: "Gold crescent hair clip", style: "clip", color: "#c9a24a", accent: "#c9a24a" },
-  { id: "hair_band", slot: "hairpiece", label: "Lace Headband", desc: "Black lace headband", style: "band", color: "#0d0c0f", accent: "#3a3a42" },
-  // belts
-  { id: "belt_studded", slot: "belt", label: "Studded Belt", desc: "Black belt, silver studs and buckle", style: "studded", color: "#121014", accent: "#c8ccd4" },
-  { id: "belt_chain", slot: "belt", label: "Chain Belt", desc: "Double silver chain belt", style: "chain", color: "#c8ccd4", accent: "#c8ccd4" },
-  { id: "belt_corset", slot: "belt", label: "Corset Belt", desc: "Wide waspie belt, laced front", style: "corset", color: "#17101a", accent: "#8c1020" },
-  { id: "belt_moon", slot: "belt", label: "Moon Buckle Belt", desc: "Black belt, gold moon buckle", style: "moon", color: "#121014", accent: "#c9a24a" },
-  // bags
-  { id: "bag_tote", slot: "bag", label: "Goth Tote", desc: "Black tote with a gold clasp", style: "tote", color: "#1a1512", accent: "#c9a24a" },
-  { id: "bag_studded", slot: "bag", label: "Studded Bag", desc: "Studded shoulder bag", style: "studded", color: "#1a1512", accent: "#c8ccd4" },
-  { id: "bag_chain", slot: "bag", label: "Chain Bag", desc: "Bag on a silver chain strap", style: "chain", color: "#2a1a20", accent: "#c8ccd4" },
-  { id: "bag_heart", slot: "bag", label: "Heart Bag", desc: "Little red heart bag", style: "heart", color: "#8c1020", accent: "#c8ccd4" },
-  { id: "bag_backpack", slot: "bag", label: "Mini Backpack", desc: "Plum mini backpack", style: "backpack", color: "#3a1a2a", accent: "#c8ccd4" },
-  // sunglasses
-  { id: "sun_black", slot: "sunglasses", label: "Black Shades", desc: "Dark goth sunglasses", style: "shades", color: "#0d0c0f", accent: "#17101a" },
-  { id: "sun_round", slot: "sunglasses", label: "Round Shades", desc: "Round vintage frames", style: "round", color: "#2a2030", accent: "#c9a24a" },
-  { id: "sun_heart", slot: "sunglasses", label: "Heart Shades", desc: "Pink heart frames", style: "heart", color: "#f050a0", accent: "#f2a8c4" },
-  // hats
-  { id: "hat_witch", slot: "hat", label: "Witch Hat", desc: "Her bent-tip witch hat", style: "witch", color: "#121014", accent: "#5d2a8f" },
-  { id: "hat_beanie", slot: "hat", label: "Beanie", desc: "Slouchy black beanie", style: "beanie", color: "#17101a", accent: "#8c1020" },
-  { id: "hat_cap", slot: "hat", label: "Skater Cap", desc: "Black cap, worn forwards", style: "cap", color: "#121014", accent: "#8c1020" },
-  { id: "hat_beret", slot: "hat", label: "Beret", desc: "Burgundy beret, tilted", style: "beret", color: "#5c1022", accent: "#5c1022" },
-  { id: "hat_crown", slot: "hat", label: "Little Crown", desc: "A small gold crown, because princess", style: "crown", color: "#c9a24a", accent: "#8a5cff" }
+  // 2.4.93: accessories are their own separate list (Tony's rule), each
+  // made to match a named outfit in her new app wardrobe (see match).
+  {"id": "app_acc_choker_velvet_cross_choker", "slot": "choker", "label": "Velvet Cross Choker", "desc": "Made to match Velvet Corset & Chain D-Ring Mini", "style": "velvet", "color": "#17101a", "accent": "#c8ccd4", "match": "app_goth_velvet_corset_chain_d_ring_mini"},
+  {"id": "app_acc_choker_spiked_choker", "slot": "choker", "label": "Spiked Choker", "desc": "Made to match Velvet Corset & Lace Trim Knee Skirt", "style": "spiked", "color": "#121014", "accent": "#c8ccd4", "match": "app_goth_velvet_corset_lace_trim_knee_skirt"},
+  {"id": "app_acc_choker_chain_choker", "slot": "choker", "label": "Chain Choker", "desc": "Made to match Velvet Corset & Floor Gown Skirt", "style": "chain", "color": "#121014", "accent": "#c0c0c8", "match": "app_goth_velvet_corset_floor_gown_skirt"},
+  {"id": "app_acc_necklace_moon_pendant_necklace", "slot": "necklace", "label": "Moon Pendant Necklace", "desc": "Made to match Velvet Corset & Thigh-High Stocking Set", "style": "pendant", "color": "#8a7fd0", "accent": "#c8ccd4", "match": "app_goth_velvet_corset_thigh_high_stocking_set"},
+  {"id": "app_acc_necklace_cross_pendant_necklace", "slot": "necklace", "label": "Cross Pendant Necklace", "desc": "Made to match Velvet Corset & Lace-Up Swim", "style": "pendant", "color": "#c0c0c8", "accent": "#8c1020", "match": "app_goth_velvet_corset_lace_up_swim"},
+  {"id": "app_acc_necklace_pearl_drop_necklace", "slot": "necklace", "label": "Pearl Drop Necklace", "desc": "Made to match Lace Harness Top & Chain D-Ring Mini", "style": "pearl", "color": "#efe6da", "accent": "#c9a24a", "match": "app_goth_lace_harness_top_chain_d_ring_mini"},
+  {"id": "app_acc_earrings_silver_hoop_earrings", "slot": "earrings", "label": "Silver Hoop Earrings", "desc": "Made to match Lace Harness Top & Lace Trim Knee Skirt", "style": "hoop", "color": "#c0c0c8", "accent": "#c8ccd4", "match": "app_goth_lace_harness_top_lace_trim_knee_skirt"},
+  {"id": "app_acc_earrings_cross_drop_earrings", "slot": "earrings", "label": "Cross Drop Earrings", "desc": "Made to match Lace Harness Top & Floor Gown Skirt", "style": "drop", "color": "#c0c0c8", "accent": "#8c1020", "match": "app_goth_lace_harness_top_floor_gown_skirt"},
+  {"id": "app_acc_earrings_star_stud_earrings", "slot": "earrings", "label": "Star Stud Earrings", "desc": "Made to match Lace Harness Top & Thigh-High Stocking Set", "style": "stud", "color": "#dfe8ff", "accent": "#7a3fb4", "match": "app_goth_lace_harness_top_thigh_high_stocking_set"},
+  {"id": "app_acc_bracelet_chain_bracelet", "slot": "bracelet", "label": "Chain Bracelet", "desc": "Made to match Lace Harness Top & Lace-Up Swim", "style": "chain", "color": "#c0c0c8", "accent": "#121014", "match": "app_goth_lace_harness_top_lace_up_swim"},
+  {"id": "app_acc_bracelet_spiked_cuff", "slot": "bracelet", "label": "Spiked Cuff", "desc": "Made to match Chainmail Mesh Top & Chain D-Ring Mini", "style": "spiked", "color": "#121014", "accent": "#c0c0c8", "match": "app_goth_chainmail_mesh_top_chain_d_ring_mini"},
+  {"id": "app_acc_bracelet_beaded_bracelet", "slot": "bracelet", "label": "Beaded Bracelet", "desc": "Made to match Chainmail Mesh Top & Lace Trim Knee Skirt", "style": "beaded", "color": "#5d2a8f", "accent": "#c06080", "match": "app_goth_chainmail_mesh_top_lace_trim_knee_skirt"},
+  {"id": "app_acc_ring_skull_ring", "slot": "ring", "label": "Skull Ring", "desc": "Made to match Crimson Plaid Flannel & Ripped Stonewash Jeans", "style": "skull", "color": "#c0c0c8", "accent": "#121014", "match": "app_grunge_crimson_plaid_flannel_ripped_stonewash_jeans"},
+  {"id": "app_acc_ring_moonstone_ring", "slot": "ring", "label": "Moonstone Ring", "desc": "Made to match Crimson Plaid Flannel & Olive Cargo Pants", "style": "gem", "color": "#8a7fd0", "accent": "#dfe8ff", "match": "app_grunge_crimson_plaid_flannel_olive_cargo_pants"},
+  {"id": "app_acc_ring_thorn_ring", "slot": "ring", "label": "Thorn Ring", "desc": "Made to match Crimson Plaid Flannel & Denim Cutoff Shorts", "style": "thorn", "color": "#8c1020", "accent": "#121014", "match": "app_grunge_crimson_plaid_flannel_denim_cutoff_shorts"},
+  {"id": "app_acc_hairpiece_lace_bow_hairpiece", "slot": "hairpiece", "label": "Lace Bow Hairpiece", "desc": "Made to match Crimson Plaid Flannel & Black Skinny Jeans", "style": "bow", "color": "#17101a", "accent": "#8c1020", "match": "app_grunge_crimson_plaid_flannel_black_skinny_jeans"},
+  {"id": "app_acc_hairpiece_moon_clip_hairpiece", "slot": "hairpiece", "label": "Moon Clip Hairpiece", "desc": "Made to match Crimson Plaid Flannel & High-Waist Swim Shorts Set", "style": "clip", "color": "#8a7fd0", "accent": "#c8ccd4", "match": "app_grunge_crimson_plaid_flannel_high_waist_swim_shorts_set"},
+  {"id": "app_acc_hairpiece_rose_hairpiece", "slot": "hairpiece", "label": "Rose Hairpiece", "desc": "Made to match Skull Graphic Tee & Ripped Stonewash Jeans", "style": "flower", "color": "#a01226", "accent": "#121014", "match": "app_grunge_skull_graphic_tee_ripped_stonewash_jeans"},
+  {"id": "app_acc_belt_chain_belt", "slot": "belt", "label": "Chain Belt", "desc": "Made to match Skull Graphic Tee & Olive Cargo Pants", "style": "chain", "color": "#c0c0c8", "accent": "#121014", "match": "app_grunge_skull_graphic_tee_olive_cargo_pants"},
+  {"id": "app_acc_belt_studded_belt", "slot": "belt", "label": "Studded Belt", "desc": "Made to match Skull Graphic Tee & Denim Cutoff Shorts", "style": "studded", "color": "#121014", "accent": "#c0c0c8", "match": "app_grunge_skull_graphic_tee_denim_cutoff_shorts"},
+  {"id": "app_acc_belt_corset_belt", "slot": "belt", "label": "Corset Belt", "desc": "Made to match Skull Graphic Tee & Black Skinny Jeans", "style": "corset", "color": "#17101a", "accent": "#8c1020", "match": "app_grunge_skull_graphic_tee_black_skinny_jeans"},
+  {"id": "app_acc_bag_mini_skull_bag", "slot": "bag", "label": "Mini Skull Bag", "desc": "Made to match Skull Graphic Tee & High-Waist Swim Shorts Set", "style": "mini", "color": "#121014", "accent": "#c0c0c8", "match": "app_grunge_skull_graphic_tee_high_waist_swim_shorts_set"},
+  {"id": "app_acc_bag_velvet_clutch", "slot": "bag", "label": "Velvet Clutch", "desc": "Made to match Faded Band Hoodie & Ripped Stonewash Jeans", "style": "clutch", "color": "#17101a", "accent": "#8c1020", "match": "app_grunge_faded_band_hoodie_ripped_stonewash_jeans"},
+  {"id": "app_acc_bag_chain_strap_bag", "slot": "bag", "label": "Chain Strap Bag", "desc": "Made to match Faded Band Hoodie & Olive Cargo Pants", "style": "chain", "color": "#1a1a20", "accent": "#7a3fb4", "match": "app_grunge_faded_band_hoodie_olive_cargo_pants"},
+  {"id": "app_acc_sunglasses_blackout_sunglasses", "slot": "sunglasses", "label": "Blackout Sunglasses", "desc": "Made to match Rose Graphic Street Tee & Violet Cargo Pants", "style": "blackout", "color": "#0d0c0f", "accent": "#121014", "match": "app_alt_rose_graphic_street_tee_violet_cargo_pants"},
+  {"id": "app_acc_sunglasses_red_lens_sunglasses", "slot": "sunglasses", "label": "Red Lens Sunglasses", "desc": "Made to match Rose Graphic Street Tee & Stripe Stocking Mini", "style": "tinted", "color": "#8c1020", "accent": "#121014", "match": "app_alt_rose_graphic_street_tee_stripe_stocking_mini"},
+  {"id": "app_acc_sunglasses_star_frame_sunglasses", "slot": "sunglasses", "label": "Star Frame Sunglasses", "desc": "Made to match Rose Graphic Street Tee & Rose Print Skirt", "style": "star", "color": "#dfe8ff", "accent": "#1a2340", "match": "app_alt_rose_graphic_street_tee_rose_print_skirt"},
+  {"id": "app_acc_hat_witch_brim_hat", "slot": "hat", "label": "Witch Brim Hat", "desc": "Made to match Rose Graphic Street Tee & Satin Lounge Pants", "style": "brim", "color": "#110f14", "accent": "#5d2a8f", "match": "app_alt_rose_graphic_street_tee_satin_lounge_pants"},
+  {"id": "app_acc_hat_buckle_cap", "slot": "hat", "label": "Buckle Cap", "desc": "Made to match Rose Graphic Street Tee & Wrap Sarong Swim", "style": "cap", "color": "#121014", "accent": "#c0c0c8", "match": "app_alt_rose_graphic_street_tee_wrap_sarong_swim"},
+  {"id": "app_acc_hat_lace_veil_hat", "slot": "hat", "label": "Lace Veil Hat", "desc": "Made to match Mesh Layer Top & Violet Cargo Pants", "style": "veil", "color": "#17101a", "accent": "#3a3a42", "match": "app_alt_mesh_layer_top_violet_cargo_pants"},
+
 ];
 export const accessoryById = (id) => ACCESSORIES_3D.find((a) => a.id === id) || null;
 

@@ -912,6 +912,13 @@ export function createBattle(api) {
     for (const n of notes) eng.say(n);
 
     if (result === 'win' && engine.rewards) {
+      // 2.4.93: her worn wardrobe set's money bonus (best tier-2+ set)
+      // tops up gold won in battle, via the app's callback.
+      let goldBonus = 0;
+      if (typeof api.goldBonusPct === 'function' && engine.rewards.gold > 0) {
+        try { const pct = api.goldBonusPct() || 0; if (pct > 0) goldBonus = Math.floor(engine.rewards.gold * pct / 100); } catch (e) { goldBonus = 0; }
+      }
+      if (goldBonus > 0) { engine.rewards.goldBonus = goldBonus; engine.rewards.gold = (engine.rewards.gold || 0) + goldBonus; }
       s.gold = (s.gold || 0) + (engine.rewards.gold || 0);
       if (Array.isArray(s.party)) {
         engine.party.forEach((f, i) => {
@@ -943,7 +950,7 @@ export function createBattle(api) {
       }
       s.inventory = Object.assign(s.inventory || {}, eng.engine.inventory);
       s.stylePoints = (s.stylePoints || 0) + (engine.rewards.stylePoints || 0); // 2.4.89
-      toast('Won the fight! +' + (engine.rewards.gold || 0) + ' gold, +' + (engine.rewards.xp || 0) + ' XP, +' + (engine.rewards.stylePoints || 0) + ' Style Points.');
+      toast('Won the fight! +' + (engine.rewards.gold || 0) + ' gold' + (engine.rewards.goldBonus ? ' (incl. +' + engine.rewards.goldBonus + ' wardrobe set bonus)' : '') + ', +' + (engine.rewards.xp || 0) + ' XP, +' + (engine.rewards.stylePoints || 0) + ' Style Points.');
     }
 
     if (result === 'lose') {
